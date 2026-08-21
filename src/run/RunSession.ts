@@ -14,8 +14,9 @@ import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../pro
 import type { DevourTargetClass } from "../progression/DevouringMaw";
 import { getCrusadePhase } from "../crusade/CrusadeDirector";
 
-export type RunPhase = "playing" | "levelUp" | "paused" | "lost";
+export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
+export type RunEndReason = LossReason | "gabriel-defeated";
 
 export interface RunConfig {
     readonly leviathanMaxHp: number;
@@ -52,17 +53,33 @@ export interface RunSnapshot {
 
 export interface RunResult {
     readonly runId: number;
-    readonly outcome: "lost";
-    readonly reason: LossReason;
+    readonly outcome: "won" | "lost";
+    readonly reason: RunEndReason;
+    readonly seed: number;
     readonly activeTimeMs: number;
     readonly leviathanHp: number;
     readonly gateHp: number;
     readonly enemiesDefeated: number;
+    readonly build: Readonly<{
+        level: number;
+        pathPoints: Readonly<Record<UpgradePath, number>>;
+        ascendantPath?: UpgradePath;
+        upgrades: readonly Readonly<{ id: string; name: string; rank: number }>[];
+    }>;
+    readonly stats: Readonly<{ enemiesDefeated: number; devouredEnemies: number }>;
+    readonly hp: Readonly<{
+        leviathan: Readonly<{ current: number; max: number }>;
+        gate: Readonly<{ current: number; max: number }>;
+    }>;
 }
 
 export interface DevourReward {
     readonly healed: number;
     readonly maxHpGained: number;
+}
+
+export function hasRunEnded(result: RunResult | undefined): result is RunResult {
+    return result !== undefined;
 }
 
 const defaultConfig: RunConfig = {
@@ -83,6 +100,7 @@ export class RunSession {
     private enemiesDefeated = 0;
     private phase: RunPhase = "playing";
     private lossReason: LossReason | undefined;
+    private won = false;
     private souls = 0;
     private level = 1;
     private pendingLevelUps = 0;
@@ -102,13 +120,13 @@ export class RunSession {
 
     public constructor(
         private readonly config: RunConfig = defaultConfig,
-        seed = 1,
+        public readonly seed = 1,
         private readonly upgradeDefinitions: readonly UpgradeDefinition[] = availableUpgrades,
     ) {
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
-        this.random = new SeededRandom(seed);
+        this.random = new SeededRandom(this.seed);
     }
 
     public advance(deltaMs: number): void {
@@ -118,7 +136,7 @@ export class RunSession {
     }
 
     public setPaused(paused: boolean): void {
-        if (this.phase === "lost") {
+        if (this.isEnded()) {
             return;
         }
 
@@ -135,7 +153,7 @@ export class RunSession {
     }
 
     public damageTargets(damage: Readonly<{ leviathan?: number; gate?: number }>): void {
-        if (this.phase === "lost") {
+        if (this.isEnded()) {
             return;
         }
 
@@ -149,14 +167,38 @@ export class RunSession {
         this.resolveLoss();
     }
 
+    public resolveCombatOutcome(
+        damage: Readonly<{ leviathan?: number; gate?: number }>,
+        bossDefeated: boolean,
+    ): void {
+        if (this.isEnded()) {
+            return;
+        }
+        if (damage.leviathan !== undefined) {
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan);
+        }
+        if (damage.gate !== undefined) {
+            this.gateHp = applyDamage(this.gateHp, damage.gate);
+        }
+        this.resolveLoss();
+        if (!this.isEnded() && bossDefeated) {
+            this.won = true;
+            this.phase = "won";
+        }
+    }
+
+    public defeatBoss(): void {
+        this.resolveCombatOutcome({}, true);
+    }
+
     public recordEnemyDefeated(): void {
-        if (this.phase !== "lost") {
+        if (!this.isEnded()) {
             this.enemiesDefeated += 1;
         }
     }
 
     public recordDevoured(targetClass: DevourTargetClass): DevourReward {
-        if (this.phase === "lost") {
+        if (this.isEnded()) {
             return { healed: 0, maxHpGained: 0 };
         }
 
@@ -178,7 +220,7 @@ export class RunSession {
     }
 
     public healLeviathan(amount: number): void {
-        if (this.phase === "lost" || !Number.isFinite(amount) || amount <= 0) {
+        if (this.isEnded() || !Number.isFinite(amount) || amount <= 0) {
             return;
         }
         this.leviathanHp = Math.min(this.leviathanMaxHp, this.leviathanHp + amount);
@@ -201,7 +243,7 @@ export class RunSession {
     }
 
     public collectSouls(amount: number): void {
-        if (this.phase === "lost" || !Number.isFinite(amount) || amount <= 0) {
+        if (this.isEnded() || !Number.isFinite(amount) || amount <= 0) {
             return;
         }
 
@@ -222,7 +264,7 @@ export class RunSession {
     }
 
     public chooseUpgrade(upgradeId: string): boolean {
-        if (this.phase === "lost" || !this.currentOffer.some((card) => card.id === upgradeId)) {
+        if (this.isEnded() || !this.currentOffer.some((card) => card.id === upgradeId)) {
             return false;
         }
 
@@ -299,19 +341,39 @@ export class RunSession {
     }
 
     public getResult(): RunResult | undefined {
-        if (this.lossReason === undefined) {
+        if (this.lossReason === undefined && !this.won) {
             return undefined;
         }
-
-        return {
+        const pathPoints = this.getSnapshot().pathPoints;
+        const upgrades = [...this.upgradeRanks].map(([id, rank]) => Object.freeze({
+            id,
+            name: this.upgradeDefinitions.find((definition) => definition.id === id)?.name ?? id,
+            rank,
+        }));
+        const build = Object.freeze({
+            level: this.level,
+            pathPoints: Object.freeze({ ...pathPoints }),
+            ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
+            upgrades: Object.freeze(upgrades),
+        });
+        const stats = Object.freeze({ enemiesDefeated: this.enemiesDefeated, devouredEnemies: this.devouredEnemies });
+        const hp = Object.freeze({
+            leviathan: Object.freeze({ current: this.leviathanHp, max: this.leviathanMaxHp }),
+            gate: Object.freeze({ current: this.gateHp, max: this.config.gateMaxHp }),
+        });
+        return Object.freeze({
             runId: this.runId,
-            outcome: "lost",
-            reason: this.lossReason,
+            outcome: this.won ? "won" : "lost",
+            reason: this.won ? "gabriel-defeated" : this.lossReason!,
+            seed: this.seed,
             activeTimeMs: this.activeTimeMs,
             leviathanHp: this.leviathanHp,
             gateHp: this.gateHp,
             enemiesDefeated: this.enemiesDefeated,
-        };
+            build,
+            stats,
+            hp,
+        });
     }
 
     private resolveLoss(): void {
@@ -380,11 +442,17 @@ export class RunSession {
     private refreshPhase(): void {
         if (this.lossReason !== undefined) {
             this.phase = "lost";
+        } else if (this.won) {
+            this.phase = "won";
         } else if (this.pendingLevelUps > 0 && this.currentOffer.length > 0) {
             this.phase = "levelUp";
         } else {
             this.phase = this.externallyPaused ? "paused" : "playing";
         }
+    }
+
+    private isEnded(): boolean {
+        return this.lossReason !== undefined || this.won;
     }
 
     private soulsRequiredForLevel(level: number): number {

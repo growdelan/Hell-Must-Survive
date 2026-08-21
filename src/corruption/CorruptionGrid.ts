@@ -80,6 +80,30 @@ export class CorruptionGrid {
         return this.corruptedCells.has(this.getKey(column, row));
     }
 
+    public removeCircle(origin: WorldPoint, radius: number): CorruptionCell[] {
+        if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y) || !Number.isFinite(radius) || radius <= 0) {
+            return [];
+        }
+        const removed: CorruptionCell[] = [];
+        for (const key of [...this.corruptedCells]) {
+            const [columnText, rowText] = key.split(":");
+            const column = Number(columnText);
+            const row = Number(rowText);
+            if (this.circleIntersectsCell(origin, radius, column, row)) {
+                this.corruptedCells.delete(key);
+                removed.push(this.createCell(column, row));
+            }
+        }
+        return removed;
+    }
+
+    public getCells(): CorruptionCell[] {
+        return [...this.corruptedCells].map((key) => {
+            const [column, row] = key.split(":").map(Number);
+            return this.createCell(column!, row!);
+        });
+    }
+
     public findNearestCorruptedPoint(point: WorldPoint, maxDistance: number): WorldPoint | undefined {
         if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(maxDistance) || maxDistance < 0) {
             return undefined;

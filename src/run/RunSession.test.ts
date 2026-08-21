@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { collectTickDamage } from "../combat/Combat";
-import { RunSession } from "./RunSession";
+import { hasRunEnded, RunSession } from "./RunSession";
 import type { UpgradeDefinition } from "../progression/Upgrades";
 import { abyssUpgrades, availableUpgrades, gluttonyUpgrades, hellspawnUpgrades } from "../progression/Upgrades";
 import { getDevourAttackMode } from "../progression/Gluttony";
+import { GabrielDefeatFinalizer } from "../combat/Gabriel";
 
 function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]): readonly UpgradeDefinition[] {
     return [{
@@ -46,6 +47,65 @@ describe("RunSession", () => {
         expect(session.getResult()).toMatchObject({ reason: "leviathan-destroyed", leviathanHp: 0, gateHp: 0 });
     });
 
+    it("wygrywa wyłącznie po śmierci Gabriela, bez zwycięstwa od samego czasu", () => {
+        const session = new RunSession(undefined, 77);
+        session.advance(1_000_000);
+
+        expect(session.getResult()).toBeUndefined();
+        session.defeatBoss();
+
+        expect(session.getResult()).toMatchObject({ outcome: "won", reason: "gabriel-defeated", seed: 77 });
+    });
+
+    it("daje porażce pierwszeństwo przed śmiercią Gabriela w tej samej aktualizacji", () => {
+        const leviathanLoss = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+        const gateLoss = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+
+        leviathanLoss.resolveCombatOutcome({ leviathan: 20 }, true);
+        gateLoss.resolveCombatOutcome({ gate: 30 }, true);
+
+        expect(leviathanLoss.getResult()).toMatchObject({ outcome: "lost", reason: "leviathan-destroyed" });
+        expect(gateLoss.getResult()).toMatchObject({ outcome: "lost", reason: "gate-destroyed" });
+    });
+
+    it("finalizuje pokonanie Gabriela raz przed atomowym wynikiem i wlicza go do statystyk", () => {
+        const session = new RunSession(undefined, 55);
+        const finalizer = new GabrielDefeatFinalizer();
+        const finalize = () => finalizer.finalize(() => session.recordEnemyDefeated());
+
+        expect(finalize()).toBe(true);
+        session.resolveCombatOutcome({}, true);
+        expect(finalize()).toBe(false);
+
+        expect(session.getResult()).toMatchObject({
+            outcome: "won",
+            enemiesDefeated: 1,
+            stats: { enemiesDefeated: 1 },
+        });
+    });
+
+    it("zwraca niezmienny, kompletny wynik z seedem, buildem, statystykami i HP", () => {
+        const session = new RunSession(undefined, 123);
+        session.collectSouls(40);
+        session.chooseUpgrade(session.getUpgradeOffer()[0]!.id);
+        session.recordEnemyDefeated();
+        session.defeatBoss();
+
+        const result = session.getResult()!;
+        expect(result).toMatchObject({
+            outcome: "won",
+            seed: 123,
+            build: { level: 2 },
+            stats: { enemiesDefeated: 1, devouredEnemies: 0 },
+            hp: { leviathan: { current: 420, max: 420 }, gate: { current: 650, max: 650 } },
+        });
+        expect(result.build.upgrades).toHaveLength(1);
+        expect(Object.isFrozen(result)).toBe(true);
+        expect(Object.isFrozen(result.build)).toBe(true);
+        expect(Object.isFrozen(result.build.upgrades)).toBe(true);
+        expect(Object.isFrozen(result.hp.leviathan)).toBe(true);
+    });
+
     it("nie przyjmuje obrażeń ani zdarzeń po zakończeniu", () => {
         const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
         session.damageGate(30);
@@ -53,6 +113,21 @@ describe("RunSession", () => {
         session.recordEnemyDefeated();
 
         expect(session.getSnapshot()).toMatchObject({ leviathanHp: 20, gateHp: 0, enemiesDefeated: 0 });
+    });
+
+    it("brama końca aktualizacji blokuje Souls, spawny, zmianę fazy i zdarzenia bossa w kończącym ticku", () => {
+        const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+        const emitted: string[] = [];
+        session.resolveCombatOutcome({ leviathan: 20 }, true);
+
+        if (!hasRunEnded(session.getResult())) {
+            session.collectSouls(40);
+            session.advance(180_000);
+            emitted.push("spawn", "phase", "boss");
+        }
+
+        expect(emitted).toEqual([]);
+        expect(session.getSnapshot()).toMatchObject({ phase: "lost", souls: 0, activeTimeMs: 0 });
     });
 
     it("nowy run ma świeży stan bez czasu, obrażeń i wyniku poprzedniej sesji", () => {

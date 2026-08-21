@@ -2,6 +2,7 @@ import Phaser from "phaser";
 
 import { registryKeys } from "../gameEvents";
 import type { LossReason, RunResult } from "../run/RunSession";
+import { getRunResultLines } from "../presentation/RunResultPresentation";
 
 const lossLabels: Record<LossReason, string> = {
     "leviathan-destroyed": "LEWIATAN ZOSTAŁ POKONANY",
@@ -21,29 +22,31 @@ export class ResultScene extends Phaser.Scene {
 
     public create(): void {
         this.cameras.main.setBackgroundColor("#10090e");
-        this.add.text(640, 190, "RUN PRZEGRANY", {
-            color: "#e85d4a",
+        const won = this.result.outcome === "won";
+        this.add.text(640, 105, won ? "PIEKŁO OCALAŁO" : "RUN PRZEGRANY", {
+            color: won ? "#f0b95d" : "#e85d4a",
             fontFamily: "system-ui, sans-serif",
             fontSize: "54px",
             fontStyle: "bold",
         }).setOrigin(0.5);
         this.add.text(
             640,
-            300,
-            `${lossLabels[this.result.reason]}\n\nCzas: ${this.formatTime(this.result.activeTimeMs)}   •   Pokonani: ${this.result.enemiesDefeated}`,
+            285,
+            `${won ? "SIR GABRIEL ZOSTAŁ POKONANY" : lossLabels[this.result.reason as LossReason]}\n\n${getRunResultLines(this.result).join("\n")}`,
             {
                 align: "center",
                 color: "#eadde7",
                 fontFamily: "system-ui, sans-serif",
-                fontSize: "25px",
-                lineSpacing: 10,
+                fontSize: "20px",
+                lineSpacing: 8,
+                wordWrap: { width: 1080 },
             },
         ).setOrigin(0.5);
 
-        const button = this.add.rectangle(640, 470, 300, 76, 0x9f2f37, 1)
+        const button = this.add.rectangle(640, 600, 300, 76, 0x9f2f37, 1)
             .setStrokeStyle(3, 0xf0b95d)
             .setInteractive({ useHandCursor: true });
-        this.add.text(640, 470, "RUN AGAIN", {
+        this.add.text(640, 600, "RUN AGAIN", {
             color: "#ffffff",
             fontFamily: "system-ui, sans-serif",
             fontSize: "28px",
@@ -57,14 +60,9 @@ export class ResultScene extends Phaser.Scene {
     private startFreshRun(): void {
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.runSnapshot);
+        this.registry.remove(registryKeys.upgradeOffer);
         this.scene.start("RunScene");
         this.scene.launch("HudScene");
     }
 
-    private formatTime(milliseconds: number): string {
-        const totalSeconds = Math.floor(milliseconds / 1000);
-        const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
-        const seconds = (totalSeconds % 60).toString().padStart(2, "0");
-        return `${minutes}:${seconds}`;
-    }
 }

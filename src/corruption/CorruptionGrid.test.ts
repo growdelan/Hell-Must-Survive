@@ -12,6 +12,20 @@ function createGrid(): CorruptionGrid {
 }
 
 describe("CorruptionGrid", () => {
+    it("usuwa logiczne komórki w promieniu i zachowuje pozostałe do ponownego renderu", () => {
+        const grid = new CorruptionGrid({ worldWidth: 400, worldHeight: 400, cellSize: 40 });
+        grid.addCircle({ x: 100, y: 100 }, 90);
+        grid.addCircle({ x: 340, y: 340 }, 45);
+        const before = grid.size;
+
+        const removed = grid.removeCircle({ x: 100, y: 100 }, 100);
+
+        expect(removed.length).toBeGreaterThan(0);
+        expect(grid.size).toBeLessThan(before);
+        expect(grid.isCorrupted({ x: 100, y: 100 })).toBe(false);
+        expect(grid.isCorrupted({ x: 340, y: 340 })).toBe(true);
+        expect(grid.getCells()).toHaveLength(grid.size);
+    });
     it("zapisuje rzadkie komórki, zachowuje je i odpowiada na zapytanie pozycji", () => {
         const grid = createGrid();
         const firstCells = grid.addCircle({ x: 100, y: 80 }, 25);
