@@ -8,7 +8,18 @@ export interface UpgradeDefinition {
     readonly path: UpgradePath;
     readonly maxRank: number;
     readonly descriptions: readonly string[];
-    readonly effect: "devour" | "feast" | "maxHp" | "rupture" | "secondMouth" | "future";
+    readonly effect:
+        | "devour"
+        | "feast"
+        | "maxHp"
+        | "rupture"
+        | "secondMouth"
+        | "tentacle"
+        | "tentacleCount"
+        | "tentaclePull"
+        | "tentacleRange"
+        | "tentacleCoordination"
+        | "future";
 }
 
 export interface UpgradeCard extends UpgradeDefinition {
@@ -80,6 +91,70 @@ export const gluttonyUpgrades: readonly UpgradeDefinition[] = [
     },
 ];
 
+export const abyssUpgrades: readonly UpgradeDefinition[] = [
+    {
+        id: "grasp-of-the-abyss",
+        name: "Grasp of the Abyss",
+        path: "abyss",
+        maxRank: 3,
+        descriptions: [
+            "Pierwsza macka uderza najbliższy cel.",
+            "Macki uderzają mocniej i częściej.",
+            "Otchłań odpowiada szybkim, ciężkim ciosem.",
+        ],
+        effect: "tentacle",
+    },
+    {
+        id: "many-armed-horror",
+        name: "Many-Armed Horror",
+        path: "abyss",
+        maxRank: 3,
+        descriptions: [
+            "Wyrasta druga macka zdolna uderzać równolegle.",
+            "Trzy macki rozdzielają się między cele.",
+            "Cztery macki oplatają hordę jednocześnie.",
+        ],
+        effect: "tentacleCount",
+    },
+    {
+        id: "drag-them-below",
+        name: "Drag Them Below",
+        path: "abyss",
+        maxRank: 3,
+        descriptions: [
+            "Trafienia przyciągają zwykłe cele.",
+            "Silniejszy chwyt obejmuje więcej ofiar.",
+            "Najsilniejszy chwyt wciąga szeroki fragment hordy.",
+        ],
+        effect: "tentaclePull",
+    },
+    {
+        id: "abyssal-reach",
+        name: "Abyssal Reach",
+        path: "abyss",
+        maxRank: 3,
+        descriptions: [
+            "Macki sięgają dalej.",
+            "Wyszukują cele przez większą część hordy.",
+            "Długie, cienkie macki przecinają pole walki.",
+        ],
+        effect: "tentacleRange",
+    },
+    {
+        id: "eyes-of-the-deep",
+        name: "Eyes of the Deep",
+        path: "abyss",
+        maxRank: 3,
+        descriptions: [
+            "Oczy koordynują dodatkowy niezależny cel.",
+            "Macki szybciej reagują z wielu kierunków.",
+            "Rój oczu kieruje każdym ramieniem osobno.",
+        ],
+        effect: "tentacleCoordination",
+    },
+];
+
+export const availableUpgrades: readonly UpgradeDefinition[] = [...gluttonyUpgrades, ...abyssUpgrades];
 export const milestoneThreeUpgrades = gluttonyUpgrades;
 
 export function createUpgradeOffer(

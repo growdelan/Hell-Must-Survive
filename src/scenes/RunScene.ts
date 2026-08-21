@@ -32,6 +32,14 @@ import {
 } from "../progression/Gluttony";
 import { resolveRunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
+import {
+    beneathAllThingsCooldownMs,
+    getTentacleProfile,
+    resolveBeneathAllThings,
+    resolveTentacleAttack,
+    type AbyssRanks,
+    type TentacleHit,
+} from "../progression/Abyss";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -85,6 +93,8 @@ export class RunScene extends Phaser.Scene {
     private leviathanPresentation!: LeviathanPresentation;
     private corruptionGrid!: CorruptionGrid;
     private corruptionTexture!: Phaser.GameObjects.RenderTexture;
+    private tentacleCooldownMs = 0;
+    private beneathCooldownMs = 0;
 
     public constructor() {
         super("RunScene");
@@ -168,6 +178,8 @@ export class RunScene extends Phaser.Scene {
         this.developmentKeys = [];
         this.secondMouthCooldownMs = 0;
         this.devourAttackNumber = 0;
+        this.tentacleCooldownMs = 0;
+        this.beneathCooldownMs = 0;
     }
 
     private bindLifecycleEvents(): void {
@@ -184,10 +196,14 @@ export class RunScene extends Phaser.Scene {
         this.attackCooldownMs -= delta;
         this.devourCooldownMs -= delta;
         this.secondMouthCooldownMs -= delta;
+        this.tentacleCooldownMs -= delta;
+        this.beneathCooldownMs -= delta;
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         this.performAutoAttack();
         this.performDevour();
         this.performSecondMouth();
+        this.performTentacleAttack();
+        this.performBeneathAllThings();
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -322,6 +338,77 @@ export class RunScene extends Phaser.Scene {
             }
         }
         this.secondMouthCooldownMs = profile.cooldownMs;
+    }
+
+    private performTentacleAttack(): void {
+        const ranks = this.getAbyssRanks();
+        const profile = getTentacleProfile(ranks);
+        if (profile === undefined || this.tentacleCooldownMs > 0) {
+            return;
+        }
+        const hits = resolveTentacleAttack(this.leviathan, this.getDevourTargets(), ranks);
+        if (hits.length === 0) {
+            return;
+        }
+        this.applyTentacleHits(hits, false);
+        this.tentacleCooldownMs = getLeviathanAttackCooldownMs(
+            profile.cooldownMs,
+            this.corruptionGrid.isCorrupted(this.leviathan),
+        );
+    }
+
+    private performBeneathAllThings(): void {
+        if (this.session.getSnapshot().ascendantPath !== "abyss" || this.beneathCooldownMs > 0) {
+            return;
+        }
+        const hits = resolveBeneathAllThings(this.leviathan, this.getDevourTargets());
+        if (hits.length === 0) {
+            return;
+        }
+        this.applyTentacleHits(hits, true);
+        this.beneathCooldownMs = beneathAllThingsCooldownMs;
+    }
+
+    private applyTentacleHits(hits: readonly TentacleHit[], isBeneath: boolean): void {
+        const affected: EnemyEntity[] = [];
+        for (const hit of hits) {
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy === undefined || enemy.hp <= 0) {
+                continue;
+            }
+            enemy.hp -= hit.damage;
+            enemy.hitFlashMs = isBeneath ? 260 : 160;
+            enemy.image.setPosition(enemy.image.x + hit.pull.x, enemy.image.y + hit.pull.y);
+            affected.push(enemy);
+
+            const corruptionSource = this.corruptionGrid.findNearestCorruptedPoint(enemy.image, 180);
+            const source = corruptionSource ?? this.leviathan;
+            this.attackGraphics.lineStyle(
+                isBeneath ? 13 : 5 + hit.strikeCount * 2,
+                isBeneath ? 0x2b073f : 0x7443a8,
+                isBeneath ? 0.9 : 0.82,
+            ).beginPath()
+                .moveTo(source.x, source.y)
+                .lineTo((source.x + enemy.image.x) / 2 + (hit.targetId % 2 === 0 ? 22 : -22), (source.y + enemy.image.y) / 2)
+                .lineTo(enemy.image.x, enemy.image.y)
+                .strokePath();
+        }
+        if (isBeneath && affected.length > 0) {
+            const centerX = affected.reduce((sum, enemy) => sum + enemy.image.x, 0) / affected.length;
+            const centerY = affected.reduce((sum, enemy) => sum + enemy.image.y, 0) / affected.length;
+            this.attackGraphics.fillStyle(0x160522, 0.58).fillCircle(centerX, centerY, 190);
+            this.attackGraphics.lineStyle(7, 0x9a62d0, 0.78).strokeCircle(centerX, centerY, 190);
+        }
+    }
+
+    private getAbyssRanks(): AbyssRanks {
+        return {
+            grasp: this.session.getUpgradeRank("grasp-of-the-abyss"),
+            manyArmed: this.session.getUpgradeRank("many-armed-horror"),
+            drag: this.session.getUpgradeRank("drag-them-below"),
+            reach: this.session.getUpgradeRank("abyssal-reach"),
+            eyes: this.session.getUpgradeRank("eyes-of-the-deep"),
+        };
     }
 
     private getDevourTargets(): Array<{

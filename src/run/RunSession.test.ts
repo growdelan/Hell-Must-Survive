@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { collectTickDamage } from "../combat/Combat";
 import { RunSession } from "./RunSession";
 import type { UpgradeDefinition } from "../progression/Upgrades";
+import { abyssUpgrades, gluttonyUpgrades } from "../progression/Upgrades";
 import { getDevourAttackMode } from "../progression/Gluttony";
 
 function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]): readonly UpgradeDefinition[] {
@@ -164,8 +165,8 @@ describe("RunSession", () => {
     });
 
     it("przyspieszony seedowany build osiąga progi 4 i 10 oraz nie blokuje dalszych kart", () => {
-        const first = new RunSession(undefined, 404);
-        const second = new RunSession(undefined, 404);
+        const first = new RunSession(undefined, 404, gluttonyUpgrades);
+        const second = new RunSession(undefined, 404, gluttonyUpgrades);
         first.collectSouls(2200);
         second.collectSouls(2200);
         const firstChoices: string[] = [];
@@ -195,7 +196,7 @@ describe("RunSession", () => {
     });
 
     it("odblokowuje działający capstone przy 10 punktach bez Devouring Maw", () => {
-        const session = new RunSession(undefined, 818);
+        const session = new RunSession(undefined, 818, gluttonyUpgrades);
         session.collectSouls(2200);
 
         for (let point = 0; point < 10; point += 1) {
@@ -211,5 +212,82 @@ describe("RunSession", () => {
         });
         expect(session.getUpgradeRank("devouring-maw")).toBe(0);
         expect(getDevourAttackMode(0, snapshot.ascendantPath === "gluttony", 1)).toBe("endlessMaw");
+    });
+
+    it("przyspieszony seedowany run Abyss osiąga Awakens i Beneath All Things", () => {
+        const first = new RunSession(undefined, 606, abyssUpgrades);
+        const second = new RunSession(undefined, 606, abyssUpgrades);
+        first.collectSouls(2200);
+        second.collectSouls(2200);
+        const firstChoices: string[] = [];
+        const secondChoices: string[] = [];
+
+        for (let point = 0; point < 11; point += 1) {
+            const firstChoice = first.getUpgradeOffer()[0]!.id;
+            const secondChoice = second.getUpgradeOffer()[0]!.id;
+            firstChoices.push(firstChoice);
+            secondChoices.push(secondChoice);
+            first.chooseUpgrade(firstChoice);
+            second.chooseUpgrade(secondChoice);
+            if (point === 3) {
+                expect(first.getSnapshot()).toMatchObject({ abyssAwakened: true, pathPoints: { abyss: 4 } });
+            }
+        }
+
+        expect(firstChoices).toEqual(secondChoices);
+        expect(first.getSnapshot()).toMatchObject({
+            abyssAwakened: true,
+            pathPoints: { abyss: 11 },
+            ascendantPath: "abyss",
+            phase: "levelUp",
+        });
+        expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
+    });
+
+    it("utrzymuje jednego globalnego Ascendant i nie blokuje późniejszych kart", () => {
+        const definitions: readonly UpgradeDefinition[] = [
+            {
+                id: "gluttony-test",
+                name: "Gluttony",
+                path: "gluttony",
+                maxRank: 10,
+                descriptions: ["test"],
+                effect: "future",
+            },
+            {
+                id: "abyss-test",
+                name: "Abyss",
+                path: "abyss",
+                maxRank: 10,
+                descriptions: ["test"],
+                effect: "future",
+            },
+            {
+                id: "abyss-late-card",
+                name: "Abyss Late Card",
+                path: "abyss",
+                maxRank: 1,
+                descriptions: ["test"],
+                effect: "future",
+            },
+        ];
+        const session = new RunSession(undefined, 77, definitions);
+        session.collectSouls(10_000);
+
+        for (let rank = 0; rank < 10; rank += 1) {
+            expect(session.chooseUpgrade("gluttony-test")).toBe(true);
+        }
+        for (let rank = 0; rank < 10; rank += 1) {
+            expect(session.chooseUpgrade("abyss-test")).toBe(true);
+        }
+        expect(session.chooseUpgrade("abyss-late-card")).toBe(true);
+
+        expect(session.getSnapshot()).toMatchObject({
+            gluttonyAwakened: true,
+            abyssAwakened: true,
+            ascendantPath: "gluttony",
+            upgradeRanks: { "abyss-late-card": 1 },
+        });
+        expect(session.tryClaimAscendant("abyss")).toBe(false);
     });
 });

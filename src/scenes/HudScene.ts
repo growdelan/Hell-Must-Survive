@@ -313,11 +313,21 @@ export class HudScene extends Phaser.Scene {
             "bottomless-stomach": "Bottomless Stomach",
             "ruptured-belly": "Ruptured Belly",
             "second-mouth": "Second Mouth",
+            "grasp-of-the-abyss": "Grasp of the Abyss",
+            "many-armed-horror": "Many-Armed Horror",
+            "drag-them-below": "Drag Them Below",
+            "abyssal-reach": "Abyssal Reach",
+            "eyes-of-the-deep": "Eyes of the Deep",
         };
-        const transformation = snapshot.ascendantPath === "gluttony"
-            ? "THE ENDLESS MAW"
-            : snapshot.gluttonyAwakened ? "GLUTTONY AWAKENS" : `GLUTTONY ${snapshot.pathPoints.gluttony}/10`;
-        if ((transformation === "GLUTTONY AWAKENS" || transformation === "THE ENDLESS MAW")
+        const transformation = snapshot.ascendantPath === "abyss"
+            ? "BENEATH ALL THINGS"
+            : snapshot.ascendantPath === "gluttony"
+                ? "THE ENDLESS MAW"
+                : snapshot.pathPoints.abyss >= snapshot.pathPoints.gluttony
+                    ? snapshot.abyssAwakened ? "ABYSS AWAKENS" : `ABYSS ${snapshot.pathPoints.abyss}/10`
+                    : snapshot.gluttonyAwakened ? "GLUTTONY AWAKENS" : `GLUTTONY ${snapshot.pathPoints.gluttony}/10`;
+        if ((transformation === "GLUTTONY AWAKENS" || transformation === "THE ENDLESS MAW"
+            || transformation === "ABYSS AWAKENS" || transformation === "BENEATH ALL THINGS")
             && transformation !== this.lastTransformation) {
             this.transformationText.setText(transformation).setVisible(true);
             this.transformationRemainingMs = 2600;

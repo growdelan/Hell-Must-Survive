@@ -70,6 +70,14 @@ describe("CorruptionGrid", () => {
         expect(grid.isCorrupted({ x: 40, y: 80 })).toBe(true);
         expect(grid.isCorrupted({ x: 200, y: 80 })).toBe(true);
     });
+
+    it("wskazuje najbliższe źródło wizualne Abyss tylko w zadanym sąsiedztwie", () => {
+        const grid = createGrid();
+        grid.addCircle({ x: 60, y: 60 }, 15);
+
+        expect(grid.findNearestCorruptedPoint({ x: 80, y: 60 }, 50)).toEqual({ x: 60, y: 60 });
+        expect(grid.findNearestCorruptedPoint({ x: 220, y: 140 }, 40)).toBeUndefined();
+    });
 });
 
 describe("bazowy bonus Corruption", () => {

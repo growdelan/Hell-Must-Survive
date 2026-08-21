@@ -2,12 +2,13 @@ import { applyDamage } from "../combat/Combat";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
     createUpgradeOffer,
-    gluttonyUpgrades,
+    availableUpgrades,
     type UpgradeCard,
     type UpgradeDefinition,
     type UpgradePath,
 } from "../progression/Upgrades";
 import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gluttonyAwakeningThreshold } from "../progression/Gluttony";
+import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
 import type { DevourTargetClass } from "../progression/DevouringMaw";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "lost";
@@ -36,6 +37,7 @@ export interface RunSnapshot {
     readonly upgradeRanks: Readonly<Record<string, number>>;
     readonly pathPoints: Readonly<Record<UpgradePath, number>>;
     readonly gluttonyAwakened: boolean;
+    readonly abyssAwakened: boolean;
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
     readonly lossReason?: LossReason;
@@ -82,6 +84,7 @@ export class RunSession {
     private devouredEnemies = 0;
     private bottomlessProgress = 0;
     private gluttonyAwakened = false;
+    private abyssAwakened = false;
     private ascendantPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
     public readonly runId = nextRunId++;
@@ -89,7 +92,7 @@ export class RunSession {
     public constructor(
         private readonly config: RunConfig = defaultConfig,
         seed = 1,
-        private readonly upgradeDefinitions: readonly UpgradeDefinition[] = gluttonyUpgrades,
+        private readonly upgradeDefinitions: readonly UpgradeDefinition[] = availableUpgrades,
     ) {
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
@@ -174,7 +177,8 @@ export class RunSession {
         if (this.ascendantPath !== undefined) {
             return this.ascendantPath === path;
         }
-        if (this.getPathPoints(path) < gluttonyAscendantThreshold) {
+        const threshold = path === "abyss" ? abyssAscendantThreshold : gluttonyAscendantThreshold;
+        if (this.getPathPoints(path) < threshold) {
             return false;
         }
         this.ascendantPath = path;
@@ -208,12 +212,19 @@ export class RunSession {
         }
 
         this.upgradeRanks.set(upgradeId, (this.upgradeRanks.get(upgradeId) ?? 0) + 1);
+        const selectedPath = this.upgradeDefinitions.find((definition) => definition.id === upgradeId)?.path;
         const gluttonyPoints = this.getPathPoints("gluttony");
+        const abyssPoints = this.getPathPoints("abyss");
         if (gluttonyPoints >= gluttonyAwakeningThreshold) {
             this.gluttonyAwakened = true;
         }
-        if (gluttonyPoints >= gluttonyAscendantThreshold) {
-            this.tryClaimAscendant("gluttony");
+        if (abyssPoints >= abyssAwakeningThreshold) {
+            this.abyssAwakened = true;
+        }
+        if (selectedPath === "gluttony" && gluttonyPoints >= gluttonyAscendantThreshold) {
+            this.tryClaimAscendant(selectedPath);
+        } else if (selectedPath === "abyss" && abyssPoints >= abyssAscendantThreshold) {
+            this.tryClaimAscendant(selectedPath);
         }
         this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
         this.currentOffer = [];
@@ -250,6 +261,7 @@ export class RunSession {
             upgradeRanks: Object.fromEntries(this.upgradeRanks),
             pathPoints,
             gluttonyAwakened: this.gluttonyAwakened,
+            abyssAwakened: this.abyssAwakened,
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),

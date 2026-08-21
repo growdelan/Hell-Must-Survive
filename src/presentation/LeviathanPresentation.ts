@@ -2,6 +2,7 @@ import Phaser from "phaser";
 
 import type { WorldPoint } from "../combat/Combat";
 import type { RunSnapshot } from "../run/RunSession";
+import { getAbyssVisualProfile } from "../progression/Abyss";
 
 export class LeviathanPresentation {
     private readonly body: Phaser.GameObjects.Graphics;
@@ -9,6 +10,8 @@ export class LeviathanPresentation {
     private readonly wounds: Phaser.GameObjects.Graphics;
     private readonly secondMouth: Phaser.GameObjects.Graphics;
     private readonly aura: Phaser.GameObjects.Graphics;
+    private readonly abyssLimbs: Phaser.GameObjects.Graphics;
+    private readonly abyssEyes: Phaser.GameObjects.Graphics;
     private lastSignature = "";
 
     public constructor(scene: Phaser.Scene, private readonly anchor: Phaser.GameObjects.Components.Transform) {
@@ -17,10 +20,12 @@ export class LeviathanPresentation {
         this.wounds = scene.add.graphics().setDepth(3.5);
         this.secondMouth = scene.add.graphics().setDepth(3.4);
         this.aura = scene.add.graphics().setDepth(2.7);
+        this.abyssLimbs = scene.add.graphics().setDepth(2.75);
+        this.abyssEyes = scene.add.graphics().setDepth(3.55);
     }
 
     public update(snapshot: RunSnapshot, facing: WorldPoint, activeTimeMs: number): void {
-        const objects = [this.body, this.maw, this.wounds, this.secondMouth, this.aura];
+        const objects = [this.body, this.maw, this.wounds, this.secondMouth, this.aura, this.abyssLimbs, this.abyssEyes];
         for (const object of objects) {
             object.setPosition(this.anchor.x, this.anchor.y);
         }
@@ -30,6 +35,7 @@ export class LeviathanPresentation {
         const signature = JSON.stringify({
             ranks: snapshot.upgradeRanks,
             awakened: snapshot.gluttonyAwakened,
+            abyssAwakened: snapshot.abyssAwakened,
             ascendant: snapshot.ascendantPath,
         });
         if (signature !== this.lastSignature) {
@@ -39,6 +45,8 @@ export class LeviathanPresentation {
         const pulse = 1 + Math.sin(activeTimeMs / 180) * 0.035;
         this.wounds.setScale(pulse);
         this.aura.setRotation(activeTimeMs / 1600);
+        this.abyssLimbs.setRotation(Math.sin(activeTimeMs / 520) * 0.08);
+        this.abyssEyes.setScale(1, 0.82 + Math.abs(Math.sin(activeTimeMs / 430)) * 0.18);
     }
 
     public destroy(): void {
@@ -47,6 +55,8 @@ export class LeviathanPresentation {
         this.wounds.destroy();
         this.secondMouth.destroy();
         this.aura.destroy();
+        this.abyssLimbs.destroy();
+        this.abyssEyes.destroy();
     }
 
     private redraw(snapshot: RunSnapshot): void {
@@ -55,6 +65,18 @@ export class LeviathanPresentation {
         const stomachRank = snapshot.upgradeRanks["bottomless-stomach"] ?? 0;
         const ruptureRank = snapshot.upgradeRanks["ruptured-belly"] ?? 0;
         const secondMouthRank = snapshot.upgradeRanks["second-mouth"] ?? 0;
+        const graspRank = snapshot.upgradeRanks["grasp-of-the-abyss"] ?? 0;
+        const armsRank = snapshot.upgradeRanks["many-armed-horror"] ?? 0;
+        const reachRank = snapshot.upgradeRanks["abyssal-reach"] ?? 0;
+        const eyesRank = snapshot.upgradeRanks["eyes-of-the-deep"] ?? 0;
+        const abyssVisual = getAbyssVisualProfile({
+            graspRank,
+            armsRank,
+            reachRank,
+            eyesRank,
+            awakened: snapshot.abyssAwakened,
+            ascendant: snapshot.ascendantPath === "abyss",
+        });
         const awakenedScale = snapshot.gluttonyAwakened ? 1.18 : 1;
         const ascendantScale = snapshot.ascendantPath === "gluttony" ? 1.38 : 1;
 
@@ -102,6 +124,35 @@ export class LeviathanPresentation {
         if (snapshot.gluttonyAwakened) {
             this.aura.lineStyle(snapshot.ascendantPath === "gluttony" ? 7 : 4, 0xf04b43, 0.48)
                 .strokeCircle(0, 0, snapshot.ascendantPath === "gluttony" ? 93 : 72);
+        }
+
+        this.abyssLimbs.clear();
+        for (let index = 0; index < abyssVisual.limbCount; index += 1) {
+            const angle = (Math.PI * 2 * index) / Math.max(1, abyssVisual.limbCount) - Math.PI / 2;
+            const bend = angle + (index % 2 === 0 ? 0.38 : -0.38);
+            const startX = Math.cos(angle) * 35;
+            const startY = Math.sin(angle) * 35;
+            const middleX = Math.cos(bend) * abyssVisual.limbLength * 0.62;
+            const middleY = Math.sin(bend) * abyssVisual.limbLength * 0.62;
+            const endX = Math.cos(angle) * abyssVisual.limbLength;
+            const endY = Math.sin(angle) * abyssVisual.limbLength;
+            this.abyssLimbs.lineStyle(Math.max(3, 9 - reachRank), 0x623b91, 0.88)
+                .beginPath().moveTo(startX, startY).lineTo(middleX, middleY).lineTo(endX, endY).strokePath();
+            this.abyssLimbs.fillStyle(0xb37cff, 0.9).fillCircle(endX, endY, 3 + graspRank);
+        }
+
+        this.abyssEyes.clear();
+        for (let index = 0; index < abyssVisual.eyeCount; index += 1) {
+            const column = index % 4;
+            const row = Math.floor(index / 4);
+            const x = -30 + column * 20 + (row % 2) * 8;
+            const y = -28 + row * 18;
+            this.abyssEyes.fillStyle(0xe5d8ff, 0.95).fillEllipse(x, y, 13, 8);
+            this.abyssEyes.fillStyle(0x26133f, 1).fillCircle(x, y, 3);
+        }
+        if (snapshot.abyssAwakened) {
+            this.aura.lineStyle(snapshot.ascendantPath === "abyss" ? 7 : 4, 0x8d5bd1, 0.52)
+                .strokeCircle(0, 0, snapshot.ascendantPath === "abyss" ? 101 : 76);
         }
     }
 }

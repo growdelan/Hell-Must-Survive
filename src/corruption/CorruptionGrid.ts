@@ -80,6 +80,34 @@ export class CorruptionGrid {
         return this.corruptedCells.has(this.getKey(column, row));
     }
 
+    public findNearestCorruptedPoint(point: WorldPoint, maxDistance: number): WorldPoint | undefined {
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(maxDistance) || maxDistance < 0) {
+            return undefined;
+        }
+        const minimumColumn = this.clampColumn(Math.floor((point.x - maxDistance) / this.config.cellSize));
+        const maximumColumn = this.clampColumn(Math.floor((point.x + maxDistance) / this.config.cellSize));
+        const minimumRow = this.clampRow(Math.floor((point.y - maxDistance) / this.config.cellSize));
+        const maximumRow = this.clampRow(Math.floor((point.y + maxDistance) / this.config.cellSize));
+        let nearest: WorldPoint | undefined;
+        let nearestDistanceSquared = maxDistance ** 2;
+
+        for (let row = minimumRow; row <= maximumRow; row += 1) {
+            for (let column = minimumColumn; column <= maximumColumn; column += 1) {
+                if (!this.corruptedCells.has(this.getKey(column, row))) {
+                    continue;
+                }
+                const cell = this.createCell(column, row);
+                const candidate = { x: cell.x + cell.width / 2, y: cell.y + cell.height / 2 };
+                const candidateDistanceSquared = (candidate.x - point.x) ** 2 + (candidate.y - point.y) ** 2;
+                if (candidateDistanceSquared <= nearestDistanceSquared) {
+                    nearest = candidate;
+                    nearestDistanceSquared = candidateDistanceSquared;
+                }
+            }
+        }
+        return nearest;
+    }
+
     private circleIntersectsCell(origin: WorldPoint, radius: number, column: number, row: number): boolean {
         const left = column * this.config.cellSize;
         const top = row * this.config.cellSize;

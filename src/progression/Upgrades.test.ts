@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SeededRandom } from "./SeededRandom";
-import { createUpgradeOffer, gluttonyUpgrades } from "./Upgrades";
+import { abyssUpgrades, availableUpgrades, createUpgradeOffer, gluttonyUpgrades } from "./Upgrades";
 
 describe("oferta upgrade'ów", () => {
     it("zwraca trzy różne legalne karty deterministycznie", () => {
@@ -32,5 +32,19 @@ describe("oferta upgrade'ów", () => {
             "Second Mouth",
         ]);
         expect(gluttonyUpgrades.every((upgrade) => upgrade.path === "gluttony" && upgrade.maxRank === 3)).toBe(true);
+    });
+
+    it("zawiera pięć kart Abyss po trzy rangi w seedowanej wspólnej puli", () => {
+        expect(abyssUpgrades.map((upgrade) => upgrade.name)).toEqual([
+            "Grasp of the Abyss",
+            "Many-Armed Horror",
+            "Drag Them Below",
+            "Abyssal Reach",
+            "Eyes of the Deep",
+        ]);
+        expect(abyssUpgrades.every((upgrade) => upgrade.path === "abyss" && upgrade.maxRank === 3)).toBe(true);
+        expect(availableUpgrades).toHaveLength(10);
+        expect(createUpgradeOffer(availableUpgrades, new Map(), new SeededRandom(77)).map((card) => card.id))
+            .toEqual(createUpgradeOffer(availableUpgrades, new Map(), new SeededRandom(77)).map((card) => card.id));
     });
 });
