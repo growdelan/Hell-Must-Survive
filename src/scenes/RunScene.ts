@@ -50,6 +50,7 @@ import {
     type EnemyDeathProvenance,
     type HellspawnRanks,
 } from "../progression/Hellspawn";
+import { resolveHybridTentacleHit } from "../progression/Hybrids";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -264,7 +265,11 @@ export class RunScene extends Phaser.Scene {
             }
 
             enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - delta);
-            enemy.image.setTint(enemy.hitFlashMs > 0 ? 0xffffff : enemy.role === "penitent" ? 0xe8d695 : 0x9fb4ca);
+            enemy.image.setTint(enemy.hitFlashMs > 0
+                ? 0xffffff
+                : enemy.broodInfected
+                    ? 0xcf3c68
+                    : enemy.role === "penitent" ? 0xe8d695 : 0x9fb4ca);
             enemy.attackCooldownMs -= delta;
             const attack = this.updateEnemy(enemy);
             if (attack !== undefined) {
@@ -306,7 +311,7 @@ export class RunScene extends Phaser.Scene {
         }
 
         this.devourAttackNumber += 1;
-        const devouredClasses: DevourTargetClass[] = [];
+        const devouredEnemies: EnemyEntity[] = [];
         for (const hit of hits) {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
@@ -314,13 +319,12 @@ export class RunScene extends Phaser.Scene {
                 enemy.hp -= hit.damage;
                 enemy.hitFlashMs = 180;
                 if (devoured) {
-                    this.session.recordDevoured(hit.targetClass);
-                    devouredClasses.push(hit.targetClass);
+                    devouredEnemies.push(enemy);
                 }
             }
         }
-        for (let ruptureIndex = 0; ruptureIndex < devouredClasses.length; ruptureIndex += 1) {
-            this.performRupture();
+        for (const enemy of devouredEnemies) {
+            this.recordDevourKill(enemy, "devour");
         }
         if (attackMode === "endlessMaw") {
             this.attackGraphics.fillStyle(0xf23d44, 0.34).fillCircle(this.leviathan.x, this.leviathan.y, 360);
@@ -467,8 +471,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     private updateBrood(delta: number): void {
-        const snapshot = this.session.getSnapshot();
-        this.broodSystem.setBuild(this.getHellspawnRanks(), snapshot.ascendantPath === "hellspawn");
+        this.syncBroodBuild();
         const result = this.broodSystem.advance(
             delta,
             this.leviathan,
@@ -538,14 +541,27 @@ export class RunScene extends Phaser.Scene {
 
     private applyTentacleHits(hits: readonly TentacleHit[], isBeneath: boolean): void {
         const affected: EnemyEntity[] = [];
+        const devouredEnemies: EnemyEntity[] = [];
+        const hasFeedingTentacles = this.session.getUpgradeRank("feeding-tentacles") > 0;
+        const hasTentacledBrood = this.session.getUpgradeRank("tentacled-brood") > 0;
         for (const hit of hits) {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp -= hit.damage;
+            const resolution = resolveHybridTentacleHit(
+                hit,
+                enemy.hp,
+                hasFeedingTentacles,
+                hasTentacledBrood,
+            );
+            enemy.hp -= resolution.damage;
+            enemy.broodInfected ||= resolution.infected;
             enemy.hitFlashMs = isBeneath ? 260 : 160;
-            enemy.image.setPosition(enemy.image.x + hit.pull.x, enemy.image.y + hit.pull.y);
+            enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
+            if (resolution.devoured) {
+                devouredEnemies.push(enemy);
+            }
             affected.push(enemy);
 
             const corruptionSource = this.corruptionGrid.findNearestCorruptedPoint(enemy.image, 180);
@@ -560,12 +576,38 @@ export class RunScene extends Phaser.Scene {
                 .lineTo(enemy.image.x, enemy.image.y)
                 .strokePath();
         }
+        for (const enemy of devouredEnemies) {
+            this.recordDevourKill(enemy, "feedingTentacles");
+            this.attackGraphics.lineStyle(9, 0xd43e51, 0.9).lineBetween(
+                enemy.image.x,
+                enemy.image.y,
+                this.leviathan.x,
+                this.leviathan.y,
+            );
+        }
         if (isBeneath && affected.length > 0) {
             const centerX = affected.reduce((sum, enemy) => sum + enemy.image.x, 0) / affected.length;
             const centerY = affected.reduce((sum, enemy) => sum + enemy.image.y, 0) / affected.length;
             this.attackGraphics.fillStyle(0x160522, 0.58).fillCircle(centerX, centerY, 190);
             this.attackGraphics.lineStyle(7, 0x9a62d0, 0.78).strokeCircle(centerX, centerY, 190);
         }
+    }
+
+    private recordDevourKill(enemy: EnemyEntity, provenance: "devour" | "feedingTentacles"): void {
+        enemy.deathProvenance = provenance;
+        this.session.recordDevoured(enemy.targetClass);
+        this.performRupture();
+        if (this.session.getUpgradeRank("brood-feast") > 0) {
+            this.syncBroodBuild();
+            this.broodSystem.spawnFromDevour(this.leviathan);
+        }
+    }
+
+    private syncBroodBuild(): void {
+        this.broodSystem.setBuild(
+            this.getHellspawnRanks(),
+            this.session.getSnapshot().ascendantPath === "hellspawn",
+        );
     }
 
     private getAbyssRanks(): AbyssRanks {

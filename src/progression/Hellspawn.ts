@@ -6,7 +6,7 @@ export const hellspawnAscendantThreshold = 10;
 
 export type BroodKind = "larva" | "parasite" | "hellspawn";
 export type BroodLifecycle = "maturing" | "seeking" | "hunting";
-export type EnemyDeathProvenance = "standard" | "infernalSpines" | "hellspawnAttack" | "broodExplosion";
+export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines" | "hellspawnAttack" | "broodExplosion";
 
 export interface HellspawnRanks {
     readonly broodWithin: number;
@@ -194,6 +194,13 @@ export class BroodSystem {
         return spawned;
     }
 
+    public spawnFromDevour(origin: WorldPoint): BroodEntitySnapshot | undefined {
+        if (this.random.next() >= 0.5) {
+            return undefined;
+        }
+        return this.spawn("larva", origin);
+    }
+
     public advance(
         deltaMs: number,
         leviathan: WorldPoint,
@@ -318,7 +325,7 @@ export class BroodDefeatResolver {
         }
         this.resolvedEnemyIds.add(defeat.enemyId);
         const spawned = [...broodSystem.handleEnemyDeath(defeat, defeat.distanceFromLeviathan, defeat.provenance)];
-        if (defeat.infected && defeat.provenance !== "broodExplosion") {
+        if (defeat.infected) {
             pushIfDefined(spawned, broodSystem.spawn("hellspawn", defeat));
         }
         return { soulsValue: defeat.soulsValue, spawned };

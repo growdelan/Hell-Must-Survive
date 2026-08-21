@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { collectTickDamage } from "../combat/Combat";
 import { RunSession } from "./RunSession";
 import type { UpgradeDefinition } from "../progression/Upgrades";
-import { abyssUpgrades, gluttonyUpgrades, hellspawnUpgrades } from "../progression/Upgrades";
+import { abyssUpgrades, availableUpgrades, gluttonyUpgrades, hellspawnUpgrades } from "../progression/Upgrades";
 import { getDevourAttackMode } from "../progression/Gluttony";
 
 function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]): readonly UpgradeDefinition[] {
@@ -320,4 +320,71 @@ describe("RunSession", () => {
         });
         expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
     });
+
+    it.each([
+        ["feeding-tentacles", ["gluttony", "abyss"], 811],
+        ["brood-feast", ["gluttony", "hellspawn"], 812],
+        ["tentacled-brood", ["abyss", "hellspawn"], 813],
+    ] as const)("przyspieszony seedowany run odblokowuje %s i oferuje ją najpóźniej w trzecim level-upie",
+        (hybridId, requiredPaths, seed) => {
+            const first = runHybridScenario(hybridId, requiredPaths, seed);
+            const second = runHybridScenario(hybridId, requiredPaths, seed);
+
+            expect(first.choices).toEqual(second.choices);
+            expect(first.offerNumber).toBeGreaterThanOrEqual(1);
+            expect(first.offerNumber).toBeLessThanOrEqual(3);
+            expect(first.pathPointsAfterChoice).toEqual(first.pathPointsBeforeChoice);
+            expect(first.rank).toBe(1);
+        });
 });
+
+function runHybridScenario(
+    hybridId: string,
+    requiredPaths: readonly ["gluttony" | "abyss" | "hellspawn", "gluttony" | "abyss" | "hellspawn"],
+    seed: number,
+): {
+    readonly choices: readonly string[];
+    readonly offerNumber: number;
+    readonly pathPointsBeforeChoice: RunSession["getSnapshot"] extends () => infer Snapshot
+        ? Snapshot extends { pathPoints: infer Points } ? Points : never : never;
+    readonly pathPointsAfterChoice: RunSession["getSnapshot"] extends () => infer Snapshot
+        ? Snapshot extends { pathPoints: infer Points } ? Points : never : never;
+    readonly rank: number;
+} {
+    const session = new RunSession(undefined, seed, availableUpgrades);
+    session.collectSouls(20_000);
+    const choices: string[] = [];
+    let eligibleOfferNumber = 0;
+    let pathPointsBeforeChoice = session.getSnapshot().pathPoints;
+
+    for (let choiceIndex = 0; choiceIndex < 45 && session.getUpgradeRank(hybridId) === 0; choiceIndex += 1) {
+        const snapshot = session.getSnapshot();
+        const eligible = requiredPaths.every((path) => snapshot.pathPoints[path] >= 3);
+        if (eligible) {
+            eligibleOfferNumber += 1;
+        }
+        const offer = session.getUpgradeOffer();
+        const hybrid = offer.find((card) => card.id === hybridId);
+        if (hybrid !== undefined) {
+            pathPointsBeforeChoice = snapshot.pathPoints;
+            choices.push(hybrid.id);
+            session.chooseUpgrade(hybrid.id);
+            break;
+        }
+        const neededPath = requiredPaths.find((path) => snapshot.pathPoints[path] < 3);
+        const selected = offer.find((card) => card.requiredPathPoints === undefined && card.path === neededPath)
+            ?? offer.find((card) => card.requiredPathPoints === undefined)
+            ?? offer[0];
+        expect(selected).toBeDefined();
+        choices.push(selected!.id);
+        session.chooseUpgrade(selected!.id);
+    }
+
+    return {
+        choices,
+        offerNumber: eligibleOfferNumber,
+        pathPointsBeforeChoice,
+        pathPointsAfterChoice: session.getSnapshot().pathPoints,
+        rank: session.getUpgradeRank(hybridId),
+    };
+}

@@ -1,5 +1,7 @@
 import Phaser from "phaser";
 
+import { getUpgradePathLabel } from "../presentation/UpgradeCardPresentation";
+
 import {
     gameEvents,
     registryKeys,
@@ -318,6 +320,14 @@ export class HudScene extends Phaser.Scene {
             "drag-them-below": "Drag Them Below",
             "abyssal-reach": "Abyssal Reach",
             "eyes-of-the-deep": "Eyes of the Deep",
+            "brood-within": "Brood Within",
+            "parasitic-birth": "Parasitic Birth",
+            "infernal-spines": "Infernal Spines",
+            "living-carcass": "Living Carcass",
+            "broodmother": "Broodmother",
+            "feeding-tentacles": "Feeding Tentacles",
+            "brood-feast": "Brood Feast",
+            "tentacled-brood": "Tentacled Brood",
         };
         const transformation = snapshot.ascendantPath === "abyss"
             ? "BENEATH ALL THINGS"
@@ -334,7 +344,8 @@ export class HudScene extends Phaser.Scene {
         }
         this.lastTransformation = transformation;
         this.upgradesText.setText([transformation, ...Object.entries(snapshot.upgradeRanks)
-            .map(([id, rank]) => `${upgradeNames[id] ?? id}  ${rank}/3`)
+            .map(([id, rank]) => `${upgradeNames[id] ?? id}  ${rank}/${id === "feeding-tentacles"
+                || id === "brood-feast" || id === "tentacled-brood" ? 1 : 3}`)
         ].join("\n"));
     }
 
@@ -372,7 +383,7 @@ export class HudScene extends Phaser.Scene {
                 this.refreshCardSelection();
             });
             background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
-            const pathLabel = { gluttony: "GLUTTONY", abyss: "ABYSS", hellspawn: "HELLSPAWN" }[card.path];
+            const pathLabel = getUpgradePathLabel(card);
             const text = this.add.text(x, 225, `${index + 1}\n\n${card.name}\n\n${pathLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
                 align: "center",
                 color: "#f7edf4",

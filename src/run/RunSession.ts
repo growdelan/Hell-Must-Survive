@@ -3,6 +3,7 @@ import { SeededRandom } from "../progression/SeededRandom";
 import {
     createUpgradeOffer,
     availableUpgrades,
+    isHybridUpgrade,
     type UpgradeCard,
     type UpgradeDefinition,
     type UpgradePath,
@@ -85,6 +86,8 @@ export class RunSession {
     private externallyPaused = false;
     private currentOffer: UpgradeCard[] = [];
     private readonly upgradeRanks = new Map<string, number>();
+    private readonly hybridOfferDeadlines = new Map<string, number>();
+    private readonly offeredHybridIds = new Set<string>();
     private devouredEnemies = 0;
     private bottomlessProgress = 0;
     private gluttonyAwakened = false;
@@ -316,7 +319,7 @@ export class RunSession {
     }
 
     private getPathPoints(path: UpgradePath): number {
-        return this.upgradeDefinitions.reduce((total, definition) => definition.path === path
+        return this.upgradeDefinitions.reduce((total, definition) => definition.path === path && !isHybridUpgrade(definition)
             ? total + (this.upgradeRanks.get(definition.id) ?? 0)
             : total, 0);
     }
@@ -331,7 +334,38 @@ export class RunSession {
     }
 
     private prepareNextOffer(): void {
-        this.currentOffer = createUpgradeOffer(this.upgradeDefinitions, this.upgradeRanks, this.random);
+        const pathPoints = {
+            gluttony: this.getPathPoints("gluttony"),
+            abyss: this.getPathPoints("abyss"),
+            hellspawn: this.getPathPoints("hellspawn"),
+        } satisfies Record<UpgradePath, number>;
+        for (const definition of this.upgradeDefinitions) {
+            if (!isHybridUpgrade(definition) || this.getUpgradeRank(definition.id) > 0
+                || this.offeredHybridIds.has(definition.id) || this.hybridOfferDeadlines.has(definition.id)) {
+                continue;
+            }
+            const eligible = Object.entries(definition.requiredPathPoints ?? {}).every(([path, required]) =>
+                pathPoints[path as UpgradePath] >= (required ?? 0));
+            if (eligible) {
+                this.hybridOfferDeadlines.set(definition.id, 3);
+            }
+        }
+        const guaranteedUpgradeIds = [...this.hybridOfferDeadlines]
+            .filter(([, remainingOffers]) => remainingOffers <= 1)
+            .map(([id]) => id);
+        this.currentOffer = createUpgradeOffer(this.upgradeDefinitions, this.upgradeRanks, this.random, 3, {
+            pathPoints,
+            guaranteedUpgradeIds,
+        });
+        const offeredIds = new Set(this.currentOffer.map((card) => card.id));
+        for (const [id, remainingOffers] of this.hybridOfferDeadlines) {
+            if (offeredIds.has(id)) {
+                this.hybridOfferDeadlines.delete(id);
+                this.offeredHybridIds.add(id);
+            } else {
+                this.hybridOfferDeadlines.set(id, remainingOffers - 1);
+            }
+        }
         if (this.currentOffer.length === 0) {
             this.pendingLevelUps = 0;
         }

@@ -8,6 +8,7 @@ export interface UpgradeDefinition {
     readonly path: UpgradePath;
     readonly maxRank: number;
     readonly descriptions: readonly string[];
+    readonly requiredPathPoints?: Readonly<Partial<Record<UpgradePath, number>>>;
     readonly effect:
         | "devour"
         | "feast"
@@ -24,6 +25,9 @@ export interface UpgradeDefinition {
         | "infernalSpines"
         | "livingCarcass"
         | "broodmother"
+        | "feedingTentacles"
+        | "broodFeast"
+        | "tentacledBrood"
         | "future";
 }
 
@@ -222,17 +226,67 @@ export const hellspawnUpgrades: readonly UpgradeDefinition[] = [
     },
 ];
 
-export const availableUpgrades: readonly UpgradeDefinition[] = [...gluttonyUpgrades, ...abyssUpgrades, ...hellspawnUpgrades];
+export const hybridUpgrades: readonly UpgradeDefinition[] = [
+    {
+        id: "feeding-tentacles",
+        name: "Feeding Tentacles",
+        path: "gluttony",
+        maxRank: 1,
+        descriptions: ["Macki podają schwytane zwykłe cele do paszczy i uruchamiają efekty Devour."],
+        requiredPathPoints: { gluttony: 3, abyss: 3 },
+        effect: "feedingTentacles",
+    },
+    {
+        id: "brood-feast",
+        name: "Brood Feast",
+        path: "gluttony",
+        maxRank: 1,
+        descriptions: ["Pożarta ofiara może dojrzeć w Hellspawna z zachowaniem limitu pomiotu."],
+        requiredPathPoints: { gluttony: 3, hellspawn: 3 },
+        effect: "broodFeast",
+    },
+    {
+        id: "tentacled-brood",
+        name: "Tentacled Brood",
+        path: "abyss",
+        maxRank: 1,
+        descriptions: ["Macki zakażają trafione cele, które po śmierci rodzą Hellspawna."],
+        requiredPathPoints: { abyss: 3, hellspawn: 3 },
+        effect: "tentacledBrood",
+    },
+];
+
+export const availableUpgrades: readonly UpgradeDefinition[] = [
+    ...gluttonyUpgrades,
+    ...abyssUpgrades,
+    ...hellspawnUpgrades,
+    ...hybridUpgrades,
+];
 export const milestoneThreeUpgrades = gluttonyUpgrades;
+
+export interface UpgradeOfferOptions {
+    readonly pathPoints?: Readonly<Partial<Record<UpgradePath, number>>>;
+    readonly guaranteedUpgradeIds?: readonly string[];
+}
 
 export function createUpgradeOffer(
     definitions: readonly UpgradeDefinition[],
     ranks: ReadonlyMap<string, number>,
     random: SeededRandom,
     count = 3,
+    options: UpgradeOfferOptions = {},
 ): UpgradeCard[] {
-    const legal = definitions.filter((definition) => (ranks.get(definition.id) ?? 0) < definition.maxRank);
-    return random.shuffle(legal).slice(0, Math.max(0, count)).map((definition) => {
+    const legal = definitions.filter((definition) => (ranks.get(definition.id) ?? 0) < definition.maxRank
+        && meetsPathRequirements(definition, options.pathPoints));
+    const safeCount = Math.max(0, count);
+    const legalById = new Map(legal.map((definition) => [definition.id, definition]));
+    const guaranteed = [...new Set(options.guaranteedUpgradeIds ?? [])]
+        .flatMap((id) => legalById.get(id) ?? [])
+        .slice(0, safeCount);
+    const guaranteedIds = new Set(guaranteed.map((definition) => definition.id));
+    const selected = [...guaranteed, ...random.shuffle(legal.filter((definition) => !guaranteedIds.has(definition.id)))]
+        .slice(0, safeCount);
+    return selected.map((definition) => {
         const currentRank = ranks.get(definition.id) ?? 0;
         return {
             ...definition,
@@ -241,4 +295,16 @@ export function createUpgradeOffer(
             description: definition.descriptions[currentRank] ?? definition.descriptions.at(-1) ?? "",
         };
     });
+}
+
+export function isHybridUpgrade(definition: UpgradeDefinition): boolean {
+    return definition.requiredPathPoints !== undefined;
+}
+
+function meetsPathRequirements(
+    definition: UpgradeDefinition,
+    pathPoints: Readonly<Partial<Record<UpgradePath, number>>> = {},
+): boolean {
+    return Object.entries(definition.requiredPathPoints ?? {}).every(([path, required]) =>
+        (pathPoints[path as UpgradePath] ?? 0) >= (required ?? 0));
 }
