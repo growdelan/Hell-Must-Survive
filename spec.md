@@ -2,20 +2,110 @@
 
 ## Cel
 
-- Problem:
-- Użytkownicy:
-- Oczekiwany rezultat:
-- Poza zakresem:
+- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów i fizyczna transformacja Lewiatana tworzą satysfakcjonującą, powtarzalną pętlę survivors-like.
+- Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
+- Oczekiwany rezultat: wewnętrzny build jednego kompletnego, około 15-minutowego runu, który pozwala zbudować czystą albo hybrydową mutację, obronić Wrota i pokonać finałowego bossa.
+- Poza zakresem: meta-progresja, inne demony, wiele map, `Crusade Adaptation`, publiczne demo, portrait, ręczne ataki, wrapper desktopowy, Steam i natywne wydanie macOS.
 
 ## Zakres funkcjonalny
 
-Opisz najważniejsze przypadki użycia, przepływy oraz jawne ograniczenia bez niepotrzebnych szczegółów implementacyjnych.
+### Pętla runu
+
+1. Gracz uruchamia run i w ciągu 10 sekund przejmuje kontrolę nad Lewiatanem.
+2. Porusza się po arenie, podczas gdy ataki działają automatycznie.
+3. Broni własnego HP oraz Wrót Piekła przed przeciwnikami o różnych priorytetach celu.
+4. Pokonani przeciwnicy pozostawiają Souls i Corruption.
+5. Souls podnoszą poziom; czas zatrzymuje się, a gracz wybiera jedną z maksymalnie trzech legalnych kart.
+6. Rangi kart rozwijają Gluttony, Abyss, Hellspawn albo jedną z trzech hybryd i zmieniają wygląd Lewiatana.
+7. Pięć faz krucjaty eskaluje do pojawienia się `Sir Gabriel, the Unbroken` około czternastej minuty.
+8. Zabicie bossa kończy run zwycięstwem; śmierć Lewiatana albo zniszczenie Wrót kończy go porażką.
+9. Ekran wyniku pokazuje statystyki i umożliwia natychmiastowe `Run Again`.
+
+### Sterowanie i prezentacja
+
+- Gracz steruje wyłącznie ruchem: klawiaturą, gamepadem albo wirtualnym joystickiem.
+- Zmiana aktywnego urządzenia wejścia nie wymaga restartu.
+- Utrata fokusu, ręczna pauza, level-up i portrait są niezależnymi powodami zatrzymania gry.
+- Mobile web jest obsługiwane w landscape; portrait wyświetla blokującą planszę obrotu.
+- HUD pokazuje HP Lewiatana, HP Wrót, Souls, poziom, timer, fazę, upgrade'y i zagrożenie Wrót poza ekranem.
+- MVP używa proceduralnych placeholderów podczas implementacji, a przed playtestem otrzymuje spójne rasterowe assety.
+
+### Reguły progresji
+
+- Pula zawiera 15 bazowych upgrade'ów po trzy rangi i 3 jednorazowe hybrydy.
+- Ranga bazowego upgrade'u dodaje punkt odpowiedniej ścieżki.
+- `Awakens` uruchamia się przy 4 punktach, a pierwszy i jedyny `Ascendant` przy 10 punktach.
+- Hybryda staje się legalna przy 3 punktach w obu wymaganych ścieżkach i musi pojawić się w ciągu trzech kolejnych level-upów.
+- MVP nie zawiera rerolli, banish, skip, aktywnych zdolności ani meta-waluty.
+- Szczegółowy katalog kart, ról przeciwników i faz znajduje się w kanonicznym GDD.
 
 ## Architektura i przepływ danych
 
 - Plik `index.html` i konfiguracja npm znajdują się w katalogu głównym repozytorium.
-- Kod gry znajduje się w `src/`; modułem wejściowym jest `src/main.ts`.
+- Kod gry znajduje się w `src/`; `src/main.ts` pozostaje cienkim modułem wejściowym konfigurującym Phaser i rejestrującym sceny.
 - Vite uruchamia serwer deweloperski i generuje statyczny build produkcyjny w ignorowanym katalogu `dist/`.
+
+### Sceny i odpowiedzialności
+
+- `BootScene` ładuje assety, tworzy usługi wspólne i przechodzi do runu.
+- `RunScene` utrzymuje świat Phaser, Arcade Physics, encje, kamerę i adaptery systemów rozgrywki.
+- `HudScene` działa równolegle do `RunScene`, renderuje HUD, pauzę, portrait oraz wybór upgrade'u i komunikuje się typowanymi zdarzeniami.
+- `ResultScene` prezentuje niezmienny `RunResult` i obsługuje restart albo powrót do ekranu startowego.
+- Czysty model `RunSession` jest źródłem stanu runu; sceny nie duplikują reguł progresji, zakończenia ani timera.
+
+### Przepływ danych
+
+1. Adaptery wejścia łączą aktywne urządzenie w znormalizowany `InputVector`.
+2. `RunScene` przekazuje aktywny czas i wejście do `RunSession` oraz systemów encji.
+3. Systemy walki, Souls, upgrade'ów, Corruption i krucjat zmieniają model przez jawne operacje domenowe.
+4. `RunSession` publikuje zdarzenia przez `GameEventMap`; `HudScene` tylko prezentuje snapshot i wysyła decyzje użytkownika.
+5. Po stanie końcowym tworzony jest niezmienny `RunResult` przekazywany do `ResultScene`.
+
+### Wewnętrzne kontrakty
+
+| Kontrakt | Odpowiedzialność |
+| --- | --- |
+| `RunConfig` | Seed, krzywe balansu, limity obiektów, fazy oraz wyłącznie deweloperskie przyspieszenie i preset buildu. |
+| `RunSession` | Autorytatywny stan, aktywny timer, faza, HP, progresja, pauzy i zakończenie. |
+| `RunPhase` | `playing`, `levelUp`, `paused`, `won` albo `lost`; uruchomienie scen pozostaje poza modelem runu. |
+| `RunSnapshot` | Tylko-do-odczytu dane potrzebne HUD-owi bez referencji do obiektów Phaser. |
+| `RunResult` | Wynik, przyczyna końca, czas, seed, statystyki, upgrade'y i pozostałe HP. |
+| `InputVector` | Znormalizowany kierunek `x`, `y` o długości nieprzekraczającej 1 oraz ostatnie aktywne źródło. |
+| `PauseReason` | `manual`, `blur`, `portrait` albo `levelUp`; run wznawia się dopiero po usunięciu wszystkich powodów. |
+| `EnemyDefinition` | Statystyki, klasa celu, zachowanie, wartość Souls, tagi odporności i klucz prezentacji. |
+| `UpgradeDefinition` | Ścieżka, limit rang, wymagania, efekt, warstwa wizualna i zasady oferty. |
+| `CrusadePhaseDefinition` | Przedział aktywnego czasu, zestaw spawnów, intensywność i komunikat fazy. |
+| `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
+
+Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
+
+### Systemy rozgrywki
+
+- Definicje przeciwników, upgrade'ów i krucjat są niemutowalnymi modułami TypeScript oddzielonymi od wykonujących je systemów.
+- Seedowany generator liczb losowych jest wstrzykiwany do ofert kart i dyrektora krucjat; logika domenowa nie wywołuje bezpośrednio `Math.random`.
+- Arcade Physics obsługuje ruch, proste kolizje i overlap. Arena MVP nie ma przeszkód wymagających navmesha ani pathfindingu.
+- Przeciwnicy kierują się bezpośrednio do celu zgodnie z rolą; ograniczona separacja zapobiega pełnemu nakładaniu bez kosztownej symulacji tłumu.
+- Leviathan jest kontenerem modułów wizualnych. Jego logiczny hitbox i statystyki nie rosną automatycznie ze skalą grafiki.
+- Corruption jest rzadką siatką logiczną renderowaną zbiorczo do `RenderTexture`; efekt sprawdza komórkę Lewiatana zamiast kolizji z osobnymi plamami.
+- Przeciwnicy, pociski, Souls, pasożyty i Hellspawny używają poolingu oraz limitów z `RunConfig`.
+- Po osiągnięciu limitu pomiotu nowy spawn jest pomijany; aktywna jednostka nie jest usuwana w celu zwolnienia miejsca.
+
+### Reguły brzegowe
+
+- Timer liczy tylko aktywny czas `playing`; pauza i wybór karty nie przesuwają harmonogramu krucjat.
+- Nadmiar Souls może zakolejkować kilka level-upów, ale każda decyzja jest pokazywana osobno.
+- Oferta nie zawiera duplikatów ani kart z maksymalną rangą. Jeśli legalnych kart jest mniej niż trzy, pokazuje wszystkie; przy pustej puli automatycznie wraca do gry.
+- Boss ma tagi odporności na egzekucję i wymuszone przemieszczenie; elity używają osłabionych wariantów kontroli.
+- Jeżeli śmierć Lewiatana albo Wrót wystąpi w tej samej aktualizacji co śmierć bossa, porażka ma pierwszeństwo.
+- Zdarzenia wynikające z zakończonego runu nie mogą uruchomić kolejnego level-upu, spawnu ani obrażeń.
+- Utrata jednego powodu pauzy nie wznawia gry, dopóki pozostaje inny aktywny powód.
+
+### Assety i narzędzia deweloperskie
+
+- Do Milestone 11 mechaniki używają czytelnych kształtów, warstw i VFX tworzonych w Phaserze.
+- Rasterowe assety playtestowe trafiają do `public/assets`; proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug.
+- Seed, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV` i nie trafiają do produkcyjnego przepływu użytkownika.
+- MVP nie wysyła telemetrii, nie używa backendu, nie zapisuje progresji i nie wymaga sekretów.
 
 ## Decyzje techniczne
 
@@ -34,10 +124,66 @@ Opisz najważniejsze przypadki użycia, przepływy oraz jawne ograniczenia bez n
 - Konsekwencje: ewentualny wrapper desktopowy i integracja Steam wymagają późniejszej, jawnej decyzji technicznej.
 - Dotyczy PRD / milestone'u: Milestone 0.
 
+- Decyzja: oddzielić czysty model `RunSession` i definicje danych od obiektów Phaser.
+- Uzasadnienie: reguły progresji, ofert, krucjat i zakończenia muszą być deterministyczne oraz testowalne bez renderera.
+- Konsekwencje: sceny adaptują model do Phaser, ale nie przechowują równoległej prawdy domenowej.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 1–11.
+
+- Decyzja: używać typowanych modułów TypeScript jako definicji przeciwników, upgrade'ów i faz.
+- Uzasadnienie: kompilator ma wykrywać brakujące pola i niezgodne efekty bez wprowadzania runtime schema ani dodatkowej warstwy JSON.
+- Konsekwencje: dane balansowe wymagają buildu, ale pozostają łatwe do testowania i refaktoryzacji.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 3–10.
+
+- Decyzja: stosować seedowany generator losowy do wszystkich decyzji wpływających na przebieg runu.
+- Uzasadnienie: ten sam seed musi odtwarzać oferty kart i harmonogram losowych spawnów w testach oraz debugowaniu.
+- Konsekwencje: bezpośrednie `Math.random` jest niedozwolone w logice rozgrywki.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 3–13.
+
+- Decyzja: używać Phaser Arcade Physics, bez ECS, pathfindingu i zewnętrznego silnika fizyki.
+- Uzasadnienie: arena nie zawiera przeszkód, a proste sterowanie do celu wystarcza ośmiu rolom przeciwników.
+- Konsekwencje: separacja i unikanie nakładania muszą pozostać lekkie; złożona nawigacja wymagałaby osobnej decyzji.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 1–11.
+
+- Decyzja: od początku normalizować klawiaturę, gamepad i dotyk przez jedną warstwę wejścia.
+- Uzasadnienie: mobile landscape jest kryterium MVP, a późniejsze dopinanie dotyku grozi przebudową scen i HUD-u.
+- Konsekwencje: każdy milestone z interakcją jest sprawdzany co najmniej na desktopie i w emulacji dotyku.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 1–13.
+
+- Decyzja: przechowywać Corruption jako rzadką siatkę logiczną i renderować zbiorczo przez `RenderTexture`.
+- Uzasadnienie: tysiące trwałych plam jako osobne obiekty pogorszyłyby wydajność i liczbę kolizji.
+- Konsekwencje: dokładność granicy skażenia zależy od rozmiaru komórki, który pozostaje parametrem balansu.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 5.
+
+- Decyzja: oddzielić modułowe warstwy wizualne Lewiatana od logicznego hitboxu.
+- Uzasadnienie: build musi rosnąć wizualnie bez nieprzewidywalnej zmiany kolizji i przejść przez hordę.
+- Konsekwencje: ewentualne zmiany hitboxu są jawnym efektem danych, a nie skutkiem skalowania sprite'a.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 4, 6, 7, 11–12.
+
+- Decyzja: używać poolingu i twardych limitów dla często tworzonych obiektów.
+- Uzasadnienie: końcówka runu musi pozostać responsywna także w emulowanym środowisku mobilnym.
+- Konsekwencje: przekroczenie limitu blokuje nowy spawn, a docelowe wartości zostaną ustalone pomiarem.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 7–13.
+
+- Decyzja: dodać Vitest jako jedyny framework testowy i nie dodawać Playwrighta w MVP.
+- Uzasadnienie: czyste modele potrzebują szybkich testów regresji, natomiast zachowanie scen może być sprawdzane kontrolowanym smoke testem Codexa w przeglądarce.
+- Konsekwencje: `./scripts/verify.sh` po Milestone 1 uruchamia testy, typecheck i build; E2E w repo pozostaje poza zakresem.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 1–13.
+
+- Decyzja: tworzyć oprawę w dwóch etapach.
+- Uzasadnienie: proceduralne placeholdery umożliwiają szybką iterację mechanik, a rasterowy art pass pozwala później rzetelnie ocenić fizyczną mutację.
+- Konsekwencje: Milestone 12 używa skillu `imagegen`, zapisuje assety w `public/assets` i nie usuwa debugowego fallbacku.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 1–12.
+
+- Decyzja: nie dodawać backendu, telemetrii, trwałego zapisu ani zewnętrznych usług do pierwszego MVP.
+- Uzasadnienie: celem jest walidacja pojedynczego runu, a nie meta-progresja ani analiza publicznej kohorty.
+- Konsekwencje: ekran wyniku działa na danych bieżącej sesji, a kryteria jakościowe są zbierane podczas wewnętrznego playtestu.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 1–13.
+
 ## Dokumenty szczegółowe
 
 Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów zamiast kopiować ich pełną treść:
 
+- Kanoniczny koncept pierwszego MVP: [`docs/product/hell-must-survive-mvp.md`](docs/product/hell-must-survive-mvp.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
 - Samodzielne decyzje techniczne: `docs/decisions/`
 
@@ -49,6 +195,20 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Testy nie używają prawdziwych sekretów ani niestabilnych usług zewnętrznych.
 - Walidacje odpowiadają ryzyku zmiany i są zapisywane w `STATUS.md`.
 - Problemy blokujące z review muszą zostać rozwiązane przed publikacją.
+- Od Milestone 1 `./scripts/verify.sh` obejmuje kontrolę kontekstu, testy Vitest, typecheck i build produkcyjny.
+- Czysta logika ma testy jednostkowe; sceny, wejście, layout i prezentacja mają kontrolowane smoke testy w przeglądarce.
+- Mobile MVP jest formalnie walidowane w Chromium przez emulację landscape, dotyku i bezpiecznych obszarów.
+- Test na fizycznym telefonie jest obowiązkową bramką przed publicznym demem, ale nie blokuje wewnętrznego MVP.
+- Hipoteza wydajnościowa końcowego buildu to 60 FPS na desktopie i minimum 30 FPS w emulacji mobile podczas reprezentatywnej końcówki.
+- Co najmniej jeden pełny run jest sprawdzany w normalnym tempie; pozostałe ścieżki i hybrydy mogą używać deweloperskiego przyspieszenia oraz presetów.
+
+## Otwarte decyzje i TODO
+
+- TODO: ustalić dokładne statystyki, częstotliwości spawnów, rozmiar siatki Corruption i limity obiektów na podstawie pomiarów kolejnych milestone'ów.
+- TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
+- TODO: przed zakończeniem Milestone 13 ustalić liczbę testerów oraz próg jakościowy decydujący o dalszym rozwoju.
+- TODO: po rasterowym art passie zatwierdzić finalne nazwy robocze i kierunek oprawy.
+- TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
 
 ## Zasady ewolucji
 
@@ -61,4 +221,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-21.
-- Aktualny zakres obowiązywania: webowy fundament TypeScript + Phaser 3 + Vite; wymagania produktowe pozostają do uzupełnienia w PRD.
+- Aktualny zakres obowiązywania: fundament TypeScript + Phaser 3 + Vite oraz kompletna specyfikacja techniczna pierwszego MVP wynikająca z PRD 000.
