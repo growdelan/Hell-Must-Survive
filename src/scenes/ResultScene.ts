@@ -11,6 +11,7 @@ const lossLabels: Record<LossReason, string> = {
 
 export class ResultScene extends Phaser.Scene {
     private result!: RunResult;
+    private gamepadConfirmWasDown = false;
 
     public constructor() {
         super("ResultScene");
@@ -55,6 +56,15 @@ export class ResultScene extends Phaser.Scene {
 
         button.on(Phaser.Input.Events.POINTER_DOWN, this.startFreshRun, this);
         this.input.keyboard?.once("keydown-ENTER", this.startFreshRun, this);
+        this.input.keyboard?.once("keydown-SPACE", this.startFreshRun, this);
+    }
+
+    public update(): void {
+        const confirmDown = this.input.gamepad?.getPad(0)?.A ?? false;
+        if (confirmDown && !this.gamepadConfirmWasDown) {
+            this.startFreshRun();
+        }
+        this.gamepadConfirmWasDown = confirmDown;
     }
 
     private startFreshRun(): void {

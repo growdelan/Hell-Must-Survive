@@ -39,6 +39,9 @@ export class GameInputController {
         if (vector.source !== this.activeSource) {
             this.activeSource = vector.source;
             this.scene.game.events.emit(gameEvents.inputSourceChanged, { source: vector.source });
+            if (import.meta.env.DEV) {
+                console.info("[M13_INPUT]", JSON.stringify({ source: vector.source }));
+            }
         }
 
         return vector;

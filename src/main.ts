@@ -5,6 +5,13 @@ import { BootScene } from "./scenes/BootScene";
 import { HudScene } from "./scenes/HudScene";
 import { ResultScene } from "./scenes/ResultScene";
 import { RunScene } from "./scenes/RunScene";
+import { ProceduralAudioController } from "./audio/ProceduralAudio";
+import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
+
+const developmentSafeArea = resolveDevelopmentSafeArea(import.meta.env.DEV, window.location.search);
+if (developmentSafeArea !== undefined) {
+    applySafeAreaVariables(document.documentElement.style, developmentSafeArea);
+}
 
 const gameConfig: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -29,4 +36,6 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
     scene: [BootScene, RunScene, HudScene, ResultScene],
 };
 
-new Phaser.Game(gameConfig);
+const game = new Phaser.Game(gameConfig);
+const audio = new ProceduralAudioController(game.events, window);
+window.addEventListener("beforeunload", () => audio.destroy(), { once: true });

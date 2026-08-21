@@ -24,6 +24,7 @@ export interface RunConfig {
     readonly firstLevelSouls?: number;
     readonly levelSoulGrowth?: number;
     readonly broodLimit?: number;
+    readonly initialUpgradeRanks?: Readonly<Record<string, number>>;
 }
 
 export interface RunSnapshot {
@@ -127,6 +128,18 @@ export class RunSession {
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
         this.random = new SeededRandom(this.seed);
+        for (const [upgradeId, requestedRank] of Object.entries(config.initialUpgradeRanks ?? {})) {
+            const definition = this.upgradeDefinitions.find((candidate) => candidate.id === upgradeId);
+            if (definition === undefined || !Number.isFinite(requestedRank) || requestedRank <= 0) {
+                continue;
+            }
+            this.upgradeRanks.set(upgradeId, Math.min(definition.maxRank, Math.floor(requestedRank)));
+        }
+        this.level = 1 + [...this.upgradeRanks.values()].reduce((total, rank) => total + rank, 0);
+        this.refreshTransformations();
+        for (const path of ["gluttony", "abyss", "hellspawn"] as const) {
+            this.tryClaimAscendant(path);
+        }
     }
 
     public advance(deltaMs: number): void {
@@ -270,18 +283,10 @@ export class RunSession {
 
         this.upgradeRanks.set(upgradeId, (this.upgradeRanks.get(upgradeId) ?? 0) + 1);
         const selectedPath = this.upgradeDefinitions.find((definition) => definition.id === upgradeId)?.path;
+        this.refreshTransformations();
         const gluttonyPoints = this.getPathPoints("gluttony");
         const abyssPoints = this.getPathPoints("abyss");
         const hellspawnPoints = this.getPathPoints("hellspawn");
-        if (gluttonyPoints >= gluttonyAwakeningThreshold) {
-            this.gluttonyAwakened = true;
-        }
-        if (abyssPoints >= abyssAwakeningThreshold) {
-            this.abyssAwakened = true;
-        }
-        if (hellspawnPoints >= hellspawnAwakeningThreshold) {
-            this.hellspawnAwakened = true;
-        }
         if (selectedPath === "gluttony" && gluttonyPoints >= gluttonyAscendantThreshold) {
             this.tryClaimAscendant(selectedPath);
         } else if (selectedPath === "abyss" && abyssPoints >= abyssAscendantThreshold) {
@@ -384,6 +389,12 @@ export class RunSession {
             this.phase = "lost";
             this.lossReason = "gate-destroyed";
         }
+    }
+
+    private refreshTransformations(): void {
+        this.gluttonyAwakened ||= this.getPathPoints("gluttony") >= gluttonyAwakeningThreshold;
+        this.abyssAwakened ||= this.getPathPoints("abyss") >= abyssAwakeningThreshold;
+        this.hellspawnAwakened ||= this.getPathPoints("hellspawn") >= hellspawnAwakeningThreshold;
     }
 
     private getPathPoints(path: UpgradePath): number {

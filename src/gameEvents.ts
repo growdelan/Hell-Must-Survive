@@ -2,6 +2,7 @@ import type { InputSource } from "./input/InputVector";
 import type { PauseReason } from "./run/PauseReasons";
 import type { RunSnapshot } from "./run/RunSession";
 import type { UpgradeCard } from "./progression/Upgrades";
+import type { AudioCue } from "./audio/ProceduralAudio";
 
 export const gameEvents = {
     inputSourceChanged: "input-source-changed",
@@ -12,6 +13,7 @@ export const gameEvents = {
     upgradeOfferChanged: "upgrade-offer-changed",
     upgradeChosen: "upgrade-chosen",
     crusadePhaseAnnounced: "crusade-phase-announced",
+    audioCue: "audio-cue",
 } as const;
 
 export const registryKeys = {
@@ -39,6 +41,8 @@ export interface GateWarningPayload {
 export interface CrusadePhaseAnnouncementPayload {
     readonly name: string;
 }
+
+export type AudioCuePayload = AudioCue;
 
 export type RunSnapshotPayload = RunSnapshot;
 export interface UpgradeOfferPayload {

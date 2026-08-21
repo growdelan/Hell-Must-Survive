@@ -19,6 +19,28 @@ function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]):
 }
 
 describe("RunSession", () => {
+    it("ładuje kontrolowany preset buildu bez przekraczania rang i wylicza transformację", () => {
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: {
+                "devouring-maw": 99,
+                "feast-of-flesh": 3,
+                "bottomless-stomach": 3,
+                "ruptured-belly": 3,
+                unknown: 3,
+            },
+        });
+
+        expect(session.getSnapshot()).toMatchObject({
+            gluttonyAwakened: true,
+            level: 13,
+            pathPoints: { gluttony: 12 },
+        });
+        expect(session.getUpgradeRank("devouring-maw")).toBe(3);
+        expect(session.getUpgradeRank("unknown")).toBe(0);
+    });
+
     it("kończy run osobną przyczyną po śmierci Lewiatana", () => {
         const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
 
