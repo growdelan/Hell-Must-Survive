@@ -46,6 +46,14 @@ import {
 import { resolveRunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
 import {
+    characterTextureKeys,
+    enemyTextureKeys,
+    gateBodyContract,
+    getScaledCircleBody,
+    shouldUseProceduralArt,
+    worldTextureKeys,
+} from "../presentation/GameArt";
+import {
     beneathAllThingsCooldownMs,
     getTentacleProfile,
     resolveBeneathAllThings,
@@ -176,7 +184,7 @@ export class RunScene extends Phaser.Scene {
     private tentacleCooldownMs = 0;
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
-    private broodVisuals: Phaser.GameObjects.Arc[] = [];
+    private broodVisuals: Array<Phaser.GameObjects.Arc | Phaser.GameObjects.Image> = [];
     private infernalSpinesCooldownMs = 0;
     private infernalSpinesVfxMs = 0;
     private infernalSpinesVfxTargets: Array<{ readonly x: number; readonly y: number }> = [];
@@ -187,6 +195,7 @@ export class RunScene extends Phaser.Scene {
     private previousGateHp = 0;
     private gabriel: GabrielEntity | undefined;
     private gabrielDefeatFinalizer = new GabrielDefeatFinalizer();
+    private proceduralArt = false;
 
     public constructor() {
         super("RunScene");
@@ -196,22 +205,40 @@ export class RunScene extends Phaser.Scene {
         this.resetRunState();
         this.createArena();
         this.createCorruptionSurface();
-        this.createTextures();
-        this.soulPool = this.physics.add.group({ defaultKey: "soul-placeholder", maxSize: soulLimit });
+        if (this.proceduralArt) {
+            this.createTextures();
+        }
+        const soulTexture = this.proceduralArt ? "soul-placeholder" : worldTextureKeys.soul;
+        this.soulPool = this.physics.add.group({ defaultKey: soulTexture, maxSize: soulLimit });
 
         this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
-        this.gate = this.physics.add.staticImage(gatePosition.x, gatePosition.y, "gate-placeholder").setDepth(1);
-        this.leviathan = this.physics.add.image(gatePosition.x, gatePosition.y + 250, "leviathan-placeholder");
-        this.leviathan.setCircle(42, 14, 14).setCollideWorldBounds(true).setDepth(3);
-        this.leviathanPresentation = new LeviathanPresentation(this, this.leviathan);
+        this.gate = this.physics.add.staticImage(
+            gatePosition.x,
+            gatePosition.y,
+            this.proceduralArt ? "gate-placeholder" : worldTextureKeys.gate,
+        ).setDisplaySize(gateBodyContract.width, gateBodyContract.height).setDepth(1);
+        this.gate.refreshBody();
+        this.leviathan = this.physics.add.image(
+            gatePosition.x,
+            gatePosition.y + 250,
+            this.proceduralArt ? "leviathan-placeholder" : characterTextureKeys.leviathan,
+        );
+        if (this.proceduralArt) {
+            this.leviathan.setCircle(42, 14, 14);
+        } else {
+            this.setRasterCircle(this.leviathan, 112, 42);
+        }
+        this.leviathan.setCollideWorldBounds(true).setDepth(3);
+        this.leviathanPresentation = new LeviathanPresentation(this, this.leviathan, !this.proceduralArt);
         this.physics.add.collider(this.leviathan, this.gate);
         this.attackGraphics = this.add.graphics().setDepth(4);
-        this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.add.circle(0, 0, 8, 0x9f5b30)
-            .setDepth(2.6)
-            .setVisible(false));
+        this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.proceduralArt
+            ? this.add.circle(0, 0, 8, 0x9f5b30).setDepth(2.6).setVisible(false)
+            : this.add.image(0, 0, worldTextureKeys.hellspawn).setDisplaySize(22, 22).setDepth(2.6).setVisible(false));
 
         this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
         this.cameras.main.startFollow(this.leviathan, true, 0.12, 0.12);
+        this.cameras.main.setFollowOffset(0, 90);
         this.inputController = new GameInputController(this);
         this.pauseKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
         this.bindLifecycleEvents();
@@ -312,6 +339,7 @@ export class RunScene extends Phaser.Scene {
         this.previousGateHp = this.session.getSnapshot().gateHp;
         this.gabriel = undefined;
         this.gabrielDefeatFinalizer = new GabrielDefeatFinalizer();
+        this.proceduralArt = shouldUseProceduralArt(import.meta.env.DEV, window.location.search);
     }
 
     private bindLifecycleEvents(): void {
@@ -708,7 +736,14 @@ export class RunScene extends Phaser.Scene {
             }
             const color = entity.kind === "larva" ? 0xf0b456 : entity.kind === "parasite" ? 0xcf3c68 : 0xb14f25;
             const radius = entity.kind === "larva" ? 7 : entity.kind === "parasite" ? 6 : 11;
-            visual.setPosition(entity.x, entity.y).setRadius(radius).setFillStyle(color, 0.95).setVisible(true);
+            visual.setPosition(entity.x, entity.y).setVisible(true);
+            if (visual instanceof Phaser.GameObjects.Arc) {
+                visual.setRadius(radius).setFillStyle(color, 0.95);
+            } else {
+                visual.setDisplaySize(radius * 2.4, radius * 2.4)
+                    .setTint(color)
+                    .setAlpha(0.95);
+            }
         }
     }
 
@@ -1087,10 +1122,17 @@ export class RunScene extends Phaser.Scene {
         if (this.gabriel !== undefined || this.session.getSnapshot().activeTimeMs < gabrielSpawnTimeMs) {
             return;
         }
-        const image = this.physics.add.image(gatePosition.x, 130, "gabriel-placeholder")
-            .setCircle(gabrielRadius)
-            .setCollideWorldBounds(true)
-            .setDepth(3);
+        const image = this.physics.add.image(
+            gatePosition.x,
+            130,
+            this.proceduralArt ? "gabriel-placeholder" : characterTextureKeys.gabriel,
+        );
+        if (this.proceduralArt) {
+            image.setCircle(gabrielRadius);
+        } else {
+            this.setRasterCircle(image, 118, gabrielRadius);
+        }
+        image.setCollideWorldBounds(true).setDepth(3);
         this.physics.add.collider(image, this.gate);
         const healthText = this.add.text(image.x, image.y - 78, "", {
             align: "center",
@@ -1238,8 +1280,14 @@ export class RunScene extends Phaser.Scene {
 
     private spawnEnemy(role: EnemyRole, x: number, y: number): EnemyEntity {
         const definition = enemyDefinitions[role];
-        const image = this.physics.add.image(x, y, `${role}-placeholder`);
-        image.setCircle(definition.radius).setCollideWorldBounds(true).setDepth(2);
+        const image = this.physics.add.image(x, y, this.proceduralArt ? `${role}-placeholder` : enemyTextureKeys[role]);
+        if (this.proceduralArt) {
+            image.setCircle(definition.radius);
+        } else {
+            const artScale = role === "siege-engine" ? 2.6 : 2.45;
+            this.setRasterCircle(image, definition.radius * artScale, definition.radius);
+        }
+        image.setCollideWorldBounds(true).setDepth(2);
         const enemy: EnemyEntity = {
             id: this.nextEnemyId++,
             role,
@@ -1343,12 +1391,17 @@ export class RunScene extends Phaser.Scene {
     }
 
     private spawnSoul(x: number, y: number, value: number): void {
-        const image = this.soulPool.get(x, y, "soul-placeholder") as Phaser.Physics.Arcade.Image | null;
+        const texture = this.proceduralArt ? "soul-placeholder" : worldTextureKeys.soul;
+        const image = this.soulPool.get(x, y, texture) as Phaser.Physics.Arcade.Image | null;
         if (image === null) {
             return;
         }
         image.enableBody(true, x, y, true, true).setDepth(2);
-        image.setCircle(10);
+        if (this.proceduralArt) {
+            image.setCircle(10);
+        } else {
+            this.setRasterCircle(image, 30, 10);
+        }
         this.souls.push({ image, value });
     }
 
@@ -1421,6 +1474,15 @@ export class RunScene extends Phaser.Scene {
 
     private createArena(): void {
         this.cameras.main.setBackgroundColor("#120f17");
+        if (!this.proceduralArt) {
+            this.add.tileSprite(0, 0, worldWidth, worldHeight, worldTextureKeys.arena)
+                .setOrigin(0, 0)
+                .setDepth(-1)
+                .setTint(0xbba7c4);
+            const border = this.add.graphics();
+            border.lineStyle(14, 0x9c2d36, 0.78).strokeRect(7, 7, worldWidth - 14, worldHeight - 14);
+            return;
+        }
         const graphics = this.add.graphics();
         graphics.fillStyle(0x181321, 1).fillRect(0, 0, worldWidth, worldHeight);
         graphics.lineStyle(2, 0x34263f, 0.55);
@@ -1534,6 +1596,13 @@ export class RunScene extends Phaser.Scene {
         draw(graphics);
         graphics.generateTexture(key, width, height);
         graphics.destroy();
+    }
+
+    private setRasterCircle(image: Phaser.Physics.Arcade.Image, displayWidth: number, worldRadius: number): void {
+        const displayHeight = displayWidth * image.height / image.width;
+        image.setDisplaySize(displayWidth, displayHeight);
+        const body = getScaledCircleBody(image.width, image.height, image.displayWidth, worldRadius);
+        image.setCircle(body.radius, body.offsetX, body.offsetY);
     }
 
     private setPauseReason(reason: PauseReason, active: boolean): void {

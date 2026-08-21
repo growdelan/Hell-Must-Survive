@@ -1,6 +1,15 @@
 import Phaser from "phaser";
 
 import { getUpgradePathLabel } from "../presentation/UpgradeCardPresentation";
+import {
+    awakeningTextureKeys,
+    characterTextureKeys,
+    getUpgradeCardTextureKey,
+    shouldUseProceduralArt,
+    upgradeArt,
+    worldTextureKeys,
+} from "../presentation/GameArt";
+import { availableUpgrades } from "../progression/Upgrades";
 import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
 
 import {
@@ -30,6 +39,16 @@ const pauseLabels: Record<PauseReason, string> = {
     portrait: "OBRÓĆ URZĄDZENIE DO LANDSCAPE",
     levelUp: "WYBÓR ULEPSZENIA",
 };
+
+function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
+    const paths = [
+        { name: "GLUTTONY", points: snapshot.pathPoints.gluttony, awakened: snapshot.gluttonyAwakened },
+        { name: "ABYSS", points: snapshot.pathPoints.abyss, awakened: snapshot.abyssAwakened },
+        { name: "HELLSPAWN", points: snapshot.pathPoints.hellspawn, awakened: snapshot.hellspawnAwakened },
+    ];
+    const leading = paths.reduce((current, candidate) => candidate.points > current.points ? candidate : current);
+    return leading.awakened ? `${leading.name} AWAKENS` : `${leading.name} ${leading.points}/10`;
+}
 
 export class HudScene extends Phaser.Scene {
     private pauseBackdrop!: Phaser.GameObjects.Rectangle;
@@ -64,12 +83,14 @@ export class HudScene extends Phaser.Scene {
     private leftWasDown = false;
     private rightWasDown = false;
     private suppressJoystickUntilPointerUp = false;
+    private proceduralArt = false;
 
     public constructor() {
         super("HudScene");
     }
 
     public create(): void {
+        this.proceduralArt = shouldUseProceduralArt(import.meta.env.DEV, window.location.search);
         this.gateWarningRemainingMs = 0;
         this.gateThresholdWarnings = new GateThresholdWarningQueue();
         this.joystickPointerId = undefined;
@@ -202,6 +223,7 @@ export class HudScene extends Phaser.Scene {
         this.choiceKeys[3]!.on("down", () => this.moveCardSelection(-1));
         this.choiceKeys[4]!.on("down", () => this.moveCardSelection(1));
         this.choiceKeys[5]!.on("down", () => this.chooseCard(this.selectedCardIndex, "keyboard"));
+        this.installDevelopmentArtGallery();
     }
 
     public update(_time: number, delta: number): void {
@@ -223,6 +245,48 @@ export class HudScene extends Phaser.Scene {
             this.phaseAnnouncementText.setVisible(false);
         }
         this.updateUpgradeInput();
+    }
+
+    private installDevelopmentArtGallery(): void {
+        if (!import.meta.env.DEV || this.proceduralArt
+            || new URLSearchParams(window.location.search).get("m12Gallery") !== "1") {
+            return;
+        }
+        this.add.rectangle(640, 360, 1280, 720, 0x09060d, 0.97).setScrollFactor(0).setDepth(80);
+        this.add.image(58, 52, characterTextureKeys.leviathan)
+            .setDisplaySize(70, 78).setScrollFactor(0).setDepth(81);
+        this.add.text(106, 24, "M12 — 18 MUTACJI / AWAKENS / ASCENDANT", {
+            color: "#ffe098", fontFamily: "system-ui, sans-serif", fontSize: "25px", fontStyle: "bold",
+        }).setScrollFactor(0).setDepth(81);
+
+        availableUpgrades.forEach((upgrade, index) => {
+            const column = index % 6;
+            const row = Math.floor(index / 6);
+            const x = 105 + column * 205;
+            const y = 150 + row * 180;
+            this.add.image(x - 35, y, upgradeArt[upgrade.id]!.mutationKey)
+                .setDisplaySize(88, 88).setScrollFactor(0).setDepth(81);
+            this.add.image(x + 49, y, upgradeArt[upgrade.id]!.cardKey)
+                .setDisplaySize(58, 58).setScrollFactor(0).setDepth(82);
+            this.add.text(x, y + 59, upgrade.name, {
+                align: "center", color: "#f5dfcf", fontFamily: "system-ui, sans-serif", fontSize: "12px",
+                wordWrap: { width: 186 },
+            }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(82);
+        });
+
+        const transformations = [
+            { key: awakeningTextureKeys.gluttony, label: "GLUTTONY AWAKENS" },
+            { key: awakeningTextureKeys.abyss, label: "ABYSS AWAKENS" },
+            { key: awakeningTextureKeys.hellspawn, label: "HELLSPAWN AWAKENS" },
+            { key: worldTextureKeys.ascendantCrown, label: "ASCENDANT" },
+        ];
+        transformations.forEach((transformation, index) => {
+            const x = 820 + index * 120;
+            this.add.image(x, 650, transformation.key).setDisplaySize(86, 86).setScrollFactor(0).setDepth(81);
+            this.add.text(x, 696, transformation.label, {
+                align: "center", color: "#ffbd69", fontFamily: "system-ui, sans-serif", fontSize: "10px",
+            }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(82);
+        });
     }
 
     private createSoulsBar(): void {
@@ -368,11 +432,12 @@ export class HudScene extends Phaser.Scene {
             ? "BENEATH ALL THINGS"
             : snapshot.ascendantPath === "gluttony"
                 ? "THE ENDLESS MAW"
-                : snapshot.pathPoints.abyss >= snapshot.pathPoints.gluttony
-                    ? snapshot.abyssAwakened ? "ABYSS AWAKENS" : `ABYSS ${snapshot.pathPoints.abyss}/10`
-                    : snapshot.gluttonyAwakened ? "GLUTTONY AWAKENS" : `GLUTTONY ${snapshot.pathPoints.gluttony}/10`;
+                : snapshot.ascendantPath === "hellspawn"
+                    ? "FATHER OF VERMIN"
+                    : getLeadingTransformation(snapshot);
         if ((transformation === "GLUTTONY AWAKENS" || transformation === "THE ENDLESS MAW"
-            || transformation === "ABYSS AWAKENS" || transformation === "BENEATH ALL THINGS")
+            || transformation === "ABYSS AWAKENS" || transformation === "BENEATH ALL THINGS"
+            || transformation === "HELLSPAWN AWAKENS" || transformation === "FATHER OF VERMIN")
             && transformation !== this.lastTransformation) {
             this.transformationText.setText(transformation).setVisible(true);
             this.transformationRemainingMs = 2600;
@@ -424,7 +489,13 @@ export class HudScene extends Phaser.Scene {
             });
             background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
             const pathLabel = getUpgradePathLabel(card);
-            const text = this.add.text(x, 225, `${index + 1}\n\n${card.name}\n\n${pathLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
+            const cardTextureKey = getUpgradeCardTextureKey(card.id, import.meta.env.DEV, window.location.search);
+            const icon = cardTextureKey !== undefined
+                ? this.add.image(x, 250, cardTextureKey)
+                    .setDisplaySize(88, 88).setScrollFactor(0).setDepth(31)
+                : this.add.rectangle(x, 250, 0, 0, 0x000000, 0).setVisible(false);
+            const textY = cardTextureKey !== undefined ? 303 : 225;
+            const text = this.add.text(x, textY, `${index + 1}  •  ${card.name}\n\n${pathLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
                 align: "center",
                 color: "#f7edf4",
                 fontFamily: "system-ui, sans-serif",
@@ -433,7 +504,7 @@ export class HudScene extends Phaser.Scene {
                 lineSpacing: 8,
                 wordWrap: { width: 300 },
             }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
-            this.upgradeObjects.push(background, text);
+            this.upgradeObjects.push(background, icon, text);
         });
     }
 
@@ -472,7 +543,7 @@ export class HudScene extends Phaser.Scene {
 
     private refreshCardSelection(): void {
         for (let index = 0; index < this.currentOffer.cards.length; index += 1) {
-            const background = this.upgradeObjects[1 + index * 2];
+            const background = this.upgradeObjects[1 + index * 3];
             if (background instanceof Phaser.GameObjects.Rectangle) {
                 background.setStrokeStyle(4, index === this.selectedCardIndex ? 0xffd36a : 0x72566f);
             }
