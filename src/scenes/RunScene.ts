@@ -9,12 +9,19 @@ import {
     type EnemyAttack,
     type EnemyRole,
 } from "../combat/Combat";
+import {
+    CorruptionGrid,
+    getEnemyCorruptionRadius,
+    getLeviathanAttackCooldownMs,
+    type CorruptionCell,
+} from "../corruption/CorruptionGrid";
 import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { RunSession } from "../run/RunSession";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
 import {
+    createRuptureCorruptionRequest,
     endlessMawCooldownMs,
     getDevourAttackMode,
     getRuptureProfile,
@@ -35,6 +42,8 @@ const enemyBlockDistance = 112;
 const enemyAttackRange = 108;
 const enemyLimit = 24;
 const soulLimit = 64;
+const corruptionCellSize = 40;
+const leviathanBaseAttackCooldownMs = 560;
 
 interface EnemyEntity {
     readonly id: number;
@@ -74,6 +83,8 @@ export class RunScene extends Phaser.Scene {
     private secondMouthCooldownMs = 0;
     private devourAttackNumber = 0;
     private leviathanPresentation!: LeviathanPresentation;
+    private corruptionGrid!: CorruptionGrid;
+    private corruptionTexture!: Phaser.GameObjects.RenderTexture;
 
     public constructor() {
         super("RunScene");
@@ -82,6 +93,7 @@ export class RunScene extends Phaser.Scene {
     public create(): void {
         this.resetRunState();
         this.createArena();
+        this.createCorruptionSurface();
         this.createTextures();
         this.soulPool = this.physics.add.group({ defaultKey: "soul-placeholder", maxSize: soulLimit });
 
@@ -182,6 +194,7 @@ export class RunScene extends Phaser.Scene {
                 const deathPosition = { x: enemy.image.x, y: enemy.image.y };
                 enemy.image.destroy();
                 this.session.recordEnemyDefeated();
+                this.addCorruption(deathPosition, getEnemyCorruptionRadius(enemy.role));
                 this.spawnSoul(deathPosition.x, deathPosition.y, enemy.soulsValue);
                 continue;
             }
@@ -276,6 +289,13 @@ export class RunScene extends Phaser.Scene {
         }
         this.attackGraphics.fillStyle(0xb90f31, 0.24).fillCircle(this.leviathan.x, this.leviathan.y, profile.radius);
         this.attackGraphics.lineStyle(5, 0xff5362, 0.7).strokeCircle(this.leviathan.x, this.leviathan.y, profile.radius);
+        const corruptionRequest = createRuptureCorruptionRequest(
+            this.leviathan,
+            this.session.getUpgradeRank("ruptured-belly"),
+        );
+        if (corruptionRequest !== undefined) {
+            this.addCorruption(corruptionRequest, corruptionRequest.radius);
+        }
     }
 
     private performSecondMouth(): void {
@@ -343,7 +363,10 @@ export class RunScene extends Phaser.Scene {
             enemy.image.x,
             enemy.image.y,
         );
-        this.attackCooldownMs = 560;
+        this.attackCooldownMs = getLeviathanAttackCooldownMs(
+            leviathanBaseAttackCooldownMs,
+            this.corruptionGrid.isCorrupted(this.leviathan),
+        );
     }
 
     private updateEnemy(enemy: EnemyEntity): EnemyAttack | undefined {
@@ -495,6 +518,23 @@ export class RunScene extends Phaser.Scene {
             graphics.lineBetween(0, y, worldWidth, y);
         }
         graphics.lineStyle(14, 0x9c2d36, 0.75).strokeRect(7, 7, worldWidth - 14, worldHeight - 14);
+    }
+
+    private createCorruptionSurface(): void {
+        this.corruptionGrid = new CorruptionGrid({ worldWidth, worldHeight, cellSize: corruptionCellSize });
+        this.corruptionTexture = this.add.renderTexture(0, 0, worldWidth, worldHeight)
+            .setOrigin(0, 0)
+            .setDepth(0.5);
+    }
+
+    private addCorruption(origin: { readonly x: number; readonly y: number }, radius: number): void {
+        for (const cell of this.corruptionGrid.addCircle(origin, radius)) {
+            this.renderCorruptionCell(cell);
+        }
+    }
+
+    private renderCorruptionCell(cell: CorruptionCell): void {
+        this.corruptionTexture.fill(0x67152f, 0.68, cell.x, cell.y, cell.width, cell.height);
     }
 
     private createTextures(): void {
