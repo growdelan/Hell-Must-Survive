@@ -7,7 +7,9 @@ import {
     distanceBetween,
     selectNearestLegalTarget,
     velocityTowardsTarget,
+    rangedMovementTowardsBand,
 } from "./Combat";
+import { applyEnemyDamage, enemyDefinitions } from "./EnemyDefinitions";
 
 describe("obrażenia", () => {
     it("ogranicza HP do zera i ignoruje niedodatnie obrażenia", () => {
@@ -43,6 +45,58 @@ describe("targetowanie", () => {
 
     it("Crusader zawsze wybiera Lewiatana", () => {
         expect(chooseEnemyObjective("crusader", { x: 0, y: 0 }, { x: 1000, y: 1000 }, 80)).toBe("leviathan");
+    });
+
+    it("Longbowman priorytetyzuje Lewiatana przy kontakcie i wraca do Wrót bez kontaktu", () => {
+        expect(chooseEnemyObjective(
+            "longbowman",
+            { x: 0, y: 0 },
+            { x: 1000, y: 1000 },
+            80,
+            { leviathanInContact: true },
+        )).toBe("leviathan");
+        expect(chooseEnemyObjective(
+            "longbowman",
+            { x: 0, y: 0 },
+            { x: 1000, y: 1000 },
+            80,
+            { leviathanInContact: false },
+        )).toBe("gate");
+    });
+
+    it("Crusader i Templar zachowują priorytet Lewiatana nawet bez kontaktu Longbowmana", () => {
+        expect(chooseEnemyObjective(
+            "crusader", { x: 0, y: 0 }, { x: 1000, y: 1000 }, 80, { leviathanInContact: false },
+        )).toBe("leviathan");
+        expect(chooseEnemyObjective(
+            "templar", { x: 0, y: 0 }, { x: 1000, y: 1000 }, 80, { leviathanInContact: false },
+        )).toBe("leviathan");
+    });
+
+    it("Longbowman wycofuje się z bliska i zatrzymuje w paśmie ostrzału", () => {
+        expect(rangedMovementTowardsBand({ x: 100, y: 0 }, { x: 0, y: 0 }, 300, 500, 90).x).toBeGreaterThan(0);
+        expect(rangedMovementTowardsBand({ x: 400, y: 0 }, { x: 0, y: 0 }, 300, 500, 90)).toEqual({ x: 0, y: 0 });
+        expect(rangedMovementTowardsBand({ x: 600, y: 0 }, { x: 0, y: 0 }, 300, 500, 90).x).toBeLessThan(0);
+    });
+
+    it("Longbowman nie wycofuje się poza granicę świata", () => {
+        expect(rangedMovementTowardsBand(
+            { x: 19, y: 300 },
+            { x: 100, y: 300 },
+            300,
+            500,
+            90,
+            { left: 0, right: 1000, top: 0, bottom: 800 },
+            19,
+        )).toEqual({ x: 0, y: 0 });
+    });
+
+    it("pancerz Templara realnie redukuje obrażenia frontowe", () => {
+        expect(applyEnemyDamage("templar", 180, 40)).toBe(154);
+        expect(applyEnemyDamage("crusader", 180, 40)).toBe(140);
+        expect(applyEnemyDamage("templar", 180, 180, true)).toBe(0);
+        expect(enemyDefinitions.templar.maxHp).toBeGreaterThan(enemyDefinitions.crusader.maxHp);
+        expect(enemyDefinitions.templar.speed).toBeLessThan(enemyDefinitions.crusader.speed);
     });
 });
 

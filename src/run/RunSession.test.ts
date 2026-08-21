@@ -84,6 +84,26 @@ describe("RunSession", () => {
         expect(session.getSnapshot().activeTimeMs).toBe(1500);
     });
 
+    it("zmienia fazę krucjaty wyłącznie po trzech minutach aktywnej gry", () => {
+        const session = new RunSession();
+        session.advance(179_000);
+        session.setPaused(true);
+        session.advance(60_000);
+
+        expect(session.getSnapshot()).toMatchObject({
+            activeTimeMs: 179_000,
+            crusadePhaseName: "The First Crusade",
+        });
+
+        session.setPaused(false);
+        session.advance(1_000);
+
+        expect(session.getSnapshot()).toMatchObject({
+            activeTimeMs: 180_000,
+            crusadePhaseName: "The Consecrated Host",
+        });
+    });
+
     it("dwa typowe dropy Souls uruchamiają pierwszy level-up i zatrzymują timer", () => {
         const session = new RunSession(undefined, 21);
         session.advance(20_000);

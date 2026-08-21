@@ -12,6 +12,7 @@ import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gl
 import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
 import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
 import type { DevourTargetClass } from "../progression/DevouringMaw";
+import { getCrusadePhase } from "../crusade/CrusadeDirector";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -28,6 +29,8 @@ export interface RunSnapshot {
     readonly runId: number;
     readonly phase: RunPhase;
     readonly activeTimeMs: number;
+    readonly crusadePhaseId: string;
+    readonly crusadePhaseName: string;
     readonly leviathanHp: number;
     readonly leviathanMaxHp: number;
     readonly gateHp: number;
@@ -263,6 +266,7 @@ export class RunSession {
     }
 
     public getSnapshot(): RunSnapshot {
+        const crusadePhase = getCrusadePhase(this.activeTimeMs);
         const pathPoints = {
             gluttony: this.getPathPoints("gluttony"),
             abyss: this.getPathPoints("abyss"),
@@ -272,6 +276,8 @@ export class RunSession {
             runId: this.runId,
             phase: this.phase,
             activeTimeMs: this.activeTimeMs,
+            crusadePhaseId: crusadePhase.id,
+            crusadePhaseName: crusadePhase.name,
             leviathanHp: this.leviathanHp,
             leviathanMaxHp: this.leviathanMaxHp,
             gateHp: this.gateHp,

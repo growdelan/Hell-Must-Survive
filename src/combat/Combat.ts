@@ -8,8 +8,19 @@ export interface DamageableTarget extends WorldPoint {
     readonly hp: number;
 }
 
-export type EnemyRole = "penitent" | "crusader";
+export type EnemyRole = "penitent" | "crusader" | "longbowman" | "templar";
 export type EnemyObjective = "gate" | "leviathan";
+
+export interface EnemyTargetContext {
+    readonly leviathanInContact: boolean;
+}
+
+export interface WorldBounds {
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly bottom: number;
+}
 
 export interface EnemyAttack {
     readonly target: EnemyObjective;
@@ -60,12 +71,45 @@ export function chooseEnemyObjective(
     enemy: WorldPoint,
     leviathan: WorldPoint,
     blockDistance: number,
+    context: EnemyTargetContext = { leviathanInContact: true },
 ): EnemyObjective {
-    if (role === "crusader") {
+    if (role === "longbowman") {
+        return context.leviathanInContact ? "leviathan" : "gate";
+    }
+    if (role !== "penitent") {
         return "leviathan";
     }
 
     return distanceBetween(enemy, leviathan) <= blockDistance ? "leviathan" : "gate";
+}
+
+export function rangedMovementTowardsBand(
+    origin: WorldPoint,
+    target: WorldPoint,
+    minimumDistance: number,
+    maximumDistance: number,
+    speed: number,
+    bounds?: WorldBounds,
+    margin = 0,
+): WorldPoint {
+    const distance = distanceBetween(origin, target);
+    let velocity: WorldPoint;
+    if (distance < minimumDistance) {
+        velocity = velocityTowardsTarget(target, origin, speed);
+    } else if (distance > maximumDistance) {
+        velocity = velocityTowardsTarget(origin, target, speed);
+    } else {
+        velocity = { x: 0, y: 0 };
+    }
+    if (bounds === undefined) {
+        return velocity;
+    }
+    return {
+        x: (origin.x <= bounds.left + margin && velocity.x < 0)
+            || (origin.x >= bounds.right - margin && velocity.x > 0) ? 0 : velocity.x,
+        y: (origin.y <= bounds.top + margin && velocity.y < 0)
+            || (origin.y >= bounds.bottom - margin && velocity.y > 0) ? 0 : velocity.y,
+    };
 }
 
 export function distanceBetween(first: WorldPoint, second: WorldPoint): number {

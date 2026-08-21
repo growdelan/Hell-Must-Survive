@@ -6,6 +6,7 @@ import {
     gameEvents,
     registryKeys,
     type GateWarningPayload,
+    type CrusadePhaseAnnouncementPayload,
     type InputSourceChangedPayload,
     type PauseChangedPayload,
     type RunSnapshotPayload,
@@ -40,6 +41,9 @@ export class HudScene extends Phaser.Scene {
     private leviathanHpText!: Phaser.GameObjects.Text;
     private gateHpText!: Phaser.GameObjects.Text;
     private timerText!: Phaser.GameObjects.Text;
+    private phaseText!: Phaser.GameObjects.Text;
+    private phaseAnnouncementText!: Phaser.GameObjects.Text;
+    private phaseAnnouncementRemainingMs = 0;
     private gateWarningText!: Phaser.GameObjects.Text;
     private gateWarningRemainingMs = 0;
     private transformationText!: Phaser.GameObjects.Text;
@@ -73,7 +77,7 @@ export class HudScene extends Phaser.Scene {
             })
             .setScrollFactor(0);
         this.add
-            .text(32, 98, "Ruch: WASD / strzałki / gamepad / dotyk   •   Pauza: Esc / Menu", {
+            .text(32, 112, "Ruch: WASD / strzałki / gamepad / dotyk   •   Pauza: Esc / Menu", {
                 color: "#d2c5d6",
                 fontFamily: "system-ui, sans-serif",
                 fontSize: "16px",
@@ -95,6 +99,12 @@ export class HudScene extends Phaser.Scene {
             fontSize: "27px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
+        this.phaseText = this.add.text(640, 58, "", {
+            color: "#e1c47f",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "15px",
+            fontStyle: "bold",
+        }).setOrigin(0.5, 0).setScrollFactor(0);
         this.gateWarningText = this.add.text(640, 130, "", {
             align: "center",
             backgroundColor: "#6b1620",
@@ -113,6 +123,15 @@ export class HudScene extends Phaser.Scene {
             fontStyle: "bold",
             padding: { x: 28, y: 16 },
         }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(12).setVisible(false);
+        this.phaseAnnouncementText = this.add.text(640, 285, "", {
+            align: "center",
+            color: "#fff0bd",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "42px",
+            fontStyle: "bold",
+            stroke: "#3b1118",
+            strokeThickness: 8,
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(13).setVisible(false);
 
         this.inputText = this.add
             .text(1248, 100, "WEJŚCIE: KLAWIATURA", {
@@ -149,6 +168,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.on(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.on(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.on(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.on(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
         const initialPauseState = this.registry.get(registryKeys.pauseState) as PauseChangedPayload | undefined;
@@ -188,13 +208,17 @@ export class HudScene extends Phaser.Scene {
         if (this.transformationRemainingMs === 0) {
             this.transformationText.setVisible(false);
         }
+        this.phaseAnnouncementRemainingMs = Math.max(0, this.phaseAnnouncementRemainingMs - delta);
+        if (this.phaseAnnouncementRemainingMs === 0) {
+            this.phaseAnnouncementText.setVisible(false);
+        }
         this.updateUpgradeInput();
     }
 
     private createSoulsBar(): void {
-        this.add.rectangle(490, 68, 300, 22, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x315a70).setScrollFactor(0);
-        this.soulsBar = this.add.rectangle(492, 70, 296, 18, 0x55cbe8, 1).setOrigin(0, 0).setScrollFactor(0);
-        this.soulsText = this.add.text(640, 79, "", {
+        this.add.rectangle(490, 78, 300, 22, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x315a70).setScrollFactor(0);
+        this.soulsBar = this.add.rectangle(492, 80, 296, 18, 0x55cbe8, 1).setOrigin(0, 0).setScrollFactor(0);
+        this.soulsText = this.add.text(640, 89, "", {
             color: "#ffffff",
             fontFamily: "system-ui, sans-serif",
             fontSize: "13px",
@@ -307,6 +331,7 @@ export class HudScene extends Phaser.Scene {
         const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
         const seconds = (totalSeconds % 60).toString().padStart(2, "0");
         this.timerText.setText(`${minutes}:${seconds}`);
+        this.phaseText.setText(snapshot.crusadePhaseName);
         this.soulsBar.setScale(Math.max(0, Math.min(1, snapshot.souls / snapshot.soulsForNextLevel)), 1);
         this.soulsText.setText(`POZIOM ${snapshot.level}  •  SOULS ${snapshot.souls} / ${snapshot.soulsForNextLevel}`);
         const upgradeNames: Record<string, string> = {
@@ -347,6 +372,11 @@ export class HudScene extends Phaser.Scene {
             .map(([id, rank]) => `${upgradeNames[id] ?? id}  ${rank}/${id === "feeding-tentacles"
                 || id === "brood-feast" || id === "tentacled-brood" ? 1 : 3}`)
         ].join("\n"));
+    }
+
+    private handleCrusadePhaseAnnounced(payload: CrusadePhaseAnnouncementPayload): void {
+        this.phaseAnnouncementText.setText(payload.name).setVisible(true);
+        this.phaseAnnouncementRemainingMs = 3_200;
     }
 
     private handleUpgradeOfferChanged(payload: UpgradeOfferPayload): void {
@@ -465,6 +495,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.off(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.off(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         for (const key of this.choiceKeys) {
             key.destroy();
         }

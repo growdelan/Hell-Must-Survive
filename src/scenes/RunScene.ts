@@ -4,11 +4,13 @@ import {
     chooseEnemyObjective,
     collectTickDamage,
     distanceBetween,
+    rangedMovementTowardsBand,
     selectNearestLegalTarget,
     velocityTowardsTarget,
     type EnemyAttack,
     type EnemyRole,
 } from "../combat/Combat";
+import { applyEnemyDamage, enemyDefinitions } from "../combat/EnemyDefinitions";
 import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
@@ -51,6 +53,8 @@ import {
     type HellspawnRanks,
 } from "../progression/Hellspawn";
 import { resolveHybridTentacleHit } from "../progression/Hybrids";
+import { CrusadeDirector, type CrusadeSpawnRequest } from "../crusade/CrusadeDirector";
+import { SeededRandom } from "../progression/SeededRandom";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -58,7 +62,6 @@ const playerSpeed = 260;
 const gatePosition = { x: worldWidth / 2, y: worldHeight / 2 };
 const leviathanAttackRange = 270;
 const enemyBlockDistance = 112;
-const enemyAttackRange = 108;
 const enemyLimit = 24;
 const soulLimit = 64;
 const corruptionCellSize = 40;
@@ -83,6 +86,14 @@ interface SoulEntity {
     readonly value: number;
 }
 
+interface DevelopmentM9SmokeState {
+    readonly edgeLongbowman: EnemyEntity;
+    readonly fallbackLongbowman: EnemyEntity;
+    readonly templar: EnemyEntity;
+    readonly templarStartingHp: number;
+    reported: boolean;
+}
+
 export class RunScene extends Phaser.Scene {
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Image;
@@ -95,7 +106,7 @@ export class RunScene extends Phaser.Scene {
     private soulPool!: Phaser.Physics.Arcade.Group;
     private attackGraphics!: Phaser.GameObjects.Graphics;
     private nextEnemyId = 1;
-    private spawnAccumulatorMs = 0;
+    private crusadeDirector!: CrusadeDirector;
     private attackCooldownMs = 0;
     private leviathanProtectionMs = 0;
     private ended = false;
@@ -115,6 +126,7 @@ export class RunScene extends Phaser.Scene {
     private infernalSpinesVfxMs = 0;
     private infernalSpinesVfxTargets: Array<{ readonly x: number; readonly y: number }> = [];
     private broodDefeatResolver!: BroodDefeatResolver;
+    private developmentM9SmokeState: DevelopmentM9SmokeState | undefined;
 
     public constructor() {
         super("RunScene");
@@ -144,11 +156,10 @@ export class RunScene extends Phaser.Scene {
         this.pauseKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
         this.bindLifecycleEvents();
         this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
+        this.installDevelopmentM9Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
-        this.spawnEnemy("penitent", gatePosition.x - 520, gatePosition.y - 180);
-        this.spawnEnemy("crusader", gatePosition.x + 440, gatePosition.y + 330);
         this.emitSnapshot();
         this.installDevelopmentSmokeControls();
     }
@@ -186,7 +197,10 @@ export class RunScene extends Phaser.Scene {
             this.openUpgradeChoice();
             return;
         }
-        this.updateSpawns(delta);
+        this.updateSpawns();
+        if (import.meta.env.DEV) {
+            this.reportDevelopmentM9Smoke();
+        }
         this.emitSnapshot();
         this.finishRunIfNeeded();
     }
@@ -197,7 +211,13 @@ export class RunScene extends Phaser.Scene {
         this.enemies = [];
         this.souls = [];
         this.nextEnemyId = 1;
-        this.spawnAccumulatorMs = 0;
+        const runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search);
+        this.crusadeDirector = new CrusadeDirector(new SeededRandom(runSeed ^ 0x43525553));
+        this.developmentM9SmokeState = undefined;
+        if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m9Smoke") === "1") {
+            this.session.advance(179_500);
+            this.crusadeDirector.advance(179_500);
+        }
         this.attackCooldownMs = 0;
         this.leviathanProtectionMs = 0;
         this.ended = false;
@@ -208,7 +228,7 @@ export class RunScene extends Phaser.Scene {
         this.devourAttackNumber = 0;
         this.tentacleCooldownMs = 0;
         this.beneathCooldownMs = 0;
-        this.broodSystem = new BroodSystem({ maxActive: this.session.getBroodLimit() }, resolveRunSeed(import.meta.env.DEV, window.location.search) ^ 0x51f15e);
+        this.broodSystem = new BroodSystem({ maxActive: this.session.getBroodLimit() }, runSeed ^ 0x51f15e);
         this.broodVisuals = [];
         this.infernalSpinesCooldownMs = 0;
         this.infernalSpinesVfxMs = 0;
@@ -269,7 +289,7 @@ export class RunScene extends Phaser.Scene {
                 ? 0xffffff
                 : enemy.broodInfected
                     ? 0xcf3c68
-                    : enemy.role === "penitent" ? 0xe8d695 : 0x9fb4ca);
+                    : enemyDefinitions[enemy.role].tint);
             enemy.attackCooldownMs -= delta;
             const attack = this.updateEnemy(enemy);
             if (attack !== undefined) {
@@ -315,8 +335,8 @@ export class RunScene extends Phaser.Scene {
         for (const hit of hits) {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                const devoured = enemy.hp > 0 && enemy.hp - hit.damage <= 0;
-                enemy.hp -= hit.damage;
+                const devoured = enemy.hp > 0 && hit.executed;
+                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, hit.executed);
                 enemy.hitFlashMs = 180;
                 if (devoured) {
                     devouredEnemies.push(enemy);
@@ -352,7 +372,7 @@ export class RunScene extends Phaser.Scene {
         for (const hit of hits) {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                enemy.hp -= hit.damage;
+                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
                 enemy.hitFlashMs = 150;
             }
         }
@@ -380,7 +400,7 @@ export class RunScene extends Phaser.Scene {
         for (const hit of hits) {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                enemy.hp -= hit.damage;
+                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
                 enemy.hitFlashMs = 130;
                 this.attackGraphics.lineStyle(7, 0xc83648, 0.86).lineBetween(
                     this.leviathan.x,
@@ -437,7 +457,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp -= hit.damage;
+            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
             enemy.hitFlashMs = 150;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = "infernalSpines";
@@ -483,7 +503,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp -= hit.damage;
+            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
             enemy.broodInfected ||= hit.infects;
             enemy.hitFlashMs = 130;
             if (enemy.hp <= 0) {
@@ -496,7 +516,7 @@ export class RunScene extends Phaser.Scene {
                 if (enemy === undefined || enemy.hp <= 0) {
                     continue;
                 }
-                enemy.hp -= hit.damage;
+                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
                 enemy.hitFlashMs = 180;
                 if (enemy.hp <= 0) {
                     enemy.deathProvenance = "broodExplosion";
@@ -555,7 +575,7 @@ export class RunScene extends Phaser.Scene {
                 hasFeedingTentacles,
                 hasTentacledBrood,
             );
-            enemy.hp -= resolution.damage;
+            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, resolution.damage, resolution.devoured);
             enemy.broodInfected ||= resolution.infected;
             enemy.hitFlashMs = isBeneath ? 260 : 160;
             enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
@@ -651,7 +671,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
 
-        enemy.hp -= 30;
+        enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, 30);
         enemy.hitFlashMs = 120;
         this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
             this.leviathan.x,
@@ -666,66 +686,152 @@ export class RunScene extends Phaser.Scene {
     }
 
     private updateEnemy(enemy: EnemyEntity): EnemyAttack | undefined {
-        const objective = chooseEnemyObjective(enemy.role, enemy.image, this.leviathan, enemyBlockDistance);
+        const definition = enemyDefinitions[enemy.role];
+        const objective = chooseEnemyObjective(enemy.role, enemy.image, this.leviathan, enemyBlockDistance, {
+            leviathanInContact: enemy.role !== "longbowman"
+                || distanceBetween(enemy.image, this.leviathan) <= definition.leviathanContactRange!,
+        });
         const target = objective === "gate" ? this.gate : this.leviathan;
+        const distance = distanceBetween(enemy.image, target);
 
-        if (distanceBetween(enemy.image, target) > enemyAttackRange) {
+        if (enemy.role === "longbowman") {
+            const minimumRange = definition.preferredMinimumRange!;
+            const velocity = rangedMovementTowardsBand(
+                enemy.image,
+                target,
+                minimumRange,
+                definition.attackRange,
+                definition.speed,
+                { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
+                definition.radius,
+            );
+            enemy.image.setVelocity(velocity.x, velocity.y).setScale(1);
+            if (distance <= definition.attackRange) {
+                const readiness = 1 - Math.max(0, enemy.attackCooldownMs) / definition.attackCooldownMs;
+                this.attackGraphics.lineStyle(2 + readiness * 3, 0xf2d06b, 0.28 + readiness * 0.5)
+                    .lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
+            }
+            if (distance > definition.attackRange || enemy.attackCooldownMs > 0) {
+                return undefined;
+            }
+        } else if (distance > definition.attackRange) {
             enemy.image.setScale(1);
-            const velocity = velocityTowardsTarget(enemy.image, target, enemy.role === "penitent" ? 112 : 92);
+            const velocity = velocityTowardsTarget(enemy.image, target, definition.speed);
             enemy.image.setVelocity(velocity.x, velocity.y);
             return undefined;
+        } else {
+            enemy.image.setVelocity(0, 0).setScale(enemy.attackCooldownMs <= 0 ? 1.14 : 1);
+            if (enemy.attackCooldownMs > 0) {
+                return undefined;
+            }
         }
 
-        enemy.image.setVelocity(0, 0).setScale(enemy.attackCooldownMs <= 0 ? 1.14 : 1);
-        if (enemy.attackCooldownMs > 0) {
-            return undefined;
-        }
-
-        enemy.attackCooldownMs = 780;
+        enemy.attackCooldownMs = definition.attackCooldownMs;
         if (objective === "gate") {
-            return { target: "gate", damage: enemy.role === "penitent" ? 13 : 16 };
+            return { target: "gate", damage: definition.gateDamage };
         } else if (this.leviathanProtectionMs <= 0) {
             this.leviathanProtectionMs = 280;
-            return { target: "leviathan", damage: enemy.role === "penitent" ? 9 : 16 };
+            return { target: "leviathan", damage: definition.leviathanDamage };
         }
 
         return undefined;
     }
 
-    private updateSpawns(delta: number): void {
-        this.spawnAccumulatorMs += delta;
-        if (this.spawnAccumulatorMs < 2800 || this.enemies.length >= enemyLimit) {
-            return;
+    private updateSpawns(): void {
+        const update = this.crusadeDirector.advance(this.session.getSnapshot().activeTimeMs);
+        if (update.announcement !== undefined) {
+            this.game.events.emit(gameEvents.crusadePhaseAnnounced, { name: update.announcement });
         }
-
-        this.spawnAccumulatorMs -= 2800;
-        const index = this.nextEnemyId;
-        const role: EnemyRole = index % 3 === 0 ? "crusader" : "penitent";
-        const positions = [
-            { x: 120, y: 200 + (index * 97) % 1200 },
-            { x: worldWidth - 120, y: 200 + (index * 83) % 1200 },
-            { x: 260 + (index * 137) % 1800, y: 120 },
-            { x: 260 + (index * 113) % 1800, y: worldHeight - 120 },
-        ];
-        const position = positions[index % positions.length]!;
-        this.spawnEnemy(role, position.x, position.y);
+        for (const spawn of update.spawns) {
+            if (this.enemies.length >= enemyLimit) {
+                continue;
+            }
+            const position = this.resolveSpawnPosition(spawn);
+            this.spawnEnemy(spawn.role, position.x, position.y);
+        }
     }
 
-    private spawnEnemy(role: EnemyRole, x: number, y: number): void {
+    private resolveSpawnPosition(spawn: CrusadeSpawnRequest): { readonly x: number; readonly y: number } {
+        const horizontal = 180 + spawn.edgeOffset * (worldWidth - 360);
+        const vertical = 180 + spawn.edgeOffset * (worldHeight - 360);
+        switch (spawn.edge) {
+            case "top": return { x: horizontal, y: 120 };
+            case "right": return { x: worldWidth - 120, y: vertical };
+            case "bottom": return { x: horizontal, y: worldHeight - 120 };
+            case "left": return { x: 120, y: vertical };
+        }
+    }
+
+    private spawnEnemy(role: EnemyRole, x: number, y: number): EnemyEntity {
+        const definition = enemyDefinitions[role];
         const image = this.physics.add.image(x, y, `${role}-placeholder`);
-        image.setCircle(role === "penitent" ? 18 : 23).setDepth(2);
-        this.enemies.push({
+        image.setCircle(definition.radius).setCollideWorldBounds(true).setDepth(2);
+        const enemy: EnemyEntity = {
             id: this.nextEnemyId++,
             role,
             image,
-            hp: role === "penitent" ? 45 : 80,
+            hp: definition.maxHp,
             attackCooldownMs: 300,
             hitFlashMs: 0,
             targetClass: getDevourTargetClass(role),
-            soulsValue: role === "penitent" ? 20 : 30,
+            soulsValue: definition.soulsValue,
             broodInfected: false,
             deathProvenance: "standard",
-        });
+        };
+        this.enemies.push(enemy);
+        return enemy;
+    }
+
+    private installDevelopmentM9Smoke(): void {
+        if (!import.meta.env.DEV || new URLSearchParams(window.location.search).get("m9Smoke") !== "1") {
+            return;
+        }
+        this.leviathan.setPosition(140, 300);
+        const edgeLongbowman = this.spawnEnemy("longbowman", enemyDefinitions.longbowman.radius, 390);
+        const fallbackLongbowman = this.spawnEnemy("longbowman", worldWidth - 120, gatePosition.y);
+        const templar = this.spawnEnemy("templar", 260, 300);
+        this.developmentM9SmokeState = {
+            edgeLongbowman,
+            fallbackLongbowman,
+            templar,
+            templarStartingHp: templar.hp,
+            reported: false,
+        };
+    }
+
+    private reportDevelopmentM9Smoke(): void {
+        if (!import.meta.env.DEV) {
+            return;
+        }
+        const smoke = this.developmentM9SmokeState;
+        if (smoke === undefined || smoke.reported || this.session.getSnapshot().crusadePhaseId !== "consecrated-host") {
+            return;
+        }
+        const templarDamage = smoke.templarStartingHp - smoke.templar.hp;
+        if (templarDamage <= 0) {
+            return;
+        }
+        const armoredHitDamage = 30 * enemyDefinitions.templar.damageTakenMultiplier;
+        const hitCount = Math.round(templarDamage / armoredHitDamage);
+        const fallbackDefinition = enemyDefinitions.longbowman;
+        const fallbackObjective = chooseEnemyObjective(
+            "longbowman",
+            smoke.fallbackLongbowman.image,
+            this.leviathan,
+            enemyBlockDistance,
+            {
+                leviathanInContact: distanceBetween(smoke.fallbackLongbowman.image, this.leviathan)
+                    <= fallbackDefinition.leviathanContactRange!,
+            },
+        );
+        smoke.reported = true;
+        console.info("[M9_SMOKE]", JSON.stringify({
+            phase: this.session.getSnapshot().crusadePhaseName,
+            edgeLongbowmanContained: smoke.edgeLongbowman.image.x >= enemyDefinitions.longbowman.radius,
+            fallbackObjective,
+            templarArmorObserved: Math.abs(templarDamage - hitCount * armoredHitDamage) < 0.01,
+            templarDamage,
+        }));
     }
 
     private spawnSoul(x: number, y: number, value: number): void {
@@ -855,6 +961,17 @@ export class RunScene extends Phaser.Scene {
             graphics.fillStyle(0x9fb4ca, 1).fillRect(5, 5, 44, 44);
             graphics.lineStyle(5, 0x45556b, 1).strokeRect(5, 5, 44, 44);
             graphics.fillStyle(0x6c1d26, 1).fillRect(23, 10, 8, 34).fillRect(12, 22, 30, 8);
+        });
+        this.createTexture("longbowman-placeholder", 48, 48, (graphics) => {
+            graphics.fillStyle(0x52754a, 1).fillTriangle(24, 3, 7, 45, 41, 45);
+            graphics.lineStyle(4, 0xd6b56c, 1).beginPath().arc(25, 25, 16, -1.25, 1.25).strokePath();
+            graphics.lineStyle(2, 0xf3df9b, 1).lineBetween(30, 10, 30, 40);
+        });
+        this.createTexture("templar-placeholder", 64, 64, (graphics) => {
+            graphics.fillStyle(0x6d7585, 1).fillRect(8, 7, 48, 50);
+            graphics.lineStyle(6, 0xd9dce8, 1).strokeRect(8, 7, 48, 50);
+            graphics.fillStyle(0xc8ccd8, 1).fillCircle(20, 35, 15);
+            graphics.fillStyle(0x8f2630, 1).fillRect(28, 13, 8, 38).fillRect(18, 25, 28, 8);
         });
         this.createTexture("soul-placeholder", 24, 24, (graphics) => {
             graphics.fillStyle(0x63dcff, 0.35).fillCircle(12, 12, 12);

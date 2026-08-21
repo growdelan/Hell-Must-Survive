@@ -11,6 +11,7 @@ export const gameEvents = {
     gateWarning: "gate-warning",
     upgradeOfferChanged: "upgrade-offer-changed",
     upgradeChosen: "upgrade-chosen",
+    crusadePhaseAnnounced: "crusade-phase-announced",
 } as const;
 
 export const registryKeys = {
@@ -30,6 +31,10 @@ export interface InputSourceChangedPayload {
 
 export interface GateWarningPayload {
     readonly direction: "lewo" | "prawo" | "góra" | "dół";
+}
+
+export interface CrusadePhaseAnnouncementPayload {
+    readonly name: string;
 }
 
 export type RunSnapshotPayload = RunSnapshot;
