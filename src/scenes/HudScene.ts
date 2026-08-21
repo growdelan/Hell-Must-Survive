@@ -3,8 +3,10 @@ import Phaser from "phaser";
 import {
     gameEvents,
     registryKeys,
+    type GateWarningPayload,
     type InputSourceChangedPayload,
     type PauseChangedPayload,
+    type RunSnapshotPayload,
 } from "../gameEvents";
 import type { PauseReason } from "../run/PauseReasons";
 
@@ -24,14 +26,23 @@ export class HudScene extends Phaser.Scene {
     private inputText!: Phaser.GameObjects.Text;
     private joystickKnob!: Phaser.GameObjects.Arc;
     private joystickPointerId: number | undefined;
+    private leviathanHpBar!: Phaser.GameObjects.Rectangle;
+    private gateHpBar!: Phaser.GameObjects.Rectangle;
+    private leviathanHpText!: Phaser.GameObjects.Text;
+    private gateHpText!: Phaser.GameObjects.Text;
+    private timerText!: Phaser.GameObjects.Text;
+    private gateWarningText!: Phaser.GameObjects.Text;
+    private gateWarningRemainingMs = 0;
 
     public constructor() {
         super("HudScene");
     }
 
     public create(): void {
+        this.gateWarningRemainingMs = 0;
+        this.joystickPointerId = undefined;
         this.add
-            .text(32, 28, "LEWIATAN", {
+            .text(32, 18, "LEWIATAN", {
                 color: "#f3c76b",
                 fontFamily: "system-ui, sans-serif",
                 fontSize: "24px",
@@ -39,15 +50,32 @@ export class HudScene extends Phaser.Scene {
             })
             .setScrollFactor(0);
         this.add
-            .text(32, 58, "Ruch: WASD / strzałki / gamepad / dotyk   •   Pauza: Esc / Menu", {
+            .text(32, 98, "Ruch: WASD / strzałki / gamepad / dotyk   •   Pauza: Esc / Menu", {
                 color: "#d2c5d6",
                 fontFamily: "system-ui, sans-serif",
                 fontSize: "16px",
             })
             .setScrollFactor(0);
 
+        this.createHealthBars();
+        this.timerText = this.add.text(640, 26, "00:00", {
+            color: "#f4f4f5",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "27px",
+            fontStyle: "bold",
+        }).setOrigin(0.5, 0).setScrollFactor(0);
+        this.gateWarningText = this.add.text(640, 130, "", {
+            align: "center",
+            backgroundColor: "#6b1620",
+            color: "#ffe4a8",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "23px",
+            fontStyle: "bold",
+            padding: { x: 18, y: 10 },
+        }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(8).setVisible(false);
+
         this.inputText = this.add
-            .text(1248, 32, "WEJŚCIE: KLAWIATURA", {
+            .text(1248, 100, "WEJŚCIE: KLAWIATURA", {
                 color: "#a99bad",
                 fontFamily: "system-ui, sans-serif",
                 fontSize: "15px",
@@ -78,12 +106,51 @@ export class HudScene extends Phaser.Scene {
 
         this.game.events.on(gameEvents.pauseChanged, this.handlePauseChanged, this);
         this.game.events.on(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
+        this.game.events.on(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
+        this.game.events.on(gameEvents.gateWarning, this.handleGateWarning, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
         const initialPauseState = this.registry.get(registryKeys.pauseState) as PauseChangedPayload | undefined;
         if (initialPauseState !== undefined) {
             this.handlePauseChanged(initialPauseState);
         }
+        const initialSnapshot = this.registry.get(registryKeys.runSnapshot) as RunSnapshotPayload | undefined;
+        if (initialSnapshot !== undefined) {
+            this.handleRunSnapshotChanged(initialSnapshot);
+        }
+    }
+
+    public update(_time: number, delta: number): void {
+        this.gateWarningRemainingMs = Math.max(0, this.gateWarningRemainingMs - delta);
+        if (this.gateWarningRemainingMs === 0) {
+            this.gateWarningText.setVisible(false);
+        }
+    }
+
+    private createHealthBars(): void {
+        this.add.rectangle(32, 55, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
+        this.leviathanHpBar = this.add.rectangle(34, 57, 306, 20, 0xb52d38, 1).setOrigin(0, 0).setScrollFactor(0);
+        this.leviathanHpText = this.add.text(187, 67, "", {
+            color: "#ffffff",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "14px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
+
+        this.add.text(1248, 58, "WROTA PIEKŁA", {
+            color: "#f3c76b",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "20px",
+            fontStyle: "bold",
+        }).setOrigin(1, 1).setScrollFactor(0);
+        this.add.rectangle(938, 62, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
+        this.gateHpBar = this.add.rectangle(940, 64, 306, 20, 0xe27232, 1).setOrigin(0, 0).setScrollFactor(0);
+        this.gateHpText = this.add.text(1093, 74, "", {
+            color: "#ffffff",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "14px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
     }
 
     private createJoystick(): void {
@@ -148,9 +215,29 @@ export class HudScene extends Phaser.Scene {
         this.inputText.setText(`WEJŚCIE: ${labels[payload.source]}`);
     }
 
+    private handleRunSnapshotChanged(snapshot: RunSnapshotPayload): void {
+        this.leviathanHpBar.setScale(Math.max(0, snapshot.leviathanHp / snapshot.leviathanMaxHp), 1);
+        this.gateHpBar.setScale(Math.max(0, snapshot.gateHp / snapshot.gateMaxHp), 1);
+        this.leviathanHpText.setText(`${Math.ceil(snapshot.leviathanHp)} / ${snapshot.leviathanMaxHp}`);
+        this.gateHpText.setText(`${Math.ceil(snapshot.gateHp)} / ${snapshot.gateMaxHp}`);
+
+        const totalSeconds = Math.floor(snapshot.activeTimeMs / 1000);
+        const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+        const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+        this.timerText.setText(`${minutes}:${seconds}`);
+    }
+
+    private handleGateWarning(payload: GateWarningPayload): void {
+        const arrows = { lewo: "←", prawo: "→", góra: "↑", dół: "↓" } as const;
+        this.gateWarningRemainingMs = 1400;
+        this.gateWarningText.setText(`${arrows[payload.direction]}  WROTA SĄ ATAKOWANE  ${arrows[payload.direction]}`).setVisible(true);
+    }
+
     private cleanup(): void {
         this.game.events.off(gameEvents.pauseChanged, this.handlePauseChanged, this);
         this.game.events.off(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
+        this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
+        this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
     }
 }

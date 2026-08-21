@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import "./style.css";
 import { BootScene } from "./scenes/BootScene";
 import { HudScene } from "./scenes/HudScene";
+import { ResultScene } from "./scenes/ResultScene";
 import { RunScene } from "./scenes/RunScene";
 
 const gameConfig: Phaser.Types.Core.GameConfig = {
@@ -25,7 +26,7 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
         activePointers: 2,
         gamepad: true,
     },
-    scene: [BootScene, RunScene, HudScene],
+    scene: [BootScene, RunScene, HudScene, ResultScene],
 };
 
 new Phaser.Game(gameConfig);

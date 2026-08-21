@@ -1,99 +1,310 @@
 import Phaser from "phaser";
 
-import { gameEvents, registryKeys, type PauseChangedPayload } from "../gameEvents";
+import {
+    chooseEnemyObjective,
+    collectTickDamage,
+    distanceBetween,
+    selectNearestLegalTarget,
+    velocityTowardsTarget,
+    type EnemyAttack,
+    type EnemyRole,
+} from "../combat/Combat";
+import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
+import { RunSession } from "../run/RunSession";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
 const playerSpeed = 260;
+const gatePosition = { x: worldWidth / 2, y: worldHeight / 2 };
+const leviathanAttackRange = 270;
+const enemyBlockDistance = 112;
+const enemyAttackRange = 108;
+const enemyLimit = 24;
+
+interface EnemyEntity {
+    readonly id: number;
+    readonly role: EnemyRole;
+    readonly image: Phaser.Physics.Arcade.Image;
+    hp: number;
+    attackCooldownMs: number;
+    hitFlashMs: number;
+}
 
 export class RunScene extends Phaser.Scene {
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Image;
+    private gate!: Phaser.Physics.Arcade.Image;
     private pauseKey!: Phaser.Input.Keyboard.Key;
-    private readonly pauseReasons = new PauseReasons();
+    private pauseReasons!: PauseReasons;
+    private session!: RunSession;
+    private enemies: EnemyEntity[] = [];
+    private attackGraphics!: Phaser.GameObjects.Graphics;
+    private nextEnemyId = 1;
+    private spawnAccumulatorMs = 0;
+    private attackCooldownMs = 0;
+    private leviathanProtectionMs = 0;
+    private ended = false;
+    private developmentKeys: Phaser.Input.Keyboard.Key[] = [];
 
     public constructor() {
         super("RunScene");
     }
 
     public create(): void {
+        this.resetRunState();
         this.createArena();
-        this.createLeviathanTexture();
+        this.createTextures();
 
         this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
-        this.leviathan = this.physics.add.image(worldWidth / 2, worldHeight / 2, "leviathan-placeholder");
-        this.leviathan.setCircle(42, 14, 14).setCollideWorldBounds(true).setDepth(2);
+        this.gate = this.physics.add.staticImage(gatePosition.x, gatePosition.y, "gate-placeholder").setDepth(1);
+        this.leviathan = this.physics.add.image(gatePosition.x, gatePosition.y + 250, "leviathan-placeholder");
+        this.leviathan.setCircle(42, 14, 14).setCollideWorldBounds(true).setDepth(3);
+        this.physics.add.collider(this.leviathan, this.gate);
+        this.attackGraphics = this.add.graphics().setDepth(4);
 
         this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
         this.cameras.main.startFollow(this.leviathan, true, 0.12, 0.12);
-
         this.inputController = new GameInputController(this);
         this.pauseKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+        this.bindLifecycleEvents();
 
-        window.addEventListener("blur", this.handleBlur);
-        window.addEventListener("focus", this.handleFocus);
-        document.addEventListener("visibilitychange", this.handleVisibilityChange);
-        window.addEventListener("resize", this.handleOrientationChange);
-
-        this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
         this.handleOrientationChange();
         this.emitPauseState();
+        this.spawnEnemy("penitent", gatePosition.x - 520, gatePosition.y - 180);
+        this.spawnEnemy("crusader", gatePosition.x + 440, gatePosition.y + 330);
+        this.emitSnapshot();
+        this.installDevelopmentSmokeControls();
     }
 
-    public update(): void {
+    public update(_time: number, delta: number): void {
+        if (this.ended) {
+            return;
+        }
+
         if (Phaser.Input.Keyboard.JustDown(this.pauseKey) || this.inputController.consumeGamepadMenuPress()) {
             this.pauseReasons.toggle("manual");
             this.applyPauseState();
         }
 
         const input = this.inputController.read();
-
         if (this.pauseReasons.isPaused) {
             this.leviathan.setVelocity(0, 0);
             return;
         }
 
+        this.session.advance(delta);
         this.leviathan.setVelocity(input.x * playerSpeed, input.y * playerSpeed);
+        this.updateCombat(delta);
+        this.updateSpawns(delta);
+        this.emitSnapshot();
+        this.finishRunIfNeeded();
+    }
+
+    private resetRunState(): void {
+        this.pauseReasons = new PauseReasons();
+        this.session = new RunSession();
+        this.enemies = [];
+        this.nextEnemyId = 1;
+        this.spawnAccumulatorMs = 0;
+        this.attackCooldownMs = 0;
+        this.leviathanProtectionMs = 0;
+        this.ended = false;
+        this.developmentKeys = [];
+    }
+
+    private bindLifecycleEvents(): void {
+        window.addEventListener("blur", this.handleBlur);
+        window.addEventListener("focus", this.handleFocus);
+        document.addEventListener("visibilitychange", this.handleVisibilityChange);
+        window.addEventListener("resize", this.handleOrientationChange);
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
+    }
+
+    private updateCombat(delta: number): void {
+        const enemyAttacks: EnemyAttack[] = [];
+        this.attackGraphics.clear();
+        this.attackCooldownMs -= delta;
+        this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
+        this.performAutoAttack();
+
+        for (const enemy of this.enemies) {
+            if (enemy.hp <= 0) {
+                enemy.image.destroy();
+                this.session.recordEnemyDefeated();
+                continue;
+            }
+
+            enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - delta);
+            enemy.image.setTint(enemy.hitFlashMs > 0 ? 0xffffff : enemy.role === "penitent" ? 0xe8d695 : 0x9fb4ca);
+            enemy.attackCooldownMs -= delta;
+            const attack = this.updateEnemy(enemy);
+            if (attack !== undefined) {
+                enemyAttacks.push(attack);
+            }
+        }
+
+        this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
+        const tickDamage = collectTickDamage(enemyAttacks);
+        if (tickDamage.leviathan > 0 || tickDamage.gate > 0) {
+            this.session.damageTargets(tickDamage);
+        }
+        if (tickDamage.gate > 0 && !this.cameras.main.worldView.contains(this.gate.x, this.gate.y)) {
+            this.game.events.emit(gameEvents.gateWarning, this.getGateWarningDirection());
+        }
+    }
+
+    private performAutoAttack(): void {
+        if (this.attackCooldownMs > 0) {
+            return;
+        }
+
+        const target = selectNearestLegalTarget(
+            this.leviathan,
+            this.enemies.map((enemy) => ({ id: enemy.id, x: enemy.image.x, y: enemy.image.y, hp: enemy.hp })),
+            leviathanAttackRange,
+        );
+        const enemy = target === undefined ? undefined : this.enemies.find((candidate) => candidate.id === target.id);
+        if (enemy === undefined) {
+            return;
+        }
+
+        enemy.hp -= 30;
+        enemy.hitFlashMs = 120;
+        this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
+            this.leviathan.x,
+            this.leviathan.y,
+            enemy.image.x,
+            enemy.image.y,
+        );
+        this.attackCooldownMs = 560;
+    }
+
+    private updateEnemy(enemy: EnemyEntity): EnemyAttack | undefined {
+        const objective = chooseEnemyObjective(enemy.role, enemy.image, this.leviathan, enemyBlockDistance);
+        const target = objective === "gate" ? this.gate : this.leviathan;
+
+        if (distanceBetween(enemy.image, target) > enemyAttackRange) {
+            enemy.image.setScale(1);
+            const velocity = velocityTowardsTarget(enemy.image, target, enemy.role === "penitent" ? 112 : 92);
+            enemy.image.setVelocity(velocity.x, velocity.y);
+            return undefined;
+        }
+
+        enemy.image.setVelocity(0, 0).setScale(enemy.attackCooldownMs <= 0 ? 1.14 : 1);
+        if (enemy.attackCooldownMs > 0) {
+            return undefined;
+        }
+
+        enemy.attackCooldownMs = 780;
+        if (objective === "gate") {
+            return { target: "gate", damage: enemy.role === "penitent" ? 13 : 16 };
+        } else if (this.leviathanProtectionMs <= 0) {
+            this.leviathanProtectionMs = 280;
+            return { target: "leviathan", damage: enemy.role === "penitent" ? 9 : 16 };
+        }
+
+        return undefined;
+    }
+
+    private updateSpawns(delta: number): void {
+        this.spawnAccumulatorMs += delta;
+        if (this.spawnAccumulatorMs < 2800 || this.enemies.length >= enemyLimit) {
+            return;
+        }
+
+        this.spawnAccumulatorMs -= 2800;
+        const index = this.nextEnemyId;
+        const role: EnemyRole = index % 3 === 0 ? "crusader" : "penitent";
+        const positions = [
+            { x: 120, y: 200 + (index * 97) % 1200 },
+            { x: worldWidth - 120, y: 200 + (index * 83) % 1200 },
+            { x: 260 + (index * 137) % 1800, y: 120 },
+            { x: 260 + (index * 113) % 1800, y: worldHeight - 120 },
+        ];
+        const position = positions[index % positions.length]!;
+        this.spawnEnemy(role, position.x, position.y);
+    }
+
+    private spawnEnemy(role: EnemyRole, x: number, y: number): void {
+        const image = this.physics.add.image(x, y, `${role}-placeholder`);
+        image.setCircle(role === "penitent" ? 18 : 23).setDepth(2);
+        this.enemies.push({
+            id: this.nextEnemyId++,
+            role,
+            image,
+            hp: role === "penitent" ? 45 : 80,
+            attackCooldownMs: 300,
+            hitFlashMs: 0,
+        });
+    }
+
+    private finishRunIfNeeded(): void {
+        const result = this.session.getResult();
+        if (result === undefined) {
+            return;
+        }
+
+        this.ended = true;
+        this.physics.world.pause();
+        this.scene.stop("HudScene");
+        this.scene.start("ResultScene", { result });
+    }
+
+    private getGateWarningDirection(): GateWarningPayload {
+        const dx = this.gate.x - this.leviathan.x;
+        const dy = this.gate.y - this.leviathan.y;
+        if (Math.abs(dx) > Math.abs(dy)) {
+            return { direction: dx < 0 ? "lewo" : "prawo" };
+        }
+        return { direction: dy < 0 ? "góra" : "dół" };
     }
 
     private createArena(): void {
         this.cameras.main.setBackgroundColor("#120f17");
-
         const graphics = this.add.graphics();
         graphics.fillStyle(0x181321, 1).fillRect(0, 0, worldWidth, worldHeight);
         graphics.lineStyle(2, 0x34263f, 0.55);
-
         for (let x = 0; x <= worldWidth; x += 160) {
             graphics.lineBetween(x, 0, x, worldHeight);
         }
         for (let y = 0; y <= worldHeight; y += 160) {
             graphics.lineBetween(0, y, worldWidth, y);
         }
-
         graphics.lineStyle(14, 0x9c2d36, 0.75).strokeRect(7, 7, worldWidth - 14, worldHeight - 14);
-        this.add
-            .text(worldWidth / 2, worldHeight / 2 + 120, "ARENA POTĘPIENIA", {
-                color: "#604658",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: "52px",
-                fontStyle: "bold",
-            })
-            .setOrigin(0.5);
     }
 
-    private createLeviathanTexture(): void {
-        if (this.textures.exists("leviathan-placeholder")) {
+    private createTextures(): void {
+        this.createTexture("leviathan-placeholder", 112, 112, (graphics) => {
+            graphics.fillStyle(0x6b1521, 1).fillCircle(56, 56, 48);
+            graphics.lineStyle(6, 0xe14b43, 1).strokeCircle(56, 56, 48);
+            graphics.fillStyle(0xf0b95d, 1).fillCircle(39, 44, 7).fillCircle(73, 44, 7);
+            graphics.fillStyle(0x17080b, 1).fillEllipse(56, 72, 48, 18);
+        });
+        this.createTexture("gate-placeholder", 150, 150, (graphics) => {
+            graphics.fillStyle(0x2c0c16, 1).fillCircle(75, 75, 68);
+            graphics.lineStyle(10, 0xe05932, 1).strokeCircle(75, 75, 62);
+            graphics.lineStyle(5, 0xffb14a, 0.8).strokeCircle(75, 75, 43);
+        });
+        this.createTexture("penitent-placeholder", 44, 44, (graphics) => {
+            graphics.fillStyle(0xe8d695, 1).fillTriangle(22, 2, 4, 42, 40, 42);
+            graphics.fillStyle(0x8c2027, 1).fillRect(20, 2, 4, 24);
+        });
+        this.createTexture("crusader-placeholder", 54, 54, (graphics) => {
+            graphics.fillStyle(0x9fb4ca, 1).fillRect(5, 5, 44, 44);
+            graphics.lineStyle(5, 0x45556b, 1).strokeRect(5, 5, 44, 44);
+            graphics.fillStyle(0x6c1d26, 1).fillRect(23, 10, 8, 34).fillRect(12, 22, 30, 8);
+        });
+    }
+
+    private createTexture(key: string, width: number, height: number, draw: (graphics: Phaser.GameObjects.Graphics) => void): void {
+        if (this.textures.exists(key)) {
             return;
         }
-
         const graphics = this.make.graphics({ x: 0, y: 0 });
-        graphics.fillStyle(0x6b1521, 1).fillCircle(56, 56, 48);
-        graphics.lineStyle(6, 0xe14b43, 1).strokeCircle(56, 56, 48);
-        graphics.fillStyle(0xf0b95d, 1).fillCircle(39, 44, 7).fillCircle(73, 44, 7);
-        graphics.fillStyle(0x17080b, 1).fillEllipse(56, 72, 48, 18);
-        graphics.generateTexture("leviathan-placeholder", 112, 112);
+        draw(graphics);
+        graphics.generateTexture(key, width, height);
         graphics.destroy();
     }
 
@@ -103,47 +314,63 @@ export class RunScene extends Phaser.Scene {
     }
 
     private applyPauseState(): void {
+        this.session.setPaused(this.pauseReasons.isPaused);
         if (this.pauseReasons.isPaused) {
             this.physics.world.pause();
             this.leviathan?.setVelocity(0, 0);
         } else {
             this.physics.world.resume();
         }
-
         this.emitPauseState();
+        this.emitSnapshot();
     }
 
     private emitPauseState(): void {
-        const payload: PauseChangedPayload = {
-            paused: this.pauseReasons.isPaused,
-            reasons: this.pauseReasons.reasons,
-        };
+        const payload: PauseChangedPayload = { paused: this.pauseReasons.isPaused, reasons: this.pauseReasons.reasons };
         this.registry.set(registryKeys.pauseState, payload);
         this.game.events.emit(gameEvents.pauseChanged, payload);
     }
 
-    private readonly handleBlur = (): void => {
-        this.setPauseReason("blur", true);
-    };
+    private emitSnapshot(): void {
+        const snapshot = this.session.getSnapshot();
+        this.registry.set(registryKeys.runSnapshot, snapshot);
+        this.game.events.emit(gameEvents.runSnapshotChanged, snapshot);
+    }
 
+    private readonly handleBlur = (): void => this.setPauseReason("blur", true);
     private readonly handleFocus = (): void => {
         if (!document.hidden) {
             this.setPauseReason("blur", false);
         }
     };
+    private readonly handleVisibilityChange = (): void => this.setPauseReason("blur", document.hidden);
+    private readonly handleOrientationChange = (): void => this.setPauseReason("portrait", window.innerHeight > window.innerWidth);
 
-    private readonly handleVisibilityChange = (): void => {
-        this.setPauseReason("blur", document.hidden);
-    };
-
-    private readonly handleOrientationChange = (): void => {
-        this.setPauseReason("portrait", window.innerHeight > window.innerWidth);
-    };
+    private installDevelopmentSmokeControls(): void {
+        if (!import.meta.env.DEV) {
+            return;
+        }
+        const leviathanLossKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L).on("down", () => {
+            this.session.damageLeviathan(Number.MAX_SAFE_INTEGER);
+        });
+        const gateLossKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.G).on("down", () => {
+            this.session.damageGate(Number.MAX_SAFE_INTEGER);
+        });
+        const offscreenGateKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.O).on("down", () => {
+            this.leviathan.setPosition(gatePosition.x, worldHeight - 120);
+        });
+        this.developmentKeys = [leviathanLossKey, gateLossKey, offscreenGateKey];
+    }
 
     private cleanup(): void {
         window.removeEventListener("blur", this.handleBlur);
         window.removeEventListener("focus", this.handleFocus);
         document.removeEventListener("visibilitychange", this.handleVisibilityChange);
         window.removeEventListener("resize", this.handleOrientationChange);
+        for (const key of this.developmentKeys) {
+            key.removeAllListeners();
+        }
+        this.developmentKeys = [];
+        this.registry.remove(registryKeys.pauseState);
     }
 }
