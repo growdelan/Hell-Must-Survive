@@ -16,13 +16,13 @@
 - Nie czytaj `docs/archive/` podczas zwykłego resume, planowania ani implementacji, chyba że bieżąca decyzja wymaga historii.
 - Ukończone szczegóły roadmapy archiwizuj w `docs/archive/roadmap/`; szczegóły aktualnej specyfikacji dziel między `docs/spec/` i `docs/decisions/`, zachowując `spec.md` jako indeks aktualnej prawdy.
 
-## Środowisko Godot
+## Środowisko TypeScript
 
-- Używaj Godot 4.x i GDScript; nie wprowadzaj TypeScriptu.
-- Używaj renderera Compatibility, zachowując zgodność z WebGL 2 i WebAssembly.
-- Utrzymuj konfigurację eksportu dla Web/HTML5, Windows i Linux pod Steam oraz natywnego macOS.
-- Preferuj uruchamianie edytora, testów i eksportów z CLI Godota, aby projekt, sceny, skrypty, konfigurację i buildy dało się obsługiwać automatycznie.
-- Uzasadniaj nowe dodatki i zależności w `spec.md` w sekcji `## Decyzje techniczne`.
+- Używaj TypeScriptu, Phaser 3 i Vite; nie wprowadzaj Godota ani Phasera 4.
+- Używaj npm do zależności i skryptów projektu. Nie dodawaj alternatywnego menedżera pakietów.
+- Kod aplikacji trzymaj w `src/`, a statyczne zasoby niewymagające przetwarzania w `public/`.
+- Artefakty produkcyjne generuj przez Vite do `dist/`; nie przechowuj ich w repozytorium.
+- Uzasadniaj nowe zależności w `spec.md` w sekcji `## Decyzje techniczne`.
 
 ## Implementacja
 
@@ -30,7 +30,7 @@
 - Wprowadzaj małe, precyzyjne zmiany bez szerokich refaktorów „przy okazji”.
 - Nie rozszerzaj zakresu milestone'u bez uzasadnienia i aktualizacji planu.
 - Nie przechowuj sekretów w repo. Używaj zmiennych środowiskowych i dokumentuj je w `README.md`.
-- Stosuj 4 spacje, `snake_case` dla modułów i funkcji oraz `PascalCase` dla klas.
+- Stosuj 4 spacje, `camelCase` dla zmiennych i funkcji oraz `PascalCase` dla klas i typów.
 
 ## Walidacja i review
 

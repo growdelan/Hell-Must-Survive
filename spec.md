@@ -13,18 +13,26 @@ Opisz najważniejsze przypadki użycia, przepływy oraz jawne ograniczenia bez n
 
 ## Architektura i przepływ danych
 
-Opisz komponenty, ich odpowiedzialności, granice oraz przepływ danych na poziomie potrzebnym do podejmowania decyzji.
+- Plik `index.html` i konfiguracja npm znajdują się w katalogu głównym repozytorium.
+- Kod gry znajduje się w `src/`; modułem wejściowym jest `src/main.ts`.
+- Vite uruchamia serwer deweloperski i generuje statyczny build produkcyjny w ignorowanym katalogu `dist/`.
 
 ## Decyzje techniczne
 
-Każda istotna decyzja powinna zawierać:
+- Decyzja: używać TypeScriptu, Phaser 3 i Vite; nie przechodzić na Phaser 4 bez osobnej decyzji.
+- Uzasadnienie: stos jest przeglądarkowy, typowany i oparty na stabilnej linii Phaser 3.
+- Konsekwencje: gra jest rozwijana jako aplikacja webowa, a zależności muszą zachować zgodność z Phaser 3.
+- Dotyczy PRD / milestone'u: Milestone 0.
 
-- Decyzja:
-- Uzasadnienie:
-- Konsekwencje:
-- Dotyczy PRD / milestone'u:
+- Decyzja: używać npm jako jedynego menedżera pakietów i utrzymywać `package-lock.json`.
+- Uzasadnienie: jeden deterministyczny workflow upraszcza instalację lokalną i CI.
+- Konsekwencje: zależności instaluje się przez `npm install` lub `npm ci`, a komendy projektu przez skrypty npm.
+- Dotyczy PRD / milestone'u: Milestone 0.
 
-Dokumentuj tutaj nowe zależności, zmianę granic komponentów, sposobu uruchamiania lub istotnego zachowania systemu.
+- Decyzja: podstawowym artefaktem jest statyczny build webowy generowany przez Vite.
+- Uzasadnienie: build można uruchamiać w przeglądarce i wdrażać na statycznym hostingu.
+- Konsekwencje: ewentualny wrapper desktopowy i integracja Steam wymagają późniejszej, jawnej decyzji technicznej.
+- Dotyczy PRD / milestone'u: Milestone 0.
 
 ## Dokumenty szczegółowe
 
@@ -51,6 +59,6 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 ## Status specyfikacji
 
-- Data utworzenia:
-- Ostatnia aktualizacja:
-- Aktualny zakres obowiązywania:
+- Data utworzenia: 2026-08-21.
+- Ostatnia aktualizacja: 2026-08-21.
+- Aktualny zakres obowiązywania: webowy fundament TypeScript + Phaser 3 + Vite; wymagania produktowe pozostają do uzupełnienia w PRD.

@@ -4,32 +4,10 @@ Roadmapa opisuje możliwe do zweryfikowania przyrosty produktu. Dozwolone status
 
 Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełnione, adekwatna walidacja przeszła, a problemy blokujące z review zostały rozwiązane.
 
-## Milestone <numer>: <nazwa> (<status>)
-
-### Cel
-
-### Kryteria akceptacji
-
--
-
-### Zakres
-
--
-
-### Poza zakresem
-
--
-
-### Walidacja
-
--
-
-### Zależności i ryzyka
-
--
-
-> Dla nowego produktu rozważ minimalny pionowy slice jako pierwszy milestone, jeśli pozwala zweryfikować najważniejsze założenie end-to-end. Nie jest to obowiązkowe dla bibliotek, migracji, badań ani zmian infrastrukturalnych.
+Brak zaplanowanych milestone'ów. Następny milestone powinien wynikać z uzupełnionego PRD.
 
 ## Ukończone milestone'y
 
 Zachowuj tutaj tylko krótką listę ukończonych elementów. Pełne szczegóły starszych milestone'ów przenoś do `docs/archive/roadmap/` i dodawaj bezpośredni link do właściwego pliku.
+
+- Milestone 0: fundament projektu webowego (done) — TypeScript, Phaser 3, Vite, walidacja typów, produkcyjny build i smoke test serwera deweloperskiego.
