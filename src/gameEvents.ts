@@ -1,6 +1,7 @@
 import type { InputSource } from "./input/InputVector";
 import type { PauseReason } from "./run/PauseReasons";
 import type { RunSnapshot } from "./run/RunSession";
+import type { UpgradeCard } from "./progression/Upgrades";
 
 export const gameEvents = {
     inputSourceChanged: "input-source-changed",
@@ -8,11 +9,14 @@ export const gameEvents = {
     touchVectorChanged: "touch-vector-changed",
     runSnapshotChanged: "run-snapshot-changed",
     gateWarning: "gate-warning",
+    upgradeOfferChanged: "upgrade-offer-changed",
+    upgradeChosen: "upgrade-chosen",
 } as const;
 
 export const registryKeys = {
     pauseState: "pause-state",
     runSnapshot: "run-snapshot",
+    upgradeOffer: "upgrade-offer",
 } as const;
 
 export interface PauseChangedPayload {
@@ -29,3 +33,6 @@ export interface GateWarningPayload {
 }
 
 export type RunSnapshotPayload = RunSnapshot;
+export interface UpgradeOfferPayload {
+    readonly cards: readonly UpgradeCard[];
+}

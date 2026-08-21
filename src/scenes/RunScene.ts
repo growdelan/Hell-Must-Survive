@@ -13,6 +13,8 @@ import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPay
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { RunSession } from "../run/RunSession";
+import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
+import { resolveRunSeed } from "../progression/SeededRandom";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -22,6 +24,7 @@ const leviathanAttackRange = 270;
 const enemyBlockDistance = 112;
 const enemyAttackRange = 108;
 const enemyLimit = 24;
+const soulLimit = 64;
 
 interface EnemyEntity {
     readonly id: number;
@@ -30,6 +33,13 @@ interface EnemyEntity {
     hp: number;
     attackCooldownMs: number;
     hitFlashMs: number;
+    readonly targetClass: DevourTargetClass;
+    readonly soulsValue: number;
+}
+
+interface SoulEntity {
+    readonly image: Phaser.Physics.Arcade.Image;
+    readonly value: number;
 }
 
 export class RunScene extends Phaser.Scene {
@@ -40,12 +50,16 @@ export class RunScene extends Phaser.Scene {
     private pauseReasons!: PauseReasons;
     private session!: RunSession;
     private enemies: EnemyEntity[] = [];
+    private souls: SoulEntity[] = [];
+    private soulPool!: Phaser.Physics.Arcade.Group;
     private attackGraphics!: Phaser.GameObjects.Graphics;
     private nextEnemyId = 1;
     private spawnAccumulatorMs = 0;
     private attackCooldownMs = 0;
     private leviathanProtectionMs = 0;
     private ended = false;
+    private devourCooldownMs = 0;
+    private facing = { x: 0, y: -1 };
     private developmentKeys: Phaser.Input.Keyboard.Key[] = [];
 
     public constructor() {
@@ -56,6 +70,7 @@ export class RunScene extends Phaser.Scene {
         this.resetRunState();
         this.createArena();
         this.createTextures();
+        this.soulPool = this.physics.add.group({ defaultKey: "soul-placeholder", maxSize: soulLimit });
 
         this.physics.world.setBounds(0, 0, worldWidth, worldHeight);
         this.gate = this.physics.add.staticImage(gatePosition.x, gatePosition.y, "gate-placeholder").setDepth(1);
@@ -69,6 +84,7 @@ export class RunScene extends Phaser.Scene {
         this.inputController = new GameInputController(this);
         this.pauseKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
         this.bindLifecycleEvents();
+        this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -95,8 +111,16 @@ export class RunScene extends Phaser.Scene {
         }
 
         this.session.advance(delta);
+        if (input.x !== 0 || input.y !== 0) {
+            this.facing = { x: input.x, y: input.y };
+        }
         this.leviathan.setVelocity(input.x * playerSpeed, input.y * playerSpeed);
         this.updateCombat(delta);
+        this.updateSouls(delta);
+        if (this.session.getSnapshot().phase === "levelUp") {
+            this.openUpgradeChoice();
+            return;
+        }
         this.updateSpawns(delta);
         this.emitSnapshot();
         this.finishRunIfNeeded();
@@ -104,13 +128,16 @@ export class RunScene extends Phaser.Scene {
 
     private resetRunState(): void {
         this.pauseReasons = new PauseReasons();
-        this.session = new RunSession();
+        this.session = new RunSession(undefined, resolveRunSeed(import.meta.env.DEV, window.location.search));
         this.enemies = [];
+        this.souls = [];
         this.nextEnemyId = 1;
         this.spawnAccumulatorMs = 0;
         this.attackCooldownMs = 0;
         this.leviathanProtectionMs = 0;
         this.ended = false;
+        this.devourCooldownMs = 0;
+        this.facing = { x: 0, y: -1 };
         this.developmentKeys = [];
     }
 
@@ -126,13 +153,17 @@ export class RunScene extends Phaser.Scene {
         const enemyAttacks: EnemyAttack[] = [];
         this.attackGraphics.clear();
         this.attackCooldownMs -= delta;
+        this.devourCooldownMs -= delta;
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         this.performAutoAttack();
+        this.performDevour();
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
+                const deathPosition = { x: enemy.image.x, y: enemy.image.y };
                 enemy.image.destroy();
                 this.session.recordEnemyDefeated();
+                this.spawnSoul(deathPosition.x, deathPosition.y, enemy.soulsValue);
                 continue;
             }
 
@@ -153,6 +184,48 @@ export class RunScene extends Phaser.Scene {
         if (tickDamage.gate > 0 && !this.cameras.main.worldView.contains(this.gate.x, this.gate.y)) {
             this.game.events.emit(gameEvents.gateWarning, this.getGateWarningDirection());
         }
+    }
+
+    private performDevour(): void {
+        const rank = this.session.getUpgradeRank("devouring-maw");
+        const profile = getDevourProfile(rank);
+        if (profile === undefined || this.devourCooldownMs > 0) {
+            return;
+        }
+
+        const hits = resolveDevour(
+            this.leviathan,
+            this.facing,
+            this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+                targetClass: enemy.targetClass,
+            })),
+            rank,
+        );
+        if (hits.length === 0) {
+            return;
+        }
+
+        for (const hit of hits) {
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy !== undefined) {
+                enemy.hp -= hit.damage;
+                enemy.hitFlashMs = 180;
+            }
+        }
+        const angle = Math.atan2(this.facing.y, this.facing.x);
+        this.attackGraphics.fillStyle(0xd43e51, 0.28).slice(
+            this.leviathan.x,
+            this.leviathan.y,
+            profile.range,
+            angle - profile.halfAngleRadians,
+            angle + profile.halfAngleRadians,
+            false,
+        ).fillPath();
+        this.devourCooldownMs = profile.cooldownMs;
     }
 
     private performAutoAttack(): void {
@@ -237,8 +310,65 @@ export class RunScene extends Phaser.Scene {
             hp: role === "penitent" ? 45 : 80,
             attackCooldownMs: 300,
             hitFlashMs: 0,
+            targetClass: getDevourTargetClass(role),
+            soulsValue: role === "penitent" ? 20 : 30,
         });
     }
+
+    private spawnSoul(x: number, y: number, value: number): void {
+        const image = this.soulPool.get(x, y, "soul-placeholder") as Phaser.Physics.Arcade.Image | null;
+        if (image === null) {
+            return;
+        }
+        image.enableBody(true, x, y, true, true).setDepth(2);
+        image.setCircle(10);
+        this.souls.push({ image, value });
+    }
+
+    private updateSouls(_delta: number): void {
+        const remaining: SoulEntity[] = [];
+        for (const soul of this.souls) {
+            const distance = distanceBetween(soul.image, this.leviathan);
+            if (distance <= 42) {
+                soul.image.disableBody(true, true);
+                this.session.collectSouls(soul.value);
+            } else {
+                if (distance <= 190) {
+                    const velocity = velocityTowardsTarget(soul.image, this.leviathan, 340);
+                    soul.image.setVelocity(velocity.x, velocity.y);
+                } else {
+                    soul.image.setVelocity(0, 0);
+                }
+                remaining.push(soul);
+            }
+        }
+        this.souls = remaining;
+    }
+
+    private openUpgradeChoice(): void {
+        this.pauseReasons.set("levelUp", true);
+        this.applyPauseState();
+        const payload = { cards: this.session.getUpgradeOffer() };
+        this.registry.set(registryKeys.upgradeOffer, payload);
+        this.game.events.emit(gameEvents.upgradeOfferChanged, payload);
+    }
+
+    private readonly handleUpgradeChosen = (upgradeId: string): void => {
+        if (!this.session.chooseUpgrade(upgradeId)) {
+            return;
+        }
+        const hasNextChoice = this.session.getSnapshot().phase === "levelUp";
+        this.pauseReasons.set("levelUp", hasNextChoice);
+        if (hasNextChoice) {
+            const payload = { cards: this.session.getUpgradeOffer() };
+            this.registry.set(registryKeys.upgradeOffer, payload);
+            this.game.events.emit(gameEvents.upgradeOfferChanged, payload);
+        } else {
+            this.registry.remove(registryKeys.upgradeOffer);
+            this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
+        }
+        this.applyPauseState();
+    };
 
     private finishRunIfNeeded(): void {
         const result = this.session.getResult();
@@ -295,6 +425,10 @@ export class RunScene extends Phaser.Scene {
             graphics.fillStyle(0x9fb4ca, 1).fillRect(5, 5, 44, 44);
             graphics.lineStyle(5, 0x45556b, 1).strokeRect(5, 5, 44, 44);
             graphics.fillStyle(0x6c1d26, 1).fillRect(23, 10, 8, 34).fillRect(12, 22, 30, 8);
+        });
+        this.createTexture("soul-placeholder", 24, 24, (graphics) => {
+            graphics.fillStyle(0x63dcff, 0.35).fillCircle(12, 12, 12);
+            graphics.fillStyle(0xbdf6ff, 1).fillCircle(12, 12, 6);
         });
     }
 
@@ -359,7 +493,10 @@ export class RunScene extends Phaser.Scene {
         const offscreenGateKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.O).on("down", () => {
             this.leviathan.setPosition(gatePosition.x, worldHeight - 120);
         });
-        this.developmentKeys = [leviathanLossKey, gateLossKey, offscreenGateKey];
+        const levelUpKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.U).on("down", () => {
+            this.session.collectSouls(this.session.getSnapshot().soulsForNextLevel);
+        });
+        this.developmentKeys = [leviathanLossKey, gateLossKey, offscreenGateKey, levelUpKey];
     }
 
     private cleanup(): void {
@@ -367,10 +504,12 @@ export class RunScene extends Phaser.Scene {
         window.removeEventListener("focus", this.handleFocus);
         document.removeEventListener("visibilitychange", this.handleVisibilityChange);
         window.removeEventListener("resize", this.handleOrientationChange);
+        this.game.events.off(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         for (const key of this.developmentKeys) {
             key.removeAllListeners();
         }
         this.developmentKeys = [];
         this.registry.remove(registryKeys.pauseState);
+        this.registry.remove(registryKeys.upgradeOffer);
     }
 }

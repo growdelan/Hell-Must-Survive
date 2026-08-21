@@ -1,11 +1,20 @@
 import { applyDamage } from "../combat/Combat";
+import { SeededRandom } from "../progression/SeededRandom";
+import {
+    createUpgradeOffer,
+    milestoneThreeUpgrades,
+    type UpgradeCard,
+    type UpgradeDefinition,
+} from "../progression/Upgrades";
 
-export type RunPhase = "playing" | "paused" | "lost";
+export type RunPhase = "playing" | "levelUp" | "paused" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
 
 export interface RunConfig {
     readonly leviathanMaxHp: number;
     readonly gateMaxHp: number;
+    readonly firstLevelSouls?: number;
+    readonly levelSoulGrowth?: number;
 }
 
 export interface RunSnapshot {
@@ -17,6 +26,11 @@ export interface RunSnapshot {
     readonly gateHp: number;
     readonly gateMaxHp: number;
     readonly enemiesDefeated: number;
+    readonly souls: number;
+    readonly soulsForNextLevel: number;
+    readonly level: number;
+    readonly pendingLevelUps: number;
+    readonly upgradeRanks: Readonly<Record<string, number>>;
     readonly lossReason?: LossReason;
 }
 
@@ -33,6 +47,8 @@ export interface RunResult {
 const defaultConfig: RunConfig = {
     leviathanMaxHp: 420,
     gateMaxHp: 650,
+    firstLevelSouls: 40,
+    levelSoulGrowth: 20,
 };
 
 let nextRunId = 1;
@@ -44,11 +60,23 @@ export class RunSession {
     private enemiesDefeated = 0;
     private phase: RunPhase = "playing";
     private lossReason: LossReason | undefined;
+    private souls = 0;
+    private level = 1;
+    private pendingLevelUps = 0;
+    private externallyPaused = false;
+    private currentOffer: UpgradeCard[] = [];
+    private readonly upgradeRanks = new Map<string, number>();
+    private readonly random: SeededRandom;
     public readonly runId = nextRunId++;
 
-    public constructor(private readonly config: RunConfig = defaultConfig) {
+    public constructor(
+        private readonly config: RunConfig = defaultConfig,
+        seed = 1,
+        private readonly upgradeDefinitions: readonly UpgradeDefinition[] = milestoneThreeUpgrades,
+    ) {
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
+        this.random = new SeededRandom(seed);
     }
 
     public advance(deltaMs: number): void {
@@ -62,7 +90,8 @@ export class RunSession {
             return;
         }
 
-        this.phase = paused ? "paused" : "playing";
+        this.externallyPaused = paused;
+        this.refreshPhase();
     }
 
     public damageLeviathan(damage: number): void {
@@ -94,6 +123,46 @@ export class RunSession {
         }
     }
 
+    public collectSouls(amount: number): void {
+        if (this.phase === "lost" || !Number.isFinite(amount) || amount <= 0) {
+            return;
+        }
+
+        this.souls += amount;
+        while (this.souls >= this.soulsRequiredForLevel(this.level)) {
+            this.souls -= this.soulsRequiredForLevel(this.level);
+            this.level += 1;
+            this.pendingLevelUps += 1;
+        }
+        if (this.pendingLevelUps > 0 && this.currentOffer.length === 0) {
+            this.prepareNextOffer();
+        }
+        this.refreshPhase();
+    }
+
+    public getUpgradeOffer(): readonly UpgradeCard[] {
+        return this.currentOffer;
+    }
+
+    public chooseUpgrade(upgradeId: string): boolean {
+        if (this.phase === "lost" || !this.currentOffer.some((card) => card.id === upgradeId)) {
+            return false;
+        }
+
+        this.upgradeRanks.set(upgradeId, (this.upgradeRanks.get(upgradeId) ?? 0) + 1);
+        this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
+        this.currentOffer = [];
+        if (this.pendingLevelUps > 0) {
+            this.prepareNextOffer();
+        }
+        this.refreshPhase();
+        return true;
+    }
+
+    public getUpgradeRank(upgradeId: string): number {
+        return this.upgradeRanks.get(upgradeId) ?? 0;
+    }
+
     public getSnapshot(): RunSnapshot {
         return {
             runId: this.runId,
@@ -104,6 +173,11 @@ export class RunSession {
             gateHp: this.gateHp,
             gateMaxHp: this.config.gateMaxHp,
             enemiesDefeated: this.enemiesDefeated,
+            souls: this.souls,
+            soulsForNextLevel: this.soulsRequiredForLevel(this.level),
+            level: this.level,
+            pendingLevelUps: this.pendingLevelUps,
+            upgradeRanks: Object.fromEntries(this.upgradeRanks),
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),
         };
     }
@@ -132,5 +206,28 @@ export class RunSession {
             this.phase = "lost";
             this.lossReason = "gate-destroyed";
         }
+    }
+
+    private prepareNextOffer(): void {
+        this.currentOffer = createUpgradeOffer(this.upgradeDefinitions, this.upgradeRanks, this.random);
+        if (this.currentOffer.length === 0) {
+            this.pendingLevelUps = 0;
+        }
+    }
+
+    private refreshPhase(): void {
+        if (this.lossReason !== undefined) {
+            this.phase = "lost";
+        } else if (this.pendingLevelUps > 0 && this.currentOffer.length > 0) {
+            this.phase = "levelUp";
+        } else {
+            this.phase = this.externallyPaused ? "paused" : "playing";
+        }
+    }
+
+    private soulsRequiredForLevel(level: number): number {
+        const first = this.config.firstLevelSouls ?? defaultConfig.firstLevelSouls!;
+        const growth = this.config.levelSoulGrowth ?? defaultConfig.levelSoulGrowth!;
+        return first + Math.max(0, level - 1) * growth;
     }
 }

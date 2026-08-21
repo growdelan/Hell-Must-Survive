@@ -69,4 +69,58 @@ describe("RunSession", () => {
 
         expect(session.getSnapshot().activeTimeMs).toBe(1500);
     });
+
+    it("dwa typowe dropy Souls uruchamiają pierwszy level-up i zatrzymują timer", () => {
+        const session = new RunSession(undefined, 21);
+        session.advance(20_000);
+        session.collectSouls(20);
+        session.collectSouls(20);
+        session.advance(40_000);
+
+        expect(session.getSnapshot()).toMatchObject({ phase: "levelUp", level: 2, activeTimeMs: 20_000 });
+        expect(session.getUpgradeOffer()).toHaveLength(3);
+    });
+
+    it("kolejkuje nadmiar Souls jako osobne wybory", () => {
+        const session = new RunSession(undefined, 12);
+        session.collectSouls(160);
+        const firstOffer = session.getUpgradeOffer();
+
+        expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 2, level: 3, phase: "levelUp" });
+        expect(session.chooseUpgrade(firstOffer[0]!.id)).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 1, phase: "levelUp" });
+        expect(session.getUpgradeOffer()).not.toBe(firstOffer);
+        expect(session.chooseUpgrade(session.getUpgradeOffer()[0]!.id)).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 0, phase: "playing" });
+    });
+
+    it("odtwarza oferty dla tego samego seeda i nalicza rangi", () => {
+        const first = new RunSession(undefined, 99);
+        const second = new RunSession(undefined, 99);
+        first.collectSouls(40);
+        second.collectSouls(40);
+
+        expect(first.getUpgradeOffer().map((card) => card.id)).toEqual(second.getUpgradeOffer().map((card) => card.id));
+        const chosen = first.getUpgradeOffer()[0]!;
+        first.chooseUpgrade(chosen.id);
+        expect(first.getUpgradeRank(chosen.id)).toBe(1);
+    });
+
+    it("automatycznie wraca do gry przy pustej puli", () => {
+        const definition = [{
+            id: "single",
+            name: "Single",
+            path: "gluttony" as const,
+            maxRank: 1,
+            descriptions: ["Test"],
+            effect: "future" as const,
+        }];
+        const session = new RunSession(undefined, 1, definition);
+        session.collectSouls(40);
+        session.chooseUpgrade("single");
+        session.collectSouls(60);
+
+        expect(session.getSnapshot()).toMatchObject({ phase: "playing", pendingLevelUps: 0 });
+        expect(session.getUpgradeOffer()).toEqual([]);
+    });
 });

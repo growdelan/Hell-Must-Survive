@@ -7,8 +7,10 @@ import {
     type InputSourceChangedPayload,
     type PauseChangedPayload,
     type RunSnapshotPayload,
+    type UpgradeOfferPayload,
 } from "../gameEvents";
 import type { PauseReason } from "../run/PauseReasons";
+import { isTouchJoystickEnabled, shouldResetTouchJoystick } from "../input/TouchJoystick";
 
 const joystickRadius = 72;
 const joystickCenter = new Phaser.Math.Vector2(120, 600);
@@ -33,6 +35,16 @@ export class HudScene extends Phaser.Scene {
     private timerText!: Phaser.GameObjects.Text;
     private gateWarningText!: Phaser.GameObjects.Text;
     private gateWarningRemainingMs = 0;
+    private soulsBar!: Phaser.GameObjects.Rectangle;
+    private soulsText!: Phaser.GameObjects.Text;
+    private upgradesText!: Phaser.GameObjects.Text;
+    private upgradeObjects: Phaser.GameObjects.GameObject[] = [];
+    private currentOffer: UpgradeOfferPayload = { cards: [] };
+    private selectedCardIndex = 0;
+    private choiceKeys: Phaser.Input.Keyboard.Key[] = [];
+    private confirmWasDown = false;
+    private leftWasDown = false;
+    private rightWasDown = false;
 
     public constructor() {
         super("HudScene");
@@ -58,6 +70,14 @@ export class HudScene extends Phaser.Scene {
             .setScrollFactor(0);
 
         this.createHealthBars();
+        this.createSoulsBar();
+        this.upgradesText = this.add.text(1248, 122, "", {
+            align: "right",
+            color: "#ffe098",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "15px",
+            fontStyle: "bold",
+        }).setOrigin(1, 0).setScrollFactor(0).setDepth(8);
         this.timerText = this.add.text(640, 26, "00:00", {
             color: "#f4f4f5",
             fontFamily: "system-ui, sans-serif",
@@ -108,6 +128,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.on(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
         this.game.events.on(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.on(gameEvents.gateWarning, this.handleGateWarning, this);
+        this.game.events.on(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
         const initialPauseState = this.registry.get(registryKeys.pauseState) as PauseChangedPayload | undefined;
@@ -118,6 +139,24 @@ export class HudScene extends Phaser.Scene {
         if (initialSnapshot !== undefined) {
             this.handleRunSnapshotChanged(initialSnapshot);
         }
+        const initialOffer = this.registry.get(registryKeys.upgradeOffer) as UpgradeOfferPayload | undefined;
+        if (initialOffer !== undefined) {
+            this.handleUpgradeOfferChanged(initialOffer);
+        }
+        this.choiceKeys = [
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.TWO),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
+        ];
+        this.choiceKeys[0]!.on("down", () => this.chooseCard(0));
+        this.choiceKeys[1]!.on("down", () => this.chooseCard(1));
+        this.choiceKeys[2]!.on("down", () => this.chooseCard(2));
+        this.choiceKeys[3]!.on("down", () => this.moveCardSelection(-1));
+        this.choiceKeys[4]!.on("down", () => this.moveCardSelection(1));
+        this.choiceKeys[5]!.on("down", () => this.chooseCard(this.selectedCardIndex));
     }
 
     public update(_time: number, delta: number): void {
@@ -125,6 +164,18 @@ export class HudScene extends Phaser.Scene {
         if (this.gateWarningRemainingMs === 0) {
             this.gateWarningText.setVisible(false);
         }
+        this.updateUpgradeInput();
+    }
+
+    private createSoulsBar(): void {
+        this.add.rectangle(490, 68, 300, 22, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x315a70).setScrollFactor(0);
+        this.soulsBar = this.add.rectangle(492, 70, 296, 18, 0x55cbe8, 1).setOrigin(0, 0).setScrollFactor(0);
+        this.soulsText = this.add.text(640, 79, "", {
+            color: "#ffffff",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "13px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
     }
 
     private createHealthBars(): void {
@@ -168,6 +219,9 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handlePointerDown(pointer: Phaser.Input.Pointer): void {
+        if (!isTouchJoystickEnabled(this.currentOffer.cards.length)) {
+            return;
+        }
         if (Phaser.Math.Distance.Between(pointer.x, pointer.y, joystickCenter.x, joystickCenter.y) <= joystickRadius * 1.35) {
             this.joystickPointerId = pointer.id;
             this.updateJoystick(pointer);
@@ -175,6 +229,9 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handlePointerMove(pointer: Phaser.Input.Pointer): void {
+        if (!isTouchJoystickEnabled(this.currentOffer.cards.length)) {
+            return;
+        }
         if (pointer.id === this.joystickPointerId && pointer.isDown) {
             this.updateJoystick(pointer);
         }
@@ -225,6 +282,119 @@ export class HudScene extends Phaser.Scene {
         const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
         const seconds = (totalSeconds % 60).toString().padStart(2, "0");
         this.timerText.setText(`${minutes}:${seconds}`);
+        this.soulsBar.setScale(Math.max(0, Math.min(1, snapshot.souls / snapshot.soulsForNextLevel)), 1);
+        this.soulsText.setText(`POZIOM ${snapshot.level}  •  SOULS ${snapshot.souls} / ${snapshot.soulsForNextLevel}`);
+        const upgradeNames: Record<string, string> = {
+            "devouring-maw": "Devouring Maw",
+            "grasp-preview": "Grasp of the Abyss",
+            "brood-preview": "Brood Within",
+        };
+        this.upgradesText.setText(Object.entries(snapshot.upgradeRanks)
+            .map(([id, rank]) => `${upgradeNames[id] ?? id}  ${rank}/3`)
+            .join("\n"));
+    }
+
+    private handleUpgradeOfferChanged(payload: UpgradeOfferPayload): void {
+        for (const object of this.upgradeObjects) {
+            object.destroy();
+        }
+        this.upgradeObjects = [];
+        this.currentOffer = payload;
+        this.selectedCardIndex = 0;
+        if (shouldResetTouchJoystick(payload.cards.length)) {
+            this.resetJoystick();
+        }
+        if (payload.cards.length === 0) {
+            return;
+        }
+
+        const heading = this.add.text(640, 145, "WYBIERZ ULEPSZENIE", {
+            color: "#ffe098",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "34px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
+        this.upgradeObjects.push(heading);
+
+        payload.cards.forEach((card, index) => {
+            const x = 240 + index * 400;
+            const background = this.add.rectangle(x, 390, 350, 390, 0x211827, 0.98)
+                .setStrokeStyle(4, index === 0 ? 0xffd36a : 0x72566f)
+                .setScrollFactor(0)
+                .setDepth(30)
+                .setInteractive({ useHandCursor: true });
+            background.on(Phaser.Input.Events.POINTER_OVER, () => {
+                this.selectedCardIndex = index;
+                this.refreshCardSelection();
+            });
+            background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index));
+            const pathLabel = { gluttony: "GLUTTONY", abyss: "ABYSS", hellspawn: "HELLSPAWN" }[card.path];
+            const text = this.add.text(x, 225, `${index + 1}\n\n${card.name}\n\n${pathLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
+                align: "center",
+                color: "#f7edf4",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "21px",
+                fontStyle: "bold",
+                lineSpacing: 8,
+                wordWrap: { width: 300 },
+            }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            this.upgradeObjects.push(background, text);
+        });
+    }
+
+    private updateUpgradeInput(): void {
+        if (this.currentOffer.cards.length === 0) {
+            return;
+        }
+        const pad = this.input.gamepad?.getPad(0);
+        if (pad === undefined) {
+            return;
+        }
+        const leftDown = pad.left || pad.axes[0]?.getValue()! < -0.6;
+        const rightDown = pad.right || pad.axes[0]?.getValue()! > 0.6;
+        const confirmDown = pad.A;
+        if (leftDown && !this.leftWasDown) {
+            this.moveCardSelection(-1);
+        }
+        if (rightDown && !this.rightWasDown) {
+            this.moveCardSelection(1);
+        }
+        if (confirmDown && !this.confirmWasDown) {
+            this.chooseCard(this.selectedCardIndex);
+        }
+        this.leftWasDown = leftDown;
+        this.rightWasDown = rightDown;
+        this.confirmWasDown = confirmDown;
+    }
+
+    private moveCardSelection(direction: -1 | 1): void {
+        if (this.currentOffer.cards.length === 0) {
+            return;
+        }
+        this.selectedCardIndex = (this.selectedCardIndex + direction + this.currentOffer.cards.length) % this.currentOffer.cards.length;
+        this.refreshCardSelection();
+    }
+
+    private refreshCardSelection(): void {
+        for (let index = 0; index < this.currentOffer.cards.length; index += 1) {
+            const background = this.upgradeObjects[1 + index * 2];
+            if (background instanceof Phaser.GameObjects.Rectangle) {
+                background.setStrokeStyle(4, index === this.selectedCardIndex ? 0xffd36a : 0x72566f);
+            }
+        }
+    }
+
+    private chooseCard(index: number): void {
+        const card = this.currentOffer.cards[index];
+        if (card !== undefined) {
+            this.game.events.emit(gameEvents.upgradeChosen, card.id);
+        }
+    }
+
+    private resetJoystick(): void {
+        this.joystickPointerId = undefined;
+        this.joystickKnob.setPosition(joystickCenter.x, joystickCenter.y);
+        this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
     }
 
     private handleGateWarning(payload: GateWarningPayload): void {
@@ -238,6 +408,10 @@ export class HudScene extends Phaser.Scene {
         this.game.events.off(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
         this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
+        this.game.events.off(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        for (const key of this.choiceKeys) {
+            key.destroy();
+        }
         this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
     }
 }
