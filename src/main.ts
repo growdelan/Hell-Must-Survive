@@ -1,24 +1,9 @@
 import Phaser from "phaser";
 
 import "./style.css";
-
-class BootScene extends Phaser.Scene {
-    public constructor() {
-        super("BootScene");
-    }
-
-    public create(): void {
-        const { centerX, centerY } = this.cameras.main;
-
-        this.add
-            .text(centerX, centerY, "Hell Must Survive", {
-                color: "#f4f4f5",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: "42px",
-            })
-            .setOrigin(0.5);
-    }
-}
+import { BootScene } from "./scenes/BootScene";
+import { HudScene } from "./scenes/HudScene";
+import { RunScene } from "./scenes/RunScene";
 
 const gameConfig: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -30,7 +15,17 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [BootScene],
+    physics: {
+        default: "arcade",
+        arcade: {
+            debug: false,
+        },
+    },
+    input: {
+        activePointers: 2,
+        gamepad: true,
+    },
+    scene: [BootScene, RunScene, HudScene],
 };
 
 new Phaser.Game(gameConfig);

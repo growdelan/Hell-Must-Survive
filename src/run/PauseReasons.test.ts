@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+
+import { PauseReasons } from "./PauseReasons";
+
+describe("PauseReasons", () => {
+    it("nie wznawia gry, gdy pozostaje inny aktywny powód", () => {
+        const pauses = new PauseReasons();
+
+        pauses.set("manual", true);
+        pauses.set("portrait", true);
+        pauses.set("portrait", false);
+
+        expect(pauses.isPaused).toBe(true);
+        expect(pauses.reasons).toEqual(["manual"]);
+    });
+
+    it("wznawia grę dopiero po usunięciu ostatniego powodu", () => {
+        const pauses = new PauseReasons();
+
+        pauses.set("blur", true);
+        pauses.set("portrait", true);
+        pauses.set("blur", false);
+        expect(pauses.isPaused).toBe(true);
+
+        pauses.set("portrait", false);
+        expect(pauses.isPaused).toBe(false);
+    });
+
+    it("przełącza ręczną pauzę niezależnie od pozostałych powodów", () => {
+        const pauses = new PauseReasons();
+
+        pauses.set("blur", true);
+        pauses.toggle("manual");
+        pauses.toggle("manual");
+
+        expect(pauses.has("manual")).toBe(false);
+        expect(pauses.isPaused).toBe(true);
+    });
+});
