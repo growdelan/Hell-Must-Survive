@@ -2,6 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import { collectTickDamage } from "../combat/Combat";
 import { RunSession } from "./RunSession";
+import type { UpgradeDefinition } from "../progression/Upgrades";
+import { getDevourAttackMode } from "../progression/Gluttony";
+
+function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]): readonly UpgradeDefinition[] {
+    return [{
+        id,
+        name: id,
+        path: "gluttony",
+        maxRank: 3,
+        descriptions: ["1", "2", "3"],
+        effect,
+    }];
+}
 
 describe("RunSession", () => {
     it("kończy run osobną przyczyną po śmierci Lewiatana", () => {
@@ -122,5 +135,81 @@ describe("RunSession", () => {
 
         expect(session.getSnapshot()).toMatchObject({ phase: "playing", pendingLevelUps: 0 });
         expect(session.getUpgradeOffer()).toEqual([]);
+    });
+
+    it("leczy za pożarcie bez przekraczania maksymalnego HP", () => {
+        const session = new RunSession(undefined, 1, singleGluttonyUpgrade("feast-of-flesh", "feast"));
+        session.collectSouls(40);
+        session.chooseUpgrade("feast-of-flesh");
+        session.damageLeviathan(5);
+
+        const reward = session.recordDevoured("regular");
+
+        expect(reward.healed).toBe(5);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 420, leviathanMaxHp: 420 });
+    });
+
+    it("Bottomless Stomach co cztery ofiary zwiększa max HP i zachowuje proporcję HP", () => {
+        const session = new RunSession(undefined, 1, singleGluttonyUpgrade("bottomless-stomach", "maxHp"));
+        session.collectSouls(40);
+        session.chooseUpgrade("bottomless-stomach");
+        session.damageLeviathan(210);
+        session.recordDevoured("regular");
+        session.recordDevoured("regular");
+        session.recordDevoured("regular");
+        const reward = session.recordDevoured("regular");
+
+        expect(reward.maxHpGained).toBe(20);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 220, leviathanMaxHp: 440 });
+    });
+
+    it("przyspieszony seedowany build osiąga progi 4 i 10 oraz nie blokuje dalszych kart", () => {
+        const first = new RunSession(undefined, 404);
+        const second = new RunSession(undefined, 404);
+        first.collectSouls(2200);
+        second.collectSouls(2200);
+        const firstChoices: string[] = [];
+        const secondChoices: string[] = [];
+
+        for (let index = 0; index < 11; index += 1) {
+            const firstChoice = first.getUpgradeOffer()[0]!.id;
+            const secondChoice = second.getUpgradeOffer()[0]!.id;
+            firstChoices.push(firstChoice);
+            secondChoices.push(secondChoice);
+            first.chooseUpgrade(firstChoice);
+            second.chooseUpgrade(secondChoice);
+            if (index === 3) {
+                expect(first.getSnapshot()).toMatchObject({ gluttonyAwakened: true, pathPoints: { gluttony: 4 } });
+            }
+        }
+
+        expect(firstChoices).toEqual(secondChoices);
+        expect(first.getSnapshot()).toMatchObject({
+            pathPoints: { gluttony: 11 },
+            ascendantPath: "gluttony",
+            phase: "levelUp",
+        });
+        expect(first.getSnapshot().pendingLevelUps).toBeGreaterThan(0);
+        expect(first.tryClaimAscendant("abyss")).toBe(false);
+        expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
+    });
+
+    it("odblokowuje działający capstone przy 10 punktach bez Devouring Maw", () => {
+        const session = new RunSession(undefined, 818);
+        session.collectSouls(2200);
+
+        for (let point = 0; point < 10; point += 1) {
+            const choice = session.getUpgradeOffer().find((card) => card.id !== "devouring-maw");
+            expect(choice).toBeDefined();
+            session.chooseUpgrade(choice!.id);
+        }
+
+        const snapshot = session.getSnapshot();
+        expect(snapshot).toMatchObject({
+            pathPoints: { gluttony: 10 },
+            ascendantPath: "gluttony",
+        });
+        expect(session.getUpgradeRank("devouring-maw")).toBe(0);
+        expect(getDevourAttackMode(0, snapshot.ascendantPath === "gluttony", 1)).toBe("endlessMaw");
     });
 });

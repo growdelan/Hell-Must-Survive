@@ -8,7 +8,7 @@ export interface UpgradeDefinition {
     readonly path: UpgradePath;
     readonly maxRank: number;
     readonly descriptions: readonly string[];
-    readonly effect: "devour" | "future";
+    readonly effect: "devour" | "feast" | "maxHp" | "rupture" | "secondMouth" | "future";
 }
 
 export interface UpgradeCard extends UpgradeDefinition {
@@ -17,7 +17,7 @@ export interface UpgradeCard extends UpgradeDefinition {
     readonly description: string;
 }
 
-export const milestoneThreeUpgrades: readonly UpgradeDefinition[] = [
+export const gluttonyUpgrades: readonly UpgradeDefinition[] = [
     {
         id: "devouring-maw",
         name: "Devouring Maw",
@@ -31,22 +31,56 @@ export const milestoneThreeUpgrades: readonly UpgradeDefinition[] = [
         effect: "devour",
     },
     {
-        id: "grasp-preview",
-        name: "Grasp of the Abyss",
-        path: "abyss",
+        id: "feast-of-flesh",
+        name: "Feast of Flesh",
+        path: "gluttony",
         maxRank: 3,
-        descriptions: ["Zapowiedź ścieżki Abyss.", "Wzmocnienie ścieżki Abyss.", "Maksymalna zapowiedź Abyss."],
-        effect: "future",
+        descriptions: [
+            "Pożarte ofiary leczą Lewiatana.",
+            "Silniejsze leczenie płynie z każdej ofiary.",
+            "Uczta przywraca znaczną część utraconego HP.",
+        ],
+        effect: "feast",
     },
     {
-        id: "brood-preview",
-        name: "Brood Within",
-        path: "hellspawn",
+        id: "bottomless-stomach",
+        name: "Bottomless Stomach",
+        path: "gluttony",
         maxRank: 3,
-        descriptions: ["Zapowiedź ścieżki Hellspawn.", "Wzmocnienie Hellspawn.", "Maksymalna zapowiedź Hellspawn."],
-        effect: "future",
+        descriptions: [
+            "Co 4 pożarte ofiary trwale zwiększają maksymalne HP.",
+            "Progi dają większy przyrost maksymalnego HP.",
+            "Największy przyrost zachowuje aktualną proporcję HP.",
+        ],
+        effect: "maxHp",
+    },
+    {
+        id: "ruptured-belly",
+        name: "Ruptured Belly",
+        path: "gluttony",
+        maxRank: 3,
+        descriptions: [
+            "Pożarta ofiara wybucha wokół Lewiatana.",
+            "Eksplozja ma większy promień i obrażenia.",
+            "Największy wybuch przygotowuje dużą plamę Corruption.",
+        ],
+        effect: "rupture",
+    },
+    {
+        id: "second-mouth",
+        name: "Second Mouth",
+        path: "gluttony",
+        maxRank: 3,
+        descriptions: [
+            "Tylna paszcza atakuje poza przednim stożkiem.",
+            "Paszcza atakuje dalej i częściej.",
+            "Dwie boczne szczęki chwytają kilka celów.",
+        ],
+        effect: "secondMouth",
     },
 ];
+
+export const milestoneThreeUpgrades = gluttonyUpgrades;
 
 export function createUpgradeOffer(
     definitions: readonly UpgradeDefinition[],

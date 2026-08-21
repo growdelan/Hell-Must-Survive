@@ -10,6 +10,7 @@ export interface DevourTarget extends WorldPoint {
 
 export interface DevourHit {
     readonly targetId: number;
+    readonly targetClass: DevourTargetClass;
     readonly damage: number;
     readonly executed: boolean;
 }
@@ -20,6 +21,7 @@ export interface DevourProfile {
     readonly halfAngleRadians: number;
     readonly maxTargets: number;
     readonly eliteDamage: number;
+    readonly bossDamage: number;
 }
 
 export function getDevourTargetClass(_role: EnemyRole): DevourTargetClass {
@@ -27,9 +29,9 @@ export function getDevourTargetClass(_role: EnemyRole): DevourTargetClass {
 }
 
 const profiles: readonly DevourProfile[] = [
-    { cooldownMs: 5200, range: 190, halfAngleRadians: 0.55, maxTargets: 1, eliteDamage: 65 },
-    { cooldownMs: 4200, range: 235, halfAngleRadians: 0.72, maxTargets: 2, eliteDamage: 90 },
-    { cooldownMs: 3200, range: 285, halfAngleRadians: 0.9, maxTargets: 3, eliteDamage: 120 },
+    { cooldownMs: 5200, range: 190, halfAngleRadians: 0.55, maxTargets: 1, eliteDamage: 65, bossDamage: 32 },
+    { cooldownMs: 4200, range: 235, halfAngleRadians: 0.72, maxTargets: 2, eliteDamage: 90, bossDamage: 45 },
+    { cooldownMs: 3200, range: 285, halfAngleRadians: 0.9, maxTargets: 3, eliteDamage: 120, bossDamage: 60 },
 ];
 
 export function getDevourProfile(rank: number): DevourProfile | undefined {
@@ -50,7 +52,7 @@ export function resolveDevour(
     const facingLength = Math.hypot(facing.x, facing.y);
     const direction = facingLength > 0 ? { x: facing.x / facingLength, y: facing.y / facingLength } : { x: 1, y: 0 };
     const eligible = targets.flatMap((target) => {
-        if (target.hp <= 0 || target.targetClass === "boss") {
+        if (target.hp <= 0) {
             return [];
         }
         const dx = target.x - origin.x;
@@ -66,7 +68,16 @@ export function resolveDevour(
         return [{ target, distance }];
     }).sort((first, second) => first.distance - second.distance || first.target.id - second.target.id);
 
-    return eligible.slice(0, profile.maxTargets).map(({ target }) => target.targetClass === "regular"
-        ? { targetId: target.id, damage: target.hp, executed: true }
-        : { targetId: target.id, damage: profile.eliteDamage, executed: false });
+    return eligible.slice(0, profile.maxTargets).map(({ target }) => {
+        if (target.targetClass === "regular") {
+            return { targetId: target.id, targetClass: target.targetClass, damage: target.hp, executed: true };
+        }
+        const resistantDamage = target.targetClass === "elite" ? profile.eliteDamage : profile.bossDamage;
+        return {
+            targetId: target.id,
+            targetClass: target.targetClass,
+            damage: Math.min(target.hp, resistantDamage),
+            executed: false,
+        };
+    });
 }

@@ -2,10 +2,13 @@ import { applyDamage } from "../combat/Combat";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
     createUpgradeOffer,
-    milestoneThreeUpgrades,
+    gluttonyUpgrades,
     type UpgradeCard,
     type UpgradeDefinition,
+    type UpgradePath,
 } from "../progression/Upgrades";
+import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gluttonyAwakeningThreshold } from "../progression/Gluttony";
+import type { DevourTargetClass } from "../progression/DevouringMaw";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -31,6 +34,10 @@ export interface RunSnapshot {
     readonly level: number;
     readonly pendingLevelUps: number;
     readonly upgradeRanks: Readonly<Record<string, number>>;
+    readonly pathPoints: Readonly<Record<UpgradePath, number>>;
+    readonly gluttonyAwakened: boolean;
+    readonly ascendantPath?: UpgradePath;
+    readonly devouredEnemies: number;
     readonly lossReason?: LossReason;
 }
 
@@ -44,6 +51,11 @@ export interface RunResult {
     readonly enemiesDefeated: number;
 }
 
+export interface DevourReward {
+    readonly healed: number;
+    readonly maxHpGained: number;
+}
+
 const defaultConfig: RunConfig = {
     leviathanMaxHp: 420,
     gateMaxHp: 650,
@@ -55,6 +67,7 @@ let nextRunId = 1;
 
 export class RunSession {
     private leviathanHp: number;
+    private leviathanMaxHp: number;
     private gateHp: number;
     private activeTimeMs = 0;
     private enemiesDefeated = 0;
@@ -66,14 +79,19 @@ export class RunSession {
     private externallyPaused = false;
     private currentOffer: UpgradeCard[] = [];
     private readonly upgradeRanks = new Map<string, number>();
+    private devouredEnemies = 0;
+    private bottomlessProgress = 0;
+    private gluttonyAwakened = false;
+    private ascendantPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
     public readonly runId = nextRunId++;
 
     public constructor(
         private readonly config: RunConfig = defaultConfig,
         seed = 1,
-        private readonly upgradeDefinitions: readonly UpgradeDefinition[] = milestoneThreeUpgrades,
+        private readonly upgradeDefinitions: readonly UpgradeDefinition[] = gluttonyUpgrades,
     ) {
+        this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
         this.random = new SeededRandom(seed);
@@ -123,6 +141,46 @@ export class RunSession {
         }
     }
 
+    public recordDevoured(targetClass: DevourTargetClass): DevourReward {
+        if (this.phase === "lost") {
+            return { healed: 0, maxHpGained: 0 };
+        }
+
+        this.devouredEnemies += 1;
+        const previousHp = this.leviathanHp;
+        this.healLeviathan(getFeastHealing(this.getUpgradeRank("feast-of-flesh"), targetClass));
+
+        let maxHpGained = 0;
+        const bottomlessRank = this.getUpgradeRank("bottomless-stomach");
+        if (bottomlessRank > 0) {
+            this.bottomlessProgress += 1;
+            if (this.bottomlessProgress % 4 === 0) {
+                maxHpGained = getBottomlessMaxHpGain(bottomlessRank);
+                this.increaseLeviathanMaxHp(maxHpGained);
+            }
+        }
+
+        return { healed: this.leviathanHp - previousHp, maxHpGained };
+    }
+
+    public healLeviathan(amount: number): void {
+        if (this.phase === "lost" || !Number.isFinite(amount) || amount <= 0) {
+            return;
+        }
+        this.leviathanHp = Math.min(this.leviathanMaxHp, this.leviathanHp + amount);
+    }
+
+    public tryClaimAscendant(path: UpgradePath): boolean {
+        if (this.ascendantPath !== undefined) {
+            return this.ascendantPath === path;
+        }
+        if (this.getPathPoints(path) < gluttonyAscendantThreshold) {
+            return false;
+        }
+        this.ascendantPath = path;
+        return true;
+    }
+
     public collectSouls(amount: number): void {
         if (this.phase === "lost" || !Number.isFinite(amount) || amount <= 0) {
             return;
@@ -150,6 +208,13 @@ export class RunSession {
         }
 
         this.upgradeRanks.set(upgradeId, (this.upgradeRanks.get(upgradeId) ?? 0) + 1);
+        const gluttonyPoints = this.getPathPoints("gluttony");
+        if (gluttonyPoints >= gluttonyAwakeningThreshold) {
+            this.gluttonyAwakened = true;
+        }
+        if (gluttonyPoints >= gluttonyAscendantThreshold) {
+            this.tryClaimAscendant("gluttony");
+        }
         this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
         this.currentOffer = [];
         if (this.pendingLevelUps > 0) {
@@ -164,12 +229,17 @@ export class RunSession {
     }
 
     public getSnapshot(): RunSnapshot {
+        const pathPoints = {
+            gluttony: this.getPathPoints("gluttony"),
+            abyss: this.getPathPoints("abyss"),
+            hellspawn: this.getPathPoints("hellspawn"),
+        } satisfies Record<UpgradePath, number>;
         return {
             runId: this.runId,
             phase: this.phase,
             activeTimeMs: this.activeTimeMs,
             leviathanHp: this.leviathanHp,
-            leviathanMaxHp: this.config.leviathanMaxHp,
+            leviathanMaxHp: this.leviathanMaxHp,
             gateHp: this.gateHp,
             gateMaxHp: this.config.gateMaxHp,
             enemiesDefeated: this.enemiesDefeated,
@@ -178,6 +248,10 @@ export class RunSession {
             level: this.level,
             pendingLevelUps: this.pendingLevelUps,
             upgradeRanks: Object.fromEntries(this.upgradeRanks),
+            pathPoints,
+            gluttonyAwakened: this.gluttonyAwakened,
+            ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
+            devouredEnemies: this.devouredEnemies,
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),
         };
     }
@@ -206,6 +280,21 @@ export class RunSession {
             this.phase = "lost";
             this.lossReason = "gate-destroyed";
         }
+    }
+
+    private getPathPoints(path: UpgradePath): number {
+        return this.upgradeDefinitions.reduce((total, definition) => definition.path === path
+            ? total + (this.upgradeRanks.get(definition.id) ?? 0)
+            : total, 0);
+    }
+
+    private increaseLeviathanMaxHp(amount: number): void {
+        if (!Number.isFinite(amount) || amount <= 0) {
+            return;
+        }
+        const healthRatio = this.leviathanMaxHp > 0 ? this.leviathanHp / this.leviathanMaxHp : 0;
+        this.leviathanMaxHp += amount;
+        this.leviathanHp = Math.min(this.leviathanMaxHp, this.leviathanMaxHp * healthRatio);
     }
 
     private prepareNextOffer(): void {

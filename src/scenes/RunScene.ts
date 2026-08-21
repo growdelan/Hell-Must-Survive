@@ -14,7 +14,17 @@ import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { RunSession } from "../run/RunSession";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
+import {
+    endlessMawCooldownMs,
+    getDevourAttackMode,
+    getRuptureProfile,
+    getSecondMouthProfile,
+    resolveEndlessMaw,
+    resolveRadialDamage,
+    resolveSecondMouth,
+} from "../progression/Gluttony";
 import { resolveRunSeed } from "../progression/SeededRandom";
+import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -61,6 +71,9 @@ export class RunScene extends Phaser.Scene {
     private devourCooldownMs = 0;
     private facing = { x: 0, y: -1 };
     private developmentKeys: Phaser.Input.Keyboard.Key[] = [];
+    private secondMouthCooldownMs = 0;
+    private devourAttackNumber = 0;
+    private leviathanPresentation!: LeviathanPresentation;
 
     public constructor() {
         super("RunScene");
@@ -76,6 +89,7 @@ export class RunScene extends Phaser.Scene {
         this.gate = this.physics.add.staticImage(gatePosition.x, gatePosition.y, "gate-placeholder").setDepth(1);
         this.leviathan = this.physics.add.image(gatePosition.x, gatePosition.y + 250, "leviathan-placeholder");
         this.leviathan.setCircle(42, 14, 14).setCollideWorldBounds(true).setDepth(3);
+        this.leviathanPresentation = new LeviathanPresentation(this, this.leviathan);
         this.physics.add.collider(this.leviathan, this.gate);
         this.attackGraphics = this.add.graphics().setDepth(4);
 
@@ -116,6 +130,7 @@ export class RunScene extends Phaser.Scene {
         }
         this.leviathan.setVelocity(input.x * playerSpeed, input.y * playerSpeed);
         this.updateCombat(delta);
+        this.leviathanPresentation.update(this.session.getSnapshot(), this.facing, this.session.getSnapshot().activeTimeMs);
         this.updateSouls(delta);
         if (this.session.getSnapshot().phase === "levelUp") {
             this.openUpgradeChoice();
@@ -139,6 +154,8 @@ export class RunScene extends Phaser.Scene {
         this.devourCooldownMs = 0;
         this.facing = { x: 0, y: -1 };
         this.developmentKeys = [];
+        this.secondMouthCooldownMs = 0;
+        this.devourAttackNumber = 0;
     }
 
     private bindLifecycleEvents(): void {
@@ -154,9 +171,11 @@ export class RunScene extends Phaser.Scene {
         this.attackGraphics.clear();
         this.attackCooldownMs -= delta;
         this.devourCooldownMs -= delta;
+        this.secondMouthCooldownMs -= delta;
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         this.performAutoAttack();
         this.performDevour();
+        this.performSecondMouth();
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -189,43 +208,116 @@ export class RunScene extends Phaser.Scene {
     private performDevour(): void {
         const rank = this.session.getUpgradeRank("devouring-maw");
         const profile = getDevourProfile(rank);
-        if (profile === undefined || this.devourCooldownMs > 0) {
+        if (this.devourCooldownMs > 0) {
             return;
         }
 
-        const hits = resolveDevour(
-            this.leviathan,
-            this.facing,
-            this.enemies.map((enemy) => ({
-                id: enemy.id,
-                x: enemy.image.x,
-                y: enemy.image.y,
-                hp: enemy.hp,
-                targetClass: enemy.targetClass,
-            })),
+        const attackMode = getDevourAttackMode(
             rank,
+            this.session.getSnapshot().ascendantPath === "gluttony",
+            this.devourAttackNumber + 1,
         );
+        if (attackMode === "none") {
+            return;
+        }
+        const hits = attackMode === "endlessMaw"
+            ? resolveEndlessMaw(this.leviathan, this.getDevourTargets())
+            : resolveDevour(this.leviathan, this.facing, this.getDevourTargets(), rank);
         if (hits.length === 0) {
             return;
         }
 
+        this.devourAttackNumber += 1;
+        const devouredClasses: DevourTargetClass[] = [];
+        for (const hit of hits) {
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy !== undefined) {
+                const devoured = enemy.hp > 0 && enemy.hp - hit.damage <= 0;
+                enemy.hp -= hit.damage;
+                enemy.hitFlashMs = 180;
+                if (devoured) {
+                    this.session.recordDevoured(hit.targetClass);
+                    devouredClasses.push(hit.targetClass);
+                }
+            }
+        }
+        for (let ruptureIndex = 0; ruptureIndex < devouredClasses.length; ruptureIndex += 1) {
+            this.performRupture();
+        }
+        if (attackMode === "endlessMaw") {
+            this.attackGraphics.fillStyle(0xf23d44, 0.34).fillCircle(this.leviathan.x, this.leviathan.y, 360);
+            this.attackGraphics.lineStyle(12, 0xffbf69, 0.78).strokeCircle(this.leviathan.x, this.leviathan.y, 360);
+        } else {
+            const angle = Math.atan2(this.facing.y, this.facing.x);
+            this.attackGraphics.fillStyle(0xd43e51, 0.28).slice(
+                this.leviathan.x,
+                this.leviathan.y,
+                profile!.range,
+                angle - profile!.halfAngleRadians,
+                angle + profile!.halfAngleRadians,
+                false,
+            ).fillPath();
+        }
+        this.devourCooldownMs = attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs;
+    }
+
+    private performRupture(): void {
+        const profile = getRuptureProfile(this.session.getUpgradeRank("ruptured-belly"));
+        if (profile === undefined) {
+            return;
+        }
+        const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, profile.damage);
         for (const hit of hits) {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
                 enemy.hp -= hit.damage;
-                enemy.hitFlashMs = 180;
+                enemy.hitFlashMs = 150;
             }
         }
-        const angle = Math.atan2(this.facing.y, this.facing.x);
-        this.attackGraphics.fillStyle(0xd43e51, 0.28).slice(
-            this.leviathan.x,
-            this.leviathan.y,
-            profile.range,
-            angle - profile.halfAngleRadians,
-            angle + profile.halfAngleRadians,
-            false,
-        ).fillPath();
-        this.devourCooldownMs = profile.cooldownMs;
+        this.attackGraphics.fillStyle(0xb90f31, 0.24).fillCircle(this.leviathan.x, this.leviathan.y, profile.radius);
+        this.attackGraphics.lineStyle(5, 0xff5362, 0.7).strokeCircle(this.leviathan.x, this.leviathan.y, profile.radius);
+    }
+
+    private performSecondMouth(): void {
+        const rank = this.session.getUpgradeRank("second-mouth");
+        const profile = getSecondMouthProfile(rank);
+        if (profile === undefined || this.secondMouthCooldownMs > 0) {
+            return;
+        }
+        const hits = resolveSecondMouth(this.leviathan, this.facing, this.getDevourTargets(), rank);
+        if (hits.length === 0) {
+            return;
+        }
+        for (const hit of hits) {
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy !== undefined) {
+                enemy.hp -= hit.damage;
+                enemy.hitFlashMs = 130;
+                this.attackGraphics.lineStyle(7, 0xc83648, 0.86).lineBetween(
+                    this.leviathan.x,
+                    this.leviathan.y,
+                    enemy.image.x,
+                    enemy.image.y,
+                );
+            }
+        }
+        this.secondMouthCooldownMs = profile.cooldownMs;
+    }
+
+    private getDevourTargets(): Array<{
+        id: number;
+        x: number;
+        y: number;
+        hp: number;
+        targetClass: DevourTargetClass;
+    }> {
+        return this.enemies.map((enemy) => ({
+            id: enemy.id,
+            x: enemy.image.x,
+            y: enemy.image.y,
+            hp: enemy.hp,
+            targetClass: enemy.targetClass,
+        }));
     }
 
     private performAutoAttack(): void {

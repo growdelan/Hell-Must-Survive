@@ -1,0 +1,107 @@
+import Phaser from "phaser";
+
+import type { WorldPoint } from "../combat/Combat";
+import type { RunSnapshot } from "../run/RunSession";
+
+export class LeviathanPresentation {
+    private readonly body: Phaser.GameObjects.Graphics;
+    private readonly maw: Phaser.GameObjects.Graphics;
+    private readonly wounds: Phaser.GameObjects.Graphics;
+    private readonly secondMouth: Phaser.GameObjects.Graphics;
+    private readonly aura: Phaser.GameObjects.Graphics;
+    private lastSignature = "";
+
+    public constructor(scene: Phaser.Scene, private readonly anchor: Phaser.GameObjects.Components.Transform) {
+        this.body = scene.add.graphics().setDepth(2.8);
+        this.maw = scene.add.graphics().setDepth(3.4);
+        this.wounds = scene.add.graphics().setDepth(3.5);
+        this.secondMouth = scene.add.graphics().setDepth(3.4);
+        this.aura = scene.add.graphics().setDepth(2.7);
+    }
+
+    public update(snapshot: RunSnapshot, facing: WorldPoint, activeTimeMs: number): void {
+        const objects = [this.body, this.maw, this.wounds, this.secondMouth, this.aura];
+        for (const object of objects) {
+            object.setPosition(this.anchor.x, this.anchor.y);
+        }
+        const rotation = Math.atan2(facing.y, facing.x) + Math.PI / 2;
+        this.maw.setRotation(rotation);
+        this.secondMouth.setRotation(rotation);
+        const signature = JSON.stringify({
+            ranks: snapshot.upgradeRanks,
+            awakened: snapshot.gluttonyAwakened,
+            ascendant: snapshot.ascendantPath,
+        });
+        if (signature !== this.lastSignature) {
+            this.lastSignature = signature;
+            this.redraw(snapshot);
+        }
+        const pulse = 1 + Math.sin(activeTimeMs / 180) * 0.035;
+        this.wounds.setScale(pulse);
+        this.aura.setRotation(activeTimeMs / 1600);
+    }
+
+    public destroy(): void {
+        this.body.destroy();
+        this.maw.destroy();
+        this.wounds.destroy();
+        this.secondMouth.destroy();
+        this.aura.destroy();
+    }
+
+    private redraw(snapshot: RunSnapshot): void {
+        const mawRank = snapshot.upgradeRanks["devouring-maw"] ?? 0;
+        const feastRank = snapshot.upgradeRanks["feast-of-flesh"] ?? 0;
+        const stomachRank = snapshot.upgradeRanks["bottomless-stomach"] ?? 0;
+        const ruptureRank = snapshot.upgradeRanks["ruptured-belly"] ?? 0;
+        const secondMouthRank = snapshot.upgradeRanks["second-mouth"] ?? 0;
+        const awakenedScale = snapshot.gluttonyAwakened ? 1.18 : 1;
+        const ascendantScale = snapshot.ascendantPath === "gluttony" ? 1.38 : 1;
+
+        this.body.clear();
+        if (stomachRank > 0 || snapshot.gluttonyAwakened) {
+            const radius = (49 + stomachRank * 6) * awakenedScale * ascendantScale;
+            this.body.fillStyle(0x8a2430, 0.36).fillEllipse(0, 7, radius * 2.15, radius * 1.8);
+        }
+
+        this.maw.clear();
+        if (mawRank > 0) {
+            const width = (48 + mawRank * 13) * awakenedScale * ascendantScale;
+            this.maw.fillStyle(0x18070b, 0.92).fillEllipse(0, -47, width, 22 + mawRank * 5);
+            this.maw.lineStyle(2 + mawRank, 0xffd08a, 0.95).strokeEllipse(0, -47, width, 22 + mawRank * 5);
+            for (let row = 0; row < mawRank; row += 1) {
+                this.maw.fillStyle(0xffe2ad, 0.9).fillTriangle(-16 + row * 10, -58, -10 + row * 10, -47, -4 + row * 10, -58);
+            }
+        }
+
+        this.wounds.clear();
+        if (ruptureRank > 0) {
+            this.wounds.lineStyle(2 + ruptureRank, 0xff5a55, 0.86);
+            for (let index = 0; index < ruptureRank + 1; index += 1) {
+                const y = -22 + index * 17;
+                this.wounds.lineBetween(-40, y, -18, y + 8).lineBetween(-18, y + 8, -2, y - 4);
+            }
+        }
+
+        this.secondMouth.clear();
+        if (secondMouthRank > 0) {
+            const count = secondMouthRank === 3 ? 2 : 1;
+            for (let index = 0; index < count; index += 1) {
+                const x = count === 1 ? 0 : index === 0 ? -28 : 28;
+                this.secondMouth.fillStyle(0x21070c, 0.95).fillEllipse(x, 50, 30 + secondMouthRank * 5, 15);
+                this.secondMouth.lineStyle(3, 0xffbd78, 0.9).strokeEllipse(x, 50, 30 + secondMouthRank * 5, 15);
+            }
+        }
+
+        this.aura.clear();
+        if (feastRank > 0) {
+            for (let index = 0; index < feastRank; index += 1) {
+                this.aura.fillStyle(0xd92f45, 0.5).fillCircle(-58 + index * 58, 0, 5 + feastRank);
+            }
+        }
+        if (snapshot.gluttonyAwakened) {
+            this.aura.lineStyle(snapshot.ascendantPath === "gluttony" ? 7 : 4, 0xf04b43, 0.48)
+                .strokeCircle(0, 0, snapshot.ascendantPath === "gluttony" ? 93 : 72);
+        }
+    }
+}

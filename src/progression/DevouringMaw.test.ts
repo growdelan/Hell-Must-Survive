@@ -27,9 +27,9 @@ describe("Devouring Maw", () => {
             { id: 3, x: 110, y: 0, hp: 5000, targetClass: "boss" },
         ], 3);
 
-        expect(hits).toContainEqual({ targetId: 1, damage: 40, executed: true });
-        expect(hits).toContainEqual({ targetId: 2, damage: 120, executed: false });
-        expect(hits.some((hit) => hit.targetId === 3)).toBe(false);
+        expect(hits).toContainEqual({ targetId: 1, targetClass: "regular", damage: 40, executed: true });
+        expect(hits).toContainEqual({ targetId: 2, targetClass: "elite", damage: 120, executed: false });
+        expect(hits).toContainEqual({ targetId: 3, targetClass: "boss", damage: 60, executed: false });
     });
 
     it("respektuje przedni stożek", () => {
