@@ -145,7 +145,7 @@ export class CorruptionGrid {
 }
 
 export function getEnemyCorruptionRadius(role: EnemyRole): number {
-    return role === "penitent" ? 58 : 82;
+    return role === "penitent" ? 58 : role === "siege-engine" ? 105 : 82;
 }
 
 export function getLeviathanAttackCooldownMs(baseCooldownMs: number, isOnCorruption: boolean): number {

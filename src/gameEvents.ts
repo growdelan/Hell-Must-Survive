@@ -31,6 +31,9 @@ export interface InputSourceChangedPayload {
 
 export interface GateWarningPayload {
     readonly direction: "lewo" | "prawo" | "góra" | "dół";
+    readonly offscreen?: boolean;
+    readonly underAttack?: boolean;
+    readonly thresholds?: readonly (50 | 25)[];
 }
 
 export interface CrusadePhaseAnnouncementPayload {

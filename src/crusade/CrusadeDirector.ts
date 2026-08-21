@@ -6,7 +6,7 @@ export interface CrusadeSpawnWeight {
 }
 
 export interface CrusadePhaseDefinition {
-    readonly id: "first-crusade" | "consecrated-host";
+    readonly id: "first-crusade" | "consecrated-host" | "inquisition" | "holy-war-machine" | "last-crusade";
     readonly name: string;
     readonly startTimeMs: number;
     readonly endTimeMs: number;
@@ -61,6 +61,56 @@ export const crusadePhases: readonly CrusadePhaseDefinition[] = [
             { role: "templar", weight: 1 },
         ],
         announcement: "THE CONSECRATED HOST",
+    },
+    {
+        id: "inquisition",
+        name: "The Inquisition",
+        startTimeMs: 360_000,
+        endTimeMs: 540_000,
+        spawnIntervalMs: { minimum: 1_550, maximum: 2_250 },
+        spawns: [
+            { role: "penitent", weight: 2 },
+            { role: "crusader", weight: 2 },
+            { role: "longbowman", weight: 2 },
+            { role: "templar", weight: 1 },
+            { role: "priest", weight: 2 },
+            { role: "exorcist", weight: 1 },
+        ],
+        announcement: "THE INQUISITION",
+    },
+    {
+        id: "holy-war-machine",
+        name: "The Holy War Machine",
+        startTimeMs: 540_000,
+        endTimeMs: 720_000,
+        spawnIntervalMs: { minimum: 1_250, maximum: 1_850 },
+        spawns: [
+            { role: "crusader", weight: 2 },
+            { role: "longbowman", weight: 2 },
+            { role: "templar", weight: 2 },
+            { role: "priest", weight: 1 },
+            { role: "exorcist", weight: 1 },
+            { role: "paladin", weight: 2 },
+            { role: "siege-engine", weight: 1 },
+        ],
+        announcement: "THE HOLY WAR MACHINE",
+    },
+    {
+        id: "last-crusade",
+        name: "The Last Crusade",
+        startTimeMs: 720_000,
+        endTimeMs: 840_000,
+        spawnIntervalMs: { minimum: 950, maximum: 1_450 },
+        spawns: [
+            { role: "crusader", weight: 2 },
+            { role: "longbowman", weight: 2 },
+            { role: "templar", weight: 2 },
+            { role: "priest", weight: 2 },
+            { role: "exorcist", weight: 2 },
+            { role: "paladin", weight: 2 },
+            { role: "siege-engine", weight: 1 },
+        ],
+        announcement: "THE LAST CRUSADE",
     },
 ] as const;
 

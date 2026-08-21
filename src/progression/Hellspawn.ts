@@ -206,6 +206,7 @@ export class BroodSystem {
         leviathan: WorldPoint,
         targets: readonly BroodTarget[],
         isCorrupted: (point: WorldPoint) => boolean = () => false,
+        isSuppressed: (point: WorldPoint) => boolean = () => false,
     ): BroodAdvanceResult {
         if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
             return { hits: [], explosions: [], transformedIds: [], recycledIds: [] };
@@ -214,10 +215,15 @@ export class BroodSystem {
         const explosions: BroodExplosion[] = [];
         const transformedIds: number[] = [];
         const recycledIds: number[] = [];
-        this.advanceBroodmother(deltaMs, leviathan);
+        if (!isSuppressed(leviathan)) {
+            this.advanceBroodmother(deltaMs, leviathan);
+        }
 
         for (const slot of this.slots) {
             if (!slot.active) {
+                continue;
+            }
+            if (isSuppressed(slot)) {
                 continue;
             }
             slot.remainingMs -= deltaMs;

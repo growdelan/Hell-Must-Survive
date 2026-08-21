@@ -73,6 +73,17 @@ describe("targetowanie", () => {
         )).toBe("leviathan");
     });
 
+    it("pełny roster zawiera osiem ról, a Siege Engine zawsze wybiera Wrota", () => {
+        expect(Object.keys(enemyDefinitions)).toEqual([
+            "penitent", "crusader", "longbowman", "templar", "priest", "exorcist", "paladin", "siege-engine",
+        ]);
+        expect(chooseEnemyObjective(
+            "siege-engine", { x: 0, y: 0 }, { x: 1, y: 1 }, 999, { leviathanInContact: true },
+        )).toBe("gate");
+        expect(enemyDefinitions["siege-engine"].gateDamage).toBeGreaterThan(enemyDefinitions.templar.gateDamage * 3);
+        expect(enemyDefinitions["siege-engine"].attackCooldownMs).toBeGreaterThan(enemyDefinitions.templar.attackCooldownMs);
+    });
+
     it("Longbowman wycofuje się z bliska i zatrzymuje w paśmie ostrzału", () => {
         expect(rangedMovementTowardsBand({ x: 100, y: 0 }, { x: 0, y: 0 }, 300, 500, 90).x).toBeGreaterThan(0);
         expect(rangedMovementTowardsBand({ x: 400, y: 0 }, { x: 0, y: 0 }, 300, 500, 90)).toEqual({ x: 0, y: 0 });

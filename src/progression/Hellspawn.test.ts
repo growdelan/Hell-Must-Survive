@@ -83,6 +83,19 @@ describe("ścieżka Hellspawn", () => {
         expect(corrupted.getActive()[0]!.x).toBeGreaterThan(normal.getActive()[0]!.x);
     });
 
+    it("egzorcyzm zamraża tylko pomiot znajdujący się w aktywnym obszarze", () => {
+        const system = new BroodSystem({ maxActive: 8 });
+        system.spawn("hellspawn", { x: 0, y: 0 });
+        system.spawn("hellspawn", { x: 500, y: 0 });
+        const before = system.getActive();
+
+        system.advance(1_000, { x: 0, y: 0 }, [{ id: 1, x: 1_000, y: 0, hp: 100 }], () => true, (point) => point.x < 100);
+        const after = system.getActive();
+
+        expect(after[0]).toEqual(before[0]);
+        expect(after[1]!.x).toBeGreaterThan(before[1]!.x);
+    });
+
     it("Living Carcass eksploduje raz, dodaje Corruption i blokuje rekurencyjny spawn", () => {
         const system = new BroodSystem({ maxActive: 12 }, 13);
         system.setBuild(fullRanks, false);

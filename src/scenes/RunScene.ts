@@ -12,6 +12,17 @@ import {
 } from "../combat/Combat";
 import { applyEnemyDamage, enemyDefinitions } from "../combat/EnemyDefinitions";
 import {
+    createPaladinChargePlan,
+    exorcismDurationMs,
+    exorcismRadius,
+    getCrossedGateThresholds,
+    isExorcismActiveAt,
+    paladinChargeHitRadius,
+    paladinChargeSpeed,
+    selectGateAttackers,
+    type ExorcismZone,
+} from "../combat/LateEnemyBehaviors";
+import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
     getLeviathanAttackCooldownMs,
@@ -79,6 +90,12 @@ interface EnemyEntity {
     readonly soulsValue: number;
     broodInfected: boolean;
     deathProvenance: EnemyDeathProvenance;
+    abilityCooldownMs: number;
+    abilityTelegraphMs: number;
+    abilityActiveMs: number;
+    abilityTarget: { x: number; y: number } | undefined;
+    abilityHit: boolean;
+    supportBuffMs: number;
 }
 
 interface SoulEntity {
@@ -91,6 +108,11 @@ interface DevelopmentM9SmokeState {
     readonly fallbackLongbowman: EnemyEntity;
     readonly templar: EnemyEntity;
     readonly templarStartingHp: number;
+    reported: boolean;
+}
+
+interface DevelopmentM10SmokeState {
+    readonly roles: readonly EnemyEntity[];
     reported: boolean;
 }
 
@@ -127,6 +149,9 @@ export class RunScene extends Phaser.Scene {
     private infernalSpinesVfxTargets: Array<{ readonly x: number; readonly y: number }> = [];
     private broodDefeatResolver!: BroodDefeatResolver;
     private developmentM9SmokeState: DevelopmentM9SmokeState | undefined;
+    private developmentM10SmokeState: DevelopmentM10SmokeState | undefined;
+    private exorcismZones: ExorcismZone[] = [];
+    private previousGateHp = 0;
 
     public constructor() {
         super("RunScene");
@@ -157,6 +182,7 @@ export class RunScene extends Phaser.Scene {
         this.bindLifecycleEvents();
         this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.installDevelopmentM9Smoke();
+        this.installDevelopmentM10Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -200,6 +226,7 @@ export class RunScene extends Phaser.Scene {
         this.updateSpawns();
         if (import.meta.env.DEV) {
             this.reportDevelopmentM9Smoke();
+            this.reportDevelopmentM10Smoke();
         }
         this.emitSnapshot();
         this.finishRunIfNeeded();
@@ -214,9 +241,14 @@ export class RunScene extends Phaser.Scene {
         const runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search);
         this.crusadeDirector = new CrusadeDirector(new SeededRandom(runSeed ^ 0x43525553));
         this.developmentM9SmokeState = undefined;
-        if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m9Smoke") === "1") {
+        this.developmentM10SmokeState = undefined;
+        const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
+        if (developmentParams?.get("m9Smoke") === "1") {
             this.session.advance(179_500);
             this.crusadeDirector.advance(179_500);
+        } else if (developmentParams?.get("m10Smoke") === "1") {
+            this.session.advance(719_500);
+            this.crusadeDirector.advance(719_500);
         }
         this.attackCooldownMs = 0;
         this.leviathanProtectionMs = 0;
@@ -234,6 +266,8 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = 0;
         this.infernalSpinesVfxTargets = [];
         this.broodDefeatResolver = new BroodDefeatResolver();
+        this.exorcismZones = [];
+        this.previousGateHp = this.session.getSnapshot().gateHp;
     }
 
     private bindLifecycleEvents(): void {
@@ -255,6 +289,9 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesCooldownMs -= delta;
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        this.exorcismZones = this.exorcismZones.filter((zone) => zone.endsAtMs > activeTimeMs);
+        this.renderExorcismZones(activeTimeMs);
         this.performAutoAttack();
         this.performDevour();
         this.performSecondMouth();
@@ -262,7 +299,18 @@ export class RunScene extends Phaser.Scene {
         this.performBeneathAllThings();
         this.performInfernalSpines();
         this.renderInfernalSpinesVfx();
-        this.updateBrood(delta);
+        this.updateBrood(delta, activeTimeMs);
+
+        const gateAttackers = selectGateAttackers(this.enemies.flatMap((enemy) => {
+            const definition = enemyDefinitions[enemy.role];
+            const objective = chooseEnemyObjective(enemy.role, enemy.image, this.leviathan, enemyBlockDistance, {
+                leviathanInContact: enemy.role !== "longbowman"
+                    || distanceBetween(enemy.image, this.leviathan) <= definition.leviathanContactRange!,
+            });
+            return objective === "gate" && distanceBetween(enemy.image, this.gate) <= definition.attackRange
+                ? [{ id: enemy.id, role: enemy.role, distanceToGate: distanceBetween(enemy.image, this.gate) }]
+                : [];
+        }));
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -285,13 +333,16 @@ export class RunScene extends Phaser.Scene {
             }
 
             enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - delta);
+            enemy.supportBuffMs = Math.max(0, enemy.supportBuffMs - delta);
             enemy.image.setTint(enemy.hitFlashMs > 0
                 ? 0xffffff
+                : enemy.supportBuffMs > 0
+                    ? 0xffef8a
                 : enemy.broodInfected
                     ? 0xcf3c68
                     : enemyDefinitions[enemy.role].tint);
             enemy.attackCooldownMs -= delta;
-            const attack = this.updateEnemy(enemy);
+            const attack = this.updateEnemy(enemy, delta, gateAttackers);
             if (attack !== undefined) {
                 enemyAttacks.push(attack);
             }
@@ -303,8 +354,19 @@ export class RunScene extends Phaser.Scene {
         if (tickDamage.leviathan > 0 || tickDamage.gate > 0) {
             this.session.damageTargets(tickDamage);
         }
-        if (tickDamage.gate > 0 && !this.cameras.main.worldView.contains(this.gate.x, this.gate.y)) {
-            this.game.events.emit(gameEvents.gateWarning, this.getGateWarningDirection());
+        const gateHp = this.session.getSnapshot().gateHp;
+        const offscreen = !this.cameras.main.worldView.contains(this.gate.x, this.gate.y);
+        const direction = this.getGateWarningDirection().direction;
+        const thresholds = getCrossedGateThresholds(this.previousGateHp, gateHp, this.session.getSnapshot().gateMaxHp);
+        this.game.events.emit(gameEvents.gateWarning, {
+            direction,
+            offscreen,
+            underAttack: tickDamage.gate > 0,
+            ...(thresholds.length === 0 ? {} : { thresholds }),
+        } satisfies GateWarningPayload);
+        this.previousGateHp = gateHp;
+        if (tickDamage.gate > 0 && offscreen) {
+            this.cameras.main.shake(90, 0.0025);
         }
     }
 
@@ -426,7 +488,7 @@ export class RunScene extends Phaser.Scene {
         this.applyTentacleHits(hits, false);
         this.tentacleCooldownMs = getLeviathanAttackCooldownMs(
             profile.cooldownMs,
-            this.corruptionGrid.isCorrupted(this.leviathan),
+            this.hasCorruptionBonus(this.leviathan),
         );
     }
 
@@ -470,7 +532,7 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = infernalSpinesVfxDurationMs;
         this.infernalSpinesCooldownMs = getLeviathanAttackCooldownMs(
             profile.cooldownMs,
-            this.corruptionGrid.isCorrupted(this.leviathan),
+            this.hasCorruptionBonus(this.leviathan),
         );
     }
 
@@ -490,13 +552,15 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private updateBrood(delta: number): void {
+    private updateBrood(delta: number, activeTimeMs: number): void {
         this.syncBroodBuild();
         const result = this.broodSystem.advance(
             delta,
             this.leviathan,
             this.getBroodTargets(),
-            (point) => this.corruptionGrid.isCorrupted(point),
+            (point) => this.corruptionGrid.isCorrupted(point)
+                && !isExorcismActiveAt(this.exorcismZones, point, activeTimeMs),
+            (point) => isExorcismActiveAt(this.exorcismZones, point, activeTimeMs),
         );
         for (const hit of result.hits) {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -681,12 +745,16 @@ export class RunScene extends Phaser.Scene {
         );
         this.attackCooldownMs = getLeviathanAttackCooldownMs(
             leviathanBaseAttackCooldownMs,
-            this.corruptionGrid.isCorrupted(this.leviathan),
+            this.hasCorruptionBonus(this.leviathan),
         );
     }
 
-    private updateEnemy(enemy: EnemyEntity): EnemyAttack | undefined {
+    private updateEnemy(enemy: EnemyEntity, delta: number, gateAttackers: ReadonlySet<number>): EnemyAttack | undefined {
         const definition = enemyDefinitions[enemy.role];
+        const specialUpdate = this.updateEnemyAbility(enemy, delta, gateAttackers);
+        if (specialUpdate.handled) {
+            return specialUpdate.attack;
+        }
         const objective = chooseEnemyObjective(enemy.role, enemy.image, this.leviathan, enemyBlockDistance, {
             leviathanInContact: enemy.role !== "longbowman"
                 || distanceBetween(enemy.image, this.leviathan) <= definition.leviathanContactRange!,
@@ -701,7 +769,7 @@ export class RunScene extends Phaser.Scene {
                 target,
                 minimumRange,
                 definition.attackRange,
-                definition.speed,
+                definition.speed * (enemy.supportBuffMs > 0 ? 1.18 : 1),
                 { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
                 definition.radius,
             );
@@ -716,7 +784,7 @@ export class RunScene extends Phaser.Scene {
             }
         } else if (distance > definition.attackRange) {
             enemy.image.setScale(1);
-            const velocity = velocityTowardsTarget(enemy.image, target, definition.speed);
+            const velocity = velocityTowardsTarget(enemy.image, target, definition.speed * (enemy.supportBuffMs > 0 ? 1.18 : 1));
             enemy.image.setVelocity(velocity.x, velocity.y);
             return undefined;
         } else {
@@ -726,8 +794,11 @@ export class RunScene extends Phaser.Scene {
             }
         }
 
-        enemy.attackCooldownMs = definition.attackCooldownMs;
+        enemy.attackCooldownMs = definition.attackCooldownMs * (enemy.supportBuffMs > 0 ? 0.78 : 1);
         if (objective === "gate") {
+            if (!gateAttackers.has(enemy.id)) {
+                return undefined;
+            }
             return { target: "gate", damage: definition.gateDamage };
         } else if (this.leviathanProtectionMs <= 0) {
             this.leviathanProtectionMs = 280;
@@ -735,6 +806,143 @@ export class RunScene extends Phaser.Scene {
         }
 
         return undefined;
+    }
+
+    private updateEnemyAbility(
+        enemy: EnemyEntity,
+        delta: number,
+        gateAttackers: ReadonlySet<number>,
+    ): { readonly handled: boolean; readonly attack?: EnemyAttack } {
+        enemy.abilityCooldownMs -= delta;
+        if (enemy.role === "priest" || enemy.role === "exorcist") {
+            if (enemy.abilityTelegraphMs > 0) {
+                const radius = enemy.role === "priest" ? 230 : exorcismRadius;
+                const color = enemy.role === "priest" ? 0xffe58a : 0xb872e8;
+                this.attackGraphics.lineStyle(6, color, 0.8).strokeCircle(enemy.image.x, enemy.image.y, radius);
+                enemy.image.setVelocity(0, 0);
+                enemy.abilityTelegraphMs -= delta;
+                if (enemy.abilityTelegraphMs <= 0) {
+                    if (enemy.role === "priest") {
+                        this.resolvePriestPulse(enemy);
+                        enemy.abilityCooldownMs = 6_000;
+                    } else {
+                        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+                        this.exorcismZones.push({
+                            x: enemy.image.x,
+                            y: enemy.image.y,
+                            startsAtMs: activeTimeMs,
+                            endsAtMs: activeTimeMs + exorcismDurationMs,
+                        });
+                        enemy.abilityCooldownMs = 7_500;
+                    }
+                }
+                return { handled: true };
+            }
+            if (enemy.abilityCooldownMs <= 0) {
+                enemy.abilityTelegraphMs = enemy.role === "priest" ? 900 : 1_200;
+                enemy.image.setVelocity(0, 0);
+                return { handled: true };
+            }
+            return { handled: false };
+        }
+
+        if (enemy.role === "paladin") {
+            if (enemy.abilityTelegraphMs > 0) {
+                const target = enemy.abilityTarget ?? this.leviathan;
+                this.attackGraphics.lineStyle(11, 0xffcf55, 0.76).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
+                enemy.image.setVelocity(0, 0);
+                enemy.abilityTelegraphMs -= delta;
+                if (enemy.abilityTelegraphMs <= 0) {
+                    enemy.abilityActiveMs = createPaladinChargePlan(enemy.image, target).durationMs;
+                    enemy.abilityHit = false;
+                }
+                return { handled: true };
+            }
+            if (enemy.abilityActiveMs > 0) {
+                enemy.abilityActiveMs -= delta;
+                const target = enemy.abilityTarget ?? this.leviathan;
+                const velocity = velocityTowardsTarget(enemy.image, target, paladinChargeSpeed);
+                enemy.image.setVelocity(velocity.x, velocity.y).setScale(1.18);
+                this.attackGraphics.lineStyle(7, 0xff9d3d, 0.55).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
+                if (!enemy.abilityHit && distanceBetween(enemy.image, this.leviathan) <= paladinChargeHitRadius
+                    && this.leviathanProtectionMs <= 0) {
+                    enemy.abilityHit = true;
+                    this.leviathanProtectionMs = 280;
+                    return { handled: true, attack: { target: "leviathan", damage: 42 } };
+                }
+                if (enemy.abilityActiveMs <= 0) {
+                    enemy.abilityCooldownMs = 5_500;
+                    enemy.abilityTarget = undefined;
+                }
+                return { handled: true };
+            }
+            if (enemy.abilityCooldownMs <= 0 && distanceBetween(enemy.image, this.leviathan) <= 680) {
+                enemy.abilityTarget = { x: this.leviathan.x, y: this.leviathan.y };
+                enemy.abilityTelegraphMs = 850;
+                return { handled: true };
+            }
+            return { handled: false };
+        }
+
+        if (enemy.role === "siege-engine") {
+            const distance = distanceBetween(enemy.image, this.gate);
+            if (distance > enemyDefinitions[enemy.role].attackRange) {
+                const velocity = velocityTowardsTarget(enemy.image, this.gate, enemyDefinitions[enemy.role].speed);
+                enemy.image.setVelocity(velocity.x, velocity.y).setScale(1);
+                return { handled: true };
+            }
+            enemy.image.setVelocity(0, 0);
+            if (!gateAttackers.has(enemy.id)) {
+                return { handled: true };
+            }
+            if (enemy.abilityTelegraphMs > 0) {
+                const readiness = 1 - enemy.abilityTelegraphMs / 1_300;
+                this.attackGraphics.lineStyle(8 + readiness * 10, 0xff502f, 0.5 + readiness * 0.45)
+                    .lineBetween(enemy.image.x, enemy.image.y, this.gate.x, this.gate.y);
+                this.attackGraphics.lineStyle(6, 0xffa047, 0.75).strokeCircle(this.gate.x, this.gate.y, 105 + readiness * 35);
+                this.game.events.emit(gameEvents.gateWarning, {
+                    ...this.getGateWarningDirection(),
+                    offscreen: !this.cameras.main.worldView.contains(this.gate.x, this.gate.y),
+                    underAttack: true,
+                } satisfies GateWarningPayload);
+                enemy.abilityTelegraphMs -= delta;
+                if (enemy.abilityTelegraphMs <= 0) {
+                    enemy.abilityCooldownMs = enemyDefinitions[enemy.role].attackCooldownMs;
+                    return { handled: true, attack: { target: "gate", damage: enemyDefinitions[enemy.role].gateDamage } };
+                }
+                return { handled: true };
+            }
+            if (enemy.abilityCooldownMs <= 0) {
+                enemy.abilityTelegraphMs = 1_300;
+            }
+            return { handled: true };
+        }
+        return { handled: false };
+    }
+
+    private resolvePriestPulse(priest: EnemyEntity): void {
+        this.attackGraphics.fillStyle(0xffe78f, 0.22).fillCircle(priest.image.x, priest.image.y, 230);
+        for (const ally of this.enemies) {
+            if (ally.hp <= 0 || distanceBetween(priest.image, ally.image) > 230) {
+                continue;
+            }
+            const definition = enemyDefinitions[ally.role];
+            ally.hp = Math.min(definition.maxHp, ally.hp + 28);
+            ally.supportBuffMs = 4_000;
+        }
+    }
+
+    private renderExorcismZones(activeTimeMs: number): void {
+        for (const zone of this.exorcismZones) {
+            const remaining = Math.max(0, zone.endsAtMs - activeTimeMs) / exorcismDurationMs;
+            this.attackGraphics.fillStyle(0x6d2a91, 0.12 + remaining * 0.12).fillCircle(zone.x, zone.y, exorcismRadius);
+            this.attackGraphics.lineStyle(5, 0xd78cff, 0.55 + remaining * 0.25).strokeCircle(zone.x, zone.y, exorcismRadius);
+        }
+    }
+
+    private hasCorruptionBonus(point: { readonly x: number; readonly y: number }): boolean {
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        return this.corruptionGrid.isCorrupted(point) && !isExorcismActiveAt(this.exorcismZones, point, activeTimeMs);
     }
 
     private updateSpawns(): void {
@@ -777,6 +985,12 @@ export class RunScene extends Phaser.Scene {
             soulsValue: definition.soulsValue,
             broodInfected: false,
             deathProvenance: "standard",
+            abilityCooldownMs: role === "siege-engine" ? 1_500 : role === "paladin" ? 2_500 : 1_800,
+            abilityTelegraphMs: 0,
+            abilityActiveMs: 0,
+            abilityTarget: undefined,
+            abilityHit: false,
+            supportBuffMs: 0,
         };
         this.enemies.push(enemy);
         return enemy;
@@ -797,6 +1011,34 @@ export class RunScene extends Phaser.Scene {
             templarStartingHp: templar.hp,
             reported: false,
         };
+    }
+
+    private installDevelopmentM10Smoke(): void {
+        if (!import.meta.env.DEV || new URLSearchParams(window.location.search).get("m10Smoke") !== "1") {
+            return;
+        }
+        const roles = [
+            this.spawnEnemy("priest", gatePosition.x - 380, gatePosition.y - 220),
+            this.spawnEnemy("exorcist", gatePosition.x + 380, gatePosition.y - 220),
+            this.spawnEnemy("paladin", this.leviathan.x + 520, this.leviathan.y),
+            this.spawnEnemy("siege-engine", gatePosition.x - 205, gatePosition.y),
+        ];
+        this.developmentM10SmokeState = { roles, reported: false };
+    }
+
+    private reportDevelopmentM10Smoke(): void {
+        const smoke = this.developmentM10SmokeState;
+        if (!import.meta.env.DEV || smoke === undefined || smoke.reported
+            || this.session.getSnapshot().crusadePhaseId !== "last-crusade") {
+            return;
+        }
+        smoke.reported = true;
+        console.info("[M10_SMOKE]", JSON.stringify({
+            phase: this.session.getSnapshot().crusadePhaseName,
+            roles: smoke.roles.map((enemy) => enemy.role),
+            siegeObjective: chooseEnemyObjective("siege-engine", smoke.roles[3]!.image, this.leviathan, enemyBlockDistance),
+            activeEnemyCapRespected: this.enemies.length <= enemyLimit,
+        }));
     }
 
     private reportDevelopmentM9Smoke(): void {
@@ -972,6 +1214,28 @@ export class RunScene extends Phaser.Scene {
             graphics.lineStyle(6, 0xd9dce8, 1).strokeRect(8, 7, 48, 50);
             graphics.fillStyle(0xc8ccd8, 1).fillCircle(20, 35, 15);
             graphics.fillStyle(0x8f2630, 1).fillRect(28, 13, 8, 38).fillRect(18, 25, 28, 8);
+        });
+        this.createTexture("priest-placeholder", 52, 52, (graphics) => {
+            graphics.fillStyle(0xf0df9f, 1).fillCircle(26, 26, 23);
+            graphics.fillStyle(0x7d3152, 1).fillTriangle(26, 4, 8, 48, 44, 48);
+            graphics.fillStyle(0xfff3bd, 1).fillRect(23, 11, 6, 29).fillRect(15, 20, 22, 6);
+        });
+        this.createTexture("exorcist-placeholder", 56, 56, (graphics) => {
+            graphics.fillStyle(0x3a244e, 1).fillCircle(28, 28, 25);
+            graphics.lineStyle(5, 0xc39ce5, 1).strokeCircle(28, 28, 22);
+            graphics.lineStyle(4, 0xeee0ff, 0.9).lineBetween(11, 28, 45, 28).lineBetween(28, 11, 28, 45);
+        });
+        this.createTexture("paladin-placeholder", 70, 70, (graphics) => {
+            graphics.fillStyle(0x8a7138, 1).fillRect(8, 8, 54, 54);
+            graphics.lineStyle(7, 0xf1c45e, 1).strokeRect(8, 8, 54, 54);
+            graphics.fillStyle(0xf9e9b0, 1).fillTriangle(35, 7, 15, 50, 55, 50);
+            graphics.fillStyle(0x9e2832, 1).fillRect(31, 14, 8, 38).fillRect(21, 25, 28, 8);
+        });
+        this.createTexture("siege-engine-placeholder", 88, 88, (graphics) => {
+            graphics.fillStyle(0x61382f, 1).fillRect(6, 22, 76, 50);
+            graphics.lineStyle(6, 0xb66e49, 1).strokeRect(6, 22, 76, 50);
+            graphics.fillStyle(0x30211f, 1).fillCircle(20, 70, 14).fillCircle(68, 70, 14);
+            graphics.fillStyle(0xd59058, 1).fillRect(35, 2, 18, 51);
         });
         this.createTexture("soul-placeholder", 24, 24, (graphics) => {
             graphics.fillStyle(0x63dcff, 0.35).fillCircle(12, 12, 12);

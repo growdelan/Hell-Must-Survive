@@ -9,19 +9,25 @@ function collectSchedule(seed: number, steps: readonly number[]): CrusadeSpawnRe
 }
 
 describe("CrusadeDirector", () => {
-    it("utrzymuje dokładne granice dwóch pierwszych faz", () => {
+    it("utrzymuje dokładne granice wszystkich pięciu faz", () => {
         expect(getCrusadePhase(0).id).toBe("first-crusade");
         expect(getCrusadePhase(179_999).id).toBe("first-crusade");
         expect(getCrusadePhase(180_000).id).toBe("consecrated-host");
+        expect(getCrusadePhase(360_000).id).toBe("inquisition");
+        expect(getCrusadePhase(540_000).id).toBe("holy-war-machine");
+        expect(getCrusadePhase(720_000).id).toBe("last-crusade");
         expect(crusadePhases.map((phase) => [phase.startTimeMs, phase.endTimeMs])).toEqual([
             [0, 180_000],
             [180_000, 360_000],
+            [360_000, 540_000],
+            [540_000, 720_000],
+            [720_000, 840_000],
         ]);
     });
 
     it("ten sam seed i aktywny czas odtwarzają harmonogram niezależnie od wielkości ticka", () => {
-        const singleAdvance = collectSchedule(90210, [360_000]);
-        const frameAdvances = collectSchedule(90210, Array.from({ length: 3_600 }, (_, index) => (index + 1) * 100));
+        const singleAdvance = collectSchedule(90210, [840_000]);
+        const frameAdvances = collectSchedule(90210, Array.from({ length: 8_400 }, (_, index) => (index + 1) * 100));
 
         expect(frameAdvances).toEqual(singleAdvance);
     });
@@ -60,5 +66,17 @@ describe("CrusadeDirector", () => {
         expect(new Set(schedule.map((spawn) => spawn.role))).toEqual(
             new Set(["penitent", "crusader", "longbowman", "templar"]),
         );
+    });
+
+    it("przyspiesza deterministycznie do 14:00 i obejmuje osiem ról", () => {
+        const schedule = collectSchedule(0x51f15e, Array.from({ length: 8_400 }, (_, index) => (index + 1) * 100));
+
+        expect(schedule.every((spawn) => spawn.scheduledAtMs < 840_000)).toBe(true);
+        expect(new Set(schedule.map((spawn) => spawn.phaseId))).toEqual(new Set([
+            "first-crusade", "consecrated-host", "inquisition", "holy-war-machine", "last-crusade",
+        ]));
+        expect(new Set(schedule.map((spawn) => spawn.role))).toEqual(new Set([
+            "penitent", "crusader", "longbowman", "templar", "priest", "exorcist", "paladin", "siege-engine",
+        ]));
     });
 });

@@ -24,8 +24,8 @@ export interface DevourProfile {
     readonly bossDamage: number;
 }
 
-export function getDevourTargetClass(_role: EnemyRole): DevourTargetClass {
-    return "regular";
+export function getDevourTargetClass(role: EnemyRole): DevourTargetClass {
+    return role === "paladin" || role === "siege-engine" ? "elite" : "regular";
 }
 
 const profiles: readonly DevourProfile[] = [

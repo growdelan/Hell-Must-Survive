@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 
 import { getUpgradePathLabel } from "../presentation/UpgradeCardPresentation";
+import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
 
 import {
     gameEvents,
@@ -46,6 +47,9 @@ export class HudScene extends Phaser.Scene {
     private phaseAnnouncementRemainingMs = 0;
     private gateWarningText!: Phaser.GameObjects.Text;
     private gateWarningRemainingMs = 0;
+    private gateOffscreen = false;
+    private gateDirection: GateWarningPayload["direction"] = "góra";
+    private gateThresholdWarnings = new GateThresholdWarningQueue();
     private transformationText!: Phaser.GameObjects.Text;
     private transformationRemainingMs = 0;
     private lastTransformation = "";
@@ -67,6 +71,7 @@ export class HudScene extends Phaser.Scene {
 
     public create(): void {
         this.gateWarningRemainingMs = 0;
+        this.gateThresholdWarnings = new GateThresholdWarningQueue();
         this.joystickPointerId = undefined;
         this.add
             .text(32, 18, "LEWIATAN", {
@@ -201,8 +206,13 @@ export class HudScene extends Phaser.Scene {
 
     public update(_time: number, delta: number): void {
         this.gateWarningRemainingMs = Math.max(0, this.gateWarningRemainingMs - delta);
-        if (this.gateWarningRemainingMs === 0) {
+        const gateThreshold = this.gateThresholdWarnings.advance(delta);
+        if (gateThreshold !== undefined) {
+            this.gateWarningText.setText(`WROTA: POZOSTAŁO ${gateThreshold}% HP`).setVisible(true);
+        } else if (this.gateWarningRemainingMs === 0 && !this.gateOffscreen) {
             this.gateWarningText.setVisible(false);
+        } else if (this.gateWarningRemainingMs === 0) {
+            this.showGateDirection();
         }
         this.transformationRemainingMs = Math.max(0, this.transformationRemainingMs - delta);
         if (this.transformationRemainingMs === 0) {
@@ -484,9 +494,32 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handleGateWarning(payload: GateWarningPayload): void {
-        const arrows = { lewo: "←", prawo: "→", góra: "↑", dół: "↓" } as const;
-        this.gateWarningRemainingMs = 1400;
-        this.gateWarningText.setText(`${arrows[payload.direction]}  WROTA SĄ ATAKOWANE  ${arrows[payload.direction]}`).setVisible(true);
+        this.gateDirection = payload.direction;
+        this.gateOffscreen = payload.offscreen ?? true;
+        if (payload.thresholds !== undefined) {
+            this.gateThresholdWarnings.enqueue(payload.thresholds);
+            const threshold = this.gateThresholdWarnings.advance(0);
+            if (threshold !== undefined) {
+                this.gateWarningText.setText(`WROTA: POZOSTAŁO ${threshold}% HP`).setVisible(true);
+            }
+        } else if (this.gateThresholdWarnings.advance(0) !== undefined) {
+            return;
+        } else if (payload.underAttack) {
+            this.gateWarningRemainingMs = 1_400;
+            const arrow = this.getGateArrow();
+            this.gateWarningText.setText(`${arrow}  WROTA SĄ ATAKOWANE  ${arrow}`).setVisible(true);
+        } else if (this.gateWarningRemainingMs === 0) {
+            this.showGateDirection();
+        }
+    }
+
+    private showGateDirection(): void {
+        const arrow = this.getGateArrow();
+        this.gateWarningText.setText(`${arrow}  WROTA  ${arrow}`).setVisible(this.gateOffscreen);
+    }
+
+    private getGateArrow(): string {
+        return ({ lewo: "←", prawo: "→", góra: "↑", dół: "↓" } as const)[this.gateDirection];
     }
 
     private cleanup(): void {

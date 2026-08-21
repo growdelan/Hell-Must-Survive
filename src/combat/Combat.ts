@@ -8,7 +8,8 @@ export interface DamageableTarget extends WorldPoint {
     readonly hp: number;
 }
 
-export type EnemyRole = "penitent" | "crusader" | "longbowman" | "templar";
+export type EnemyRole = "penitent" | "crusader" | "longbowman" | "templar"
+    | "priest" | "exorcist" | "paladin" | "siege-engine";
 export type EnemyObjective = "gate" | "leviathan";
 
 export interface EnemyTargetContext {
@@ -73,6 +74,9 @@ export function chooseEnemyObjective(
     blockDistance: number,
     context: EnemyTargetContext = { leviathanInContact: true },
 ): EnemyObjective {
+    if (role === "siege-engine") {
+        return "gate";
+    }
     if (role === "longbowman") {
         return context.leviathanInContact ? "leviathan" : "gate";
     }
