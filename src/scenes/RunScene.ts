@@ -40,6 +40,16 @@ import {
     type AbyssRanks,
     type TentacleHit,
 } from "../progression/Abyss";
+import {
+    BroodSystem,
+    BroodDefeatResolver,
+    getInfernalSpinesProfile,
+    getInfernalSpinesVfxExtension,
+    resolveBroodExplosion,
+    resolveInfernalSpines,
+    type EnemyDeathProvenance,
+    type HellspawnRanks,
+} from "../progression/Hellspawn";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -52,6 +62,7 @@ const enemyLimit = 24;
 const soulLimit = 64;
 const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
+const infernalSpinesVfxDurationMs = 160;
 
 interface EnemyEntity {
     readonly id: number;
@@ -62,6 +73,8 @@ interface EnemyEntity {
     hitFlashMs: number;
     readonly targetClass: DevourTargetClass;
     readonly soulsValue: number;
+    broodInfected: boolean;
+    deathProvenance: EnemyDeathProvenance;
 }
 
 interface SoulEntity {
@@ -95,6 +108,12 @@ export class RunScene extends Phaser.Scene {
     private corruptionTexture!: Phaser.GameObjects.RenderTexture;
     private tentacleCooldownMs = 0;
     private beneathCooldownMs = 0;
+    private broodSystem!: BroodSystem;
+    private broodVisuals: Phaser.GameObjects.Arc[] = [];
+    private infernalSpinesCooldownMs = 0;
+    private infernalSpinesVfxMs = 0;
+    private infernalSpinesVfxTargets: Array<{ readonly x: number; readonly y: number }> = [];
+    private broodDefeatResolver!: BroodDefeatResolver;
 
     public constructor() {
         super("RunScene");
@@ -114,6 +133,9 @@ export class RunScene extends Phaser.Scene {
         this.leviathanPresentation = new LeviathanPresentation(this, this.leviathan);
         this.physics.add.collider(this.leviathan, this.gate);
         this.attackGraphics = this.add.graphics().setDepth(4);
+        this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.add.circle(0, 0, 8, 0x9f5b30)
+            .setDepth(2.6)
+            .setVisible(false));
 
         this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
         this.cameras.main.startFollow(this.leviathan, true, 0.12, 0.12);
@@ -152,7 +174,12 @@ export class RunScene extends Phaser.Scene {
         }
         this.leviathan.setVelocity(input.x * playerSpeed, input.y * playerSpeed);
         this.updateCombat(delta);
-        this.leviathanPresentation.update(this.session.getSnapshot(), this.facing, this.session.getSnapshot().activeTimeMs);
+        this.leviathanPresentation.update(
+            this.session.getSnapshot(),
+            this.facing,
+            this.session.getSnapshot().activeTimeMs,
+            getInfernalSpinesVfxExtension(this.infernalSpinesVfxMs, infernalSpinesVfxDurationMs),
+        );
         this.updateSouls(delta);
         if (this.session.getSnapshot().phase === "levelUp") {
             this.openUpgradeChoice();
@@ -180,6 +207,12 @@ export class RunScene extends Phaser.Scene {
         this.devourAttackNumber = 0;
         this.tentacleCooldownMs = 0;
         this.beneathCooldownMs = 0;
+        this.broodSystem = new BroodSystem({ maxActive: this.session.getBroodLimit() }, resolveRunSeed(import.meta.env.DEV, window.location.search) ^ 0x51f15e);
+        this.broodVisuals = [];
+        this.infernalSpinesCooldownMs = 0;
+        this.infernalSpinesVfxMs = 0;
+        this.infernalSpinesVfxTargets = [];
+        this.broodDefeatResolver = new BroodDefeatResolver();
     }
 
     private bindLifecycleEvents(): void {
@@ -198,20 +231,35 @@ export class RunScene extends Phaser.Scene {
         this.secondMouthCooldownMs -= delta;
         this.tentacleCooldownMs -= delta;
         this.beneathCooldownMs -= delta;
+        this.infernalSpinesCooldownMs -= delta;
+        this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         this.performAutoAttack();
         this.performDevour();
         this.performSecondMouth();
         this.performTentacleAttack();
         this.performBeneathAllThings();
+        this.performInfernalSpines();
+        this.renderInfernalSpinesVfx();
+        this.updateBrood(delta);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
                 const deathPosition = { x: enemy.image.x, y: enemy.image.y };
                 enemy.image.destroy();
-                this.session.recordEnemyDefeated();
-                this.addCorruption(deathPosition, getEnemyCorruptionRadius(enemy.role));
-                this.spawnSoul(deathPosition.x, deathPosition.y, enemy.soulsValue);
+                const resolution = this.broodDefeatResolver.resolve({
+                    enemyId: enemy.id,
+                    ...deathPosition,
+                    soulsValue: enemy.soulsValue,
+                    infected: enemy.broodInfected,
+                    provenance: enemy.deathProvenance,
+                    distanceFromLeviathan: Math.hypot(deathPosition.x - this.leviathan.x, deathPosition.y - this.leviathan.y),
+                }, this.broodSystem);
+                if (resolution !== undefined) {
+                    this.session.recordEnemyDefeated();
+                    this.addCorruption(deathPosition, getEnemyCorruptionRadius(enemy.role));
+                    this.spawnSoul(deathPosition.x, deathPosition.y, resolution.soulsValue);
+                }
                 continue;
             }
 
@@ -225,6 +273,7 @@ export class RunScene extends Phaser.Scene {
         }
 
         this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
+        this.syncBroodVisuals();
         const tickDamage = collectTickDamage(enemyAttacks);
         if (tickDamage.leviathan > 0 || tickDamage.gate > 0) {
             this.session.damageTargets(tickDamage);
@@ -367,6 +416,124 @@ export class RunScene extends Phaser.Scene {
         }
         this.applyTentacleHits(hits, true);
         this.beneathCooldownMs = beneathAllThingsCooldownMs;
+    }
+
+    private performInfernalSpines(): void {
+        const rank = this.session.getUpgradeRank("infernal-spines");
+        const profile = getInfernalSpinesProfile(rank);
+        if (profile === undefined || this.infernalSpinesCooldownMs > 0) {
+            return;
+        }
+        const hits = resolveInfernalSpines(this.leviathan, this.getBroodTargets(), rank);
+        if (hits.length === 0) {
+            return;
+        }
+        for (const hit of hits) {
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy === undefined || enemy.hp <= 0) {
+                continue;
+            }
+            enemy.hp -= hit.damage;
+            enemy.hitFlashMs = 150;
+            if (enemy.hp <= 0) {
+                enemy.deathProvenance = "infernalSpines";
+            }
+        }
+        this.infernalSpinesVfxTargets = hits.flatMap((hit) => {
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            return enemy === undefined ? [] : [{ x: enemy.image.x, y: enemy.image.y }];
+        });
+        this.infernalSpinesVfxMs = infernalSpinesVfxDurationMs;
+        this.infernalSpinesCooldownMs = getLeviathanAttackCooldownMs(
+            profile.cooldownMs,
+            this.corruptionGrid.isCorrupted(this.leviathan),
+        );
+    }
+
+    private renderInfernalSpinesVfx(): void {
+        const extension = getInfernalSpinesVfxExtension(this.infernalSpinesVfxMs, infernalSpinesVfxDurationMs);
+        if (extension <= 0) {
+            return;
+        }
+        const rank = this.session.getUpgradeRank("infernal-spines");
+        for (const target of this.infernalSpinesVfxTargets) {
+            this.attackGraphics.lineStyle(5 + rank, 0xe77a36, 0.88).lineBetween(
+                this.leviathan.x,
+                this.leviathan.y,
+                this.leviathan.x + (target.x - this.leviathan.x) * extension,
+                this.leviathan.y + (target.y - this.leviathan.y) * extension,
+            );
+        }
+    }
+
+    private updateBrood(delta: number): void {
+        const snapshot = this.session.getSnapshot();
+        this.broodSystem.setBuild(this.getHellspawnRanks(), snapshot.ascendantPath === "hellspawn");
+        const result = this.broodSystem.advance(
+            delta,
+            this.leviathan,
+            this.getBroodTargets(),
+            (point) => this.corruptionGrid.isCorrupted(point),
+        );
+        for (const hit of result.hits) {
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy === undefined || enemy.hp <= 0) {
+                continue;
+            }
+            enemy.hp -= hit.damage;
+            enemy.broodInfected ||= hit.infects;
+            enemy.hitFlashMs = 130;
+            if (enemy.hp <= 0) {
+                enemy.deathProvenance = hit.provenance;
+            }
+        }
+        for (const explosion of result.explosions) {
+            for (const hit of resolveBroodExplosion(explosion, this.getBroodTargets())) {
+                const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+                if (enemy === undefined || enemy.hp <= 0) {
+                    continue;
+                }
+                enemy.hp -= hit.damage;
+                enemy.hitFlashMs = 180;
+                if (enemy.hp <= 0) {
+                    enemy.deathProvenance = "broodExplosion";
+                }
+            }
+            if (explosion.corruptionRadius > 0) {
+                this.addCorruption(explosion, explosion.corruptionRadius);
+            }
+            this.attackGraphics.fillStyle(0xdf682c, 0.3).fillCircle(explosion.x, explosion.y, explosion.radius);
+            this.attackGraphics.lineStyle(4, 0xffa14d, 0.75).strokeCircle(explosion.x, explosion.y, explosion.radius);
+        }
+    }
+
+    private getHellspawnRanks(): HellspawnRanks {
+        return {
+            broodWithin: this.session.getUpgradeRank("brood-within"),
+            parasiticBirth: this.session.getUpgradeRank("parasitic-birth"),
+            infernalSpines: this.session.getUpgradeRank("infernal-spines"),
+            livingCarcass: this.session.getUpgradeRank("living-carcass"),
+            broodmother: this.session.getUpgradeRank("broodmother"),
+        };
+    }
+
+    private getBroodTargets(): Array<{ id: number; x: number; y: number; hp: number }> {
+        return this.enemies.map((enemy) => ({ id: enemy.id, x: enemy.image.x, y: enemy.image.y, hp: enemy.hp }));
+    }
+
+    private syncBroodVisuals(): void {
+        const activeById = new Map(this.broodSystem.getActive().map((entity) => [entity.id, entity]));
+        for (let index = 0; index < this.broodVisuals.length; index += 1) {
+            const visual = this.broodVisuals[index]!;
+            const entity = activeById.get(index + 1);
+            if (entity === undefined) {
+                visual.setVisible(false);
+                continue;
+            }
+            const color = entity.kind === "larva" ? 0xf0b456 : entity.kind === "parasite" ? 0xcf3c68 : 0xb14f25;
+            const radius = entity.kind === "larva" ? 7 : entity.kind === "parasite" ? 6 : 11;
+            visual.setPosition(entity.x, entity.y).setRadius(radius).setFillStyle(color, 0.95).setVisible(true);
+        }
     }
 
     private applyTentacleHits(hits: readonly TentacleHit[], isBeneath: boolean): void {
@@ -514,6 +681,8 @@ export class RunScene extends Phaser.Scene {
             hitFlashMs: 0,
             targetClass: getDevourTargetClass(role),
             soulsValue: role === "penitent" ? 20 : 30,
+            broodInfected: false,
+            deathProvenance: "standard",
         });
     }
 

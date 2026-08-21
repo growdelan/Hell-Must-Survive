@@ -19,6 +19,11 @@ export interface UpgradeDefinition {
         | "tentaclePull"
         | "tentacleRange"
         | "tentacleCoordination"
+        | "broodWithin"
+        | "parasiticBirth"
+        | "infernalSpines"
+        | "livingCarcass"
+        | "broodmother"
         | "future";
 }
 
@@ -154,7 +159,70 @@ export const abyssUpgrades: readonly UpgradeDefinition[] = [
     },
 ];
 
-export const availableUpgrades: readonly UpgradeDefinition[] = [...gluttonyUpgrades, ...abyssUpgrades];
+export const hellspawnUpgrades: readonly UpgradeDefinition[] = [
+    {
+        id: "brood-within",
+        name: "Brood Within",
+        path: "hellspawn",
+        maxRank: 3,
+        descriptions: [
+            "Pokonani wrogowie mogą pozostawić dojrzewającą larwę.",
+            "Larwy pojawiają się częściej, a gniazdo mieści więcej pomiotu.",
+            "Większość trupów może zasilić rozrastające się gniazdo.",
+        ],
+        effect: "broodWithin",
+    },
+    {
+        id: "parasitic-birth",
+        name: "Parasitic Birth",
+        path: "hellspawn",
+        maxRank: 3,
+        descriptions: [
+            "Bliskie trupy uwalniają pasożyta szukającego nowego nosiciela.",
+            "Eksplozja uwalnia dwa pasożyty z większą szansą zakażenia.",
+            "Rój trzech pasożytów niemal zawsze zakaża trafione cele.",
+        ],
+        effect: "parasiticBirth",
+    },
+    {
+        id: "infernal-spines",
+        name: "Infernal Spines",
+        path: "hellspawn",
+        maxRank: 3,
+        descriptions: [
+            "Pojedynczy kolec okresowo przebija pobliskiego wroga.",
+            "Dłuższe kolce trafiają dwa cele.",
+            "Korona kolców szybko przebija do czterech celów.",
+        ],
+        effect: "infernalSpines",
+    },
+    {
+        id: "living-carcass",
+        name: "Living Carcass",
+        path: "hellspawn",
+        maxRank: 3,
+        descriptions: [
+            "Śmierć Hellspawna wywołuje małą eksplozję.",
+            "Eksplozja jest większa, silniejsza i zostawia Corruption.",
+            "Rozległe pęknięcie pozostawia dużą plamę Corruption.",
+        ],
+        effect: "livingCarcass",
+    },
+    {
+        id: "broodmother",
+        name: "Broodmother",
+        path: "hellspawn",
+        maxRank: 3,
+        descriptions: [
+            "Kokony okresowo rodzą Hellspawna.",
+            "Kokony pulsują szybciej i zwiększają limit pomiotu.",
+            "Dojrzałe gniazdo stale uzupełnia szeregi Hellspawnów.",
+        ],
+        effect: "broodmother",
+    },
+];
+
+export const availableUpgrades: readonly UpgradeDefinition[] = [...gluttonyUpgrades, ...abyssUpgrades, ...hellspawnUpgrades];
 export const milestoneThreeUpgrades = gluttonyUpgrades;
 
 export function createUpgradeOffer(

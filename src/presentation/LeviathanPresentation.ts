@@ -12,6 +12,8 @@ export class LeviathanPresentation {
     private readonly aura: Phaser.GameObjects.Graphics;
     private readonly abyssLimbs: Phaser.GameObjects.Graphics;
     private readonly abyssEyes: Phaser.GameObjects.Graphics;
+    private readonly broodCocoons: Phaser.GameObjects.Graphics;
+    private readonly infernalSpines: Phaser.GameObjects.Graphics;
     private lastSignature = "";
 
     public constructor(scene: Phaser.Scene, private readonly anchor: Phaser.GameObjects.Components.Transform) {
@@ -22,10 +24,13 @@ export class LeviathanPresentation {
         this.aura = scene.add.graphics().setDepth(2.7);
         this.abyssLimbs = scene.add.graphics().setDepth(2.75);
         this.abyssEyes = scene.add.graphics().setDepth(3.55);
+        this.broodCocoons = scene.add.graphics().setDepth(3.5);
+        this.infernalSpines = scene.add.graphics().setDepth(2.9);
     }
 
-    public update(snapshot: RunSnapshot, facing: WorldPoint, activeTimeMs: number): void {
-        const objects = [this.body, this.maw, this.wounds, this.secondMouth, this.aura, this.abyssLimbs, this.abyssEyes];
+    public update(snapshot: RunSnapshot, facing: WorldPoint, activeTimeMs: number, infernalSpinesExtension = 0): void {
+        const objects = [this.body, this.maw, this.wounds, this.secondMouth, this.aura, this.abyssLimbs, this.abyssEyes,
+            this.broodCocoons, this.infernalSpines];
         for (const object of objects) {
             object.setPosition(this.anchor.x, this.anchor.y);
         }
@@ -36,6 +41,7 @@ export class LeviathanPresentation {
             ranks: snapshot.upgradeRanks,
             awakened: snapshot.gluttonyAwakened,
             abyssAwakened: snapshot.abyssAwakened,
+            hellspawnAwakened: snapshot.hellspawnAwakened,
             ascendant: snapshot.ascendantPath,
         });
         if (signature !== this.lastSignature) {
@@ -47,6 +53,8 @@ export class LeviathanPresentation {
         this.aura.setRotation(activeTimeMs / 1600);
         this.abyssLimbs.setRotation(Math.sin(activeTimeMs / 520) * 0.08);
         this.abyssEyes.setScale(1, 0.82 + Math.abs(Math.sin(activeTimeMs / 430)) * 0.18);
+        this.broodCocoons.setScale(1 + Math.sin(activeTimeMs / 240) * 0.055);
+        this.infernalSpines.setScale(1, 0.72 + infernalSpinesExtension * 0.48);
     }
 
     public destroy(): void {
@@ -57,6 +65,8 @@ export class LeviathanPresentation {
         this.aura.destroy();
         this.abyssLimbs.destroy();
         this.abyssEyes.destroy();
+        this.broodCocoons.destroy();
+        this.infernalSpines.destroy();
     }
 
     private redraw(snapshot: RunSnapshot): void {
@@ -69,6 +79,9 @@ export class LeviathanPresentation {
         const armsRank = snapshot.upgradeRanks["many-armed-horror"] ?? 0;
         const reachRank = snapshot.upgradeRanks["abyssal-reach"] ?? 0;
         const eyesRank = snapshot.upgradeRanks["eyes-of-the-deep"] ?? 0;
+        const broodRank = snapshot.upgradeRanks["brood-within"] ?? 0;
+        const spinesRank = snapshot.upgradeRanks["infernal-spines"] ?? 0;
+        const motherRank = snapshot.upgradeRanks["broodmother"] ?? 0;
         const abyssVisual = getAbyssVisualProfile({
             graspRank,
             armsRank,
@@ -153,6 +166,30 @@ export class LeviathanPresentation {
         if (snapshot.abyssAwakened) {
             this.aura.lineStyle(snapshot.ascendantPath === "abyss" ? 7 : 4, 0x8d5bd1, 0.52)
                 .strokeCircle(0, 0, snapshot.ascendantPath === "abyss" ? 101 : 76);
+        }
+
+        const broodTransformed = snapshot.hellspawnAwakened || snapshot.ascendantPath === "hellspawn";
+        this.broodCocoons.clear();
+        const cocoonCount = broodRank + motherRank + (broodTransformed ? 3 : 0);
+        for (let index = 0; index < cocoonCount; index += 1) {
+            const angle = index * 2.39996;
+            const radius = 24 + (index % 2) * 17;
+            const x = Math.cos(angle) * radius;
+            const y = Math.sin(angle) * radius;
+            this.broodCocoons.fillStyle(0xa65536, 0.95).fillEllipse(x, y, 12 + motherRank * 2, 18 + broodRank * 2);
+            this.broodCocoons.lineStyle(2, 0xffb451, 0.75).strokeEllipse(x, y, 12 + motherRank * 2, 18 + broodRank * 2);
+        }
+
+        this.infernalSpines.clear();
+        const spineCount = spinesRank * 2 + (broodTransformed ? 3 : 0);
+        for (let index = 0; index < spineCount; index += 1) {
+            const x = -42 + index * (84 / Math.max(1, spineCount - 1));
+            const height = 18 + spinesRank * 6 + (snapshot.ascendantPath === "hellspawn" ? 10 : 0);
+            this.infernalSpines.fillStyle(0xe87b3c, 0.9).fillTriangle(x - 6, -38, x + 6, -38, x, -38 - height);
+        }
+        if (broodTransformed) {
+            this.aura.lineStyle(snapshot.ascendantPath === "hellspawn" ? 7 : 4, 0xd96b2b, 0.5)
+                .strokeCircle(0, 0, snapshot.ascendantPath === "hellspawn" ? 105 : 78);
         }
     }
 }

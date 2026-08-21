@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { collectTickDamage } from "../combat/Combat";
 import { RunSession } from "./RunSession";
 import type { UpgradeDefinition } from "../progression/Upgrades";
-import { abyssUpgrades, gluttonyUpgrades } from "../progression/Upgrades";
+import { abyssUpgrades, gluttonyUpgrades, hellspawnUpgrades } from "../progression/Upgrades";
 import { getDevourAttackMode } from "../progression/Gluttony";
 
 function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]): readonly UpgradeDefinition[] {
@@ -289,5 +289,35 @@ describe("RunSession", () => {
             upgradeRanks: { "abyss-late-card": 1 },
         });
         expect(session.tryClaimAscendant("abyss")).toBe(false);
+    });
+
+    it("przyspieszony seedowany run Hellspawn osiąga Awakens i Father of Vermin", () => {
+        const first = new RunSession(undefined, 707, hellspawnUpgrades);
+        const second = new RunSession(undefined, 707, hellspawnUpgrades);
+        first.collectSouls(2200);
+        second.collectSouls(2200);
+        const firstChoices: string[] = [];
+        const secondChoices: string[] = [];
+
+        for (let point = 0; point < 11; point += 1) {
+            const firstChoice = first.getUpgradeOffer()[0]!.id;
+            const secondChoice = second.getUpgradeOffer()[0]!.id;
+            firstChoices.push(firstChoice);
+            secondChoices.push(secondChoice);
+            first.chooseUpgrade(firstChoice);
+            second.chooseUpgrade(secondChoice);
+            if (point === 3) {
+                expect(first.getSnapshot()).toMatchObject({ hellspawnAwakened: true, pathPoints: { hellspawn: 4 } });
+            }
+        }
+
+        expect(firstChoices).toEqual(secondChoices);
+        expect(first.getSnapshot()).toMatchObject({
+            hellspawnAwakened: true,
+            pathPoints: { hellspawn: 11 },
+            ascendantPath: "hellspawn",
+            phase: "levelUp",
+        });
+        expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
     });
 });

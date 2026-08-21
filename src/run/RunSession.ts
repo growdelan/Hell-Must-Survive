@@ -9,6 +9,7 @@ import {
 } from "../progression/Upgrades";
 import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gluttonyAwakeningThreshold } from "../progression/Gluttony";
 import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
+import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
 import type { DevourTargetClass } from "../progression/DevouringMaw";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "lost";
@@ -19,6 +20,7 @@ export interface RunConfig {
     readonly gateMaxHp: number;
     readonly firstLevelSouls?: number;
     readonly levelSoulGrowth?: number;
+    readonly broodLimit?: number;
 }
 
 export interface RunSnapshot {
@@ -38,6 +40,7 @@ export interface RunSnapshot {
     readonly pathPoints: Readonly<Record<UpgradePath, number>>;
     readonly gluttonyAwakened: boolean;
     readonly abyssAwakened: boolean;
+    readonly hellspawnAwakened: boolean;
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
     readonly lossReason?: LossReason;
@@ -63,6 +66,7 @@ const defaultConfig: RunConfig = {
     gateMaxHp: 650,
     firstLevelSouls: 40,
     levelSoulGrowth: 20,
+    broodLimit: 24,
 };
 
 let nextRunId = 1;
@@ -85,6 +89,7 @@ export class RunSession {
     private bottomlessProgress = 0;
     private gluttonyAwakened = false;
     private abyssAwakened = false;
+    private hellspawnAwakened = false;
     private ascendantPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
     public readonly runId = nextRunId++;
@@ -177,7 +182,11 @@ export class RunSession {
         if (this.ascendantPath !== undefined) {
             return this.ascendantPath === path;
         }
-        const threshold = path === "abyss" ? abyssAscendantThreshold : gluttonyAscendantThreshold;
+        const threshold = path === "abyss"
+            ? abyssAscendantThreshold
+            : path === "hellspawn"
+                ? hellspawnAscendantThreshold
+                : gluttonyAscendantThreshold;
         if (this.getPathPoints(path) < threshold) {
             return false;
         }
@@ -215,15 +224,21 @@ export class RunSession {
         const selectedPath = this.upgradeDefinitions.find((definition) => definition.id === upgradeId)?.path;
         const gluttonyPoints = this.getPathPoints("gluttony");
         const abyssPoints = this.getPathPoints("abyss");
+        const hellspawnPoints = this.getPathPoints("hellspawn");
         if (gluttonyPoints >= gluttonyAwakeningThreshold) {
             this.gluttonyAwakened = true;
         }
         if (abyssPoints >= abyssAwakeningThreshold) {
             this.abyssAwakened = true;
         }
+        if (hellspawnPoints >= hellspawnAwakeningThreshold) {
+            this.hellspawnAwakened = true;
+        }
         if (selectedPath === "gluttony" && gluttonyPoints >= gluttonyAscendantThreshold) {
             this.tryClaimAscendant(selectedPath);
         } else if (selectedPath === "abyss" && abyssPoints >= abyssAscendantThreshold) {
+            this.tryClaimAscendant(selectedPath);
+        } else if (selectedPath === "hellspawn" && hellspawnPoints >= hellspawnAscendantThreshold) {
             this.tryClaimAscendant(selectedPath);
         }
         this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
@@ -237,6 +252,11 @@ export class RunSession {
 
     public getUpgradeRank(upgradeId: string): number {
         return this.upgradeRanks.get(upgradeId) ?? 0;
+    }
+
+    public getBroodLimit(): number {
+        const requested = this.config.broodLimit ?? defaultConfig.broodLimit!;
+        return Math.max(1, Math.floor(Number.isFinite(requested) ? requested : defaultConfig.broodLimit!));
     }
 
     public getSnapshot(): RunSnapshot {
@@ -262,6 +282,7 @@ export class RunSession {
             pathPoints,
             gluttonyAwakened: this.gluttonyAwakened,
             abyssAwakened: this.abyssAwakened,
+            hellspawnAwakened: this.hellspawnAwakened,
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),

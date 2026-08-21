@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SeededRandom } from "./SeededRandom";
-import { abyssUpgrades, availableUpgrades, createUpgradeOffer, gluttonyUpgrades } from "./Upgrades";
+import { abyssUpgrades, availableUpgrades, createUpgradeOffer, gluttonyUpgrades, hellspawnUpgrades } from "./Upgrades";
 
 describe("oferta upgrade'ów", () => {
     it("zwraca trzy różne legalne karty deterministycznie", () => {
@@ -43,7 +43,15 @@ describe("oferta upgrade'ów", () => {
             "Eyes of the Deep",
         ]);
         expect(abyssUpgrades.every((upgrade) => upgrade.path === "abyss" && upgrade.maxRank === 3)).toBe(true);
-        expect(availableUpgrades).toHaveLength(10);
+        expect(hellspawnUpgrades.map((upgrade) => upgrade.name)).toEqual([
+            "Brood Within",
+            "Parasitic Birth",
+            "Infernal Spines",
+            "Living Carcass",
+            "Broodmother",
+        ]);
+        expect(hellspawnUpgrades.every((upgrade) => upgrade.path === "hellspawn" && upgrade.maxRank === 3)).toBe(true);
+        expect(availableUpgrades).toHaveLength(15);
         expect(createUpgradeOffer(availableUpgrades, new Map(), new SeededRandom(77)).map((card) => card.id))
             .toEqual(createUpgradeOffer(availableUpgrades, new Map(), new SeededRandom(77)).map((card) => card.id));
     });
