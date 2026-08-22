@@ -4,8 +4,8 @@ Ten plik jest krótką pamięcią operacyjną między sesjami. Zapisuj tylko inf
 
 ## Aktualny zakres
 
-- Milestone / zadanie: PRD 002 — Corruption: Hell Claims the Arena; następny jest Milestone 23.
-- Status: PRD 002 ma zatwierdzony zakres produktowy i plan Milestone'ów 23–31; implementacja nie została rozpoczęta. Milestone 22 jest zablokowany do technicznego ukończenia PRD 002.
+- Milestone / zadanie: PRD 002 — Corruption: Hell Claims the Arena; Milestone'y 23–31 są ukończone.
+- Status: techniczna implementacja PRD 002 oraz ręczna bramka zostały zaakceptowane. Użytkownik ocenił aktualny balans jako bardzo trudny, lecz odpowiedni na ten etap; Milestone 22 został równocześnie odblokowany i zaakceptowany.
 - Poza zakresem: nowe role i buildy, fizyczne mobile QA, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy i Steam.
 
 ## Co zrobiono
@@ -20,16 +20,20 @@ Ten plik jest krótką pamięcią operacyjną między sesjami. Zapisuj tylko inf
 - Ręczna próba po PRD 001 wykazała `Awakens` przed 1:00 i porażki około trzeciej minuty; pełna bramka Milestone'u 22 została wstrzymana zamiast strojenia samego balansu.
 - PRD 002 definiuje Corruption jako uniwersalny drugi cel runu: trwałe pokrycie areny, progi 5/20/40/70%, trzy niezależne specjalizacje i niemal pełne przejęcie około 15:00.
 - `spec.md` oraz `ROADMAP.md` obejmują kontrakty systemu i Milestone'y 23–31; szczegóły rozrostu i statystyki Impów mają zostać rozstrzygnięte w Milestone 25.
+- Milestone'y 23–30 dostarczyły kompletny system Corruption, trzy specjalizacje, rozrost, ofensywny teren, globalizację, rasterową przemianę, limity wydajności i automatyczną bramkę techniczną; każdy przeszedł niezależne review i ma osobny lokalny commit.
+- Pełna tabela sześciu ręcznych runów po Milestone 30 potwierdziła bardzo wysoki poziom trudności, który użytkownik zaakceptował jako właściwy na obecny etap.
 
 ## Co jest następne
 
-- Wykonać Milestone 23: mierzalny rdzeń Corruption z pokryciem, bazowym bonusem `×1,2` dla bezpośrednich ataków, HUD-em, podsumowaniem wyniku i czystym resetem.
-- Nie wracać do Milestone'u 22 przed techniczną bramką Milestone'u 30; sześć runów Milestone'u 31 rozstrzygnie jednocześnie balans PRD 001 i Corruption.
+- Opublikować ukończony zakres jako `v0.3.0`, a następnie planować dalsze prace wyłącznie przez nowe PRD albo ograniczony milestone wynikający z konkretnych obserwacji.
+- Dalsze strojenie trudności wykonywać dopiero na podstawie nowych danych; obecny bardzo trudny balans jest zaakceptowany.
 
 ## Ostatnia walidacja
 
 | Data | Zakres | Komenda / sposób | Wynik | Uwagi |
 |---|---|---|---|---|
+| 2026-08-22 | Ręczna bramka Milestone'ów 22 i 31 | tabela sześciu runów użytkownika w rzeczywistej scenie Phaser | OK | Balans oceniony jako bardzo trudny, lecz odpowiedni na ten etap; obie ręczne bramki zaakceptowane. |
+| 2026-08-22 | Milestone'y 23–30 i końcowa automatyczna bramka PRD 002 | `./scripts/verify.sh`, `git diff --check`, niezależne review każdego milestone'u | OK | 39 plików testowych, 274 testy, TypeScript i produkcyjny build Vite; M23–M30 uzyskały `DECISION: APPROVED`. |
 | 2026-08-22 | Plan PRD 002 i spójność repozytorium | kontrola odnośników, `./scripts/check-context-size.sh`, `./scripts/verify.sh`, `git diff --check` | OK | 29 plików testowych, 197 testów, TypeScript i produkcyjny build Vite; główne dokumenty pozostają poniżej progów rozmiaru. |
 | 2026-08-22 | Milestone 15–21 i końcowa automatyczna bramka PRD 001 | `./scripts/check-context-size.sh`, `./scripts/verify.sh`, `git diff --check`, niezależne review każdego milestone'u | OK | 29 plików testowych, 197 testów, TypeScript i produkcyjny build Vite; M15–M21 uzyskały `DECISION: APPROVED`. |
 | 2026-08-22 | Pełna walidacja repozytorium przed PRD 001 | `./scripts/verify.sh` | OK | 24 pliki testowe, 144 testy, TypeScript i produkcyjny build Vite. |
@@ -37,8 +41,8 @@ Ten plik jest krótką pamięcią operacyjną między sesjami. Zapisuj tylko inf
 
 ## Blokery i ryzyka
 
-- Milestone 22 jest produktowo zablokowany: obecny balans daje `Awakens` przed 1:00 i zwykle kończy run około trzeciej minuty; ponowna ręczna bramka nastąpi w Milestone 31.
-- Milestone 25 musi dobrać skończony budżet rozrostu oraz statystyki i podlimity Impów bez biernego przejęcia mapy i reakcji łańcuchowych.
+- Brak aktywnego blokera produktowego; Milestone'y 22 i 31 zostały zaakceptowane ręcznie.
+- Tabela sześciu runów jest małą próbką wewnętrzną; kolejne obserwacje nadal mogą uzasadnić osobny, ograniczony milestone strojenia.
 - `ROADMAP.md` pozostaje poniżej progu rozmiaru, ale kolejna duża rozbudowa będzie wymagała kompakcji ukończonych zależności.
 - Gęstsza horda może ponownie przyspieszyć Souls mimo mnożnika `0,65`; okna progresji trzeba mierzyć po zmianie faz.
 - Nakładanie telegrafów wrogów i Gabriela może pogorszyć czytelność albo stworzyć kombinacje bez drogi uniku.
@@ -49,7 +53,7 @@ Ten plik jest krótką pamięcią operacyjną między sesjami. Zapisuj tylko inf
 
 ## Handoff
 
-- Najkrótsze streszczenie: PRD 001 jest technicznie ukończony, lecz jego ręczna bramka wykazała zbyt brutalny początek; PRD 002 i plan Milestone'ów 23–31 są gotowe, bez zmian w kodzie gry.
+- Najkrótsze streszczenie: PRD 001 i PRD 002 są technicznie ukończone, a ich wspólna ręczna bramka została jakościowo zaakceptowana mimo bardzo wysokiej trudności.
 - Decyzje, których nie wolno zgubić: Corruption jest systemem pomocniczym, nie czwartym buildem ani warunkiem zwycięstwa; progi pozostają odblokowane po czyszczeniu Gabriela, a Exorcism nadal lokalnie tłumi wszystkie efekty.
-- Pliki do przeczytania jako pierwsze: `STATUS.md`, `prd/002-corruption-hell-claims-the-arena.md`, `docs/spec/prd-002-corruption.md`, sekcja Milestone 23 w `ROADMAP.md` i `spec.md`.
-- Następny bezpieczny krok: uruchomić `$codex-flow-implement-milestone` dla Milestone'u 23; nie implementować jeszcze specjalizacji ani rozrostu z późniejszych milestone'ów.
+- Pliki do przeczytania jako pierwsze: `STATUS.md`, `ROADMAP.md`, `docs/spec/prd-002-corruption.md` i `spec.md`.
+- Następny bezpieczny krok po publikacji `v0.3.0`: przygotować następny PRD albo zebrać nowe dane z playtestów; bez dodatkowego strojenia balansu bez konkretnego problemu.

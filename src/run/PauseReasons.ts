@@ -1,4 +1,4 @@
-export type PauseReason = "manual" | "blur" | "portrait" | "levelUp";
+export type PauseReason = "manual" | "blur" | "portrait" | "levelUp" | "corruptionChoice";
 
 export class PauseReasons {
     private readonly activeReasons = new Set<PauseReason>();

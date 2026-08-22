@@ -4,6 +4,7 @@ import { getUpgradePathLabel } from "../presentation/UpgradeCardPresentation";
 import {
     awakeningTextureKeys,
     characterTextureKeys,
+    getCorruptionChoiceTextureKey,
     getUpgradeCardTextureKey,
     shouldUseProceduralArt,
     upgradeArt,
@@ -11,6 +12,8 @@ import {
 } from "../presentation/GameArt";
 import { availableUpgrades } from "../progression/Upgrades";
 import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
+import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "../presentation/ChoiceModalPolicy";
+import { corruptionChoiceLayout } from "../presentation/CorruptionArt";
 
 import {
     gameEvents,
@@ -21,6 +24,7 @@ import {
     type PauseChangedPayload,
     type RunSnapshotPayload,
     type UpgradeOfferPayload,
+    type CorruptionChoicePayload,
 } from "../gameEvents";
 import type { PauseReason } from "../run/PauseReasons";
 import {
@@ -38,6 +42,7 @@ const pauseLabels: Record<PauseReason, string> = {
     blur: "BRAK FOKUSU",
     portrait: "OBRÓĆ URZĄDZENIE DO LANDSCAPE",
     levelUp: "WYBÓR ULEPSZENIA",
+    corruptionChoice: "WYBÓR CORRUPTION",
 };
 
 function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
@@ -74,9 +79,14 @@ export class HudScene extends Phaser.Scene {
     private lastTransformation = "";
     private soulsBar!: Phaser.GameObjects.Rectangle;
     private soulsText!: Phaser.GameObjects.Text;
+    private corruptionBar!: Phaser.GameObjects.Rectangle;
+    private corruptionText!: Phaser.GameObjects.Text;
+    private corruptionBonusText!: Phaser.GameObjects.Text;
+    private corruptionThresholdMarkers: Phaser.GameObjects.Rectangle[] = [];
     private upgradesText!: Phaser.GameObjects.Text;
-    private upgradeObjects: Phaser.GameObjects.GameObject[] = [];
+    private upgradeObjects: Array<Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text | Phaser.GameObjects.Image> = [];
     private currentOffer: UpgradeOfferPayload = { cards: [] };
+    private currentCorruptionChoice: CorruptionChoicePayload = { options: [] };
     private selectedCardIndex = 0;
     private choiceKeys: Phaser.Input.Keyboard.Key[] = [];
     private confirmWasDown = false;
@@ -84,6 +94,8 @@ export class HudScene extends Phaser.Scene {
     private rightWasDown = false;
     private suppressJoystickUntilPointerUp = false;
     private proceduralArt = false;
+    private activePauseReasons: readonly PauseReason[] = [];
+    private choiceInteractionBlocked = false;
 
     public constructor() {
         super("HudScene");
@@ -112,6 +124,7 @@ export class HudScene extends Phaser.Scene {
 
         this.createHealthBars();
         this.createSoulsBar();
+        this.createCorruptionBar();
         this.upgradesText = this.add.text(1248, 122, "", {
             align: "right",
             color: "#ffe098",
@@ -194,6 +207,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.on(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.on(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.on(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.on(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
         this.game.events.on(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
@@ -208,6 +222,10 @@ export class HudScene extends Phaser.Scene {
         const initialOffer = this.registry.get(registryKeys.upgradeOffer) as UpgradeOfferPayload | undefined;
         if (initialOffer !== undefined) {
             this.handleUpgradeOfferChanged(initialOffer);
+        }
+        const initialCorruptionChoice = this.registry.get(registryKeys.corruptionChoice) as CorruptionChoicePayload | undefined;
+        if (initialCorruptionChoice !== undefined) {
+            this.handleCorruptionChoiceChanged(initialCorruptionChoice);
         }
         this.choiceKeys = [
             this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE),
@@ -300,6 +318,25 @@ export class HudScene extends Phaser.Scene {
         }).setOrigin(0.5).setScrollFactor(0);
     }
 
+    private createCorruptionBar(): void {
+        const x = 490;
+        const y = 112;
+        const width = 300;
+        this.add.rectangle(x, y, width, 20, 0x120d14, 0.94)
+            .setOrigin(0, 0).setStrokeStyle(2, 0x812741).setScrollFactor(0);
+        this.corruptionBar = this.add.rectangle(x + 2, y + 2, width - 4, 16, 0x9f2f54, 1)
+            .setOrigin(0, 0).setScale(0, 1).setScrollFactor(0);
+        this.corruptionThresholdMarkers = [0.05, 0.2, 0.4, 0.7].map((threshold) => this.add
+            .rectangle(x + width * threshold, y - 2, 2, 24, 0xd6b08a, 0.9)
+            .setOrigin(0.5, 0).setScrollFactor(0));
+        this.corruptionText = this.add.text(640, y + 10, "CORRUPTION 0.0%", {
+            color: "#ffffff", fontFamily: "system-ui, sans-serif", fontSize: "12px", fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
+        this.corruptionBonusText = this.add.text(640, y + 24, "BONUS ×1,2: NIEAKTYWNY", {
+            color: "#9d8e9e", fontFamily: "system-ui, sans-serif", fontSize: "11px", fontStyle: "bold",
+        }).setOrigin(0.5, 0).setScrollFactor(0);
+    }
+
     private createHealthBars(): void {
         this.add.rectangle(32, 55, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
         this.leviathanHpBar = this.add.rectangle(34, 57, 306, 20, 0xb52d38, 1).setOrigin(0, 0).setScrollFactor(0);
@@ -384,10 +421,12 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handlePauseChanged(payload: PauseChangedPayload): void {
+        this.activePauseReasons = payload.reasons;
         this.pauseBackdrop.setVisible(payload.paused);
         this.pauseText
             .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n"))
             .setVisible(payload.paused);
+        this.refreshChoiceModalAvailability();
     }
 
     private handleInputSourceChanged(payload: InputSourceChangedPayload): void {
@@ -408,6 +447,17 @@ export class HudScene extends Phaser.Scene {
         this.phaseText.setText(snapshot.crusadePhaseName);
         this.soulsBar.setScale(Math.max(0, Math.min(1, snapshot.souls / snapshot.soulsForNextLevel)), 1);
         this.soulsText.setText(`POZIOM ${snapshot.level}  •  SOULS ${snapshot.souls} / ${snapshot.soulsForNextLevel}`);
+        this.corruptionBar.setScale(snapshot.corruption.currentCoverage, 1);
+        this.corruptionText.setText(`CORRUPTION ${(snapshot.corruption.currentCoverage * 100).toFixed(1)}%`);
+        const bonusPresentation = snapshot.corruption.bonusState === "active"
+            ? { label: "AKTYWNY", color: "#ffbd69" }
+            : snapshot.corruption.bonusState === "suppressed"
+                ? { label: "TŁUMIONY", color: "#e85d4a" }
+                : { label: "NIEAKTYWNY", color: "#9d8e9e" };
+        this.corruptionBonusText.setText(`BONUS ×1,2: ${bonusPresentation.label}`).setColor(bonusPresentation.color);
+        snapshot.corruption.thresholds.forEach((threshold, index) => {
+            this.corruptionThresholdMarkers[index]?.setFillStyle(threshold.reached ? 0xffbd69 : 0xd6b08a);
+        });
         const upgradeNames: Record<string, string> = {
             "devouring-maw": "Devouring Maw",
             "feast-of-flesh": "Feast of Flesh",
@@ -506,10 +556,77 @@ export class HudScene extends Phaser.Scene {
             }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
             this.upgradeObjects.push(background, icon, text);
         });
+        this.refreshChoiceModalAvailability();
+    }
+
+    private handleCorruptionChoiceChanged(payload: CorruptionChoicePayload): void {
+        for (const object of this.upgradeObjects) {
+            object.destroy();
+        }
+        this.upgradeObjects = [];
+        this.currentCorruptionChoice = payload;
+        this.selectedCardIndex = 0;
+        if (shouldResetTouchJoystick(payload.options.length)) {
+            this.resetJoystick();
+        }
+        if (payload.options.length === 0) {
+            return;
+        }
+
+        const heading = this.add.text(640, corruptionChoiceLayout.headingY, "WYBIERZ DOMINIUM CORRUPTION", {
+            color: "#ffbd69",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "34px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
+        this.upgradeObjects.push(heading);
+
+        payload.options.forEach((option, index) => {
+            const x = corruptionChoiceLayout.cardCenters[index]!;
+            const background = this.add.rectangle(
+                x,
+                corruptionChoiceLayout.cardCenterY,
+                corruptionChoiceLayout.cardWidth,
+                corruptionChoiceLayout.cardHeight,
+                0x2b111d,
+                0.98,
+            )
+                .setStrokeStyle(4, index === 0 ? 0xffbd69 : 0x72566f)
+                .setScrollFactor(0)
+                .setDepth(30)
+                .setInteractive({ useHandCursor: true });
+            background.on(Phaser.Input.Events.POINTER_OVER, () => {
+                this.selectedCardIndex = index;
+                this.refreshCardSelection();
+            });
+            background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
+            const textureKey = getCorruptionChoiceTextureKey(option.id, import.meta.env.DEV, window.location.search);
+            const icon = textureKey !== undefined
+                ? this.add.image(x, corruptionChoiceLayout.illustrationY, textureKey)
+                    .setDisplaySize(corruptionChoiceLayout.illustrationSize, corruptionChoiceLayout.illustrationSize)
+                    .setScrollFactor(0).setDepth(31)
+                : this.add.rectangle(x, corruptionChoiceLayout.illustrationY, 0, 0, 0x000000, 0).setVisible(false);
+            const text = this.add.text(
+                x,
+                textureKey === undefined ? 245 : corruptionChoiceLayout.textY,
+                `${index + 1}  •  ${option.name}\n\n${option.description}`,
+                {
+                align: "center",
+                color: "#f7edf4",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "20px",
+                fontStyle: "bold",
+                lineSpacing: 7,
+                wordWrap: { width: 300 },
+                },
+            ).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            this.upgradeObjects.push(background, icon, text);
+        });
+        this.refreshChoiceModalAvailability();
     }
 
     private updateUpgradeInput(): void {
-        if (this.currentOffer.cards.length === 0) {
+        if (this.getActiveChoiceCount() === 0) {
             return;
         }
         const pad = this.input.gamepad?.getPad(0);
@@ -519,30 +636,40 @@ export class HudScene extends Phaser.Scene {
         const leftDown = pad.left || pad.axes[0]?.getValue()! < -0.6;
         const rightDown = pad.right || pad.axes[0]?.getValue()! > 0.6;
         const confirmDown = pad.A;
-        if (leftDown && !this.leftWasDown) {
-            this.moveCardSelection(-1);
+        const edges = resolveChoiceGamepadEdges({
+            left: this.leftWasDown,
+            right: this.rightWasDown,
+            confirm: this.confirmWasDown,
+        }, {
+            left: leftDown,
+            right: rightDown,
+            confirm: confirmDown,
+        }, this.choiceInteractionBlocked);
+        this.leftWasDown = edges.state.left;
+        this.rightWasDown = edges.state.right;
+        this.confirmWasDown = edges.state.confirm;
+        if (edges.move !== undefined) {
+            this.moveCardSelection(edges.move);
         }
-        if (rightDown && !this.rightWasDown) {
-            this.moveCardSelection(1);
-        }
-        if (confirmDown && !this.confirmWasDown) {
+        if (edges.confirm) {
             this.chooseCard(this.selectedCardIndex, "gamepad");
         }
-        this.leftWasDown = leftDown;
-        this.rightWasDown = rightDown;
-        this.confirmWasDown = confirmDown;
     }
 
     private moveCardSelection(direction: -1 | 1): void {
-        if (this.currentOffer.cards.length === 0) {
+        if (this.choiceInteractionBlocked) {
             return;
         }
-        this.selectedCardIndex = (this.selectedCardIndex + direction + this.currentOffer.cards.length) % this.currentOffer.cards.length;
+        const choiceCount = this.getActiveChoiceCount();
+        if (choiceCount === 0) {
+            return;
+        }
+        this.selectedCardIndex = (this.selectedCardIndex + direction + choiceCount) % choiceCount;
         this.refreshCardSelection();
     }
 
     private refreshCardSelection(): void {
-        for (let index = 0; index < this.currentOffer.cards.length; index += 1) {
+        for (let index = 0; index < this.getActiveChoiceCount(); index += 1) {
             const background = this.upgradeObjects[1 + index * 3];
             if (background instanceof Phaser.GameObjects.Rectangle) {
                 background.setStrokeStyle(4, index === this.selectedCardIndex ? 0xffd36a : 0x72566f);
@@ -551,10 +678,40 @@ export class HudScene extends Phaser.Scene {
     }
 
     private chooseCard(index: number, source: UpgradeChoiceSource): void {
+        if (this.choiceInteractionBlocked) {
+            return;
+        }
+        const specialization = this.currentCorruptionChoice.options[index];
+        if (specialization !== undefined) {
+            this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
+            this.game.events.emit(gameEvents.corruptionSpecializationChosen, specialization.id);
+            return;
+        }
         const card = this.currentOffer.cards[index];
         if (card !== undefined) {
             this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
             this.game.events.emit(gameEvents.upgradeChosen, card.id);
+        }
+    }
+
+    private getActiveChoiceCount(): number {
+        return this.currentCorruptionChoice.options.length || this.currentOffer.cards.length;
+    }
+
+    private refreshChoiceModalAvailability(): void {
+        const choiceReason = this.currentCorruptionChoice.options.length > 0
+            ? "corruptionChoice"
+            : this.currentOffer.cards.length > 0 ? "levelUp" : undefined;
+        this.choiceInteractionBlocked = isChoiceModalBlocked(this.activePauseReasons, choiceReason);
+        for (const object of this.upgradeObjects) {
+            object.setVisible(!this.choiceInteractionBlocked);
+            if (object instanceof Phaser.GameObjects.Rectangle) {
+                if (this.choiceInteractionBlocked) {
+                    object.disableInteractive();
+                } else {
+                    object.setInteractive({ useHandCursor: true });
+                }
+            }
         }
     }
 
@@ -599,6 +756,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.off(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.off(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
         this.game.events.off(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         for (const key of this.choiceKeys) {
             key.destroy();

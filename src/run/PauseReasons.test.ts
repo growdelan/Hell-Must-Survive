@@ -36,4 +36,14 @@ describe("PauseReasons", () => {
         expect(pauses.has("manual")).toBe(false);
         expect(pauses.isPaused).toBe(true);
     });
+
+    it("nie wznawia aktywnego czasu po zamknięciu wyboru Corruption, gdy trwa inna pauza", () => {
+        const pauses = new PauseReasons();
+        pauses.set("corruptionChoice", true);
+        pauses.set("portrait", true);
+        pauses.set("corruptionChoice", false);
+
+        expect(pauses.reasons).toEqual(["portrait"]);
+        expect(pauses.isPaused).toBe(true);
+    });
 });

@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     CorruptionGrid,
-    corruptionAttackSpeedMultiplier,
     getEnemyCorruptionRadius,
-    getLeviathanAttackCooldownMs,
 } from "./CorruptionGrid";
 
 function createGrid(): CorruptionGrid {
@@ -25,6 +23,7 @@ describe("CorruptionGrid", () => {
         expect(grid.isCorrupted({ x: 100, y: 100 })).toBe(false);
         expect(grid.isCorrupted({ x: 340, y: 340 })).toBe(true);
         expect(grid.getCells()).toHaveLength(grid.size);
+        expect(grid.coverage).toBe(grid.size / grid.capacity);
     });
     it("zapisuje rzadkie komórki, zachowuje je i odpowiada na zapytanie pozycji", () => {
         const grid = createGrid();
@@ -91,20 +90,5 @@ describe("CorruptionGrid", () => {
 
         expect(grid.findNearestCorruptedPoint({ x: 80, y: 60 }, 50)).toEqual({ x: 60, y: 60 });
         expect(grid.findNearestCorruptedPoint({ x: 220, y: 140 }, 40)).toBeUndefined();
-    });
-});
-
-describe("bazowy bonus Corruption", () => {
-    it("daje dokładnie jeden mnożnik +20% niezależnie od liczby nakładających się plam", () => {
-        const grid = createGrid();
-        grid.addCircle({ x: 100, y: 80 }, 50);
-        grid.addCircle({ x: 110, y: 80 }, 50);
-
-        const overlapState = grid.isCorrupted({ x: 100, y: 80 });
-        const cooldown = getLeviathanAttackCooldownMs(600, overlapState);
-
-        expect(corruptionAttackSpeedMultiplier).toBe(1.2);
-        expect(cooldown).toBe(500);
-        expect(getLeviathanAttackCooldownMs(600, overlapState)).toBe(500);
     });
 });

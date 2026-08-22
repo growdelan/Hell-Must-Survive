@@ -1,13 +1,16 @@
 import type { WorldPoint } from "../combat/Combat";
 import { SeededRandom } from "./SeededRandom";
+import { corruptionBalanceProfile } from "../corruption/CorruptionBalance";
 
 export const hellspawnAwakeningThreshold = 4;
 export const hellspawnAscendantThreshold = 10;
 export const parasiticBirthRange = 165;
 
-export type BroodKind = "larva" | "parasite" | "hellspawn";
+export type BroodKind = "larva" | "parasite" | "hellspawn" | "imp";
 export type BroodLifecycle = "maturing" | "seeking" | "hunting";
-export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines" | "hellspawnAttack" | "broodExplosion";
+export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines"
+    | "hellspawnAttack" | "broodExplosion" | "corruptionFire" | "corruptionImp"
+    | "corruptionRift" | "corruptionSpikes";
 
 export interface HellspawnRanks {
     readonly broodWithin: number;
@@ -33,7 +36,7 @@ export interface BroodHit {
     readonly sourceId: number;
     readonly targetId: number;
     readonly damage: number;
-    readonly provenance: "hellspawnAttack" | "broodExplosion";
+    readonly provenance: "hellspawnAttack" | "broodExplosion" | "corruptionImp";
     readonly infects: boolean;
 }
 
@@ -55,6 +58,7 @@ export interface BroodAdvanceResult {
 export interface BroodSystemConfig {
     readonly maxActive: number;
     readonly poolCapacity?: number;
+    readonly impLimit?: number;
 }
 
 export interface InfernalSpinesProfile {
@@ -105,6 +109,8 @@ export class BroodSystem {
     private ascendant = false;
     private broodmotherAccumulatorMs = 0;
     private activeCount = 0;
+    private impActiveCount = 0;
+    private readonly impLimit: number;
 
     public constructor(
         config: BroodSystemConfig,
@@ -114,6 +120,7 @@ export class BroodSystem {
         const maxActive = toPositiveInteger(config.maxActive);
         const capacity = Math.max(maxActive, toPositiveInteger(config.poolCapacity ?? maxActive));
         this.configuredLimit = maxActive;
+        this.impLimit = Math.max(1, toPositiveInteger(config.impLimit ?? maxActive));
         this.slots = Array.from({ length: capacity }, (_, index) => ({
             id: index + 1,
             active: false,
@@ -156,7 +163,10 @@ export class BroodSystem {
     }
 
     public spawn(kind: BroodKind, origin: WorldPoint): BroodEntitySnapshot | undefined {
-        if (this.activeCount >= this.getActiveLimit()) {
+        const kindLimitReached = kind === "imp"
+            ? this.impActiveCount >= this.impLimit
+            : this.activeCount - this.impActiveCount >= this.getActiveLimit();
+        if (this.activeCount >= this.configuredLimit || kindLimitReached) {
             return undefined;
         }
         const slot = this.slots.find((candidate) => !candidate.active);
@@ -165,6 +175,7 @@ export class BroodSystem {
         }
         activateSlot(slot, kind, origin);
         this.activeCount += 1;
+        this.impActiveCount += kind === "imp" ? 1 : 0;
         return this.snapshot(slot);
     }
 
@@ -208,6 +219,7 @@ export class BroodSystem {
         targets: readonly BroodTarget[],
         isCorrupted: (point: WorldPoint) => boolean = () => false,
         isSuppressed: (point: WorldPoint) => boolean = () => false,
+        impDamageMultiplier = 1,
     ): BroodAdvanceResult {
         if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
             return { hits: [], explosions: [], transformedIds: [], recycledIds: [] };
@@ -247,8 +259,11 @@ export class BroodSystem {
                     hits.push({
                         sourceId: slot.id,
                         targetId: target.id,
-                        damage: slot.kind === "parasite" ? 12 + this.ranks.parasiticBirth * 7 : 20,
-                        provenance: "hellspawnAttack",
+                        damage: slot.kind === "parasite" ? 12 + this.ranks.parasiticBirth * 7
+                            : slot.kind === "imp"
+                                ? corruptionBalanceProfile.impDamage * finiteMultiplier(impDamageMultiplier)
+                                : 20,
+                        provenance: slot.kind === "imp" ? "corruptionImp" : "hellspawnAttack",
                         infects: slot.kind === "parasite" && this.random.next() < infectChance,
                     });
                     if (slot.kind === "parasite") {
@@ -256,7 +271,9 @@ export class BroodSystem {
                         recycledIds.push(slot.id);
                         continue;
                     }
-                    slot.attackCooldownMs = 700;
+                    slot.attackCooldownMs = slot.kind === "imp"
+                        ? corruptionBalanceProfile.impAttackCooldownMs
+                        : 700;
                 }
             }
             if (slot.remainingMs <= 0) {
@@ -312,6 +329,7 @@ export class BroodSystem {
     }
 
     private recycleSlot(slot: BroodSlot): void {
+        this.impActiveCount -= slot.kind === "imp" ? 1 : 0;
         slot.active = false;
         this.activeCount = Math.max(0, this.activeCount - 1);
         slot.remainingMs = 0;
@@ -360,13 +378,19 @@ export function getInfernalSpinesVfxExtension(remainingMs: number, durationMs = 
     return Math.sin(Math.PI * (1 - remainingMs / durationMs));
 }
 
-export function resolveInfernalSpines(origin: WorldPoint, targets: readonly BroodTarget[], rank: number): BroodHit[] {
+export function resolveInfernalSpines(
+    origin: WorldPoint,
+    targets: readonly BroodTarget[],
+    rank: number,
+    rangeMultiplier = 1,
+): BroodHit[] {
     const profile = getInfernalSpinesProfile(rank);
     if (profile === undefined) {
         return [];
     }
     return targets
-        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y) <= profile.range)
+        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y)
+            <= profile.range * (Number.isFinite(rangeMultiplier) ? Math.max(0, rangeMultiplier) : 1))
         .sort((first, second) => Math.hypot(first.x - origin.x, first.y - origin.y)
             - Math.hypot(second.x - origin.x, second.y - origin.y) || first.id - second.id)
         .slice(0, profile.targetCount)
@@ -397,7 +421,8 @@ function activateSlot(slot: BroodSlot, kind: BroodKind, origin: WorldPoint): voi
     slot.lifecycle = kind === "larva" ? "maturing" : kind === "parasite" ? "seeking" : "hunting";
     slot.x = origin.x;
     slot.y = origin.y;
-    slot.remainingMs = kind === "larva" ? larvaMaturationMs : kind === "parasite" ? parasiteLifetimeMs : hellspawnLifetimeMs;
+    slot.remainingMs = kind === "larva" ? larvaMaturationMs : kind === "parasite" ? parasiteLifetimeMs
+        : kind === "imp" ? corruptionBalanceProfile.impLifetimeMs : hellspawnLifetimeMs;
     slot.attackCooldownMs = 0;
 }
 
@@ -441,4 +466,8 @@ function clampRank(rank: number): number {
 
 function toPositiveInteger(value: number): number {
     return Math.max(1, Math.floor(Number.isFinite(value) ? value : 1));
+}
+
+function finiteMultiplier(value: number): number {
+    return Number.isFinite(value) ? Math.max(0, value) : 1;
 }

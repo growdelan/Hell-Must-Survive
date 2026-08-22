@@ -38,6 +38,14 @@ export class CorruptionGrid {
         return this.corruptedCells.size;
     }
 
+    public get capacity(): number {
+        return this.columnCount * this.rowCount;
+    }
+
+    public get coverage(): number {
+        return this.capacity === 0 ? 0 : this.size / this.capacity;
+    }
+
     public addCircle(origin: WorldPoint, radius: number): CorruptionCell[] {
         if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y) || !Number.isFinite(radius) || radius <= 0) {
             return [];
@@ -64,6 +72,34 @@ export class CorruptionGrid {
         }
 
         return added;
+    }
+
+    public addCell(column: number, row: number): CorruptionCell | undefined {
+        if (!Number.isInteger(column) || !Number.isInteger(row)
+            || column < 0 || column >= this.columnCount || row < 0 || row >= this.rowCount) {
+            return undefined;
+        }
+        const key = this.getKey(column, row);
+        if (this.corruptedCells.has(key)) {
+            return undefined;
+        }
+        this.corruptedCells.add(key);
+        return this.createCell(column, row);
+    }
+
+    public getUncorruptedNeighbors(cell: Pick<CorruptionCell, "column" | "row">): CorruptionCell[] {
+        return [
+            { column: cell.column - 1, row: cell.row },
+            { column: cell.column + 1, row: cell.row },
+            { column: cell.column, row: cell.row - 1 },
+            { column: cell.column, row: cell.row + 1 },
+        ].flatMap(({ column, row }) => {
+            if (column < 0 || column >= this.columnCount || row < 0 || row >= this.rowCount
+                || this.corruptedCells.has(this.getKey(column, row))) {
+                return [];
+            }
+            return [this.createCell(column, row)];
+        });
     }
 
     public isCorrupted(point: WorldPoint): boolean {
@@ -170,11 +206,4 @@ export class CorruptionGrid {
 
 export function getEnemyCorruptionRadius(role: EnemyRole): number {
     return role === "penitent" ? 58 : role === "siege-engine" ? 105 : 82;
-}
-
-export function getLeviathanAttackCooldownMs(baseCooldownMs: number, isOnCorruption: boolean): number {
-    if (!Number.isFinite(baseCooldownMs) || baseCooldownMs <= 0) {
-        return 0;
-    }
-    return isOnCorruption ? baseCooldownMs / corruptionAttackSpeedMultiplier : baseCooldownMs;
 }

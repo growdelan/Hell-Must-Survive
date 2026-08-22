@@ -173,9 +173,9 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: każdy milestone z interakcją jest sprawdzany co najmniej na desktopie i w emulacji dotyku.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 1–13.
 
-- Decyzja: przechowywać Corruption jako rzadką siatkę logiczną i renderować zbiorczo przez `RenderTexture`.
+- Decyzja: przechowywać Corruption jako rzadką siatkę logiczną i renderować zbiorczo przez stałą liczbę warstw `TileSprite` ze wspólną maską; proceduralny `RenderTexture` pozostaje wyłącznie fallbackiem debugowym.
 - Uzasadnienie: tysiące trwałych plam jako osobne obiekty pogorszyłyby wydajność i liczbę kolizji.
-- Konsekwencje: dokładność granicy skażenia zależy od rozmiaru komórki, który pozostaje parametrem balansu.
+- Konsekwencje: dokładność granicy skażenia zależy od rozmiaru komórki, a koszt liczby warstw pozostaje stały względem liczby skażonych komórek.
 - Dotyczy PRD / milestone'u: PRD 000–002; Milestone 5 i 23–30.
 
 - Decyzja: prowadzić Corruption jako osobną progresję pomocniczą poza `UpgradePath` i standardową pulą kart.
@@ -255,13 +255,13 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - PRD 001 wymaga dodatkowo scenariusza bez ruchu przegrywającego przed 9:00, sześciu śladów progresji, trzech fal szczytowych, sześciu rzeczywistych walk z Gabrielem i ponownego pomiaru apogeum.
 - Końcowa ręczna bramka PRD 001 obejmuje sześć runów w normalnym tempie i akceptuje dokładnie 3–4 zwycięstwa wraz z potwierdzeniem aktywnego ruchu oraz czytelnej końcówki.
 - PRD 002 wymaga seedowanych śladów pokrycia około 1:00/4:00/8:00/12:00–13:00/15:00, braku biernego przejęcia mapy, trzech specjalizacji, kontroli reakcji łańcuchowych oraz ponownej bramki 3–4 zwycięstw na 6 runów.
+- Ręczna tabela sześciu runów PRD 002 została zaakceptowana; obecny balans jest bardzo trudny, lecz odpowiedni na ten etap.
 
 ## Otwarte decyzje i TODO
 
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
-- TODO: Milestone 25 ustala seedowane budżety i czasy wzrostu świeżych plam na podstawie okien pokrycia i testu antycampingowego.
-- TODO: Milestone 25 ustala obrażenia, cooldown ataku i podlimity Impów desktop/mobile przed oznaczeniem etapu jako `done`.
-- TODO: po rasterowym art passie zatwierdzić finalne nazwy robocze i kierunek oprawy.
+- Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
+- Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.
 - TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
 
 ## Zasady ewolucji
@@ -275,4 +275,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-22.
-- Aktualny zakres obowiązywania: kompletny build techniczny PRD 000, rebalans PRD 001 w Milestone'ach 15–22 oraz zaplanowane rozszerzenie Corruption PRD 002 w Milestone'ach 23–31.
+- Aktualny zakres obowiązywania: kompletny build PRD 000, zaakceptowany rebalans PRD 001 w Milestone'ach 15–22 oraz ukończone i ręcznie zaakceptowane Corruption PRD 002 w Milestone'ach 23–31.

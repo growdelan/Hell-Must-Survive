@@ -14,6 +14,14 @@ import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../pro
 import type { DevourTargetClass } from "../progression/DevouringMaw";
 import { getCrusadePhase } from "../crusade/CrusadeDirector";
 import { playtestBalanceProfile } from "../playtest/BalanceProfile";
+import {
+    CorruptionProgression,
+    type CorruptionBonusState,
+    type CorruptionRunSummary,
+    type CorruptionSnapshot,
+    type CorruptionSpecialization,
+} from "../corruption/CorruptionProgression";
+import { getCrimsonLeviathanDamageMultiplier, getCrimsonRegeneration } from "../corruption/CorruptionSpecializations";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -50,6 +58,7 @@ export interface RunSnapshot {
     readonly hellspawnAwakened: boolean;
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
+    readonly corruption: CorruptionSnapshot;
     readonly lossReason?: LossReason;
 }
 
@@ -73,6 +82,7 @@ export interface RunResult {
         leviathan: Readonly<{ current: number; max: number }>;
         gate: Readonly<{ current: number; max: number }>;
     }>;
+    readonly corruption: CorruptionRunSummary;
 }
 
 export interface DevourReward {
@@ -118,6 +128,7 @@ export class RunSession {
     private hellspawnAwakened = false;
     private ascendantPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
+    private readonly corruption = new CorruptionProgression();
     public readonly runId = nextRunId++;
 
     public constructor(
@@ -172,7 +183,13 @@ export class RunSession {
         }
 
         if (damage.leviathan !== undefined) {
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan);
+            const corruption = this.corruption.getSnapshot();
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+                * getCrimsonLeviathanDamageMultiplier(
+                    corruption.specialization,
+                    corruption.stage,
+                    corruption.bonusState,
+                ));
         }
         if (damage.gate !== undefined) {
             this.gateHp = applyDamage(this.gateHp, damage.gate);
@@ -189,7 +206,13 @@ export class RunSession {
             return;
         }
         if (damage.leviathan !== undefined) {
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan);
+            const corruption = this.corruption.getSnapshot();
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+                * getCrimsonLeviathanDamageMultiplier(
+                    corruption.specialization,
+                    corruption.stage,
+                    corruption.bonusState,
+                ));
         }
         if (damage.gate !== undefined) {
             this.gateHp = applyDamage(this.gateHp, damage.gate);
@@ -313,6 +336,37 @@ export class RunSession {
         return Math.max(1, Math.floor(Number.isFinite(requested) ? requested : defaultConfig.broodLimit!));
     }
 
+    public updateCorruption(coverage: number, bonusState: CorruptionBonusState): void {
+        if (this.isEnded()) {
+            return;
+        }
+        this.corruption.updateCoverage(coverage);
+        this.corruption.updateBonusState(bonusState);
+    }
+
+    public chooseCorruptionSpecialization(specialization: CorruptionSpecialization): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        return this.corruption.chooseSpecialization(specialization);
+    }
+
+    public applyCrimsonRegeneration(deltaMs: number): number {
+        if (this.isEnded()) {
+            return 0;
+        }
+        const corruption = this.corruption.getSnapshot();
+        const previousHp = this.leviathanHp;
+        this.healLeviathan(getCrimsonRegeneration(
+            this.leviathanMaxHp,
+            deltaMs,
+            corruption.specialization,
+            corruption.bonusState,
+            corruption.stage,
+        ));
+        return this.leviathanHp - previousHp;
+    }
+
     public getSnapshot(): RunSnapshot {
         const crusadePhase = getCrusadePhase(this.activeTimeMs);
         const pathPoints = {
@@ -342,6 +396,7 @@ export class RunSession {
             hellspawnAwakened: this.hellspawnAwakened,
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
+            corruption: this.corruption.getSnapshot(),
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),
         };
     }
@@ -379,6 +434,7 @@ export class RunSession {
             build,
             stats,
             hp,
+            corruption: this.corruption.getRunSummary(),
         });
     }
 

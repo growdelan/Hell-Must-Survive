@@ -9,7 +9,6 @@ import {
     resolveInfernalSpines,
     type HellspawnRanks,
 } from "./Hellspawn";
-import { getLeviathanAttackCooldownMs } from "../corruption/CorruptionGrid";
 
 const fullRanks: HellspawnRanks = {
     broodWithin: 3,
@@ -52,6 +51,35 @@ describe("ścieżka Hellspawn", () => {
         expect(system.spawn("hellspawn", { x: 4, y: 4 })).toBeUndefined();
         expect(system.getActive()).toEqual(before);
         expect(system.getActive().map((entity) => entity.id)).toEqual([first.id, second.id, third.id]);
+    });
+
+    it("Imp żyje 8 sekund, używa parametrów M25 i respektuje podlimit oraz wspólny limit", () => {
+        const system = new BroodSystem({ maxActive: 3, poolCapacity: 6, impLimit: 2 });
+        const first = system.spawn("imp", { x: 0, y: 0 })!;
+        const second = system.spawn("imp", { x: 0, y: 0 })!;
+        expect(system.spawn("imp", { x: 0, y: 0 })).toBeUndefined();
+        const hits = system.advance(1, { x: 0, y: 0 }, [{ id: 5, x: 0, y: 0, hp: 100 }]).hits;
+        expect(hits).toContainEqual(expect.objectContaining({ sourceId: first.id, damage: 24, provenance: "corruptionImp" }));
+        expect(hits).toContainEqual(expect.objectContaining({ sourceId: second.id, damage: 24, provenance: "corruptionImp" }));
+        expect(system.spawn("hellspawn", { x: 100, y: 0 })).toBeDefined();
+        expect(system.spawn("larva", { x: 100, y: 0 })).toBeUndefined();
+        expect(system.advance(899, { x: 0, y: 0 }, [{ id: 5, x: 0, y: 0, hp: 100 }]).hits
+            .filter((hit) => hit.provenance === "corruptionImp")).toEqual([]);
+        expect(system.advance(1, { x: 0, y: 0 }, [{ id: 5, x: 0, y: 0, hp: 100 }]).hits
+            .filter((hit) => hit.provenance === "corruptionImp")).toHaveLength(2);
+        system.advance(7_099, { x: 0, y: 0 }, []);
+        expect(system.getActive().filter((entity) => entity.kind === "imp")).toEqual([]);
+    });
+
+    it("Hell Claims All podwaja tylko obrażenia Impa bez zmiany cooldownu i limitu", () => {
+        const system = new BroodSystem({ maxActive: 2, impLimit: 1 });
+        system.spawn("imp", { x: 0, y: 0 });
+        expect(system.spawn("imp", { x: 0, y: 0 })).toBeUndefined();
+        const target = [{ id: 5, x: 0, y: 0, hp: 200 }];
+
+        expect(system.advance(1, { x: 0, y: 0 }, target, () => false, () => false, 2).hits[0]?.damage).toBe(48);
+        expect(system.advance(899, { x: 0, y: 0 }, target, () => false, () => false, 2).hits).toEqual([]);
+        expect(system.advance(1, { x: 0, y: 0 }, target, () => false, () => false, 2).hits[0]?.damage).toBe(48);
     });
 
     it("recykling zwraca slot do puli, a nowy system po restarcie jest pusty", () => {
@@ -128,13 +156,6 @@ describe("ścieżka Hellspawn", () => {
         expect(getInfernalSpinesVfxExtension(80)).toBe(1);
         expect(getInfernalSpinesVfxExtension(40)).toBeCloseTo(Math.SQRT1_2);
         expect(getInfernalSpinesVfxExtension(0)).toBe(0);
-    });
-
-    it("Corruption skraca cooldown Infernal Spines tak jak pozostałych autoataków", () => {
-        const baseCooldown = getInfernalSpinesProfile(2)!.cooldownMs;
-
-        expect(getLeviathanAttackCooldownMs(baseCooldown, false)).toBe(baseCooldown);
-        expect(getLeviathanAttackCooldownMs(baseCooldown, true)).toBeCloseTo(baseCooldown / 1.2);
     });
 
     it("pasożyt zakaża cel, którego śmierć tworzy jeden Hellspawn i rozlicza Souls tylko raz", () => {
