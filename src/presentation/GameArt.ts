@@ -44,7 +44,7 @@ export const worldTextureKeys = {
     ascendantCrown: "art-world-ascendant-crown",
 } as const;
 
-export const gateBodyContract = Object.freeze({ width: 150, height: 150, isCircle: false });
+export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
 
 export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
     gluttony: worldTextureKeys.gluttonyAwakens,

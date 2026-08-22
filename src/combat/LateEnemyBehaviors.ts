@@ -1,6 +1,6 @@
 import type { EnemyRole, WorldPoint } from "./Combat";
 
-export const gateAttackerLimit = 5;
+export const gateAttackerLimit = 8;
 export const exorcismRadius = 250;
 export const exorcismDurationMs = 4_000;
 export const paladinChargeSpeed = 620;
@@ -16,6 +16,27 @@ export interface GateAttackerCandidate {
     readonly id: number;
     readonly role: EnemyRole;
     readonly distanceToGate: number;
+}
+
+export interface GateAttackPositionCandidate {
+    readonly id: number;
+    readonly role: EnemyRole;
+    readonly position: WorldPoint;
+}
+
+export interface GateBounds extends WorldPoint {
+    readonly width: number;
+    readonly height: number;
+}
+
+export function registerGateBodyColliders<TGate, TDynamicBody>(
+    registerCollider: (dynamicBody: TDynamicBody, gate: TGate) => unknown,
+    gate: TGate,
+    dynamicBodies: readonly TDynamicBody[],
+): void {
+    for (const body of new Set(dynamicBodies)) {
+        registerCollider(body, gate);
+    }
 }
 
 export interface PaladinChargePlan {
@@ -96,6 +117,87 @@ export function selectGateAttackers(
             || first.id - second.id)
         .slice(0, safeLimit)
         .map((candidate) => candidate.id));
+}
+
+export function getGateAttackPoints(gate: GateBounds): readonly WorldPoint[] {
+    const halfWidth = gate.width / 2;
+    const halfHeight = gate.height / 2;
+    return [
+        { x: gate.x - halfWidth, y: gate.y - halfHeight },
+        { x: gate.x, y: gate.y - halfHeight },
+        { x: gate.x + halfWidth, y: gate.y - halfHeight },
+        { x: gate.x + halfWidth, y: gate.y },
+        { x: gate.x + halfWidth, y: gate.y + halfHeight },
+        { x: gate.x, y: gate.y + halfHeight },
+        { x: gate.x - halfWidth, y: gate.y + halfHeight },
+        { x: gate.x - halfWidth, y: gate.y },
+    ];
+}
+
+export function getNearestPointOnGateOutline(point: WorldPoint, gate: GateBounds): WorldPoint {
+    const left = gate.x - gate.width / 2;
+    const right = gate.x + gate.width / 2;
+    const top = gate.y - gate.height / 2;
+    const bottom = gate.y + gate.height / 2;
+    const clamped = {
+        x: Math.min(right, Math.max(left, point.x)),
+        y: Math.min(bottom, Math.max(top, point.y)),
+    };
+    if (point.x < left || point.x > right || point.y < top || point.y > bottom) {
+        return clamped;
+    }
+    const edges = [
+        { distance: point.y - top, point: { x: point.x, y: top } },
+        { distance: right - point.x, point: { x: right, y: point.y } },
+        { distance: bottom - point.y, point: { x: point.x, y: bottom } },
+        { distance: point.x - left, point: { x: left, y: point.y } },
+    ];
+    return edges.reduce((nearest, edge) => edge.distance < nearest.distance ? edge : nearest).point;
+}
+
+export function distanceToGateOutline(point: WorldPoint, gate: GateBounds): number {
+    const nearest = getNearestPointOnGateOutline(point, gate);
+    return Math.hypot(point.x - nearest.x, point.y - nearest.y);
+}
+
+export function assignGateAttackPoints(
+    candidates: readonly GateAttackPositionCandidate[],
+    gate: GateBounds,
+    limit = gateAttackerLimit,
+): ReadonlyMap<number, WorldPoint> {
+    const safeLimit = Math.min(
+        getGateAttackPoints(gate).length,
+        Math.max(0, Math.floor(Number.isFinite(limit) ? limit : gateAttackerLimit)),
+    );
+    const ordered = [...candidates].sort((first, second) =>
+        Number(second.role === "siege-engine") - Number(first.role === "siege-engine")
+        || distanceToGateOutline(first.position, gate) - distanceToGateOutline(second.position, gate)
+        || first.id - second.id);
+    const availablePoints = [...getGateAttackPoints(gate)];
+    const assignments = new Map<number, WorldPoint>();
+    for (const candidate of ordered.slice(0, safeLimit)) {
+        const pointIndex = availablePoints.reduce((nearestIndex, point, index) => {
+            const nearest = availablePoints[nearestIndex]!;
+            const distance = Math.hypot(candidate.position.x - point.x, candidate.position.y - point.y);
+            const nearestDistance = Math.hypot(candidate.position.x - nearest.x, candidate.position.y - nearest.y);
+            return distance < nearestDistance ? index : nearestIndex;
+        }, 0);
+        assignments.set(candidate.id, availablePoints.splice(pointIndex, 1)[0]!);
+    }
+    return assignments;
+}
+
+export function isGateAttackInRange(
+    assignments: ReadonlyMap<number, WorldPoint>,
+    attackerId: number,
+    position: WorldPoint,
+    attackRange: number,
+): boolean {
+    const attackPoint = assignments.get(attackerId);
+    return attackPoint !== undefined
+        && Number.isFinite(attackRange)
+        && attackRange >= 0
+        && Math.hypot(position.x - attackPoint.x, position.y - attackPoint.y) <= attackRange;
 }
 
 export function getCrossedGateThresholds(previousHp: number, currentHp: number, maxHp: number): readonly (50 | 25)[] {

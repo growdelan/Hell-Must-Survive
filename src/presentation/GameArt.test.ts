@@ -15,7 +15,7 @@ import { availableUpgrades } from "../progression/Upgrades";
 
 describe("katalog rasterowej oprawy", () => {
     it("zachowuje bazowe prostokątne body Wrót", () => {
-        expect(gateBodyContract).toEqual({ width: 150, height: 150, isCircle: false });
+        expect(gateBodyContract).toEqual({ width: 300, height: 300, isCircle: false });
     });
 
     it("mapuje komplet ośmiu ról, Lewiatana i Gabriela", () => {
