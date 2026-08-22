@@ -97,6 +97,7 @@ export function resolveTentacleAttack(
     origin: WorldPoint,
     targets: readonly DevourTarget[],
     ranks: AbyssRanks,
+    rangeMultiplier = 1,
 ): TentacleHit[] {
     const profile = getTentacleProfile(ranks);
     if (profile === undefined) {
@@ -107,7 +108,9 @@ export function resolveTentacleAttack(
         .filter((target) => target.hp > 0)
         .flatMap((target) => {
             const distanceSquared = (target.x - origin.x) ** 2 + (target.y - origin.y) ** 2;
-            return distanceSquared <= profile.range ** 2 ? [{ target, distanceSquared }] : [];
+            return distanceSquared <= (profile.range * normalizeRangeMultiplier(rangeMultiplier)) ** 2
+                ? [{ target, distanceSquared }]
+                : [];
         })
         .sort((first, second) => first.distanceSquared - second.distanceSquared || first.target.id - second.target.id);
     if (legalTargets.length === 0) {
@@ -166,15 +169,17 @@ export function resolveTentacleAttack(
 export function resolveBeneathAllThings(
     origin: WorldPoint,
     targets: readonly DevourTarget[],
+    rangeMultiplier = 1,
 ): BeneathAllThingsResolution {
+    const multiplier = normalizeRangeMultiplier(rangeMultiplier);
     const alive = targets.filter((target) => target.hp > 0
-        && distanceSquared(origin, target) <= beneathAllThingsAcquisitionRange ** 2);
+        && distanceSquared(origin, target) <= (beneathAllThingsAcquisitionRange * multiplier) ** 2);
     if (alive.length === 0) {
         return { hits: [] };
     }
     const center = alive.reduce((best, candidate) => {
         const count = alive.reduce((total, target) => total
-            + (distanceSquared(candidate, target) <= beneathAllThingsRadius ** 2 ? 1 : 0), 0);
+            + (distanceSquared(candidate, target) <= (beneathAllThingsRadius * multiplier) ** 2 ? 1 : 0), 0);
         return count > best.count || (count === best.count && candidate.id < best.target.id)
             ? { target: candidate, count }
             : best;
@@ -182,7 +187,7 @@ export function resolveBeneathAllThings(
     const damage: Readonly<Record<DevourTargetClass, number>> = { regular: 180, elite: 260, boss: 180 };
 
     const hits = alive
-        .filter((target) => distanceSquared(center, target) <= beneathAllThingsRadius ** 2)
+        .filter((target) => distanceSquared(center, target) <= (beneathAllThingsRadius * multiplier) ** 2)
         .sort((first, second) => distanceSquared(center, first) - distanceSquared(center, second) || first.id - second.id)
         .slice(0, 8)
         .map((target) => ({
@@ -218,4 +223,8 @@ function distanceSquared(first: WorldPoint, second: WorldPoint): number {
 
 function clampRank(rank: number): number {
     return Math.max(0, Math.min(3, Math.floor(Number.isFinite(rank) ? rank : 0)));
+}
+
+function normalizeRangeMultiplier(multiplier: number): number {
+    return Number.isFinite(multiplier) ? Math.max(0, multiplier) : 1;
 }

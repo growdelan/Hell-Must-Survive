@@ -43,6 +43,7 @@ export function resolveDevour(
     facing: WorldPoint,
     targets: readonly DevourTarget[],
     rank: number,
+    rangeMultiplier = 1,
 ): DevourHit[] {
     const profile = getDevourProfile(rank);
     if (profile === undefined) {
@@ -58,7 +59,7 @@ export function resolveDevour(
         const dx = target.x - origin.x;
         const dy = target.y - origin.y;
         const distance = Math.hypot(dx, dy);
-        if (distance === 0 || distance > profile.range) {
+        if (distance === 0 || distance > profile.range * normalizeRangeMultiplier(rangeMultiplier)) {
             return [];
         }
         const cosine = (dx * direction.x + dy * direction.y) / distance;
@@ -80,4 +81,8 @@ export function resolveDevour(
             executed: false,
         };
     });
+}
+
+function normalizeRangeMultiplier(multiplier: number): number {
+    return Number.isFinite(multiplier) ? Math.max(0, multiplier) : 1;
 }

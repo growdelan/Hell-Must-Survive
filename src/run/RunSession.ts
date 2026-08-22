@@ -19,7 +19,9 @@ import {
     type CorruptionBonusState,
     type CorruptionRunSummary,
     type CorruptionSnapshot,
+    type CorruptionSpecialization,
 } from "../corruption/CorruptionProgression";
+import { getCrimsonRegeneration } from "../corruption/CorruptionSpecializations";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -323,8 +325,33 @@ export class RunSession {
     }
 
     public updateCorruption(coverage: number, bonusState: CorruptionBonusState): void {
+        if (this.isEnded()) {
+            return;
+        }
         this.corruption.updateCoverage(coverage);
         this.corruption.updateBonusState(bonusState);
+    }
+
+    public chooseCorruptionSpecialization(specialization: CorruptionSpecialization): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        return this.corruption.chooseSpecialization(specialization);
+    }
+
+    public applyCrimsonRegeneration(deltaMs: number): number {
+        if (this.isEnded()) {
+            return 0;
+        }
+        const corruption = this.corruption.getSnapshot();
+        const previousHp = this.leviathanHp;
+        this.healLeviathan(getCrimsonRegeneration(
+            this.leviathanMaxHp,
+            deltaMs,
+            corruption.specialization,
+            corruption.bonusState,
+        ));
+        return this.leviathanHp - previousHp;
     }
 
     public getSnapshot(): RunSnapshot {

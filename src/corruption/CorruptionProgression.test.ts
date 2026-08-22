@@ -34,4 +34,27 @@ describe("CorruptionProgression", () => {
             bonusState: "inactive",
         });
     });
+
+    it("ustawia dokładnie jeden obowiązkowy wybór przy pierwszym osiągnięciu 5%", () => {
+        const progression = new CorruptionProgression();
+        progression.updateCoverage(0.049);
+        expect(progression.getSnapshot().pendingChoice).toBe(false);
+
+        progression.updateCoverage(0.05);
+        expect(progression.getSnapshot()).toMatchObject({ pendingChoice: true, stage: "blood-soil" });
+        expect(progression.chooseSpecialization("abyssal-dominion")).toBe(true);
+        expect(progression.getSnapshot()).toMatchObject({
+            pendingChoice: false,
+            specialization: "abyssal-dominion",
+        });
+
+        progression.updateCoverage(0);
+        progression.updateCoverage(0.08);
+        expect(progression.getSnapshot().pendingChoice).toBe(false);
+        expect(progression.chooseSpecialization("crimson-dominion")).toBe(false);
+        expect(progression.getRunSummary()).toMatchObject({
+            highestStage: "blood-soil",
+            specialization: "abyssal-dominion",
+        });
+    });
 });

@@ -82,6 +82,7 @@ export function resolveSecondMouth(
     facing: WorldPoint,
     targets: readonly DevourTarget[],
     rank: number,
+    rangeMultiplier = 1,
 ): DevourHit[] {
     const profile = getSecondMouthProfile(rank);
     if (profile === undefined) {
@@ -95,7 +96,8 @@ export function resolveSecondMouth(
             const dx = target.x - origin.x;
             const dy = target.y - origin.y;
             const distance = Math.hypot(dx, dy);
-            if (distance === 0 || distance > profile.range || (dx * rear.x + dy * rear.y) / distance < 0.15) {
+            if (distance === 0 || distance > profile.range * normalizeRangeMultiplier(rangeMultiplier)
+                || (dx * rear.x + dy * rear.y) / distance < 0.15) {
                 return [];
             }
             return [{ target, distance }];
@@ -121,7 +123,11 @@ export function getDevourAttackMode(rank: number, hasEndlessMaw: boolean, devour
     return rank > 0 ? "devour" : "none";
 }
 
-export function resolveEndlessMaw(origin: WorldPoint, targets: readonly DevourTarget[]): DevourHit[] {
+export function resolveEndlessMaw(
+    origin: WorldPoint,
+    targets: readonly DevourTarget[],
+    rangeMultiplier = 1,
+): DevourHit[] {
     const damageByClass: Readonly<Record<DevourTargetClass, number>> = {
         regular: Number.POSITIVE_INFINITY,
         elite: 280,
@@ -129,7 +135,8 @@ export function resolveEndlessMaw(origin: WorldPoint, targets: readonly DevourTa
     };
     return targets
         .filter((target) => target.hp > 0
-            && Math.hypot(target.x - origin.x, target.y - origin.y) <= endlessMawRadius)
+            && Math.hypot(target.x - origin.x, target.y - origin.y)
+                <= endlessMawRadius * normalizeRangeMultiplier(rangeMultiplier))
         .sort((first, second) => {
             const firstDistance = Math.hypot(first.x - origin.x, first.y - origin.y);
             const secondDistance = Math.hypot(second.x - origin.x, second.y - origin.y);
@@ -142,4 +149,8 @@ export function resolveEndlessMaw(origin: WorldPoint, targets: readonly DevourTa
             damage: Math.min(target.hp, damageByClass[target.targetClass]),
             executed: target.targetClass === "regular",
         }));
+}
+
+function normalizeRangeMultiplier(multiplier: number): number {
+    return Number.isFinite(multiplier) ? Math.max(0, multiplier) : 1;
 }

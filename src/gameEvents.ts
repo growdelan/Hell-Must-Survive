@@ -3,6 +3,7 @@ import type { PauseReason } from "./run/PauseReasons";
 import type { RunSnapshot } from "./run/RunSession";
 import type { UpgradeCard } from "./progression/Upgrades";
 import type { AudioCue } from "./audio/ProceduralAudio";
+import type { CorruptionSpecialization } from "./corruption/CorruptionProgression";
 
 export const gameEvents = {
     inputSourceChanged: "input-source-changed",
@@ -12,6 +13,8 @@ export const gameEvents = {
     gateWarning: "gate-warning",
     upgradeOfferChanged: "upgrade-offer-changed",
     upgradeChosen: "upgrade-chosen",
+    corruptionChoiceChanged: "corruption-choice-changed",
+    corruptionSpecializationChosen: "corruption-specialization-chosen",
     crusadePhaseAnnounced: "crusade-phase-announced",
     audioCue: "audio-cue",
 } as const;
@@ -20,6 +23,7 @@ export const registryKeys = {
     pauseState: "pause-state",
     runSnapshot: "run-snapshot",
     upgradeOffer: "upgrade-offer",
+    corruptionChoice: "corruption-choice",
 } as const;
 
 export interface PauseChangedPayload {
@@ -47,4 +51,14 @@ export type AudioCuePayload = AudioCue;
 export type RunSnapshotPayload = RunSnapshot;
 export interface UpgradeOfferPayload {
     readonly cards: readonly UpgradeCard[];
+}
+
+export interface CorruptionChoiceOption {
+    readonly id: CorruptionSpecialization;
+    readonly name: string;
+    readonly description: string;
+}
+
+export interface CorruptionChoicePayload {
+    readonly options: readonly CorruptionChoiceOption[];
 }

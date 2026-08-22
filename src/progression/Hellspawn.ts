@@ -7,7 +7,8 @@ export const parasiticBirthRange = 165;
 
 export type BroodKind = "larva" | "parasite" | "hellspawn";
 export type BroodLifecycle = "maturing" | "seeking" | "hunting";
-export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines" | "hellspawnAttack" | "broodExplosion";
+export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines"
+    | "hellspawnAttack" | "broodExplosion" | "corruptionFire";
 
 export interface HellspawnRanks {
     readonly broodWithin: number;
@@ -360,13 +361,19 @@ export function getInfernalSpinesVfxExtension(remainingMs: number, durationMs = 
     return Math.sin(Math.PI * (1 - remainingMs / durationMs));
 }
 
-export function resolveInfernalSpines(origin: WorldPoint, targets: readonly BroodTarget[], rank: number): BroodHit[] {
+export function resolveInfernalSpines(
+    origin: WorldPoint,
+    targets: readonly BroodTarget[],
+    rank: number,
+    rangeMultiplier = 1,
+): BroodHit[] {
     const profile = getInfernalSpinesProfile(rank);
     if (profile === undefined) {
         return [];
     }
     return targets
-        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y) <= profile.range)
+        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y)
+            <= profile.range * (Number.isFinite(rangeMultiplier) ? Math.max(0, rangeMultiplier) : 1))
         .sort((first, second) => Math.hypot(first.x - origin.x, first.y - origin.y)
             - Math.hypot(second.x - origin.x, second.y - origin.y) || first.id - second.id)
         .slice(0, profile.targetCount)

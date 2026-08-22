@@ -40,7 +40,9 @@ import {
     type CorruptionCell,
 } from "../corruption/CorruptionGrid";
 import { advanceDirectAttackCooldowns } from "../corruption/CorruptionCooldowns";
-import type { CorruptionBonusState } from "../corruption/CorruptionProgression";
+import type { CorruptionBonusState, CorruptionSpecialization } from "../corruption/CorruptionProgression";
+import { getDirectAttackRangeMultiplier, resolveInfernalFireDamage } from "../corruption/CorruptionSpecializations";
+import { corruptionChoicePayload } from "../corruption/CorruptionChoices";
 import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
@@ -326,6 +328,7 @@ export class RunScene extends Phaser.Scene {
         this.pauseKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
         this.bindLifecycleEvents();
         this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
+        this.game.events.on(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         this.installDevelopmentM9Smoke();
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
@@ -376,6 +379,14 @@ export class RunScene extends Phaser.Scene {
             getInfernalSpinesVfxExtension(this.infernalSpinesVfxMs, infernalSpinesVfxDurationMs),
         );
         this.updateSouls(delta);
+        if (this.session.getSnapshot().corruption.pendingChoice && !this.pauseReasons.has("levelUp")) {
+            if (this.developmentAutoChoose) {
+                this.handleCorruptionSpecializationChosen(corruptionChoicePayload.options[0]!.id);
+            } else {
+                this.openCorruptionChoice();
+            }
+            return;
+        }
         if (this.session.getSnapshot().phase === "levelUp") {
             if (this.developmentAutoChoose) {
                 const firstLegalCard = this.session.getUpgradeOffer()[0];
@@ -545,6 +556,7 @@ export class RunScene extends Phaser.Scene {
         this.renderInfernalSpinesVfx();
         this.updateBrood(delta, activeTimeMs);
         const gabrielDamage = this.updateGabriel(delta);
+        this.applyInfernalFire(delta, activeTimeMs);
 
         const gateAttackers = assignGateAttackPoints(this.enemies.flatMap((enemy) => {
             if (enemy.hp <= 0) {
@@ -632,6 +644,9 @@ export class RunScene extends Phaser.Scene {
                 gate: this.protectDevelopmentRun ? 0 : balancedGateDamage,
             }, bossDefeated);
         }
+        if (!hasRunEnded(this.session.getResult())) {
+            this.session.applyCrimsonRegeneration(delta);
+        }
         const gateHp = this.session.getSnapshot().gateHp;
         const offscreen = !this.cameras.main.worldView.contains(this.gate.x, this.gate.y);
         const direction = this.getGateWarningDirection().direction;
@@ -663,9 +678,10 @@ export class RunScene extends Phaser.Scene {
         if (attackMode === "none") {
             return;
         }
+        const rangeMultiplier = this.getSpecializationRangeMultiplier();
         const hits = attackMode === "endlessMaw"
-            ? resolveEndlessMaw(this.leviathan, this.getDevourTargets())
-            : resolveDevour(this.leviathan, this.facing, this.getDevourTargets(), rank);
+            ? resolveEndlessMaw(this.leviathan, this.getDevourTargets(), rangeMultiplier)
+            : resolveDevour(this.leviathan, this.facing, this.getDevourTargets(), rank, rangeMultiplier);
         if (hits.length === 0) {
             return;
         }
@@ -692,15 +708,15 @@ export class RunScene extends Phaser.Scene {
         }
         if (attackMode === "endlessMaw") {
             this.attackGraphics.fillStyle(0xf23d44, 0.34)
-                .fillCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius);
+                .fillCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius * rangeMultiplier);
             this.attackGraphics.lineStyle(12, 0xffbf69, 0.78)
-                .strokeCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius);
+                .strokeCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius * rangeMultiplier);
         } else {
             const angle = Math.atan2(this.facing.y, this.facing.x);
             this.attackGraphics.fillStyle(0xd43e51, 0.28).slice(
                 this.leviathan.x,
                 this.leviathan.y,
-                profile!.range,
+                profile!.range * rangeMultiplier,
                 angle - profile!.halfAngleRadians,
                 angle + profile!.halfAngleRadians,
                 false,
@@ -743,7 +759,13 @@ export class RunScene extends Phaser.Scene {
         if (profile === undefined || this.secondMouthCooldownMs > 0) {
             return;
         }
-        const hits = resolveSecondMouth(this.leviathan, this.facing, this.getDevourTargets(), rank);
+        const hits = resolveSecondMouth(
+            this.leviathan,
+            this.facing,
+            this.getDevourTargets(),
+            rank,
+            this.getSpecializationRangeMultiplier(),
+        );
         if (hits.length === 0) {
             return;
         }
@@ -773,7 +795,12 @@ export class RunScene extends Phaser.Scene {
         if (profile === undefined || this.tentacleCooldownMs > 0) {
             return;
         }
-        const hits = resolveTentacleAttack(this.leviathan, this.getDevourTargets(), ranks);
+        const hits = resolveTentacleAttack(
+            this.leviathan,
+            this.getDevourTargets(),
+            ranks,
+            this.getSpecializationRangeMultiplier(),
+        );
         if (hits.length === 0) {
             return;
         }
@@ -785,11 +812,16 @@ export class RunScene extends Phaser.Scene {
         if (this.session.getSnapshot().ascendantPath !== "abyss" || this.beneathCooldownMs > 0) {
             return;
         }
-        const resolution = resolveBeneathAllThings(this.leviathan, this.getDevourTargets());
+        const rangeMultiplier = this.getSpecializationRangeMultiplier();
+        const resolution = resolveBeneathAllThings(
+            this.leviathan,
+            this.getDevourTargets(),
+            rangeMultiplier,
+        );
         if (resolution.hits.length === 0) {
             return;
         }
-        this.applyTentacleHits(resolution.hits, true, resolution.center);
+        this.applyTentacleHits(resolution.hits, true, resolution.center, beneathAllThingsRadius * rangeMultiplier);
         this.beneathCooldownMs = beneathAllThingsCooldownMs;
     }
 
@@ -799,7 +831,12 @@ export class RunScene extends Phaser.Scene {
         if (profile === undefined || this.infernalSpinesCooldownMs > 0) {
             return;
         }
-        const hits = resolveInfernalSpines(this.leviathan, this.getBroodTargets(), rank);
+        const hits = resolveInfernalSpines(
+            this.leviathan,
+            this.getBroodTargets(),
+            rank,
+            this.getSpecializationRangeMultiplier(),
+        );
         if (hits.length === 0) {
             return;
         }
@@ -940,6 +977,7 @@ export class RunScene extends Phaser.Scene {
         hits: readonly TentacleHit[],
         isBeneath: boolean,
         effectCenter?: { readonly x: number; readonly y: number },
+        effectRadius = beneathAllThingsRadius,
     ): void {
         const affected: EnemyEntity[] = [];
         const devouredEnemies: EnemyEntity[] = [];
@@ -992,9 +1030,9 @@ export class RunScene extends Phaser.Scene {
         }
         if (isBeneath && affected.length > 0 && effectCenter !== undefined) {
             this.attackGraphics.fillStyle(0x160522, 0.58)
-                .fillCircle(effectCenter.x, effectCenter.y, beneathAllThingsRadius);
+                .fillCircle(effectCenter.x, effectCenter.y, effectRadius);
             this.attackGraphics.lineStyle(7, 0x9a62d0, 0.78)
-                .strokeCircle(effectCenter.x, effectCenter.y, beneathAllThingsRadius);
+                .strokeCircle(effectCenter.x, effectCenter.y, effectRadius);
         }
     }
 
@@ -1066,7 +1104,7 @@ export class RunScene extends Phaser.Scene {
                     hp: this.gabriel.battle.snapshot.hp,
                 }]),
             ],
-            leviathanAttackRange,
+            leviathanAttackRange * this.getSpecializationRangeMultiplier(),
         );
         if (target?.id === 0 && this.gabriel !== undefined) {
             this.damageGabriel(30);
@@ -1458,6 +1496,35 @@ export class RunScene extends Phaser.Scene {
     private isBroodSuppressedAt(point: { readonly x: number; readonly y: number }, activeTimeMs: number): boolean {
         return this.abilityZonePool.active(activeTimeMs).some((zone) => zone.suppressesBrood
             && isPointInAbilityRadius(zone, point, zone.radius));
+    }
+
+    private getSpecializationRangeMultiplier(): number {
+        const corruption = this.session.getSnapshot().corruption;
+        return getDirectAttackRangeMultiplier(corruption.specialization, corruption.bonusState);
+    }
+
+    private applyInfernalFire(deltaMs: number, activeTimeMs: number): void {
+        const specialization = this.session.getSnapshot().corruption.specialization;
+        for (const hit of resolveInfernalFireDamage(
+            this.getBroodTargets(),
+            deltaMs,
+            specialization,
+            (point) => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, activeTimeMs),
+        )) {
+            if (hit.targetId === 0) {
+                this.damageGabriel(hit.damage);
+                continue;
+            }
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy === undefined || enemy.hp <= 0) {
+                continue;
+            }
+            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, true);
+            enemy.hitFlashMs = 80;
+            if (enemy.hp <= 0) {
+                enemy.deathProvenance = "corruptionFire";
+            }
+        }
     }
 
     private resolvePriestPulse(priest: EnemyEntity): void {
@@ -1888,6 +1955,16 @@ export class RunScene extends Phaser.Scene {
         this.game.events.emit(gameEvents.upgradeOfferChanged, payload);
     }
 
+    private openCorruptionChoice(): void {
+        this.pauseReasons.set("corruptionChoice", true);
+        this.pauseReasons.set("levelUp", false);
+        this.registry.remove(registryKeys.upgradeOffer);
+        this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
+        this.registry.set(registryKeys.corruptionChoice, corruptionChoicePayload);
+        this.game.events.emit(gameEvents.corruptionChoiceChanged, corruptionChoicePayload);
+        this.applyPauseState();
+    }
+
     private readonly handleUpgradeChosen = (upgradeId: string): void => {
         const before = this.session.getSnapshot();
         if (!this.session.chooseUpgrade(upgradeId)) {
@@ -1902,6 +1979,10 @@ export class RunScene extends Phaser.Scene {
         if (before.ascendantPath === undefined && after.ascendantPath !== undefined) {
             this.emitAudioCue("ascendant");
         }
+        if (after.corruption.pendingChoice) {
+            this.openCorruptionChoice();
+            return;
+        }
         const hasNextChoice = after.phase === "levelUp";
         this.pauseReasons.set("levelUp", hasNextChoice);
         if (hasNextChoice) {
@@ -1911,6 +1992,20 @@ export class RunScene extends Phaser.Scene {
         } else {
             this.registry.remove(registryKeys.upgradeOffer);
             this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
+        }
+        this.applyPauseState();
+    };
+
+    private readonly handleCorruptionSpecializationChosen = (specialization: CorruptionSpecialization): void => {
+        if (!this.session.chooseCorruptionSpecialization(specialization)) {
+            return;
+        }
+        this.pauseReasons.set("corruptionChoice", false);
+        this.registry.remove(registryKeys.corruptionChoice);
+        this.game.events.emit(gameEvents.corruptionChoiceChanged, { options: [] });
+        if (this.session.getSnapshot().phase === "levelUp") {
+            this.openUpgradeChoice();
+            return;
         }
         this.applyPauseState();
     };
@@ -2258,6 +2353,7 @@ export class RunScene extends Phaser.Scene {
         document.removeEventListener("visibilitychange", this.handleVisibilityChange);
         window.removeEventListener("resize", this.handleOrientationChange);
         this.game.events.off(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
+        this.game.events.off(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         for (const key of this.developmentKeys) {
             key.removeAllListeners();
         }
@@ -2266,5 +2362,6 @@ export class RunScene extends Phaser.Scene {
         this.corruptionStamp = undefined;
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.upgradeOffer);
+        this.registry.remove(registryKeys.corruptionChoice);
     }
 }

@@ -1,0 +1,35 @@
+import type { PauseReason } from "../run/PauseReasons";
+
+export function isChoiceModalBlocked(
+    reasons: readonly PauseReason[],
+    choiceReason: "levelUp" | "corruptionChoice" | undefined,
+): boolean {
+    return choiceReason !== undefined && reasons.some((reason) => reason !== choiceReason);
+}
+
+export interface ChoiceGamepadState {
+    readonly left: boolean;
+    readonly right: boolean;
+    readonly confirm: boolean;
+}
+
+export interface ChoiceGamepadEdges {
+    readonly state: ChoiceGamepadState;
+    readonly move?: -1 | 1;
+    readonly confirm: boolean;
+}
+
+export function resolveChoiceGamepadEdges(
+    previous: ChoiceGamepadState,
+    current: ChoiceGamepadState,
+    blocked: boolean,
+): ChoiceGamepadEdges {
+    return {
+        state: current,
+        ...(blocked || current.left === current.right
+            ? {}
+            : current.left && !previous.left ? { move: -1 as const }
+                : current.right && !previous.right ? { move: 1 as const } : {}),
+        confirm: !blocked && current.confirm && !previous.confirm,
+    };
+}

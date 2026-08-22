@@ -478,6 +478,57 @@ describe("RunSession", () => {
             expect(first.pathPointsAfterChoice).toEqual(first.pathPointsBeforeChoice);
             expect(first.rank).toBe(1);
         });
+
+    it("zachowuje kolejkę level-upów podczas jednorazowego wyboru Corruption", () => {
+        const session = new RunSession(undefined, 920);
+        session.collectSouls(160);
+        const firstOffer = session.getUpgradeOffer();
+        session.updateCorruption(0.05, "active");
+
+        expect(session.getSnapshot()).toMatchObject({
+            phase: "levelUp",
+            pendingLevelUps: 2,
+            corruption: { pendingChoice: true, stage: "blood-soil" },
+        });
+        expect(session.chooseUpgrade(firstOffer[0]!.id)).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 1, corruption: { pendingChoice: true } });
+        expect(session.chooseCorruptionSpecialization("crimson-dominion")).toBe(true);
+        expect(session.chooseCorruptionSpecialization("infernal-brood")).toBe(false);
+        expect(session.getSnapshot()).toMatchObject({
+            phase: "levelUp",
+            pendingLevelUps: 1,
+            corruption: { pendingChoice: false, specialization: "crimson-dominion" },
+        });
+        expect(session.getUpgradeOffer()).toHaveLength(3);
+    });
+
+    it("Crimson leczy według maksymalnego HP, ale nie po końcu runu ani w Exorcism", () => {
+        const session = new RunSession({ leviathanMaxHp: 500, gateMaxHp: 30 });
+        session.damageLeviathan(100);
+        session.updateCorruption(0.05, "active");
+        session.chooseCorruptionSpecialization("crimson-dominion");
+        expect(session.applyCrimsonRegeneration(2500)).toBe(5);
+
+        session.updateCorruption(0.05, "suppressed");
+        expect(session.applyCrimsonRegeneration(2500)).toBe(0);
+        session.damageGate(30);
+        expect(session.applyCrimsonRegeneration(2500)).toBe(0);
+        expect(session.chooseCorruptionSpecialization("abyssal-dominion")).toBe(false);
+    });
+
+    it("zapisuje specjalizację i etap Blood Soil w wyniku runu", () => {
+        const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+        session.updateCorruption(0.05, "active");
+        session.chooseCorruptionSpecialization("infernal-brood");
+        session.damageGate(30);
+
+        expect(session.getResult()?.corruption).toEqual({
+            finalCoverage: 0.05,
+            maximumCoverage: 0.05,
+            highestStage: "blood-soil",
+            specialization: "infernal-brood",
+        });
+    });
 });
 
 function runHybridScenario(
