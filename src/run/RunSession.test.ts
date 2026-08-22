@@ -225,6 +225,19 @@ describe("RunSession", () => {
         expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 0, phase: "playing" });
     });
 
+    it("używa progów 40, 70 i 100 oraz zachowuje nadmiar Souls", () => {
+        const session = new RunSession(undefined, 12);
+
+        session.collectSouls(209);
+
+        expect(session.getSnapshot()).toMatchObject({
+            level: 3,
+            pendingLevelUps: 2,
+            souls: 99,
+            soulsForNextLevel: 100,
+        });
+    });
+
     it("odtwarza oferty dla tego samego seeda i nalicza rangi", () => {
         const first = new RunSession(undefined, 99);
         const second = new RunSession(undefined, 99);
@@ -284,8 +297,8 @@ describe("RunSession", () => {
     it("przyspieszony seedowany build osiąga progi 4 i 10 oraz nie blokuje dalszych kart", () => {
         const first = new RunSession(undefined, 404, gluttonyUpgrades);
         const second = new RunSession(undefined, 404, gluttonyUpgrades);
-        first.collectSouls(2200);
-        second.collectSouls(2200);
+        first.collectSouls(3000);
+        second.collectSouls(3000);
         const firstChoices: string[] = [];
         const secondChoices: string[] = [];
 
@@ -314,7 +327,7 @@ describe("RunSession", () => {
 
     it("odblokowuje działający capstone przy 10 punktach bez Devouring Maw", () => {
         const session = new RunSession(undefined, 818, gluttonyUpgrades);
-        session.collectSouls(2200);
+        session.collectSouls(3000);
 
         for (let point = 0; point < 10; point += 1) {
             const choice = session.getUpgradeOffer().find((card) => card.id !== "devouring-maw");
@@ -334,8 +347,8 @@ describe("RunSession", () => {
     it("przyspieszony seedowany run Abyss osiąga Awakens i Beneath All Things", () => {
         const first = new RunSession(undefined, 606, abyssUpgrades);
         const second = new RunSession(undefined, 606, abyssUpgrades);
-        first.collectSouls(2200);
-        second.collectSouls(2200);
+        first.collectSouls(3000);
+        second.collectSouls(3000);
         const firstChoices: string[] = [];
         const secondChoices: string[] = [];
 
@@ -411,8 +424,8 @@ describe("RunSession", () => {
     it("przyspieszony seedowany run Hellspawn osiąga Awakens i Father of Vermin", () => {
         const first = new RunSession(undefined, 707, hellspawnUpgrades);
         const second = new RunSession(undefined, 707, hellspawnUpgrades);
-        first.collectSouls(2200);
-        second.collectSouls(2200);
+        first.collectSouls(3000);
+        second.collectSouls(3000);
         const firstChoices: string[] = [];
         const secondChoices: string[] = [];
 

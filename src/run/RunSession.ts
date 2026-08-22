@@ -13,6 +13,7 @@ import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression
 import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
 import type { DevourTargetClass } from "../progression/DevouringMaw";
 import { getCrusadePhase } from "../crusade/CrusadeDirector";
+import { playtestBalanceProfile } from "../playtest/BalanceProfile";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -86,8 +87,8 @@ export function hasRunEnded(result: RunResult | undefined): result is RunResult 
 const defaultConfig: RunConfig = {
     leviathanMaxHp: 420,
     gateMaxHp: 650,
-    firstLevelSouls: 40,
-    levelSoulGrowth: 20,
+    firstLevelSouls: playtestBalanceProfile.firstLevelSouls,
+    levelSoulGrowth: playtestBalanceProfile.levelSoulGrowth,
     broodLimit: 24,
 };
 

@@ -122,7 +122,7 @@ import {
     type PlaytestScenario,
 } from "../playtest/PlaytestScenarios";
 import { availableUpgrades } from "../progression/Upgrades";
-import { playtestBalanceProfile, scaleIncomingDamage } from "../playtest/BalanceProfile";
+import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
 import { shouldPauseForPortrait } from "../playtest/MobileOrientation";
 
 const worldWidth = 2400;
@@ -1795,8 +1795,12 @@ export class RunScene extends Phaser.Scene {
         }));
     }
 
-    private spawnSoul(x: number, y: number, value: number): void {
+    private spawnSoul(x: number, y: number, baseValue: number): void {
         if (this.souls.length >= this.performanceProfile.soulLimit) {
+            return;
+        }
+        const value = scaleSoulsReward(baseValue, playtestBalanceProfile.soulsRewardMultiplier);
+        if (value <= 0) {
             return;
         }
         const texture = this.proceduralArt ? "soul-placeholder" : worldTextureKeys.soul;
