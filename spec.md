@@ -25,8 +25,8 @@
 
 - Gracz steruje wyłącznie ruchem: klawiaturą, gamepadem albo wirtualnym joystickiem.
 - Zmiana aktywnego urządzenia wejścia nie wymaga restartu.
-- Utrata fokusu, ręczna pauza, level-up i portrait są niezależnymi powodami zatrzymania gry.
-- Mobile web jest obsługiwane w landscape; portrait wyświetla blokującą planszę obrotu.
+- Utrata fokusu, ręczna pauza, level-up i mobilny portrait są niezależnymi powodami zatrzymania gry.
+- Mobile web jest obsługiwane w landscape; portrait na rozpoznanym urządzeniu mobilnym wyświetla blokującą planszę obrotu, natomiast proporcje okna desktopowego nie zatrzymują runu.
 - HUD pokazuje HP Lewiatana, HP Wrót, Souls, poziom, timer, fazę, upgrade'y i zagrożenie Wrót poza ekranem.
 - Build playtestowy używa rasterowych assetów z `public/assets`; proceduralne odpowiedniki są dostępne wyłącznie jako fallback deweloperski.
 
@@ -72,9 +72,9 @@
 | `RunResult` | Wynik, przyczyna końca, czas, seed, statystyki, upgrade'y i pozostałe HP. |
 | `InputVector` | Znormalizowany kierunek `x`, `y` o długości nieprzekraczającej 1 oraz ostatnie aktywne źródło. |
 | `PauseReason` | `manual`, `blur`, `portrait` albo `levelUp`; run wznawia się dopiero po usunięciu wszystkich powodów. |
-| `EnemyDefinition` | Statystyki, klasa celu, zachowanie, wartość Souls, tagi odporności i klucz prezentacji. |
+| `EnemyDefinition` | Statystyki, klasa celu, zachowanie, wartość Souls oraz niezależne rozmiary prezentacji i kolizji. |
 | `UpgradeDefinition` | Ścieżka, limit rang, wymagania, efekt, warstwa wizualna i zasady oferty. |
-| `CrusadePhaseDefinition` | Przedział aktywnego czasu, zestaw spawnów, intensywność i komunikat fazy. |
+| `CrusadePhaseDefinition` | Przedział aktywnego czasu, zestaw ról, interwał i rozmiar regularnej grupy, falę otwierającą oraz komunikat fazy. |
 | `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
 
 Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
@@ -85,6 +85,8 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Seedowany generator liczb losowych jest wstrzykiwany do ofert kart i dyrektora krucjat; logika domenowa nie wywołuje bezpośrednio `Math.random`.
 - Arcade Physics obsługuje ruch, proste kolizje i overlap. Arena MVP nie ma przeszkód wymagających navmesha ani pathfindingu.
 - Przeciwnicy kierują się bezpośrednio do celu zgodnie z rolą; ograniczona separacja zapobiega pełnemu nakładaniu bez kosztownej symulacji tłumu.
+- Siedem ludzkich ról używa sylwetek i hitboxów zmniejszonych o około 35%; Gabriel, Lewiatan i machina oblężnicza zachowują odrębne, większe kontrakty rozmiaru.
+- Dyrektor krucjaty generuje seedowane regularne grupy oraz większą falę na początku każdej fazy; pierwsza grupa sześciu ludzi jest planowana na 0,5 sekundy aktywnego czasu.
 - Leviathan jest kontenerem modułów wizualnych. Jego logiczny hitbox i statystyki nie rosną automatycznie ze skalą grafiki.
 - Corruption jest rzadką siatką logiczną renderowaną zbiorczo do `RenderTexture`; efekt sprawdza komórkę Lewiatana zamiast kolizji z osobnymi plamami.
 - Przeciwnicy, pociski, Souls, pasożyty i Hellspawny używają poolingu oraz limitów z `RunConfig`.
@@ -99,6 +101,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Jeżeli śmierć Lewiatana albo Wrót wystąpi w tej samej aktualizacji co śmierć bossa, porażka ma pierwszeństwo.
 - Zdarzenia wynikające z zakończonego runu nie mogą uruchomić kolejnego level-upu, spawnu ani obrażeń.
 - Utrata jednego powodu pauzy nie wznawia gry, dopóki pozostaje inny aktywny powód.
+- Sam ekran dotykowy nie klasyfikuje urządzenia jako mobile; polityka portrait używa Client Hints, mobilnego user-agentu i fallbacku iPadOS.
 
 ### Assety i narzędzia deweloperskie
 
@@ -167,8 +170,8 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 
 - Decyzja: utrzymywać osobne profile limitów dla desktopu i mobile oraz jawne mnożniki obrażeń runu.
 - Uzasadnienie: reprezentatywna końcówka ma zachować responsywność bez ukrytej nietykalności w scenariuszach walidacyjnych.
-- Konsekwencje: desktop używa limitów 24 przeciwników, 64 Souls i 24 jednostek pomiotu, mobile 20/48/18; obrażenia Lewiatana i Wrót są mnożone odpowiednio przez 0,03 i 0,14.
-- Dotyczy PRD / milestone'u: PRD 000; Milestone 13.
+- Konsekwencje: desktop używa limitów 64 przeciwników, 96 Souls i 24 jednostek pomiotu, mobile 44/72/18; obrażenia Lewiatana i Wrót są mnożone odpowiednio przez 0,07 i 0,16.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 13–14.
 
 - Decyzja: używać proceduralnego WebAudio do sygnałów pierwszego MVP.
 - Uzasadnienie: Souls, level-up, transformacje, Wrota, fazy, oblężenie, boss i wynik wymagają czytelnego feedbacku bez rozpoczynania finalnej produkcji audio.

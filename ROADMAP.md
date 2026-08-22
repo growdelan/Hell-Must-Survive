@@ -204,7 +204,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 14 — korekty orientacji, skali ludzi i naporu krucjaty
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: usunąć błędną blokadę portrait na desktopie, przywrócić monumentalną skalę Lewiatana i przyspieszyć napór ludzi bez utraty uczciwego poziomu trudności.
 - Kryteria akceptacji:
   - Blokada portrait działa wyłącznie na rozpoznanym urządzeniu mobilnym; pionowe lub wąskie okno desktopowe pozostaje grywalne, a obrót mobile do landscape wznawia tę samą sesję.
@@ -238,3 +238,4 @@ Zachowuj tutaj tylko krótką listę ukończonych elementów. Pełne szczegóły
 - Milestone 11: Gabriel i kompletny wynik runu (done) — boss, zwycięstwo, wynik i restart.
 - Milestone 12: rasterowa oprawa playtestowa (done) — 55 assetów, preload i debugowy fallback.
 - Milestone 13: build gotowy technicznie do wewnętrznego playtestu (done) — audio, safe areas, profile balansu, macierz scenariuszy i pomiary wydajności.
+- Milestone 14: korekty orientacji, skali ludzi i naporu krucjaty (done) — portrait tylko na mobile, mniejsze sylwetki ludzi, grupowe fale oraz podniesione limity i presja obrażeń.
