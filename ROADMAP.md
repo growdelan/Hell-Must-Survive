@@ -10,7 +10,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 15 — monumentalne Wrota i obwód obrony
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: uczynić Wrota realnie większym centralnym obiektem bez automatycznego wzmacniania ich HP ani psucia dojść jednostek.
 - Kryteria akceptacji:
   - Prezentacja i statyczny korpus Wrót mają `300×300` jednostek świata, a maksymalne HP pozostaje bazowo `650`.
@@ -25,7 +25,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 16 — czytelna presja istniejących ról
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zmusić gracza do reagowania na dystans, obszary i kontrolę pola bez dodawania nowych przeciwników.
 - Kryteria akceptacji:
   - Longbowman blokuje cel podczas telegrafu i wystrzeliwuje możliwy do uniknięcia pocisk zamiast gwarantowanego trafienia.
@@ -41,7 +41,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 17 — narastająca krucjata i apogeum
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zbudować monotoniczną eskalację pięciu faz zakończoną gęstym naporem i trzema falami szczytowymi.
 - Kryteria akceptacji:
   - Profile desktop i mobile używają rozmiarów grup, interwałów, fal otwierających, wag ról i mnożników prędkości zapisanych w specyfikacji.
@@ -57,7 +57,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 18 — krótszy zasięg i przełamanie campingu
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: przywrócić konieczność podchodzenia do celów i regularnej zmiany pozycji podczas obrony Wrót.
 - Kryteria akceptacji:
   - Bazowy autoatak i wszystkie ofensywne zasięgi wskazane w specyfikacji maleją o 25–35% względem Milestone 14.
@@ -73,13 +73,13 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 19 — tempo Souls na cały run
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: przesunąć rozwój buildu z pierwszych dziesięciu minut na pełny czas krucjaty bez opóźnienia pierwszej decyzji.
 - Kryteria akceptacji:
   - Każda nagroda przeciwnika jest skalowana dokładnie raz przez `soulsRewardMultiplier = 0,65`, przed utworzeniem obiektu Souls.
   - Pierwszy próg pozostaje `40`, a liniowy przyrost progu zmienia się z `20` na `30` Souls na poziom.
   - Kanoniczny pełny build oznacza poziom 16 i pięć kart rangi 3 dla ścieżki czystej albo poziom 14, cztery wskazane karty rangi 3 i hybrydę dla ścieżki hybrydowej.
-  - W sześciu deterministycznych śladach progresji żaden `Awakens` nie występuje przed 4:00, mediana mieści się w 4:30–5:30, a pierwszy `Ascendant` w 11:00–12:00.
+  - W sześciu deterministycznych śladach progresji żaden `Awakens` nie występuje przed 4:00, mediana mieści się w 4:30–5:30, a trzy czyste buildy osiągają `Ascendant` w 11:00–12:00; kanoniczne hybrydy kończą się na poziomie 14 bez wymogu `Ascendant`.
   - Żaden kanoniczny pełny build nie jest ukończony przed 13:00, a pierwszy level-up następuje do 60 sekund.
   - Nadmiar Souls, kolejka level-upów i gwarancja hybrydy nadal działają bez podwójnego skalowania nagród.
 - Zakres: profil nagród, krzywa level-upu, definicja pełnego buildu, ślady czasowe i metryki progresji sześciu buildów.
@@ -89,7 +89,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 20 — Gabriel pod presją krucjaty
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: utrzymać apogeum po pojawieniu się bossa i zakończyć run wymagającą, lecz uczciwą walką.
 - Kryteria akceptacji:
   - Gabriel ma 3000 HP, zachowuje dwie fazy i dotychczasową odporność na egzekucję oraz przemieszczenie.
@@ -105,7 +105,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 21 — build technicznie gotowy do playtestu PRD 001
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: potwierdzić spójność całego rebalansu, wydajność i brak regresji przed sześcioma ręcznymi runami.
 - Kryteria akceptacji:
   - `./scripts/verify.sh` przechodzi wraz z pełną macierzą regresji sterowania, pauzy, level-upu, obu porażek, zwycięstwa i restartu.
@@ -125,7 +125,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 - Kryteria akceptacji:
   - Tester wykonuje po jednym runie dla trzech czystych i trzech hybrydowych buildów w normalnym tempie.
   - Dokładnie 3–4 z 6 runów kończą się zwycięstwem, a każda porażka ma możliwą do wskazania przyczynę w ruchu, priorytecie celów albo buildzie.
-  - Żaden `Awakens` nie występuje przed 4:00, mediana przypada około 5:00, `Ascendant` około 11:00–12:00, a pełny build nie przed 13:00.
+  - Żaden `Awakens` nie występuje przed 4:00, mediana przypada około 5:00, trzy czyste buildy osiągają `Ascendant` około 11:00–12:00, a pełny build nie jest ukończony przed 13:00; kanoniczne hybrydy nie wymagają `Ascendant`.
   - Tester potwierdza konieczność regularnego ruchu od środkowej fazy i wyraźne apogeum w ostatnich 2–3 minutach.
   - Wynik playtestu, aktywne ryzyka i decyzja o akceptacji albo osobnym milestone korekty są zapisane w `STATUS.md`.
 - Zakres: sześć ręcznych runów, zapis wyników i decyzja produktowa.

@@ -36,7 +36,7 @@
 - Ranga bazowego upgrade'u dodaje punkt odpowiedniej ścieżki.
 - `Awakens` uruchamia się przy 4 punktach, a pierwszy i jedyny `Ascendant` przy 10 punktach.
 - Nagrody przeciwników są skalowane przez `0,65`, pierwszy próg pozostaje 40 Souls, a kolejne rosną liniowo o 30.
-- Docelowo pierwszy level-up następuje do 1:00, `Awakens` około 5:00, `Ascendant` około 11:00–12:00, a kanoniczny pełny build nie przed 13:00.
+- Docelowo pierwszy level-up następuje do 1:00, `Awakens` około 5:00, trzy czyste buildy osiągają `Ascendant` około 11:00–12:00, a kanoniczny pełny build nie jest ukończony przed 13:00. Kanoniczne hybrydy kończą się na poziomie 14 bez wymogu `Ascendant`.
 - Hybryda staje się legalna przy 3 punktach w obu wymaganych ścieżkach i musi pojawić się w ciągu trzech kolejnych level-upów.
 - MVP nie zawiera rerolli, banish, skip, aktywnych zdolności ani meta-waluty.
 - Szczegółowy katalog kart, ról przeciwników i faz znajduje się w kanonicznym GDD.

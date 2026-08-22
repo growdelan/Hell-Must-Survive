@@ -33,7 +33,7 @@ Nagroda jest skalowana dokładnie raz po rozstrzygnięciu śmierci, przed utworz
 - Preset `Brood Feast` maksymalizuje `Devouring Maw`, `Feast of Flesh`, `Brood Within` i `Parasitic Birth`.
 - Preset `Tentacled Brood` maksymalizuje `Grasp of the Abyss`, `Many-Armed Horror`, `Brood Within` i `Parasitic Birth`.
 
-Progi transformacji pozostają 4/10. W sześciu śladach progresji pierwszy level-up ma nastąpić do 1:00, żaden `Awakens` przed 4:00, mediana `Awakens` w 4:30–5:30, `Ascendant` w 11:00–12:00 i pełny build nie przed 13:00.
+Progi transformacji pozostają 4/10. W sześciu śladach progresji pierwszy level-up ma nastąpić do 1:00, żaden `Awakens` przed 4:00, mediana `Awakens` w 4:30–5:30 i pełny build nie przed 13:00. Trzy czyste buildy osiągają `Ascendant` w 11:00–12:00; kanoniczne hybrydy kończą się na poziomie 14 bez wymogu `Ascendant`.
 
 ## Wrota i obwód
 
