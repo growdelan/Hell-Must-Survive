@@ -10,7 +10,7 @@ import {
     type EnemyAttack,
     type EnemyRole,
 } from "../combat/Combat";
-import { applyEnemyDamage, enemyDefinitions } from "../combat/EnemyDefinitions";
+import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "../combat/EnemyDefinitions";
 import {
     createPaladinChargePlan,
     exorcismDurationMs,
@@ -109,6 +109,7 @@ import {
     type PlaytestScenario,
 } from "../playtest/PlaytestScenarios";
 import { playtestBalanceProfile, scaleIncomingDamage } from "../playtest/BalanceProfile";
+import { shouldPauseForPortrait } from "../playtest/MobileOrientation";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -1034,9 +1035,10 @@ export class RunScene extends Phaser.Scene {
                 definition.attackRange,
                 definition.speed * (enemy.supportBuffMs > 0 ? 1.18 : 1),
                 { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
-                definition.radius,
+                definition.collisionRadius,
             );
-            enemy.image.setVelocity(velocity.x, velocity.y).setScale(1);
+            enemy.image.setVelocity(velocity.x, velocity.y);
+            this.setEnemyVisualScale(enemy, 1);
             if (distance <= definition.attackRange) {
                 const readiness = 1 - Math.max(0, enemy.attackCooldownMs) / definition.attackCooldownMs;
                 this.attackGraphics.lineStyle(2 + readiness * 3, 0xf2d06b, 0.28 + readiness * 0.5)
@@ -1046,12 +1048,13 @@ export class RunScene extends Phaser.Scene {
                 return undefined;
             }
         } else if (distance > definition.attackRange) {
-            enemy.image.setScale(1);
+            this.setEnemyVisualScale(enemy, 1);
             const velocity = velocityTowardsTarget(enemy.image, target, definition.speed * (enemy.supportBuffMs > 0 ? 1.18 : 1));
             enemy.image.setVelocity(velocity.x, velocity.y);
             return undefined;
         } else {
-            enemy.image.setVelocity(0, 0).setScale(enemy.attackCooldownMs <= 0 ? 1.14 : 1);
+            enemy.image.setVelocity(0, 0);
+            this.setEnemyVisualScale(enemy, enemy.attackCooldownMs <= 0 ? 1.14 : 1);
             if (enemy.attackCooldownMs > 0) {
                 return undefined;
             }
@@ -1125,7 +1128,8 @@ export class RunScene extends Phaser.Scene {
                 enemy.abilityActiveMs -= delta;
                 const target = enemy.abilityTarget ?? this.leviathan;
                 const velocity = velocityTowardsTarget(enemy.image, target, paladinChargeSpeed);
-                enemy.image.setVelocity(velocity.x, velocity.y).setScale(1.18);
+                enemy.image.setVelocity(velocity.x, velocity.y);
+                this.setEnemyVisualScale(enemy, 1.18);
                 this.attackGraphics.lineStyle(7, 0xff9d3d, 0.55).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
                 if (!enemy.abilityHit && distanceBetween(enemy.image, this.leviathan) <= paladinChargeHitRadius
                     && this.leviathanProtectionMs <= 0) {
@@ -1151,7 +1155,8 @@ export class RunScene extends Phaser.Scene {
             const distance = distanceBetween(enemy.image, this.gate);
             if (distance > enemyDefinitions[enemy.role].attackRange) {
                 const velocity = velocityTowardsTarget(enemy.image, this.gate, enemyDefinitions[enemy.role].speed);
-                enemy.image.setVelocity(velocity.x, velocity.y).setScale(1);
+                enemy.image.setVelocity(velocity.x, velocity.y);
+                this.setEnemyVisualScale(enemy, 1);
                 return { handled: true };
             }
             enemy.image.setVelocity(0, 0);
@@ -1384,6 +1389,16 @@ export class RunScene extends Phaser.Scene {
     }
 
     private resolveSpawnPosition(spawn: CrusadeSpawnRequest): { readonly x: number; readonly y: number } {
+        if (spawn.placement === "initial-assault") {
+            const distance = 520;
+            const lateralOffset = (spawn.edgeOffset - 0.5) * 180;
+            switch (spawn.edge) {
+                case "top": return { x: this.leviathan.x + lateralOffset, y: this.leviathan.y - distance };
+                case "right": return { x: this.leviathan.x + distance, y: this.leviathan.y + lateralOffset };
+                case "bottom": return { x: this.leviathan.x + lateralOffset, y: this.leviathan.y + distance };
+                case "left": return { x: this.leviathan.x - distance, y: this.leviathan.y + lateralOffset };
+            }
+        }
         const horizontal = 180 + spawn.edgeOffset * (worldWidth - 360);
         const vertical = 180 + spawn.edgeOffset * (worldHeight - 360);
         switch (spawn.edge) {
@@ -1402,12 +1417,7 @@ export class RunScene extends Phaser.Scene {
             throw new Error(`Pula przeciwników ${this.performanceProfile.id} została wyczerpana.`);
         }
         image.enableBody(true, x, y, true, true).setTexture(texture).clearTint().setAlpha(1).setScale(1);
-        if (this.proceduralArt) {
-            image.setCircle(definition.radius);
-        } else {
-            const artScale = role === "siege-engine" ? 2.6 : 2.45;
-            this.setRasterCircle(image, definition.radius * artScale, definition.radius);
-        }
+        this.setRasterCircle(image, getEnemyDisplayWidth(role, this.proceduralArt), definition.collisionRadius);
         image.setCollideWorldBounds(true).setDepth(2);
         const enemy: EnemyEntity = {
             id: this.nextEnemyId++,
@@ -1431,12 +1441,18 @@ export class RunScene extends Phaser.Scene {
         return enemy;
     }
 
+    private setEnemyVisualScale(enemy: EnemyEntity, multiplier: number): void {
+        const definition = enemyDefinitions[enemy.role];
+        const displayWidth = getEnemyDisplayWidth(enemy.role, this.proceduralArt) * multiplier;
+        this.setRasterCircle(enemy.image, displayWidth, definition.collisionRadius);
+    }
+
     private installDevelopmentM9Smoke(): void {
         if (!import.meta.env.DEV || new URLSearchParams(window.location.search).get("m9Smoke") !== "1") {
             return;
         }
         this.leviathan.setPosition(140, 300);
-        const edgeLongbowman = this.spawnEnemy("longbowman", enemyDefinitions.longbowman.radius, 390);
+        const edgeLongbowman = this.spawnEnemy("longbowman", enemyDefinitions.longbowman.collisionRadius, 390);
         const fallbackLongbowman = this.spawnEnemy("longbowman", worldWidth - 120, gatePosition.y);
         const templar = this.spawnEnemy("templar", 260, 300);
         this.developmentM9SmokeState = {
@@ -1527,7 +1543,7 @@ export class RunScene extends Phaser.Scene {
         smoke.reported = true;
         console.info("[M9_SMOKE]", JSON.stringify({
             phase: this.session.getSnapshot().crusadePhaseName,
-            edgeLongbowmanContained: smoke.edgeLongbowman.image.x >= enemyDefinitions.longbowman.radius,
+            edgeLongbowmanContained: smoke.edgeLongbowman.image.x >= enemyDefinitions.longbowman.collisionRadius,
             fallbackObjective,
             templarArmorObserved: Math.abs(templarDamage - hitCount * armoredHitDamage) < 0.01,
             templarDamage,
@@ -1883,7 +1899,16 @@ export class RunScene extends Phaser.Scene {
     };
     private readonly handleVisibilityChange = (): void => this.setPauseReason("blur", document.hidden);
     private readonly handleOrientationChange = (): void => {
-        const portrait = window.innerHeight > window.innerWidth;
+        const navigatorWithClientHints = navigator as Navigator & {
+            readonly userAgentData?: { readonly mobile?: boolean };
+        };
+        const userAgentDataMobile = navigatorWithClientHints.userAgentData?.mobile;
+        const portrait = shouldPauseForPortrait({
+            ...(userAgentDataMobile === undefined ? {} : { userAgentDataMobile }),
+            userAgent: navigator.userAgent,
+            platform: navigator.platform,
+            maxTouchPoints: navigator.maxTouchPoints,
+        }, window.innerWidth, window.innerHeight);
         this.setPauseReason("portrait", portrait);
         if (import.meta.env.DEV) {
             console.info("[M13_ORIENTATION]", JSON.stringify({

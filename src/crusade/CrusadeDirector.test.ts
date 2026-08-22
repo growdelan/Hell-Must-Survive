@@ -32,17 +32,67 @@ describe("CrusadeDirector", () => {
         expect(frameAdvances).toEqual(singleAdvance);
     });
 
-    it("druga faza dodaje nowe role bez spiętrzenia spawnów na granicy", () => {
+    it("rozpoczyna pierwszą fazę bliską falą sześciu ludzi po pół sekundy", () => {
+        const opening = collectSchedule(19, [499, 500]);
+
+        expect(opening).toHaveLength(6);
+        expect(opening.every((spawn) => spawn.scheduledAtMs === 500)).toBe(true);
+        expect(opening.every((spawn) => spawn.phaseId === "first-crusade")).toBe(true);
+        expect(opening.every((spawn) => spawn.groupKind === "opening-wave")).toBe(true);
+        expect(opening.every((spawn) => spawn.placement === "initial-assault")).toBe(true);
+        expect(new Set(opening.map((spawn) => spawn.edge))).toEqual(new Set(["top", "right", "bottom", "left"]));
+    });
+
+    it("tworzy skupione regularne grupy o wymaganych liczebnościach i interwałach", () => {
+        const schedule = collectSchedule(91, [840_000]);
+
+        for (const phase of crusadePhases) {
+            const regularGroups = new Map<number, CrusadeSpawnRequest[]>();
+            for (const spawn of schedule.filter(
+                (entry) => entry.phaseId === phase.id && entry.groupKind === "regular",
+            )) {
+                regularGroups.set(spawn.scheduledAtMs, [...(regularGroups.get(spawn.scheduledAtMs) ?? []), spawn]);
+            }
+            const groupTimes = [...regularGroups.keys()];
+            for (const group of regularGroups.values()) {
+                expect(group.length).toBeGreaterThanOrEqual(phase.regularGroupSize.minimum);
+                expect(group.length).toBeLessThanOrEqual(phase.regularGroupSize.maximum);
+                expect(new Set(group.map((spawn) => spawn.edge)).size).toBe(1);
+                expect(Math.max(...group.map((spawn) => spawn.edgeOffset))
+                    - Math.min(...group.map((spawn) => spawn.edgeOffset))).toBeLessThanOrEqual(0.141);
+            }
+            for (let index = 1; index < groupTimes.length; index += 1) {
+                const interval = groupTimes[index]! - groupTimes[index - 1]!;
+                expect(interval).toBeGreaterThanOrEqual(phase.spawnIntervalMs.minimum);
+                expect(interval).toBeLessThanOrEqual(phase.spawnIntervalMs.maximum);
+            }
+        }
+    });
+
+    it("otwiera kolejne fazy falami 6, 8, 10, 12 i 14 ludzi", () => {
+        const schedule = collectSchedule(17, [840_000]);
+        const openingCounts = crusadePhases.map((phase) => schedule.filter(
+            (spawn) => spawn.phaseId === phase.id && spawn.groupKind === "opening-wave",
+        ).length);
+
+        expect(openingCounts).toEqual([6, 8, 10, 12, 14]);
+        expect(schedule.filter((spawn) => spawn.groupKind === "opening-wave").every(
+            (spawn) => spawn.phaseId === "first-crusade"
+                ? spawn.scheduledAtMs === 500
+                : spawn.scheduledAtMs === getCrusadePhase(spawn.scheduledAtMs).startTimeMs,
+        )).toBe(true);
+    });
+
+    it("druga faza dodaje nowe role i własną falę na granicy", () => {
         const schedule = collectSchedule(77, [180_000, 360_000]);
         const firstPhase = schedule.filter((spawn) => spawn.phaseId === "first-crusade");
         const secondPhase = schedule.filter((spawn) => spawn.phaseId === "consecrated-host");
         const firstRoles = new Set(firstPhase.map((spawn) => spawn.role));
         const secondRoles = new Set(secondPhase.map((spawn) => spawn.role));
-        const boundaryIndex = schedule.findIndex((spawn) => spawn.phaseId === "consecrated-host");
 
         expect(firstRoles).toEqual(new Set(["penitent", "crusader"]));
         expect(secondRoles).toEqual(new Set(["penitent", "crusader", "longbowman", "templar"]));
-        expect(schedule[boundaryIndex]!.scheduledAtMs - schedule[boundaryIndex - 1]!.scheduledAtMs).toBeGreaterThanOrEqual(2_800);
+        expect(secondPhase.filter((spawn) => spawn.scheduledAtMs === 180_000)).toHaveLength(8);
     });
 
     it("zapowiada przejście bez zatrzymywania ani resetowania harmonogramu", () => {
@@ -58,7 +108,7 @@ describe("CrusadeDirector", () => {
     });
 
     it("wykonuje kontrolowany smoke pełnych sześciu minut aktywnego czasu", () => {
-        const schedule = collectSchedule(0x51f15e, Array.from({ length: 3_600 }, (_, index) => (index + 1) * 100));
+        const schedule = collectSchedule(0x51f15e, Array.from({ length: 3_599 }, (_, index) => (index + 1) * 100));
 
         expect(schedule.length).toBeGreaterThan(100);
         expect(schedule.every((spawn) => spawn.scheduledAtMs < 360_000)).toBe(true);

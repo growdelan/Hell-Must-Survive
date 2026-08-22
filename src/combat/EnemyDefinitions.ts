@@ -9,7 +9,9 @@ export interface EnemyDefinition {
     readonly leviathanDamage: number;
     readonly gateDamage: number;
     readonly soulsValue: number;
-    readonly radius: number;
+    readonly displayWidth: number;
+    readonly proceduralDisplayWidth?: number;
+    readonly collisionRadius: number;
     readonly tint: number;
     readonly damageTakenMultiplier: number;
     readonly preferredMinimumRange?: number;
@@ -26,7 +28,8 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 9,
         gateDamage: 13,
         soulsValue: 20,
-        radius: 18,
+        displayWidth: 29,
+        collisionRadius: 12,
         tint: 0xe8d695,
         damageTakenMultiplier: 1,
     },
@@ -39,7 +42,8 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 16,
         gateDamage: 16,
         soulsValue: 30,
-        radius: 23,
+        displayWidth: 37,
+        collisionRadius: 15,
         tint: 0x9fb4ca,
         damageTakenMultiplier: 1,
     },
@@ -53,7 +57,8 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 13,
         gateDamage: 13,
         soulsValue: 32,
-        radius: 19,
+        displayWidth: 30,
+        collisionRadius: 12,
         tint: 0x85b477,
         damageTakenMultiplier: 1,
         leviathanContactRange: 720,
@@ -67,7 +72,8 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 21,
         gateDamage: 21,
         soulsValue: 48,
-        radius: 27,
+        displayWidth: 43,
+        collisionRadius: 18,
         tint: 0xd9dce8,
         damageTakenMultiplier: 0.65,
     },
@@ -80,7 +86,8 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 11,
         gateDamage: 11,
         soulsValue: 44,
-        radius: 22,
+        displayWidth: 35,
+        collisionRadius: 14,
         tint: 0xf0df9f,
         damageTakenMultiplier: 1,
         preferredMinimumRange: 180,
@@ -94,7 +101,8 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 15,
         gateDamage: 15,
         soulsValue: 56,
-        radius: 24,
+        displayWidth: 38,
+        collisionRadius: 16,
         tint: 0xc39ce5,
         damageTakenMultiplier: 1,
         preferredMinimumRange: 210,
@@ -108,7 +116,8 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 28,
         gateDamage: 24,
         soulsValue: 72,
-        radius: 29,
+        displayWidth: 46,
+        collisionRadius: 19,
         tint: 0xf1c45e,
         damageTakenMultiplier: 0.72,
     },
@@ -121,11 +130,18 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         leviathanDamage: 0,
         gateDamage: 78,
         soulsValue: 110,
-        radius: 38,
+        displayWidth: 98.8,
+        proceduralDisplayWidth: 88,
+        collisionRadius: 38,
         tint: 0x9e5942,
         damageTakenMultiplier: 0.8,
     },
 };
+
+export function getEnemyDisplayWidth(role: EnemyRole, proceduralArt: boolean): number {
+    const definition = enemyDefinitions[role];
+    return proceduralArt ? definition.proceduralDisplayWidth ?? definition.displayWidth : definition.displayWidth;
+}
 
 export function applyEnemyDamage(role: EnemyRole, currentHp: number, damage: number, ignoresArmor = false): number {
     if (!Number.isFinite(damage) || damage <= 0) {

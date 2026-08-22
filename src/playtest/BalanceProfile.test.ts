@@ -4,8 +4,8 @@ import { playtestBalanceProfile, scaleIncomingDamage } from "./BalanceProfile";
 
 describe("profil balansu wewnętrznego playtestu", () => {
     it("skaluje rzeczywiste obrażenia bez tworzenia odporności", () => {
-        expect(scaleIncomingDamage(100, playtestBalanceProfile.incomingLeviathanDamageMultiplier)).toBe(3);
-        expect(scaleIncomingDamage(100, playtestBalanceProfile.incomingGateDamageMultiplier)).toBeCloseTo(14);
+        expect(scaleIncomingDamage(100, playtestBalanceProfile.incomingLeviathanDamageMultiplier)).toBeCloseTo(7);
+        expect(scaleIncomingDamage(100, playtestBalanceProfile.incomingGateDamageMultiplier)).toBeCloseTo(16);
         expect(scaleIncomingDamage(100, 0)).toBe(0);
         expect(scaleIncomingDamage(100, 2)).toBe(100);
     });

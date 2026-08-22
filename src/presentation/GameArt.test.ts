@@ -42,12 +42,23 @@ describe("katalog rasterowej oprawy", () => {
     it.each([
         ["Lewiatan", 192, 256, 112, 42],
         ["Gabriel", 192, 256, 118, 46],
-        ["Penitent", 192, 256, 44.1, 18],
+        ["Penitent", 192, 256, 29, 12],
         ["Soul", 128, 128, 30, 10],
     ])("utrzymuje logiczny promień %s niezależnie od rozmiaru bitmapy", (_name, width, height, displayWidth, radius) => {
         const body = getScaledCircleBody(width, height, displayWidth, radius);
         expect(body.radius * (displayWidth / width)).toBeCloseTo(radius);
         expect((body.offsetX + body.radius) * (displayWidth / width)).toBeCloseTo(displayWidth / 2);
+    });
+
+    it.each([
+        ["zwykły atak", 29, 1.14, 12],
+        ["szarża Paladyna", 46, 1.18, 19],
+    ])("utrzymuje stały hitbox podczas animacji: %s", (_name, baseDisplayWidth, multiplier, collisionRadius) => {
+        const sourceWidth = 192;
+        const displayWidth = baseDisplayWidth * multiplier;
+        const body = getScaledCircleBody(sourceWidth, 256, displayWidth, collisionRadius);
+
+        expect(body.radius * (displayWidth / sourceWidth)).toBeCloseTo(collisionRadius);
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {

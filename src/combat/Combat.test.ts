@@ -9,7 +9,7 @@ import {
     velocityTowardsTarget,
     rangedMovementTowardsBand,
 } from "./Combat";
-import { applyEnemyDamage, enemyDefinitions } from "./EnemyDefinitions";
+import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "./EnemyDefinitions";
 
 describe("obrażenia", () => {
     it("ogranicza HP do zera i ignoruje niedodatnie obrażenia", () => {
@@ -82,6 +82,25 @@ describe("targetowanie", () => {
         )).toBe("gate");
         expect(enemyDefinitions["siege-engine"].gateDamage).toBeGreaterThan(enemyDefinitions.templar.gateDamage * 3);
         expect(enemyDefinitions["siege-engine"].attackCooldownMs).toBeGreaterThan(enemyDefinitions.templar.attackCooldownMs);
+    });
+
+    it("oddziela zmniejszoną prezentację i kolizję ludzi od niezmienionej machiny", () => {
+        expect(Object.fromEntries(Object.entries(enemyDefinitions).map(([role, definition]) => [
+            role,
+            [definition.displayWidth, definition.collisionRadius],
+        ]))).toEqual({
+            penitent: [29, 12],
+            crusader: [37, 15],
+            longbowman: [30, 12],
+            templar: [43, 18],
+            priest: [35, 14],
+            exorcist: [38, 16],
+            paladin: [46, 19],
+            "siege-engine": [98.8, 38],
+        });
+        expect(getEnemyDisplayWidth("siege-engine", false)).toBe(98.8);
+        expect(getEnemyDisplayWidth("siege-engine", true)).toBe(88);
+        expect(getEnemyDisplayWidth("paladin", true)).toBe(46);
     });
 
     it("Longbowman wycofuje się z bliska i zatrzymuje w paśmie ostrzału", () => {

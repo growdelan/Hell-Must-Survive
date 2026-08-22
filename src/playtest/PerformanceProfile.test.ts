@@ -7,7 +7,8 @@ describe("profile i pomiar wydajności playtestu", () => {
         expect(selectPerformanceProfile(5, 720)).toBe(performanceProfiles.mobile);
         expect(selectPerformanceProfile(0, 640)).toBe(performanceProfiles.mobile);
         expect(selectPerformanceProfile(0, 900)).toBe(performanceProfiles.desktop);
-        expect(performanceProfiles.mobile.enemyLimit).toBeLessThan(performanceProfiles.desktop.enemyLimit);
+        expect(performanceProfiles.desktop).toMatchObject({ enemyLimit: 64, soulLimit: 96, broodLimit: 24 });
+        expect(performanceProfiles.mobile).toMatchObject({ enemyLimit: 44, soulLimit: 72, broodLimit: 18 });
     });
 
     it("raportuje średnią, p95 i przekroczenia budżetu", () => {
