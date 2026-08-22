@@ -1,6 +1,6 @@
 # Hell Must Survive
 
-Projekt gry przeglądarkowej w TypeScript, Phaser 3 i Vite.
+Przeglądarkowy survivors-like w TypeScript, Phaser 3 i Vite. Gracz steruje Lewiatanem, broni Wrót Piekła, rozwija jeden z trzech kierunków mutacji i mierzy się z pięcioma fazami krucjaty oraz finałowym bossem.
 
 ## Wymagania
 
@@ -19,11 +19,23 @@ npm install
 npm run dev
 ```
 
+Gra działa na desktopie i mobile web w orientacji landscape.
+
+## Sterowanie
+
+- Klawiatura: `WASD` albo strzałki; `Escape` przełącza pauzę.
+- Gamepad: lewy analog albo D-pad; przycisk menu przełącza pauzę.
+- Mobile: wirtualny joystick w lewym dolnym rogu.
+- Karty wybiera się myszą, dotykiem, klawiszami `1`–`3`, strzałkami i `Enter` albo gamepadem.
+- Portrait zatrzymuje run do czasu powrotu do landscape.
+
 ## Walidacja
 
 ```bash
 ./scripts/verify.sh
 ```
+
+Walidacja uruchamia testy Vitest, kontrolę typów TypeScript i produkcyjny build Vite.
 
 ## Build produkcyjny
 

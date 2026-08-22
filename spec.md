@@ -28,7 +28,7 @@
 - Utrata fokusu, ręczna pauza, level-up i portrait są niezależnymi powodami zatrzymania gry.
 - Mobile web jest obsługiwane w landscape; portrait wyświetla blokującą planszę obrotu.
 - HUD pokazuje HP Lewiatana, HP Wrót, Souls, poziom, timer, fazę, upgrade'y i zagrożenie Wrót poza ekranem.
-- MVP używa proceduralnych placeholderów podczas implementacji, a przed playtestem otrzymuje spójne rasterowe assety.
+- Build playtestowy używa rasterowych assetów z `public/assets`; proceduralne odpowiedniki są dostępne wyłącznie jako fallback deweloperski.
 
 ### Reguły progresji
 
@@ -102,9 +102,10 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 
 ### Assety i narzędzia deweloperskie
 
-- Do Milestone 11 mechaniki używają czytelnych kształtów, warstw i VFX tworzonych w Phaserze.
-- Rasterowe assety playtestowe trafiają do `public/assets`; proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug.
+- Produkcyjny build używa 55 rasterowych assetów playtestowych z `public/assets`, obejmujących postacie, świat, mutacje i ikony kart.
+- Proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug; brak wymaganego rastra w produkcji jest jawnym błędem preloadu.
 - Seed, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV` i nie trafiają do produkcyjnego przepływu użytkownika.
+- Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
 - MVP nie wysyła telemetrii, nie używa backendu, nie zapisuje progresji i nie wymaga sekretów.
 
 ## Decyzje techniczne
@@ -164,6 +165,16 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: przekroczenie limitu blokuje nowy spawn, a docelowe wartości zostaną ustalone pomiarem.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 7–13.
 
+- Decyzja: utrzymywać osobne profile limitów dla desktopu i mobile oraz jawne mnożniki obrażeń runu.
+- Uzasadnienie: reprezentatywna końcówka ma zachować responsywność bez ukrytej nietykalności w scenariuszach walidacyjnych.
+- Konsekwencje: desktop używa limitów 24 przeciwników, 64 Souls i 24 jednostek pomiotu, mobile 20/48/18; obrażenia Lewiatana i Wrót są mnożone odpowiednio przez 0,03 i 0,14.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 13.
+
+- Decyzja: używać proceduralnego WebAudio do sygnałów pierwszego MVP.
+- Uzasadnienie: Souls, level-up, transformacje, Wrota, fazy, oblężenie, boss i wynik wymagają czytelnego feedbacku bez rozpoczynania finalnej produkcji audio.
+- Konsekwencje: audio wymaga gestu użytkownika; finalna muzyka i produkcja dźwięku pozostają poza zakresem.
+- Dotyczy PRD / milestone'u: PRD 000; Milestone 13.
+
 - Decyzja: dodać Vitest jako jedyny framework testowy i nie dodawać Playwrighta w MVP.
 - Uzasadnienie: czyste modele potrzebują szybkich testów regresji, natomiast zachowanie scen może być sprawdzane kontrolowanym smoke testem Codexa w przeglądarce.
 - Konsekwencje: `./scripts/verify.sh` po Milestone 1 uruchamia testy, typecheck i build; E2E w repo pozostaje poza zakresem.
@@ -204,9 +215,9 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 ## Otwarte decyzje i TODO
 
-- TODO: ustalić dokładne statystyki, częstotliwości spawnów, rozmiar siatki Corruption i limity obiektów na podstawie pomiarów kolejnych milestone'ów.
+- TODO: dostroić dokładne statystyki, częstotliwości spawnów i rozmiar siatki Corruption na podstawie wyników playtestu.
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
-- TODO: przed zakończeniem Milestone 13 ustalić liczbę testerów oraz próg jakościowy decydujący o dalszym rozwoju.
+- TODO: przed rozpoczęciem wewnętrznego playtestu ustalić liczbę testerów oraz próg jakościowy decydujący o dalszym rozwoju.
 - TODO: po rasterowym art passie zatwierdzić finalne nazwy robocze i kierunek oprawy.
 - TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
 
@@ -220,5 +231,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-21.
-- Aktualny zakres obowiązywania: fundament TypeScript + Phaser 3 + Vite oraz kompletna specyfikacja techniczna pierwszego MVP wynikająca z PRD 000.
+- Ostatnia aktualizacja: 2026-08-22.
+- Aktualny zakres obowiązywania: kompletny build techniczny pierwszego MVP wynikający z PRD 000, gotowy do wewnętrznego playtestu po ustaleniu bramki produktowej.
