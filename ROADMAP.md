@@ -120,7 +120,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 22 — ręczna bramka balansu PRD 001
 
-- Status: `blocked`.
+- Status: `done`.
 - Cel: zdecydować na podstawie sześciu ręcznych runów, czy rebalans realizuje trudność i apogeum wymagane przez PRD 001.
 - Kryteria akceptacji:
   - Tester wykonuje po jednym runie dla trzech czystych i trzech hybrydowych buildów w normalnym tempie.
@@ -139,7 +139,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 23 — mierzalny i użyteczny rdzeń Corruption
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: uczynić bazowe Corruption widocznym, mierzalnym i zgodnym z obietnicą `×1,2` szybkości wszystkich bezpośrednich ataków.
 - Kryteria akceptacji:
   - Każda rozliczona śmierć przeciwnika tworzy dokładnie jedną trwałą plamę zależną od roli, a nakładanie nie podwaja pokrycia.
@@ -154,7 +154,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 24 — pierwszy wybór specjalizacji Corruption
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: przy 5% zaoferować jeden niezależny wybór, który natychmiast daje odczuwalną i samodzielnie użyteczną moc.
 - Kryteria akceptacji:
   - Pierwsze przekroczenie 5% ustawia nieodwracalny wybór spośród dokładnie trzech zawsze legalnych specjalizacji i zatrzymuje aktywny czas.
@@ -169,7 +169,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 25 — Living Hell i świeże źródła rozrostu
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: osiągać około 20% pokrycia w czwartej minucie przez walkę w różnych miejscach, bez samoczynnego przejęcia mapy i reakcji łańcuchowych.
 - Kryteria akceptacji:
   - Przy 20% odblokowuje się `Living Hell`, a legalne świeże plamy otrzymują skończony, seedowany czas i budżet wzrostu zapisany w profilu danych.
@@ -184,7 +184,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 26 — Infernal Growth i teren ofensywny
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: przy 40% nadać każdej specjalizacji trzeci, wyraźny efekt walki bez naruszania odporności i czytelności telegrafów.
 - Kryteria akceptacji:
   - Osiągnięcie 40% około ósmej minuty nieodwracalnie odblokowuje `Infernal Growth` i trzeci poziom wybranej specjalizacji.
@@ -199,7 +199,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 27 — Hell Claims All
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: nagrodzić 70% pokrycia finałową globalizacją specjalizacji i doprowadzić aktywny run do niemal pełnego przejęcia mapy.
 - Kryteria akceptacji:
   - Pierwsze osiągnięcie 70% około 12:00–13:00 odblokowuje `Hell Claims All` na resztę runu, nawet gdy Gabriel później obniży bieżący procent.
@@ -214,7 +214,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 28 — rasterowa przemiana areny
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: pokazać przejście od zwykłej ziemi do pełnego Piekła bez utraty czytelności walki na desktopie i mobile.
 - Kryteria akceptacji:
   - Z użyciem skillu `imagegen` powstają trzy przezroczyste warstwy etapów `Living Hell`, `Infernal Growth`, `Hell Claims All` oraz trzy ilustracje specjalizacji zgodne z istniejącą oprawą.
@@ -229,7 +229,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 29 — limity i wydajność końcówki Corruption
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: utrzymać budżet wydajności przy pełnym Piekle, Impach, szczelinach, kolcach, hordzie i Gabrielu.
 - Kryteria akceptacji:
   - Profile desktop/mobile mają jawne, przetestowane podlimity Impów oraz osobne limity szczelin i kolców, które nie wypierają wrogich pocisków ani stref.
@@ -243,7 +243,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 30 — build technicznie gotowy do playtestu PRD 002
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: potwierdzić pełną spójność PRD 002 i brak regresji przed sześcioma ręcznymi runami.
 - Kryteria akceptacji:
   - Pełna macierz obejmuje trzy czyste i trzy hybrydowe buildy, każdą specjalizację dwa razy, wszystkie progi, rzeczywiste obrażenia i możliwą porażkę.
@@ -257,7 +257,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 31 — ręczna bramka Corruption i balansu
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zdecydować na podstawie sześciu pełnych runów, czy Corruption przywraca trudny, lecz przechodni balans i daje czytelny drugi cel.
 - Kryteria akceptacji:
   - Tester wykonuje trzy czyste i trzy hybrydowe buildy w normalnym tempie, a każda specjalizacja występuje dokładnie dwa razy.
@@ -268,7 +268,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 - Zakres: sześć ręcznych runów, tabela pokrycia i progresji, ocena trzech specjalizacji oraz decyzja o akceptacji albo osobnym ograniczonym strojeniu.
 - Poza zakresem: automatyczne strojenie po wynikach, publiczna kohorta i fizyczne mobile QA.
 - Walidacja: tabela sześciu wyników z buildem, specjalizacją, czasami progów, transformacjami, wynikiem, przyczyną porażki i oceną czytelności.
-- Zależności i ryzyka: zależy od Milestone'u 30 i działania użytkownika; mała próbka jest wewnętrzną bramką jakości, nie pomiarem statystycznym szerokiej populacji.
+- Zależności i ryzyka: zależał od Milestone'u 30 i działania użytkownika; pełna tabela sześciu runów została wykonana, a użytkownik zaakceptował obecny balans jako bardzo trudny, lecz odpowiedni na ten etap. Mała próbka pozostaje wewnętrzną bramką jakości, a nie pomiarem statystycznym szerokiej populacji.
 
 ## Ukończone milestone'y
 

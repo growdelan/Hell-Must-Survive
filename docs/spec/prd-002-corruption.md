@@ -121,7 +121,9 @@ Impy są osobnym wariantem prezentacji pomiotu, ale respektują wspólny twardy 
 - Macierz końcowa obejmuje trzy czyste i trzy hybrydowe buildy, każdą specjalizację dwukrotnie, scenariusz bez ruchu, czyszczenie Gabriela, Exorcism, restart oraz profile desktop/mobile.
 - Bramka wydajności pozostaje około 60 FPS desktop i minimum 30 FPS mobile w reprezentatywnej końcówce.
 
-## Otwarte parametry
+## Ustalone parametry
 
-- TODO: Milestone 25 ustala budżet i czas wzrostu świeżych plam dla etapów 20/40/70 na podstawie okien 1:00/4:00/8:00/12:00–13:00/15:00 oraz testu antycampingowego.
-- TODO: Milestone 25 ustala bazowe obrażenia, cooldown ataku oraz podlimity Impów desktop/mobile bez przekroczenia wspólnego limitu pomiotu.
+- Parametry rozrostu wynoszą odpowiednio: `Living Hell` — `6000 ms`, 14 komórek, interwał `320 ms`; `Infernal Growth` — `7500 ms`, 22 komórki, interwał `300 ms`; `Hell Claims All` — `9000 ms`, 36 komórek, interwał `240 ms`.
+- Imp żyje `8000 ms`, zadaje 24 surowe obrażenia z cooldownem `900 ms`; podlimit wynosi 6 na desktopie i 4 na mobile, z zachowaniem wspólnego limitu pomiotu.
+- Osobne limity efektów Corruption wynoszą: desktop — 4 szczeliny i 6 kolców; mobile — 2 szczeliny i 3 kolce.
+- Ręczna tabela sześciu runów zaakceptowała aktualny balans jako bardzo trudny, lecz odpowiedni na obecny etap. Dalsze strojenie wymaga nowych danych z playtestów.

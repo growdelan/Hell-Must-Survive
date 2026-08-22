@@ -37,6 +37,8 @@ Gra działa na desktopie i mobile web w orientacji landscape.
 
 Walidacja uruchamia testy Vitest, kontrolę typów TypeScript i produkcyjny build Vite.
 
+W trybie deweloperskim parametr `?measureCorruptionPerformance=1` uruchamia 30-sekundowy scenariusz pomiarowy końcówki z Gabrielem i co najmniej 90% Corruption. Wynik jest wypisywany w konsoli jako `[M29_PERF]`; celem jest około 60 FPS na desktopie i minimum 30 FPS w profilu mobile.
+
 ## Build produkcyjny
 
 ```bash
