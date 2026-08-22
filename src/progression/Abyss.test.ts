@@ -83,13 +83,15 @@ describe("ścieżka Abyss", () => {
     });
 
     it("Beneath All Things wybiera gęstą grupę i respektuje odporność bossa", () => {
-        const hits = resolveBeneathAllThings({ x: 0, y: 0 }, [
+        const resolution = resolveBeneathAllThings({ x: 0, y: 0 }, [
             { id: 1, x: 300, y: 0, hp: 100, targetClass: "regular" },
             { id: 2, x: 340, y: 0, hp: 500, targetClass: "elite" },
             { id: 3, x: 360, y: 0, hp: 5000, targetClass: "boss" },
             { id: 4, x: -500, y: -500, hp: 100, targetClass: "regular" },
         ]);
 
+        const hits = resolution.hits;
+        expect(resolution.center).toEqual({ x: 300, y: 0 });
         expect(hits.map((hit) => hit.targetId)).toEqual([1, 2, 3]);
         expect(hits.find((hit) => hit.targetId === 3)).toMatchObject({ damage: 180, pull: { x: 0, y: 0 } });
         expect(Math.hypot(hits.find((hit) => hit.targetId === 2)!.pull.x, hits.find((hit) => hit.targetId === 2)!.pull.y))

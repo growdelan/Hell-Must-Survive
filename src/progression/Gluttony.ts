@@ -4,6 +4,7 @@ import type { WorldPoint } from "../combat/Combat";
 export const gluttonyAwakeningThreshold = 4;
 export const gluttonyAscendantThreshold = 10;
 export const endlessMawCooldownMs = 4800;
+export const endlessMawRadius = 260;
 
 export type DevourAttackMode = "none" | "devour" | "endlessMaw";
 
@@ -127,7 +128,8 @@ export function resolveEndlessMaw(origin: WorldPoint, targets: readonly DevourTa
         boss: 160,
     };
     return targets
-        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y) <= 260)
+        .filter((target) => target.hp > 0
+            && Math.hypot(target.x - origin.x, target.y - origin.y) <= endlessMawRadius)
         .sort((first, second) => {
             const firstDistance = Math.hypot(first.x - origin.x, first.y - origin.y);
             const secondDistance = Math.hypot(second.x - origin.x, second.y - origin.y);

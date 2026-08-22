@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    getDevelopmentScenarioEvidencePolicy,
     playtestScenarios,
     resolveDevelopmentRunPolicy,
     resolveDevelopmentScenario,
@@ -58,5 +59,27 @@ describe("macierz przyspieszonych scenariuszy playtestowych", () => {
             protectsRun: false, forcesBossDefeat: false,
         });
         expect(resolveDevelopmentRunPolicy(false, "?normalValidation=1")).toBeUndefined();
+    });
+
+    it("raportuje antycamping jako walidację z możliwą porażką i liczonymi obrażeniami", () => {
+        const antiCamping = resolveDevelopmentScenarioMode(
+            true,
+            "?playtestScenario=pure-gluttony&antiCamping=1",
+        )!;
+        const navigation = resolveDevelopmentScenarioMode(
+            true,
+            "?playtestScenario=pure-gluttony&navigationSmoke=1",
+        )!;
+
+        expect(getDevelopmentScenarioEvidencePolicy(antiCamping)).toEqual({
+            validationKind: "anti-camping-validation",
+            countsIncomingDamage: true,
+            lossRemainedPossible: true,
+        });
+        expect(getDevelopmentScenarioEvidencePolicy(navigation)).toEqual({
+            validationKind: "navigation-harness",
+            countsIncomingDamage: false,
+            lossRemainedPossible: false,
+        });
     });
 });

@@ -45,6 +45,15 @@ export interface PaladinChargePlan {
     readonly durationMs: number;
 }
 
+export function getPaladinChargeVelocity(origin: WorldPoint, target: WorldPoint): WorldPoint {
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const distance = Math.hypot(dx, dy);
+    return distance === 0
+        ? { x: 0, y: 0 }
+        : { x: dx / distance * paladinChargeSpeed, y: dy / distance * paladinChargeSpeed };
+}
+
 export function createPaladinChargePlan(origin: WorldPoint, target: WorldPoint): PaladinChargePlan {
     const distance = Math.hypot(target.x - origin.x, target.y - origin.y);
     return {

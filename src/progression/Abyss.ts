@@ -4,6 +4,8 @@ import type { DevourTarget, DevourTargetClass } from "./DevouringMaw";
 export const abyssAwakeningThreshold = 4;
 export const abyssAscendantThreshold = 10;
 export const beneathAllThingsCooldownMs = 6200;
+export const beneathAllThingsAcquisitionRange = 420;
+export const beneathAllThingsRadius = 140;
 
 export interface AbyssRanks {
     readonly grasp: number;
@@ -29,6 +31,11 @@ export interface TentacleHit {
     readonly damage: number;
     readonly strikeCount: number;
     readonly pull: WorldPoint;
+}
+
+export interface BeneathAllThingsResolution {
+    readonly center?: WorldPoint;
+    readonly hits: readonly TentacleHit[];
 }
 
 export interface AbyssVisualState {
@@ -156,23 +163,26 @@ export function resolveTentacleAttack(
     });
 }
 
-export function resolveBeneathAllThings(origin: WorldPoint, targets: readonly DevourTarget[]): TentacleHit[] {
-    const acquisitionRange = 420;
-    const alive = targets.filter((target) => target.hp > 0 && distanceSquared(origin, target) <= acquisitionRange ** 2);
+export function resolveBeneathAllThings(
+    origin: WorldPoint,
+    targets: readonly DevourTarget[],
+): BeneathAllThingsResolution {
+    const alive = targets.filter((target) => target.hp > 0
+        && distanceSquared(origin, target) <= beneathAllThingsAcquisitionRange ** 2);
     if (alive.length === 0) {
-        return [];
+        return { hits: [] };
     }
-    const radius = 140;
     const center = alive.reduce((best, candidate) => {
-        const count = alive.reduce((total, target) => total + (distanceSquared(candidate, target) <= radius ** 2 ? 1 : 0), 0);
+        const count = alive.reduce((total, target) => total
+            + (distanceSquared(candidate, target) <= beneathAllThingsRadius ** 2 ? 1 : 0), 0);
         return count > best.count || (count === best.count && candidate.id < best.target.id)
             ? { target: candidate, count }
             : best;
     }, { target: alive[0]!, count: 0 }).target;
     const damage: Readonly<Record<DevourTargetClass, number>> = { regular: 180, elite: 260, boss: 180 };
 
-    return alive
-        .filter((target) => distanceSquared(center, target) <= radius ** 2)
+    const hits = alive
+        .filter((target) => distanceSquared(center, target) <= beneathAllThingsRadius ** 2)
         .sort((first, second) => distanceSquared(center, first) - distanceSquared(center, second) || first.id - second.id)
         .slice(0, 8)
         .map((target) => ({
@@ -184,6 +194,7 @@ export function resolveBeneathAllThings(origin: WorldPoint, targets: readonly De
                 ? { x: 0, y: 0 }
                 : displacementTowards(target, center, 105 * pullResistance(target.targetClass)),
         }));
+    return { center: { x: center.x, y: center.y }, hits };
 }
 
 function pullResistance(targetClass: DevourTargetClass): number {

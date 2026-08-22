@@ -9,9 +9,20 @@ import {
     gabrielWideStrikeRadius,
     getMinimumEscapeTimeMs,
 } from "../combat/Gabriel";
-import { getTentacleProfile, resolveBeneathAllThings, type AbyssRanks } from "../progression/Abyss";
+import {
+    beneathAllThingsAcquisitionRange,
+    beneathAllThingsRadius,
+    getTentacleProfile,
+    resolveBeneathAllThings,
+    type AbyssRanks,
+} from "../progression/Abyss";
 import { getDevourProfile } from "../progression/DevouringMaw";
-import { getRuptureProfile, getSecondMouthProfile, resolveEndlessMaw } from "../progression/Gluttony";
+import {
+    endlessMawRadius,
+    getRuptureProfile,
+    getSecondMouthProfile,
+    resolveEndlessMaw,
+} from "../progression/Gluttony";
 import { BroodSystem, getInfernalSpinesProfile, parasiticBirthRange } from "../progression/Hellspawn";
 import { gateBodyContract } from "../presentation/GameArt";
 import { canonicalBuildCoverageRanges, getCoveredApproachCount, getMainGateApproaches } from "./AntiCamping";
@@ -33,6 +44,9 @@ describe("kontrakty balansu Milestone 18", () => {
             .toEqual([210, 280, 350, 420]);
         expect([1, 2, 3].map((rank) => getInfernalSpinesProfile(rank)!.range)).toEqual([125, 165, 210]);
         expect(parasiticBirthRange).toBe(165);
+        expect(endlessMawRadius).toBe(260);
+        expect(beneathAllThingsAcquisitionRange).toBe(420);
+        expect(beneathAllThingsRadius).toBe(140);
 
         const brood = new BroodSystem({ maxActive: 4 });
         brood.setBuild({ broodWithin: 0, parasiticBirth: 0, infernalSpines: 0, livingCarcass: 3, broodmother: 0 }, false);
@@ -61,14 +75,15 @@ describe("kontrakty balansu Milestone 18", () => {
     });
 
     it("ogranicza pozyskanie i skupisko Beneath All Things względem Lewiatana", () => {
-        const hits = resolveBeneathAllThings({ x: 0, y: 0 }, [
+        const resolution = resolveBeneathAllThings({ x: 0, y: 0 }, [
             { id: 1, x: 400, y: 0, hp: 100, targetClass: "regular" },
             { id: 2, x: 420, y: 0, hp: 100, targetClass: "regular" },
             { id: 3, x: 430, y: 0, hp: 100, targetClass: "regular" },
             { id: 4, x: 540, y: 0, hp: 100, targetClass: "regular" },
         ]);
 
-        expect(hits.map((hit) => hit.targetId)).toEqual([1, 2]);
+        expect(resolution.center).toEqual({ x: 400, y: 0 });
+        expect(resolution.hits.map((hit) => hit.targetId)).toEqual([1, 2]);
     });
 
     it("żaden kanoniczny build przy Wrotach nie pokrywa czterech głównych podejść", () => {

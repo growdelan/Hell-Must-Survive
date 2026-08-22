@@ -28,10 +28,10 @@ import {
 import {
     assignGateAttackPoints,
     createPaladinChargePlan,
+    getPaladinChargeVelocity,
     getCrossedGateThresholds,
     getNearestPointOnGateOutline,
     isGateAttackInRange,
-    paladinChargeSpeed,
     registerGateBodyColliders,
 } from "../combat/LateEnemyBehaviors";
 import {
@@ -48,6 +48,7 @@ import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTarge
 import {
     createRuptureCorruptionRequest,
     endlessMawCooldownMs,
+    endlessMawRadius,
     getDevourAttackMode,
     getRuptureProfile,
     getSecondMouthProfile,
@@ -67,6 +68,7 @@ import {
 } from "../presentation/GameArt";
 import {
     beneathAllThingsCooldownMs,
+    beneathAllThingsRadius,
     getTentacleProfile,
     resolveBeneathAllThings,
     resolveTentacleAttack,
@@ -119,6 +121,7 @@ import {
 } from "../playtest/PerformanceProfile";
 import {
     getAntiCampingPresetUpgradeIds,
+    getDevelopmentScenarioEvidencePolicy,
     resolveDevelopmentRunPolicy,
     resolveDevelopmentScenarioMode,
     type DevelopmentRunPolicy,
@@ -518,6 +521,7 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
         enemyAttacks.push(...this.updateEnemyProjectiles(delta, activeTimeMs));
         enemyAttacks.push(...this.updateAbilityZones(activeTimeMs));
         this.performAutoAttack();
@@ -574,7 +578,13 @@ export class RunScene extends Phaser.Scene {
                     ? 0xcf3c68
                     : enemyDefinitions[enemy.role].tint);
             enemy.attackCooldownMs -= delta;
-            enemyAttacks.push(...this.updateEnemy(enemy, delta, gateAttackers));
+            enemyAttacks.push(...this.updateEnemy(
+                enemy,
+                delta,
+                gateAttackers,
+                activeTimeMs,
+                phaseSpeedMultiplier,
+            ));
         }
 
         this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
@@ -669,8 +679,10 @@ export class RunScene extends Phaser.Scene {
             this.recordDevourKill(enemy, "devour");
         }
         if (attackMode === "endlessMaw") {
-            this.attackGraphics.fillStyle(0xf23d44, 0.34).fillCircle(this.leviathan.x, this.leviathan.y, 360);
-            this.attackGraphics.lineStyle(12, 0xffbf69, 0.78).strokeCircle(this.leviathan.x, this.leviathan.y, 360);
+            this.attackGraphics.fillStyle(0xf23d44, 0.34)
+                .fillCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius);
+            this.attackGraphics.lineStyle(12, 0xffbf69, 0.78)
+                .strokeCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius);
         } else {
             const angle = Math.atan2(this.facing.y, this.facing.x);
             this.attackGraphics.fillStyle(0xd43e51, 0.28).slice(
@@ -764,11 +776,11 @@ export class RunScene extends Phaser.Scene {
         if (this.session.getSnapshot().ascendantPath !== "abyss" || this.beneathCooldownMs > 0) {
             return;
         }
-        const hits = resolveBeneathAllThings(this.leviathan, this.getDevourTargets());
-        if (hits.length === 0) {
+        const resolution = resolveBeneathAllThings(this.leviathan, this.getDevourTargets());
+        if (resolution.hits.length === 0) {
             return;
         }
-        this.applyTentacleHits(hits, true);
+        this.applyTentacleHits(resolution.hits, true, resolution.center);
         this.beneathCooldownMs = beneathAllThingsCooldownMs;
     }
 
@@ -918,7 +930,11 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private applyTentacleHits(hits: readonly TentacleHit[], isBeneath: boolean): void {
+    private applyTentacleHits(
+        hits: readonly TentacleHit[],
+        isBeneath: boolean,
+        effectCenter?: { readonly x: number; readonly y: number },
+    ): void {
         const affected: EnemyEntity[] = [];
         const devouredEnemies: EnemyEntity[] = [];
         const hasFeedingTentacles = this.session.getUpgradeRank("feeding-tentacles") > 0;
@@ -968,11 +984,11 @@ export class RunScene extends Phaser.Scene {
                 this.leviathan.y,
             );
         }
-        if (isBeneath && affected.length > 0) {
-            const centerX = affected.reduce((sum, enemy) => sum + enemy.image.x, 0) / affected.length;
-            const centerY = affected.reduce((sum, enemy) => sum + enemy.image.y, 0) / affected.length;
-            this.attackGraphics.fillStyle(0x160522, 0.58).fillCircle(centerX, centerY, 190);
-            this.attackGraphics.lineStyle(7, 0x9a62d0, 0.78).strokeCircle(centerX, centerY, 190);
+        if (isBeneath && affected.length > 0 && effectCenter !== undefined) {
+            this.attackGraphics.fillStyle(0x160522, 0.58)
+                .fillCircle(effectCenter.x, effectCenter.y, beneathAllThingsRadius);
+            this.attackGraphics.lineStyle(7, 0x9a62d0, 0.78)
+                .strokeCircle(effectCenter.x, effectCenter.y, beneathAllThingsRadius);
         }
     }
 
@@ -1083,10 +1099,17 @@ export class RunScene extends Phaser.Scene {
         enemy: EnemyEntity,
         delta: number,
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+        activeTimeMs: number,
+        phaseSpeedMultiplier: number,
     ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
-        const phaseSpeedMultiplier = this.getEnemyPhaseSpeedMultiplier();
-        const specialUpdate = this.updateEnemyAbility(enemy, delta, gateAttackers);
+        const specialUpdate = this.updateEnemyAbility(
+            enemy,
+            delta,
+            gateAttackers,
+            activeTimeMs,
+            phaseSpeedMultiplier,
+        );
         if (specialUpdate.handled) {
             return specialUpdate.attacks;
         }
@@ -1159,18 +1182,15 @@ export class RunScene extends Phaser.Scene {
         enemy: EnemyEntity,
         delta: number,
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+        activeTimeMs: number,
+        phaseSpeedMultiplier: number,
     ): { readonly handled: boolean; readonly attacks: readonly EnemyAttack[] } {
         enemy.abilityCooldownMs -= delta;
-        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         if (enemy.role === "paladin") {
             if (enemy.abilityActiveMs > 0) {
                 enemy.abilityActiveMs -= delta;
                 const target = enemy.abilityTarget ?? this.leviathan;
-                const velocity = velocityTowardsTarget(
-                    enemy.image,
-                    target,
-                    paladinChargeSpeed * this.getEnemyPhaseSpeedMultiplier(),
-                );
+                const velocity = getPaladinChargeVelocity(enemy.image, target);
                 enemy.image.setVelocity(velocity.x, velocity.y);
                 this.setEnemyVisualScale(enemy, 1.18);
                 this.attackGraphics.lineStyle(7, 0xff9d3d, 0.55).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
@@ -1218,7 +1238,7 @@ export class RunScene extends Phaser.Scene {
                 const velocity = velocityTowardsTarget(
                     enemy.image,
                     attackPoint,
-                    enemyDefinitions[enemy.role].speed * this.getEnemyPhaseSpeedMultiplier(),
+                    enemyDefinitions[enemy.role].speed * phaseSpeedMultiplier,
                 );
                 enemy.image.setVelocity(velocity.x, velocity.y);
                 this.setEnemyVisualScale(enemy, 1);
@@ -1470,13 +1490,6 @@ export class RunScene extends Phaser.Scene {
             const position = this.resolveSpawnPosition(spawn);
             this.spawnEnemy(spawn.role, position.x, position.y);
         }
-    }
-
-    private getEnemyPhaseSpeedMultiplier(): number {
-        return getCrusadePhase(
-            this.session.getSnapshot().activeTimeMs,
-            this.performanceProfile.id,
-        ).speedMultiplier;
     }
 
     private spawnGabrielIfDue(): void {
@@ -1910,6 +1923,7 @@ export class RunScene extends Phaser.Scene {
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
         if (this.developmentScenario !== undefined) {
             const validation = this.developmentScenarioMode?.kind === "validation";
+            const evidencePolicy = getDevelopmentScenarioEvidencePolicy(this.developmentScenarioMode!);
             console.info("[M13_SCENARIO]", JSON.stringify({
                 event: "completed",
                 id: this.developmentScenario.id,
@@ -1919,15 +1933,20 @@ export class RunScene extends Phaser.Scene {
                 activeTimeMs: result.activeTimeMs,
                 build: result.build,
                 evidence: {
+                    validationKind: evidencePolicy.validationKind,
                     bossDefeatSource: validation && this.scenarioBossBuildDamage >= gabrielMaxHp
                         ? "build-combat"
-                        : validation ? "not-defeated-by-build" : "navigation-harness",
+                        : validation
+                            ? "not-defeated-by-build"
+                            : this.developmentScenarioMode?.kind === "anti-camping"
+                                ? "not-applicable-anti-camping"
+                                : "navigation-harness",
                     bossDamageDealtByBuild: this.scenarioBossBuildDamage,
                     leviathanDamageReceived: this.scenarioLeviathanDamageReceived,
                     gateDamageReceived: this.scenarioGateDamageReceived,
                     leviathanHpRemaining: result.hp.leviathan.current,
                     gateHpRemaining: result.hp.gate.current,
-                    lossRemainedPossible: validation && !this.protectDevelopmentRun,
+                    lossRemainedPossible: evidencePolicy.lossRemainedPossible,
                     startingHp: { leviathan: 420, gate: 650 },
                     maximumHp: {
                         leviathan: result.hp.leviathan.max,
@@ -1975,7 +1994,9 @@ export class RunScene extends Phaser.Scene {
     }
 
     private isGameplayValidation(): boolean {
-        return this.developmentScenarioMode?.kind === "validation" || this.developmentNormalValidation;
+        return (this.developmentScenarioMode !== undefined
+            && getDevelopmentScenarioEvidencePolicy(this.developmentScenarioMode).countsIncomingDamage)
+            || this.developmentNormalValidation;
     }
 
     private measurePerformance(delta: number): void {

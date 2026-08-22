@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     assignGateAttackPoints,
     createPaladinChargePlan,
+    getPaladinChargeVelocity,
     exorcismDurationMs,
     gateThresholdWarningDurationMs,
     GateThresholdWarningQueue,
@@ -12,6 +13,7 @@ import {
     isGateAttackInRange,
     isPaladinChargeHit,
     isExorcismActiveAt,
+    paladinChargeSpeed,
     registerGateBodyColliders,
     selectGateAttackers,
 } from "./LateEnemyBehaviors";
@@ -132,6 +134,14 @@ describe("obrona Wrót", () => {
 });
 
 describe("szarża Paladina", () => {
+    it("zachowuje stałą prędkość zdolności niezależną od mnożnika fazy", () => {
+        const lastCrusadeSpeedMultiplier = 1.12;
+        const velocity = getPaladinChargeVelocity({ x: 0, y: 0 }, { x: 680, y: 0 });
+
+        expect(Math.hypot(velocity.x, velocity.y)).toBe(paladinChargeSpeed);
+        expect(Math.hypot(velocity.x, velocity.y)).not.toBe(paladinChargeSpeed * lastCrusadeSpeedMultiplier);
+    });
+
     it("dosięga nieruchomego celu przy maksymalnym dystansie inicjacji", () => {
         const plan = createPaladinChargePlan({ x: 0, y: 0 }, { x: 680, y: 0 });
 

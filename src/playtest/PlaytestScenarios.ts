@@ -23,6 +23,12 @@ export interface DevelopmentScenarioMode {
     readonly forcesBossDefeat: boolean;
 }
 
+export interface DevelopmentScenarioEvidencePolicy {
+    readonly validationKind: "scenario-validation" | "anti-camping-validation" | "navigation-harness";
+    readonly countsIncomingDamage: boolean;
+    readonly lossRemainedPossible: boolean;
+}
+
 export const productionBaseHealth = { leviathan: 420, gate: 650 } as const;
 
 export const antiCampingScenarioContract = Object.freeze({
@@ -124,6 +130,23 @@ export function resolveDevelopmentScenarioMode(
 
 export function getAntiCampingPresetUpgradeIds(mode: DevelopmentScenarioMode | undefined): readonly string[] {
     return mode?.kind === "anti-camping" ? Object.keys(mode.scenario.initialUpgradeRanks) : [];
+}
+
+export function getDevelopmentScenarioEvidencePolicy(
+    mode: DevelopmentScenarioMode,
+): DevelopmentScenarioEvidencePolicy {
+    if (mode.kind === "navigation") {
+        return {
+            validationKind: "navigation-harness",
+            countsIncomingDamage: false,
+            lossRemainedPossible: false,
+        };
+    }
+    return {
+        validationKind: mode.kind === "anti-camping" ? "anti-camping-validation" : "scenario-validation",
+        countsIncomingDamage: true,
+        lossRemainedPossible: !mode.protectsRun,
+    };
 }
 
 export function resolveDevelopmentRunPolicy(isDevelopment: boolean, search: string): DevelopmentRunPolicy | undefined {
