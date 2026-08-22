@@ -83,7 +83,7 @@ import {
     type HellspawnRanks,
 } from "../progression/Hellspawn";
 import { resolveHybridTentacleHit } from "../progression/Hybrids";
-import { CrusadeDirector, type CrusadeSpawnRequest } from "../crusade/CrusadeDirector";
+import { CrusadeDirector, getCrusadePhase, type CrusadeSpawnRequest } from "../crusade/CrusadeDirector";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
     GabrielBattle,
@@ -408,7 +408,10 @@ export class RunScene extends Phaser.Scene {
         this.souls = [];
         this.nextEnemyId = 1;
         const runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search);
-        this.crusadeDirector = new CrusadeDirector(new SeededRandom(runSeed ^ 0x43525553));
+        this.crusadeDirector = new CrusadeDirector(
+            new SeededRandom(runSeed ^ 0x43525553),
+            this.performanceProfile.id,
+        );
         this.developmentM9SmokeState = undefined;
         this.developmentM10SmokeState = undefined;
         if (this.developmentScenario !== undefined) {
@@ -1065,6 +1068,7 @@ export class RunScene extends Phaser.Scene {
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
     ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
+        const phaseSpeedMultiplier = this.getEnemyPhaseSpeedMultiplier();
         const specialUpdate = this.updateEnemyAbility(enemy, delta, gateAttackers);
         if (specialUpdate.handled) {
             return specialUpdate.attacks;
@@ -1085,7 +1089,7 @@ export class RunScene extends Phaser.Scene {
                 target,
                 minimumRange,
                 definition.attackRange,
-                definition.speed * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+                definition.speed * phaseSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
                 { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
                 definition.collisionRadius,
             );
@@ -1101,7 +1105,11 @@ export class RunScene extends Phaser.Scene {
             }
         } else if (distance > definition.attackRange) {
             this.setEnemyVisualScale(enemy, 1);
-            const velocity = velocityTowardsTarget(enemy.image, target, definition.speed * (enemy.supportBuffMs > 0 ? 1.18 : 1));
+            const velocity = velocityTowardsTarget(
+                enemy.image,
+                target,
+                definition.speed * phaseSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+            );
             enemy.image.setVelocity(velocity.x, velocity.y);
             return [];
         } else {
@@ -1141,7 +1149,11 @@ export class RunScene extends Phaser.Scene {
             if (enemy.abilityActiveMs > 0) {
                 enemy.abilityActiveMs -= delta;
                 const target = enemy.abilityTarget ?? this.leviathan;
-                const velocity = velocityTowardsTarget(enemy.image, target, paladinChargeSpeed);
+                const velocity = velocityTowardsTarget(
+                    enemy.image,
+                    target,
+                    paladinChargeSpeed * this.getEnemyPhaseSpeedMultiplier(),
+                );
                 enemy.image.setVelocity(velocity.x, velocity.y);
                 this.setEnemyVisualScale(enemy, 1.18);
                 this.attackGraphics.lineStyle(7, 0xff9d3d, 0.55).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
@@ -1186,7 +1198,11 @@ export class RunScene extends Phaser.Scene {
             const distance = distanceBetween(enemy.image, attackPoint);
             if (distance > enemyDefinitions[enemy.role].attackRange) {
                 enemy.abilityTelegraph = undefined;
-                const velocity = velocityTowardsTarget(enemy.image, attackPoint, enemyDefinitions[enemy.role].speed);
+                const velocity = velocityTowardsTarget(
+                    enemy.image,
+                    attackPoint,
+                    enemyDefinitions[enemy.role].speed * this.getEnemyPhaseSpeedMultiplier(),
+                );
                 enemy.image.setVelocity(velocity.x, velocity.y);
                 this.setEnemyVisualScale(enemy, 1);
                 return { handled: true, attacks: [] };
@@ -1437,6 +1453,13 @@ export class RunScene extends Phaser.Scene {
             const position = this.resolveSpawnPosition(spawn);
             this.spawnEnemy(spawn.role, position.x, position.y);
         }
+    }
+
+    private getEnemyPhaseSpeedMultiplier(): number {
+        return getCrusadePhase(
+            this.session.getSnapshot().activeTimeMs,
+            this.performanceProfile.id,
+        ).speedMultiplier;
     }
 
     private spawnGabrielIfDue(): void {
@@ -1761,6 +1784,9 @@ export class RunScene extends Phaser.Scene {
     }
 
     private spawnSoul(x: number, y: number, value: number): void {
+        if (this.souls.length >= this.performanceProfile.soulLimit) {
+            return;
+        }
         const texture = this.proceduralArt ? "soul-placeholder" : worldTextureKeys.soul;
         const image = this.soulPool.get(x, y, texture) as Phaser.Physics.Arcade.Image | null;
         if (image === null) {

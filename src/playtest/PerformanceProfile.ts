@@ -10,11 +10,11 @@ export interface PerformanceProfile {
 
 export const performanceProfiles: Readonly<Record<PerformanceProfile["id"], PerformanceProfile>> = {
     desktop: {
-        id: "desktop", targetFps: 60, enemyLimit: 64, soulLimit: 96, broodLimit: 24,
+        id: "desktop", targetFps: 60, enemyLimit: 96, soulLimit: 144, broodLimit: 24,
         enemyProjectileLimit: 96, activeZoneLimit: 24,
     },
     mobile: {
-        id: "mobile", targetFps: 30, enemyLimit: 44, soulLimit: 72, broodLimit: 18,
+        id: "mobile", targetFps: 30, enemyLimit: 60, soulLimit: 96, broodLimit: 18,
         enemyProjectileLimit: 64, activeZoneLimit: 16,
     },
 };

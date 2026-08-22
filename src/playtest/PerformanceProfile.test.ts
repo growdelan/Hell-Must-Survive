@@ -8,10 +8,10 @@ describe("profile i pomiar wydajności playtestu", () => {
         expect(selectPerformanceProfile(0, 640)).toBe(performanceProfiles.mobile);
         expect(selectPerformanceProfile(0, 900)).toBe(performanceProfiles.desktop);
         expect(performanceProfiles.desktop).toMatchObject({
-            enemyLimit: 64, soulLimit: 96, broodLimit: 24, enemyProjectileLimit: 96, activeZoneLimit: 24,
+            enemyLimit: 96, soulLimit: 144, broodLimit: 24, enemyProjectileLimit: 96, activeZoneLimit: 24,
         });
         expect(performanceProfiles.mobile).toMatchObject({
-            enemyLimit: 44, soulLimit: 72, broodLimit: 18, enemyProjectileLimit: 64, activeZoneLimit: 16,
+            enemyLimit: 60, soulLimit: 96, broodLimit: 18, enemyProjectileLimit: 64, activeZoneLimit: 16,
         });
     });
 
