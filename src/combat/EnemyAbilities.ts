@@ -1,0 +1,213 @@
+import type { WorldPoint } from "./Combat";
+
+export type PressureAbilityRole = "longbowman" | "priest" | "exorcist" | "paladin" | "siege-engine";
+export type EnemyAbilityPhase = "telegraph" | "active";
+
+export interface EnemyAbilityDefinition {
+    readonly role: PressureAbilityRole;
+    readonly telegraphMs: number;
+    readonly cooldownMs: number;
+    readonly effect: EnemyAbilityEffectDefinition;
+}
+
+export type EnemyAbilityEffectDefinition =
+    | { readonly kind: "projectile"; readonly speed: number; readonly damage: number }
+    | { readonly kind: "support"; readonly radius: number; readonly durationMs: number }
+    | { readonly kind: "zone"; readonly radius: number; readonly durationMs: number; readonly tickMs: number;
+        readonly damage: number; readonly speedMultiplier: number; readonly suppressesCorruption: boolean;
+        readonly suppressesBrood: boolean }
+    | { readonly kind: "charge-impact"; readonly speed: number; readonly radius: number; readonly damage: number;
+        readonly speedMultiplier: number; readonly slowDurationMs: number }
+    | { readonly kind: "siege-impact"; readonly gateDamage: number; readonly radius: number;
+        readonly leviathanDamage: number };
+
+export interface EnemyAbilityTelegraph {
+    readonly role: PressureAbilityRole;
+    readonly phase: "telegraph";
+    readonly startedAtMs: number;
+    readonly resolvesAtMs: number;
+    readonly target: WorldPoint;
+    readonly definition: EnemyAbilityDefinition;
+}
+
+export interface EnemyAbilityExecution {
+    readonly role: PressureAbilityRole;
+    readonly phase: "active";
+    readonly executedAtMs: number;
+    readonly target: WorldPoint;
+    readonly definition: EnemyAbilityDefinition;
+    readonly effect: EnemyAbilityEffectDefinition;
+}
+
+export const enemyAbilityDefinitions = {
+    longbowman: {
+        role: "longbowman", telegraphMs: 700, cooldownMs: 1_900,
+        effect: { kind: "projectile", speed: 600, damage: 18 },
+    },
+    priestSupport: {
+        role: "priest", telegraphMs: 1_000, cooldownMs: 6_000,
+        effect: { kind: "support", radius: 230, durationMs: 4_000 },
+    },
+    priestConsecration: {
+        role: "priest", telegraphMs: 1_000, cooldownMs: 6_000,
+        effect: {
+            kind: "zone", radius: 160, durationMs: 3_000, tickMs: 750, damage: 12,
+            speedMultiplier: 0.75, suppressesCorruption: false, suppressesBrood: false,
+        },
+    },
+    exorcist: {
+        role: "exorcist", telegraphMs: 1_200, cooldownMs: 7_500,
+        effect: {
+            kind: "zone", radius: 220, durationMs: 4_000, tickMs: 800, damage: 14,
+            speedMultiplier: 0.70, suppressesCorruption: true, suppressesBrood: true,
+        },
+    },
+    paladin: {
+        role: "paladin", telegraphMs: 850, cooldownMs: 5_500,
+        effect: {
+            kind: "charge-impact", speed: 620, radius: 110, damage: 48,
+            speedMultiplier: 0.75, slowDurationMs: 1_000,
+        },
+    },
+    siegeEngine: {
+        role: "siege-engine", telegraphMs: 1_300, cooldownMs: 4_400,
+        effect: { kind: "siege-impact", gateDamage: 78, radius: 180, leviathanDamage: 50 },
+    },
+} as const satisfies Readonly<Record<string, EnemyAbilityDefinition>>;
+
+export function getPriestAbility(useCount: number): EnemyAbilityDefinition {
+    return Math.max(0, Math.floor(useCount)) % 2 === 0
+        ? enemyAbilityDefinitions.priestSupport
+        : enemyAbilityDefinitions.priestConsecration;
+}
+
+export function beginEnemyAbility(
+    definition: EnemyAbilityDefinition,
+    target: WorldPoint,
+    activeTimeMs: number,
+): EnemyAbilityTelegraph {
+    const startedAtMs = Math.max(0, Number.isFinite(activeTimeMs) ? activeTimeMs : 0);
+    return {
+        role: definition.role,
+        phase: "telegraph",
+        startedAtMs,
+        resolvesAtMs: startedAtMs + definition.telegraphMs,
+        target: { x: target.x, y: target.y },
+        definition,
+    };
+}
+
+export function executeEnemyAbility(
+    telegraph: EnemyAbilityTelegraph,
+    activeTimeMs: number,
+): EnemyAbilityExecution | undefined {
+    if (activeTimeMs < telegraph.resolvesAtMs) {
+        return undefined;
+    }
+    return {
+        role: telegraph.role,
+        phase: "active",
+        executedAtMs: activeTimeMs,
+        target: { ...telegraph.target },
+        definition: telegraph.definition,
+        effect: telegraph.definition.effect,
+    };
+}
+
+export interface TimedSlow {
+    readonly speedMultiplier: number;
+    readonly endsAtMs: number;
+}
+
+export function resolveStrongestSlowMultiplier(effects: readonly TimedSlow[], activeTimeMs: number): number {
+    const strongest = effects
+        .filter((effect) => effect.endsAtMs > activeTimeMs)
+        .reduce((minimum, effect) => Math.min(minimum, effect.speedMultiplier), 1);
+    return Math.max(0.7, Math.min(1, strongest));
+}
+
+export function isPointInAbilityRadius(origin: WorldPoint, target: WorldPoint, radius: number): boolean {
+    return Math.hypot(target.x - origin.x, target.y - origin.y) <= Math.max(0, radius);
+}
+
+export function resolveProjectilePosition(
+    origin: WorldPoint,
+    lockedTarget: WorldPoint,
+    speed: number,
+    elapsedMs: number,
+): WorldPoint {
+    const distance = Math.hypot(lockedTarget.x - origin.x, lockedTarget.y - origin.y);
+    if (distance === 0) {
+        return { ...origin };
+    }
+    const travelled = Math.max(0, elapsedMs) / 1_000 * Math.max(0, speed);
+    return {
+        x: origin.x + (lockedTarget.x - origin.x) / distance * travelled,
+        y: origin.y + (lockedTarget.y - origin.y) / distance * travelled,
+    };
+}
+
+export function resolveSiegeImpact(
+    impact: WorldPoint,
+    leviathan: WorldPoint,
+): { readonly gateDamage: number; readonly leviathanDamage: number } {
+    const effect = enemyAbilityDefinitions.siegeEngine.effect;
+    return {
+        gateDamage: effect.gateDamage,
+        leviathanDamage: isPointInAbilityRadius(impact, leviathan, effect.radius) ? effect.leviathanDamage : 0,
+    };
+}
+
+export interface ZoneTickResolution {
+    readonly due: boolean;
+    readonly appliesDamage: boolean;
+    readonly nextTickAtMs: number;
+}
+
+export function resolveZoneTick(
+    nextTickAtMs: number,
+    tickMs: number,
+    activeTimeMs: number,
+    targetInside: boolean,
+    protectionMs: number,
+): ZoneTickResolution {
+    if (activeTimeMs < nextTickAtMs) {
+        return { due: false, appliesDamage: false, nextTickAtMs };
+    }
+    const safeTickMs = Number.isFinite(tickMs) && tickMs > 0 ? tickMs : 1;
+    const elapsedTicks = Math.floor((activeTimeMs - nextTickAtMs) / safeTickMs) + 1;
+    return {
+        due: true,
+        appliesDamage: targetInside && protectionMs <= 0,
+        nextTickAtMs: nextTickAtMs + elapsedTicks * safeTickMs,
+    };
+}
+
+export interface PooledTimedEffect {
+    readonly endsAtMs: number;
+}
+
+export class TimedEffectPool<T extends PooledTimedEffect> {
+    private readonly slots: Array<T | undefined>;
+
+    public constructor(capacity: number) {
+        this.slots = Array.from({ length: Math.max(0, Math.floor(capacity)) });
+    }
+
+    public acquire(effect: T, activeTimeMs: number): boolean {
+        const slot = this.slots.findIndex((candidate) => candidate === undefined || candidate.endsAtMs <= activeTimeMs);
+        if (slot < 0) {
+            return false;
+        }
+        this.slots[slot] = effect;
+        return true;
+    }
+
+    public active(activeTimeMs: number): T[] {
+        return this.slots.filter((effect): effect is T => effect !== undefined && effect.endsAtMs > activeTimeMs);
+    }
+
+    public clear(): void {
+        this.slots.fill(undefined);
+    }
+}

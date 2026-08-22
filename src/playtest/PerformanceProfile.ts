@@ -4,11 +4,19 @@ export interface PerformanceProfile {
     readonly enemyLimit: number;
     readonly soulLimit: number;
     readonly broodLimit: number;
+    readonly enemyProjectileLimit: number;
+    readonly activeZoneLimit: number;
 }
 
 export const performanceProfiles: Readonly<Record<PerformanceProfile["id"], PerformanceProfile>> = {
-    desktop: { id: "desktop", targetFps: 60, enemyLimit: 64, soulLimit: 96, broodLimit: 24 },
-    mobile: { id: "mobile", targetFps: 30, enemyLimit: 44, soulLimit: 72, broodLimit: 18 },
+    desktop: {
+        id: "desktop", targetFps: 60, enemyLimit: 64, soulLimit: 96, broodLimit: 24,
+        enemyProjectileLimit: 96, activeZoneLimit: 24,
+    },
+    mobile: {
+        id: "mobile", targetFps: 30, enemyLimit: 44, soulLimit: 72, broodLimit: 18,
+        enemyProjectileLimit: 64, activeZoneLimit: 16,
+    },
 };
 
 export function selectPerformanceProfile(maxTouchPoints: number, shortestViewportSide: number): PerformanceProfile {

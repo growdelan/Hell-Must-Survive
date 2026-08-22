@@ -84,6 +84,20 @@ describe("targetowanie", () => {
         expect(enemyDefinitions["siege-engine"].attackCooldownMs).toBeGreaterThan(enemyDefinitions.templar.attackCooldownMs);
     });
 
+    it("używa deterministycznych bazowych prędkości PRD 001", () => {
+        expect(Object.fromEntries(Object.entries(enemyDefinitions).map(([role, definition]) => [role, definition.speed])))
+            .toEqual({
+                penitent: 125,
+                crusader: 95,
+                longbowman: 90,
+                templar: 65,
+                priest: 80,
+                exorcist: 72,
+                paladin: 105,
+                "siege-engine": 42,
+            });
+    });
+
     it("oddziela zmniejszoną prezentację i kolizję ludzi od niezmienionej machiny", () => {
         expect(Object.fromEntries(Object.entries(enemyDefinitions).map(([role, definition]) => [
             role,

@@ -12,18 +12,26 @@ import {
 } from "../combat/Combat";
 import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "../combat/EnemyDefinitions";
 import {
+    TimedEffectPool,
+    beginEnemyAbility,
+    enemyAbilityDefinitions,
+    executeEnemyAbility,
+    getPriestAbility,
+    isPointInAbilityRadius,
+    resolveSiegeImpact,
+    resolveStrongestSlowMultiplier,
+    resolveZoneTick,
+    type EnemyAbilityExecution,
+    type EnemyAbilityTelegraph,
+} from "../combat/EnemyAbilities";
+import {
     assignGateAttackPoints,
     createPaladinChargePlan,
-    exorcismDurationMs,
-    exorcismRadius,
     getCrossedGateThresholds,
     getNearestPointOnGateOutline,
     isGateAttackInRange,
-    isExorcismActiveAt,
-    paladinChargeHitRadius,
     paladinChargeSpeed,
     registerGateBodyColliders,
-    type ExorcismZone,
 } from "../combat/LateEnemyBehaviors";
 import {
     CorruptionGrid,
@@ -137,11 +145,36 @@ interface EnemyEntity {
     broodInfected: boolean;
     deathProvenance: EnemyDeathProvenance;
     abilityCooldownMs: number;
-    abilityTelegraphMs: number;
+    abilityTelegraph: EnemyAbilityTelegraph | undefined;
     abilityActiveMs: number;
     abilityTarget: { x: number; y: number } | undefined;
-    abilityHit: boolean;
+    abilityUseCount: number;
     supportBuffMs: number;
+}
+
+interface ActiveAbilityZone {
+    readonly kind: "consecration" | "exorcism";
+    readonly x: number;
+    readonly y: number;
+    readonly startsAtMs: number;
+    readonly endsAtMs: number;
+    readonly radius: number;
+    readonly tickMs: number;
+    readonly damage: number;
+    readonly speedMultiplier: number;
+    readonly suppressesCorruption: boolean;
+    readonly suppressesBrood: boolean;
+    nextTickAtMs: number;
+}
+
+interface EnemyProjectile {
+    x: number;
+    y: number;
+    readonly velocityX: number;
+    readonly velocityY: number;
+    readonly damage: number;
+    endsAtMs: number;
+    hit: boolean;
 }
 
 interface SoulEntity {
@@ -209,7 +242,9 @@ export class RunScene extends Phaser.Scene {
     private broodDefeatResolver!: BroodDefeatResolver;
     private developmentM9SmokeState: DevelopmentM9SmokeState | undefined;
     private developmentM10SmokeState: DevelopmentM10SmokeState | undefined;
-    private exorcismZones: ExorcismZone[] = [];
+    private abilityZonePool!: TimedEffectPool<ActiveAbilityZone>;
+    private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
+    private leviathanSlows: Array<{ readonly speedMultiplier: number; readonly endsAtMs: number }> = [];
     private previousGateHp = 0;
     private gabriel: GabrielEntity | undefined;
     private gabrielDefeatFinalizer = new GabrielDefeatFinalizer();
@@ -311,7 +346,8 @@ export class RunScene extends Phaser.Scene {
         if (input.x !== 0 || input.y !== 0) {
             this.facing = { x: input.x, y: input.y };
         }
-        this.leviathan.setVelocity(input.x * playerSpeed, input.y * playerSpeed);
+        const slowMultiplier = this.getLeviathanSlowMultiplier(this.session.getSnapshot().activeTimeMs);
+        this.leviathan.setVelocity(input.x * playerSpeed * slowMultiplier, input.y * playerSpeed * slowMultiplier);
         this.updateCombat(delta);
         if (hasRunEnded(this.session.getResult())) {
             this.finishRunIfNeeded();
@@ -419,7 +455,9 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = 0;
         this.infernalSpinesVfxTargets = [];
         this.broodDefeatResolver = new BroodDefeatResolver();
-        this.exorcismZones = [];
+        this.abilityZonePool = new TimedEffectPool(this.performanceProfile.activeZoneLimit);
+        this.enemyProjectilePool = new TimedEffectPool(this.performanceProfile.enemyProjectileLimit);
+        this.leviathanSlows = [];
         this.previousGateHp = this.session.getSnapshot().gateHp;
         this.gabriel = undefined;
         this.gabrielDefeatFinalizer = new GabrielDefeatFinalizer();
@@ -460,8 +498,8 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        this.exorcismZones = this.exorcismZones.filter((zone) => zone.endsAtMs > activeTimeMs);
-        this.renderExorcismZones(activeTimeMs);
+        enemyAttacks.push(...this.updateEnemyProjectiles(delta, activeTimeMs));
+        enemyAttacks.push(...this.updateAbilityZones(activeTimeMs));
         this.performAutoAttack();
         this.performDevour();
         this.performSecondMouth();
@@ -516,10 +554,7 @@ export class RunScene extends Phaser.Scene {
                     ? 0xcf3c68
                     : enemyDefinitions[enemy.role].tint);
             enemy.attackCooldownMs -= delta;
-            const attack = this.updateEnemy(enemy, delta, gateAttackers);
-            if (attack !== undefined) {
-                enemyAttacks.push(attack);
-            }
+            enemyAttacks.push(...this.updateEnemy(enemy, delta, gateAttackers));
         }
 
         this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
@@ -776,8 +811,8 @@ export class RunScene extends Phaser.Scene {
             this.leviathan,
             this.getBroodTargets(),
             (point) => this.corruptionGrid.isCorrupted(point)
-                && !isExorcismActiveAt(this.exorcismZones, point, activeTimeMs),
-            (point) => isExorcismActiveAt(this.exorcismZones, point, activeTimeMs),
+                && !this.isExorcismActiveAt(point, activeTimeMs),
+            (point) => this.isBroodSuppressedAt(point, activeTimeMs),
         );
         for (const hit of result.hits) {
             if (hit.targetId === 0) {
@@ -1024,11 +1059,15 @@ export class RunScene extends Phaser.Scene {
         );
     }
 
-    private updateEnemy(enemy: EnemyEntity, delta: number, gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>): EnemyAttack | undefined {
+    private updateEnemy(
+        enemy: EnemyEntity,
+        delta: number,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
         const specialUpdate = this.updateEnemyAbility(enemy, delta, gateAttackers);
         if (specialUpdate.handled) {
-            return specialUpdate.attack;
+            return specialUpdate.attacks;
         }
         const objective = chooseEnemyObjective(enemy.role, enemy.image, this.leviathan, enemyBlockDistance, {
             leviathanInContact: enemy.role !== "longbowman"
@@ -1058,85 +1097,47 @@ export class RunScene extends Phaser.Scene {
                     .lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
             }
             if (distance > definition.attackRange || enemy.attackCooldownMs > 0) {
-                return undefined;
+                return [];
             }
         } else if (distance > definition.attackRange) {
             this.setEnemyVisualScale(enemy, 1);
             const velocity = velocityTowardsTarget(enemy.image, target, definition.speed * (enemy.supportBuffMs > 0 ? 1.18 : 1));
             enemy.image.setVelocity(velocity.x, velocity.y);
-            return undefined;
+            return [];
         } else {
             enemy.image.setVelocity(0, 0);
             this.setEnemyVisualScale(enemy, enemy.attackCooldownMs <= 0 ? 1.14 : 1);
             if (enemy.attackCooldownMs > 0) {
-                return undefined;
+                return [];
             }
+        }
+
+        if (enemy.role === "longbowman" && objective === "leviathan") {
+            return [];
         }
 
         enemy.attackCooldownMs = definition.attackCooldownMs * (enemy.supportBuffMs > 0 ? 0.78 : 1);
         if (objective === "gate") {
             if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, definition.attackRange)) {
-                return undefined;
+                return [];
             }
-            return { target: "gate", damage: definition.gateDamage };
+            return [{ target: "gate", damage: definition.gateDamage }];
         } else if (this.leviathanProtectionMs <= 0) {
             this.leviathanProtectionMs = 280;
-            return { target: "leviathan", damage: definition.leviathanDamage };
+            return [{ target: "leviathan", damage: definition.leviathanDamage }];
         }
 
-        return undefined;
+        return [];
     }
 
     private updateEnemyAbility(
         enemy: EnemyEntity,
         delta: number,
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
-    ): { readonly handled: boolean; readonly attack?: EnemyAttack } {
+    ): { readonly handled: boolean; readonly attacks: readonly EnemyAttack[] } {
         enemy.abilityCooldownMs -= delta;
-        if (enemy.role === "priest" || enemy.role === "exorcist") {
-            if (enemy.abilityTelegraphMs > 0) {
-                const radius = enemy.role === "priest" ? 230 : exorcismRadius;
-                const color = enemy.role === "priest" ? 0xffe58a : 0xb872e8;
-                this.attackGraphics.lineStyle(6, color, 0.8).strokeCircle(enemy.image.x, enemy.image.y, radius);
-                enemy.image.setVelocity(0, 0);
-                enemy.abilityTelegraphMs -= delta;
-                if (enemy.abilityTelegraphMs <= 0) {
-                    if (enemy.role === "priest") {
-                        this.resolvePriestPulse(enemy);
-                        enemy.abilityCooldownMs = 6_000;
-                    } else {
-                        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-                        this.exorcismZones.push({
-                            x: enemy.image.x,
-                            y: enemy.image.y,
-                            startsAtMs: activeTimeMs,
-                            endsAtMs: activeTimeMs + exorcismDurationMs,
-                        });
-                        enemy.abilityCooldownMs = 7_500;
-                    }
-                }
-                return { handled: true };
-            }
-            if (enemy.abilityCooldownMs <= 0) {
-                enemy.abilityTelegraphMs = enemy.role === "priest" ? 900 : 1_200;
-                enemy.image.setVelocity(0, 0);
-                return { handled: true };
-            }
-            return { handled: false };
-        }
-
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         if (enemy.role === "paladin") {
-            if (enemy.abilityTelegraphMs > 0) {
-                const target = enemy.abilityTarget ?? this.leviathan;
-                this.attackGraphics.lineStyle(11, 0xffcf55, 0.76).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
-                enemy.image.setVelocity(0, 0);
-                enemy.abilityTelegraphMs -= delta;
-                if (enemy.abilityTelegraphMs <= 0) {
-                    enemy.abilityActiveMs = createPaladinChargePlan(enemy.image, target).durationMs;
-                    enemy.abilityHit = false;
-                }
-                return { handled: true };
-            }
             if (enemy.abilityActiveMs > 0) {
                 enemy.abilityActiveMs -= delta;
                 const target = enemy.abilityTarget ?? this.leviathan;
@@ -1144,24 +1145,39 @@ export class RunScene extends Phaser.Scene {
                 enemy.image.setVelocity(velocity.x, velocity.y);
                 this.setEnemyVisualScale(enemy, 1.18);
                 this.attackGraphics.lineStyle(7, 0xff9d3d, 0.55).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
-                if (!enemy.abilityHit && distanceBetween(enemy.image, this.leviathan) <= paladinChargeHitRadius
-                    && this.leviathanProtectionMs <= 0) {
-                    enemy.abilityHit = true;
-                    this.leviathanProtectionMs = 280;
-                    return { handled: true, attack: { target: "leviathan", damage: 42 } };
-                }
                 if (enemy.abilityActiveMs <= 0) {
-                    enemy.abilityCooldownMs = 5_500;
+                    enemy.image.setVelocity(0, 0);
+                    const effect = enemyAbilityDefinitions.paladin.effect;
+                    const hits = isPointInAbilityRadius(enemy.image, this.leviathan, effect.radius)
+                        && this.leviathanProtectionMs <= 0;
+                    if (hits) {
+                        this.leviathanProtectionMs = 280;
+                        this.leviathanSlows.push({
+                            speedMultiplier: effect.speedMultiplier,
+                            endsAtMs: activeTimeMs + effect.slowDurationMs,
+                        });
+                    }
+                    enemy.abilityCooldownMs = enemyAbilityDefinitions.paladin.cooldownMs;
                     enemy.abilityTarget = undefined;
+                    return {
+                        handled: true,
+                        attacks: hits ? [{ target: "leviathan", damage: effect.damage }] : [],
+                    };
                 }
-                return { handled: true };
+                return { handled: true, attacks: [] };
             }
-            if (enemy.abilityCooldownMs <= 0 && distanceBetween(enemy.image, this.leviathan) <= 680) {
-                enemy.abilityTarget = { x: this.leviathan.x, y: this.leviathan.y };
-                enemy.abilityTelegraphMs = 850;
-                return { handled: true };
+        }
+
+        if (enemy.abilityTelegraph !== undefined && enemy.role !== "siege-engine") {
+            this.renderEnemyAbilityTelegraph(enemy, enemy.abilityTelegraph, activeTimeMs);
+            enemy.image.setVelocity(0, 0);
+            const execution = executeEnemyAbility(enemy.abilityTelegraph, activeTimeMs);
+            if (execution === undefined) {
+                return { handled: true, attacks: [] };
             }
-            return { handled: false };
+            enemy.abilityTelegraph = undefined;
+            enemy.abilityCooldownMs = execution.definition.cooldownMs;
+            return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution) };
         }
 
         if (enemy.role === "siege-engine") {
@@ -1169,10 +1185,11 @@ export class RunScene extends Phaser.Scene {
                 ?? getNearestPointOnGateOutline(enemy.image, gateBounds);
             const distance = distanceBetween(enemy.image, attackPoint);
             if (distance > enemyDefinitions[enemy.role].attackRange) {
+                enemy.abilityTelegraph = undefined;
                 const velocity = velocityTowardsTarget(enemy.image, attackPoint, enemyDefinitions[enemy.role].speed);
                 enemy.image.setVelocity(velocity.x, velocity.y);
                 this.setEnemyVisualScale(enemy, 1);
-                return { handled: true };
+                return { handled: true, attacks: [] };
             }
             enemy.image.setVelocity(0, 0);
             if (!isGateAttackInRange(
@@ -1181,32 +1198,213 @@ export class RunScene extends Phaser.Scene {
                 enemy.image,
                 enemyDefinitions[enemy.role].attackRange,
             )) {
-                return { handled: true };
+                enemy.abilityTelegraph = undefined;
+                return { handled: true, attacks: [] };
             }
-            if (enemy.abilityTelegraphMs > 0) {
-                const readiness = 1 - enemy.abilityTelegraphMs / 1_300;
-                this.attackGraphics.lineStyle(8 + readiness * 10, 0xff502f, 0.5 + readiness * 0.45)
-                    .lineBetween(enemy.image.x, enemy.image.y, this.gate.x, this.gate.y);
-                this.attackGraphics.lineStyle(6, 0xffa047, 0.75).strokeCircle(this.gate.x, this.gate.y, 105 + readiness * 35);
-                this.game.events.emit(gameEvents.gateWarning, {
-                    ...this.getGateWarningDirection(),
-                    offscreen: !this.cameras.main.worldView.contains(this.gate.x, this.gate.y),
-                    underAttack: true,
-                } satisfies GateWarningPayload);
-                enemy.abilityTelegraphMs -= delta;
-                if (enemy.abilityTelegraphMs <= 0) {
-                    enemy.abilityCooldownMs = enemyDefinitions[enemy.role].attackCooldownMs;
-                    return { handled: true, attack: { target: "gate", damage: enemyDefinitions[enemy.role].gateDamage } };
+            if (enemy.abilityTelegraph !== undefined) {
+                this.renderEnemyAbilityTelegraph(enemy, enemy.abilityTelegraph, activeTimeMs);
+                const execution = executeEnemyAbility(enemy.abilityTelegraph, activeTimeMs);
+                if (execution === undefined) {
+                    return { handled: true, attacks: [] };
                 }
-                return { handled: true };
+                enemy.abilityTelegraph = undefined;
+                enemy.abilityCooldownMs = execution.definition.cooldownMs;
+                return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution) };
             }
             if (enemy.abilityCooldownMs <= 0) {
-                enemy.abilityTelegraphMs = 1_300;
+                enemy.abilityTelegraph = beginEnemyAbility(
+                    enemyAbilityDefinitions.siegeEngine, attackPoint, activeTimeMs,
+                );
                 this.emitAudioCue("siege");
             }
-            return { handled: true };
+            return { handled: true, attacks: [] };
         }
-        return { handled: false };
+
+        if (enemy.abilityCooldownMs <= 0) {
+            if (enemy.role === "longbowman"
+                && distanceBetween(enemy.image, this.leviathan) <= enemyDefinitions.longbowman.attackRange) {
+                enemy.abilityTelegraph = beginEnemyAbility(
+                    enemyAbilityDefinitions.longbowman, this.leviathan, activeTimeMs,
+                );
+                return { handled: true, attacks: [] };
+            }
+            if (enemy.role === "priest") {
+                const definition = getPriestAbility(enemy.abilityUseCount++);
+                const target = definition.effect.kind === "support" ? enemy.image : this.leviathan;
+                enemy.abilityTelegraph = beginEnemyAbility(definition, target, activeTimeMs);
+                return { handled: true, attacks: [] };
+            }
+            if (enemy.role === "exorcist") {
+                enemy.abilityTelegraph = beginEnemyAbility(enemyAbilityDefinitions.exorcist, this.leviathan, activeTimeMs);
+                return { handled: true, attacks: [] };
+            }
+            if (enemy.role === "paladin" && distanceBetween(enemy.image, this.leviathan) <= 680) {
+                enemy.abilityTelegraph = beginEnemyAbility(enemyAbilityDefinitions.paladin, this.leviathan, activeTimeMs);
+                return { handled: true, attacks: [] };
+            }
+        }
+        return { handled: false, attacks: [] };
+    }
+
+    private renderEnemyAbilityTelegraph(
+        enemy: EnemyEntity,
+        telegraph: EnemyAbilityTelegraph,
+        activeTimeMs: number,
+    ): void {
+        const remaining = Math.max(0, telegraph.resolvesAtMs - activeTimeMs) / telegraph.definition.telegraphMs;
+        if (telegraph.definition.effect.kind === "projectile") {
+            this.attackGraphics.lineStyle(3 + (1 - remaining) * 5, 0xf2d06b, 0.8)
+                .lineBetween(enemy.image.x, enemy.image.y, telegraph.target.x, telegraph.target.y);
+            return;
+        }
+        const effect = telegraph.definition.effect;
+        const radius = effect.kind === "zone" || effect.kind === "charge-impact" || effect.kind === "siege-impact"
+            ? effect.radius
+            : effect.kind === "support" ? effect.radius : 0;
+        const color = telegraph.role === "priest" ? 0xffe58a
+            : telegraph.role === "exorcist" ? 0xb872e8
+                : telegraph.role === "paladin" ? 0xffcf55 : 0xff502f;
+        this.attackGraphics.lineStyle(5 + (1 - remaining) * 5, color, 0.78)
+            .strokeCircle(telegraph.target.x, telegraph.target.y, radius);
+        if (telegraph.role === "paladin" || telegraph.role === "siege-engine") {
+            this.attackGraphics.lineStyle(8, color, 0.7)
+                .lineBetween(enemy.image.x, enemy.image.y, telegraph.target.x, telegraph.target.y);
+        }
+        if (telegraph.role === "siege-engine") {
+            this.game.events.emit(gameEvents.gateWarning, {
+                ...this.getGateWarningDirection(),
+                offscreen: !this.cameras.main.worldView.contains(this.gate.x, this.gate.y),
+                underAttack: true,
+            } satisfies GateWarningPayload);
+        }
+    }
+
+    private resolveEnemyAbilityExecution(
+        enemy: EnemyEntity,
+        execution: EnemyAbilityExecution,
+    ): readonly EnemyAttack[] {
+        const effect = execution.effect;
+        if (effect.kind === "projectile") {
+            this.spawnEnemyProjectile(enemy.image, execution.target, effect.speed, effect.damage, execution.executedAtMs);
+            return [];
+        }
+        if (effect.kind === "support") {
+            this.resolvePriestPulse(enemy);
+            return [];
+        }
+        if (effect.kind === "zone") {
+            this.abilityZonePool.acquire({
+                kind: execution.role === "exorcist" ? "exorcism" : "consecration",
+                x: execution.target.x,
+                y: execution.target.y,
+                startsAtMs: execution.executedAtMs,
+                endsAtMs: execution.executedAtMs + effect.durationMs,
+                radius: effect.radius,
+                tickMs: effect.tickMs,
+                damage: effect.damage,
+                speedMultiplier: effect.speedMultiplier,
+                suppressesCorruption: effect.suppressesCorruption,
+                suppressesBrood: effect.suppressesBrood,
+                nextTickAtMs: execution.executedAtMs + effect.tickMs,
+            }, execution.executedAtMs);
+            return [];
+        }
+        if (effect.kind === "charge-impact") {
+            enemy.abilityTarget = { ...execution.target };
+            enemy.abilityActiveMs = createPaladinChargePlan(enemy.image, execution.target).durationMs;
+            return [];
+        }
+        const impact = resolveSiegeImpact(execution.target, this.leviathan);
+        this.attackGraphics.fillStyle(0xff7b38, 0.32).fillCircle(execution.target.x, execution.target.y, effect.radius);
+        const hitsLeviathan = impact.leviathanDamage > 0 && this.leviathanProtectionMs <= 0;
+        if (hitsLeviathan) {
+            this.leviathanProtectionMs = 280;
+        }
+        return [
+            { target: "gate", damage: impact.gateDamage },
+            ...(hitsLeviathan
+                ? [{ target: "leviathan" as const, damage: impact.leviathanDamage }]
+                : []),
+        ];
+    }
+
+    private spawnEnemyProjectile(
+        origin: { readonly x: number; readonly y: number },
+        target: { readonly x: number; readonly y: number },
+        speed: number,
+        damage: number,
+        activeTimeMs: number,
+    ): void {
+        const velocity = velocityTowardsTarget(origin, target, speed);
+        this.enemyProjectilePool.acquire({
+            x: origin.x,
+            y: origin.y,
+            velocityX: velocity.x,
+            velocityY: velocity.y,
+            damage,
+            endsAtMs: activeTimeMs + 1_200,
+            hit: false,
+        }, activeTimeMs);
+    }
+
+    private updateEnemyProjectiles(delta: number, activeTimeMs: number): readonly EnemyAttack[] {
+        const attacks: EnemyAttack[] = [];
+        for (const projectile of this.enemyProjectilePool.active(activeTimeMs)) {
+            if (projectile.hit) {
+                continue;
+            }
+            projectile.x += projectile.velocityX * delta / 1_000;
+            projectile.y += projectile.velocityY * delta / 1_000;
+            this.attackGraphics.fillStyle(0xf7d36b, 0.95).fillCircle(projectile.x, projectile.y, 7);
+            if (isPointInAbilityRadius(projectile, this.leviathan, 46) && this.leviathanProtectionMs <= 0) {
+                projectile.hit = true;
+                projectile.endsAtMs = activeTimeMs;
+                this.leviathanProtectionMs = 280;
+                attacks.push({ target: "leviathan", damage: projectile.damage });
+            }
+        }
+        return attacks;
+    }
+
+    private updateAbilityZones(activeTimeMs: number): readonly EnemyAttack[] {
+        const attacks: EnemyAttack[] = [];
+        for (const zone of this.abilityZonePool.active(activeTimeMs)) {
+            const color = zone.kind === "exorcism" ? 0x8e42b5 : 0xe5c85c;
+            this.attackGraphics.fillStyle(color, 0.18).fillCircle(zone.x, zone.y, zone.radius);
+            this.attackGraphics.lineStyle(4, color, 0.72).strokeCircle(zone.x, zone.y, zone.radius);
+            const tick = resolveZoneTick(
+                zone.nextTickAtMs,
+                zone.tickMs,
+                activeTimeMs,
+                isPointInAbilityRadius(zone, this.leviathan, zone.radius),
+                this.leviathanProtectionMs,
+            );
+            zone.nextTickAtMs = tick.nextTickAtMs;
+            if (tick.appliesDamage) {
+                this.leviathanProtectionMs = 280;
+                attacks.push({ target: "leviathan", damage: zone.damage });
+            }
+        }
+        return attacks;
+    }
+
+    private getLeviathanSlowMultiplier(activeTimeMs: number): number {
+        this.leviathanSlows = this.leviathanSlows.filter((slow) => slow.endsAtMs > activeTimeMs);
+        const zoneSlows = this.abilityZonePool.active(activeTimeMs).flatMap((zone) =>
+            isPointInAbilityRadius(zone, this.leviathan, zone.radius)
+                ? [{ speedMultiplier: zone.speedMultiplier, endsAtMs: zone.endsAtMs }]
+                : []);
+        return resolveStrongestSlowMultiplier([...this.leviathanSlows, ...zoneSlows], activeTimeMs);
+    }
+
+    private isExorcismActiveAt(point: { readonly x: number; readonly y: number }, activeTimeMs: number): boolean {
+        return this.abilityZonePool.active(activeTimeMs).some((zone) => zone.suppressesCorruption
+            && isPointInAbilityRadius(zone, point, zone.radius));
+    }
+
+    private isBroodSuppressedAt(point: { readonly x: number; readonly y: number }, activeTimeMs: number): boolean {
+        return this.abilityZonePool.active(activeTimeMs).some((zone) => zone.suppressesBrood
+            && isPointInAbilityRadius(zone, point, zone.radius));
     }
 
     private resolvePriestPulse(priest: EnemyEntity): void {
@@ -1221,17 +1419,9 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private renderExorcismZones(activeTimeMs: number): void {
-        for (const zone of this.exorcismZones) {
-            const remaining = Math.max(0, zone.endsAtMs - activeTimeMs) / exorcismDurationMs;
-            this.attackGraphics.fillStyle(0x6d2a91, 0.12 + remaining * 0.12).fillCircle(zone.x, zone.y, exorcismRadius);
-            this.attackGraphics.lineStyle(5, 0xd78cff, 0.55 + remaining * 0.25).strokeCircle(zone.x, zone.y, exorcismRadius);
-        }
-    }
-
     private hasCorruptionBonus(point: { readonly x: number; readonly y: number }): boolean {
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        return this.corruptionGrid.isCorrupted(point) && !isExorcismActiveAt(this.exorcismZones, point, activeTimeMs);
+        return this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, activeTimeMs);
     }
 
     private updateSpawns(): void {
@@ -1451,10 +1641,10 @@ export class RunScene extends Phaser.Scene {
             broodInfected: false,
             deathProvenance: "standard",
             abilityCooldownMs: role === "siege-engine" ? 1_500 : role === "paladin" ? 2_500 : 1_800,
-            abilityTelegraphMs: 0,
+            abilityTelegraph: undefined,
             abilityActiveMs: 0,
             abilityTarget: undefined,
-            abilityHit: false,
+            abilityUseCount: 0,
             supportBuffMs: 0,
         };
         this.enemies.push(enemy);
@@ -1743,6 +1933,8 @@ export class RunScene extends Phaser.Scene {
                 enemies: this.enemies.length,
                 souls: this.souls.length,
                 brood: this.broodSystem.getActive().length,
+                enemyProjectiles: this.enemyProjectilePool.active(this.session.getSnapshot().activeTimeMs).length,
+                abilityZones: this.abilityZonePool.active(this.session.getSnapshot().activeTimeMs).length,
                 corruptionCells: this.corruptionGrid.size,
             },
             meetsHypothesis: report.averageFps >= this.performanceProfile.targetFps,

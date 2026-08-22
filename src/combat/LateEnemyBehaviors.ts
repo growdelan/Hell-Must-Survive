@@ -1,10 +1,10 @@
 import type { EnemyRole, WorldPoint } from "./Combat";
 
 export const gateAttackerLimit = 8;
-export const exorcismRadius = 250;
+export const exorcismRadius = 220;
 export const exorcismDurationMs = 4_000;
 export const paladinChargeSpeed = 620;
-export const paladinChargeHitRadius = 105;
+export const paladinChargeHitRadius = 110;
 export const gateThresholdWarningDurationMs = 2_600;
 
 export interface ExorcismZone extends WorldPoint {

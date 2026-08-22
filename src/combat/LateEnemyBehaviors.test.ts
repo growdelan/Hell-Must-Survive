@@ -21,8 +21,8 @@ describe("egzorcyzm", () => {
         const zone = { x: 100, y: 100, startsAtMs: 1_000, endsAtMs: 1_000 + exorcismDurationMs };
 
         expect(isExorcismActiveAt([zone], { x: 100, y: 100 }, 999)).toBe(false);
-        expect(isExorcismActiveAt([zone], { x: 349, y: 100 }, 1_000)).toBe(true);
-        expect(isExorcismActiveAt([zone], { x: 351, y: 100 }, 1_000)).toBe(false);
+        expect(isExorcismActiveAt([zone], { x: 319, y: 100 }, 1_000)).toBe(true);
+        expect(isExorcismActiveAt([zone], { x: 321, y: 100 }, 1_000)).toBe(false);
         expect(isExorcismActiveAt([zone], { x: 100, y: 100 }, zone.endsAtMs)).toBe(false);
     });
 });

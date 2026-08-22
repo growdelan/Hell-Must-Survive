@@ -22,7 +22,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
     penitent: {
         role: "penitent",
         maxHp: 45,
-        speed: 112,
+        speed: 125,
         attackRange: 108,
         attackCooldownMs: 780,
         leviathanDamage: 9,
@@ -36,7 +36,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
     crusader: {
         role: "crusader",
         maxHp: 80,
-        speed: 92,
+        speed: 95,
         attackRange: 108,
         attackCooldownMs: 780,
         leviathanDamage: 16,
@@ -50,7 +50,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
     longbowman: {
         role: "longbowman",
         maxHp: 60,
-        speed: 98,
+        speed: 90,
         attackRange: 520,
         preferredMinimumRange: 340,
         attackCooldownMs: 1900,
@@ -66,7 +66,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
     templar: {
         role: "templar",
         maxHp: 180,
-        speed: 72,
+        speed: 65,
         attackRange: 116,
         attackCooldownMs: 1050,
         leviathanDamage: 21,
@@ -80,7 +80,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
     priest: {
         role: "priest",
         maxHp: 105,
-        speed: 82,
+        speed: 80,
         attackRange: 280,
         attackCooldownMs: 1800,
         leviathanDamage: 11,
@@ -95,7 +95,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
     exorcist: {
         role: "exorcist",
         maxHp: 135,
-        speed: 76,
+        speed: 72,
         attackRange: 310,
         attackCooldownMs: 2100,
         leviathanDamage: 15,
@@ -110,7 +110,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
     paladin: {
         role: "paladin",
         maxHp: 250,
-        speed: 88,
+        speed: 105,
         attackRange: 124,
         attackCooldownMs: 1250,
         leviathanDamage: 28,
