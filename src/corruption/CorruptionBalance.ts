@@ -17,6 +17,15 @@ export interface CorruptionBalanceProfile {
     readonly abyssalRegularSpeedMultiplier: number;
     readonly abyssalEliteSpeedMultiplier: number;
     readonly infernalImpChance: number;
+    readonly crimsonLeviathanDamageMultiplier: number;
+    readonly abyssalRiftIntervalMs: number;
+    readonly abyssalRiftDamage: number;
+    readonly abyssalRiftRadius: number;
+    readonly abyssalRiftRegularPull: number;
+    readonly abyssalRiftElitePull: number;
+    readonly infernalSpikesIntervalMs: number;
+    readonly infernalSpikesDamage: number;
+    readonly infernalSpikesRange: number;
     readonly impLifetimeMs: number;
     readonly impDamage: number;
     readonly impAttackCooldownMs: number;
@@ -35,6 +44,15 @@ export const corruptionBalanceProfile: CorruptionBalanceProfile = Object.freeze(
     abyssalRegularSpeedMultiplier: 0.88,
     abyssalEliteSpeedMultiplier: 0.94,
     infernalImpChance: 0.15,
+    crimsonLeviathanDamageMultiplier: 0.85,
+    abyssalRiftIntervalMs: 3_000,
+    abyssalRiftDamage: 40,
+    abyssalRiftRadius: 140,
+    abyssalRiftRegularPull: 60,
+    abyssalRiftElitePull: 20,
+    infernalSpikesIntervalMs: 2_500,
+    infernalSpikesDamage: 32,
+    infernalSpikesRange: 90,
     impLifetimeMs: 8_000,
     impDamage: 24,
     impAttackCooldownMs: 900,

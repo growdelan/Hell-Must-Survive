@@ -57,4 +57,17 @@ describe("CorruptionProgression", () => {
             specialization: "abyssal-dominion",
         });
     });
+
+    it("nie cofa Infernal Growth po oczyszczeniu bieżącego pokrycia", () => {
+        const progression = new CorruptionProgression();
+        progression.updateCoverage(0.4);
+        progression.updateCoverage(0.1);
+
+        expect(progression.getSnapshot()).toMatchObject({
+            currentCoverage: 0.1,
+            maximumCoverage: 0.4,
+            stage: "infernal-growth",
+        });
+        expect(progression.getSnapshot().thresholds[2]?.reached).toBe(true);
+    });
 });

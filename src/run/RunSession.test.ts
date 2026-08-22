@@ -516,6 +516,20 @@ describe("RunSession", () => {
         expect(session.chooseCorruptionSpecialization("abyssal-dominion")).toBe(false);
     });
 
+    it("Crimson przy 40% redukuje obrażenia Lewiatana, ale nie Wrót", () => {
+        const session = new RunSession({ leviathanMaxHp: 400, gateMaxHp: 600 }, 12);
+        session.updateCorruption(0.05, "active");
+        expect(session.chooseCorruptionSpecialization("crimson-dominion")).toBe(true);
+        session.updateCorruption(0.4, "active");
+
+        session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 315, gateHp: 500 });
+
+        session.updateCorruption(0.4, "suppressed");
+        session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 215, gateHp: 400 });
+    });
+
     it("zapisuje specjalizację i etap Blood Soil w wyniku runu", () => {
         const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
         session.updateCorruption(0.05, "active");

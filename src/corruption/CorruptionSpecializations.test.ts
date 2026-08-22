@@ -8,6 +8,7 @@ import { corruptionChoicePayload } from "./CorruptionChoices";
 import {
     getAbyssalEnemySpeedMultiplier,
     getCrimsonRegeneration,
+    getCrimsonLeviathanDamageMultiplier,
     getCrimsonStainRadiusMultiplier,
     getDirectAttackRangeMultiplier,
     resolveCrimsonDeathHealing,
@@ -99,5 +100,14 @@ describe("specjalizacje Corruption przy Living Hell", () => {
         expect(shouldSpawnInfernalImp(0.15, "infernal-brood", "living-hell", true, false)).toBe(false);
         expect(shouldSpawnInfernalImp(0.01, "infernal-brood", "living-hell", false, false)).toBe(false);
         expect(shouldSpawnInfernalImp(0.01, "infernal-brood", "living-hell", true, true)).toBe(false);
+    });
+});
+
+describe("specjalizacje Corruption przy Infernal Growth", () => {
+    it("Crimson redukuje wyłącznie aktywne obrażenia Lewiatana od progu 40%", () => {
+        expect(getCrimsonLeviathanDamageMultiplier("crimson-dominion", "living-hell", "active")).toBe(1);
+        expect(getCrimsonLeviathanDamageMultiplier("crimson-dominion", "infernal-growth", "active")).toBe(0.85);
+        expect(getCrimsonLeviathanDamageMultiplier("crimson-dominion", "infernal-growth", "suppressed")).toBe(1);
+        expect(getCrimsonLeviathanDamageMultiplier("abyssal-dominion", "infernal-growth", "active")).toBe(1);
     });
 });

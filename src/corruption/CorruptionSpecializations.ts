@@ -65,6 +65,16 @@ export function getCrimsonStainRadiusMultiplier(
         : 1;
 }
 
+export function getCrimsonLeviathanDamageMultiplier(
+    specialization: CorruptionSpecialization | undefined,
+    stage: CorruptionStage,
+    bonusState: CorruptionBonusState,
+): number {
+    return specialization === "crimson-dominion" && stageAtLeastInfernalGrowth(stage) && bonusState === "active"
+        ? corruptionBalanceProfile.crimsonLeviathanDamageMultiplier
+        : 1;
+}
+
 export function resolveCrimsonDeathHealing(
     maximumHp: number,
     activeTimeMs: number,
@@ -107,6 +117,10 @@ export function shouldSpawnInfernalImp(
 
 function stageAtLeastLivingHell(stage: CorruptionStage): boolean {
     return stage === "living-hell" || stage === "infernal-growth" || stage === "hell-claims-all";
+}
+
+function stageAtLeastInfernalGrowth(stage: CorruptionStage): boolean {
+    return stage === "infernal-growth" || stage === "hell-claims-all";
 }
 
 function positiveFinite(value: number): number {

@@ -47,6 +47,7 @@ import {
     type CorruptionKillProvenance,
 } from "../corruption/CorruptionBalance";
 import { CorruptionGrowth } from "../corruption/CorruptionGrowth";
+import { CorruptionOffense, type CorruptionOffenseEffect } from "../corruption/CorruptionOffense";
 import type { CorruptionBonusState, CorruptionSpecialization } from "../corruption/CorruptionProgression";
 import {
     getAbyssalEnemySpeedMultiplier,
@@ -158,6 +159,8 @@ const enemyBlockDistance = 112;
 const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
 const infernalSpinesVfxDurationMs = 160;
+const corruptionOffensePoolSize = 4;
+const corruptionOffenseVfxDurationMs = 360;
 
 interface EnemyEntity {
     readonly id: number;
@@ -201,6 +204,10 @@ interface EnemyProjectile {
     readonly damage: number;
     endsAtMs: number;
     hit: boolean;
+}
+
+interface ActiveCorruptionOffenseEffect extends CorruptionOffenseEffect {
+    readonly endsAtMs: number;
 }
 
 interface SoulEntity {
@@ -262,6 +269,9 @@ export class RunScene extends Phaser.Scene {
     private corruptionStamp: Phaser.GameObjects.Image | undefined;
     private corruptionGrowth!: CorruptionGrowth;
     private corruptionProcRandom!: SeededRandom;
+    private corruptionOffense!: CorruptionOffense;
+    private corruptionRiftPool!: TimedEffectPool<ActiveCorruptionOffenseEffect>;
+    private corruptionSpikesPool!: TimedEffectPool<ActiveCorruptionOffenseEffect>;
     private lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
     private pendingCrimsonDeathHealing = 0;
     private tentacleCooldownMs = 0;
@@ -508,6 +518,9 @@ export class RunScene extends Phaser.Scene {
             impLimit: corruptionBalanceProfile.impLimit[this.performanceProfile.id],
         }, runSeed ^ 0x51f15e);
         this.corruptionProcRandom = new SeededRandom(runSeed ^ 0xc077a11);
+        this.corruptionOffense = new CorruptionOffense(new SeededRandom(runSeed ^ 0xa17e55));
+        this.corruptionRiftPool = new TimedEffectPool(corruptionOffensePoolSize);
+        this.corruptionSpikesPool = new TimedEffectPool(corruptionOffensePoolSize);
         this.lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
         this.pendingCrimsonDeathHealing = 0;
         this.broodVisuals = [];
@@ -586,6 +599,8 @@ export class RunScene extends Phaser.Scene {
         this.updateBrood(delta, activeTimeMs);
         const gabrielDamage = this.updateGabriel(delta);
         this.applyInfernalFire(delta, activeTimeMs);
+        this.updateCorruptionOffense(delta, activeTimeMs);
+        this.renderCorruptionOffense(activeTimeMs);
 
         const gateAttackers = assignGateAttackPoints(this.enemies.flatMap((enemy) => {
             if (enemy.hp <= 0) {
@@ -1586,6 +1601,89 @@ export class RunScene extends Phaser.Scene {
             enemy.hitFlashMs = 80;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = "corruptionFire";
+            }
+        }
+    }
+
+    private updateCorruptionOffense(deltaMs: number, activeTimeMs: number): void {
+        const corruption = this.session.getSnapshot().corruption;
+        this.corruptionOffense.advance(
+            deltaMs,
+            corruption.specialization,
+            corruption.stage,
+            this.getCorruptionOffenseTargets(),
+            (point) => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, activeTimeMs),
+            (effect) => this.createCorruptionOffenseEffect(effect, activeTimeMs),
+        );
+    }
+
+    private getCorruptionOffenseTargets(): Array<{
+        readonly id: number;
+        readonly x: number;
+        readonly y: number;
+        readonly hp: number;
+        readonly targetClass: "regular" | "elite" | "boss";
+    }> {
+        return [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+                targetClass: enemy.targetClass,
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+                targetClass: "boss" as const,
+            }]),
+        ];
+    }
+
+    private createCorruptionOffenseEffect(effect: CorruptionOffenseEffect, activeTimeMs: number): boolean {
+        const pool = effect.kind === "rift" ? this.corruptionRiftPool : this.corruptionSpikesPool;
+        if (!pool.acquire({ ...effect, endsAtMs: activeTimeMs + corruptionOffenseVfxDurationMs }, activeTimeMs)) {
+            return false;
+        }
+        for (const hit of effect.hits) {
+            if (hit.targetId === 0) {
+                this.damageGabriel(hit.damage);
+                continue;
+            }
+            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+            if (enemy === undefined || enemy.hp <= 0) {
+                continue;
+            }
+            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, true);
+            enemy.image.setPosition(enemy.image.x + hit.pull.x, enemy.image.y + hit.pull.y);
+            enemy.hitFlashMs = 150;
+            if (enemy.hp <= 0) {
+                enemy.deathProvenance = effect.kind === "rift" ? "corruptionRift" : "corruptionSpikes";
+            }
+        }
+        return true;
+    }
+
+    private renderCorruptionOffense(activeTimeMs: number): void {
+        for (const effect of this.corruptionRiftPool.active(activeTimeMs)) {
+            this.attackGraphics.fillStyle(0x6e2fa6, 0.25)
+                .fillCircle(effect.x, effect.y, corruptionBalanceProfile.abyssalRiftRadius);
+            this.attackGraphics.lineStyle(5, 0xa96ee8, 0.8)
+                .strokeCircle(effect.x, effect.y, corruptionBalanceProfile.abyssalRiftRadius);
+        }
+        for (const effect of this.corruptionSpikesPool.active(activeTimeMs)) {
+            this.attackGraphics.fillStyle(0xd04a2b, 0.28)
+                .fillCircle(effect.x, effect.y, corruptionBalanceProfile.infernalSpikesRange);
+            for (let index = 0; index < 6; index += 1) {
+                const angle = index * Math.PI / 3;
+                this.attackGraphics.lineStyle(5, 0xffa13b, 0.86).lineBetween(
+                    effect.x,
+                    effect.y,
+                    effect.x + Math.cos(angle) * corruptionBalanceProfile.infernalSpikesRange,
+                    effect.y + Math.sin(angle) * corruptionBalanceProfile.infernalSpikesRange,
+                );
             }
         }
     }

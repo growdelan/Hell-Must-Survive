@@ -21,7 +21,7 @@ import {
     type CorruptionSnapshot,
     type CorruptionSpecialization,
 } from "../corruption/CorruptionProgression";
-import { getCrimsonRegeneration } from "../corruption/CorruptionSpecializations";
+import { getCrimsonLeviathanDamageMultiplier, getCrimsonRegeneration } from "../corruption/CorruptionSpecializations";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -183,7 +183,13 @@ export class RunSession {
         }
 
         if (damage.leviathan !== undefined) {
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan);
+            const corruption = this.corruption.getSnapshot();
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+                * getCrimsonLeviathanDamageMultiplier(
+                    corruption.specialization,
+                    corruption.stage,
+                    corruption.bonusState,
+                ));
         }
         if (damage.gate !== undefined) {
             this.gateHp = applyDamage(this.gateHp, damage.gate);
@@ -200,7 +206,13 @@ export class RunSession {
             return;
         }
         if (damage.leviathan !== undefined) {
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan);
+            const corruption = this.corruption.getSnapshot();
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+                * getCrimsonLeviathanDamageMultiplier(
+                    corruption.specialization,
+                    corruption.stage,
+                    corruption.bonusState,
+                ));
         }
         if (damage.gate !== undefined) {
             this.gateHp = applyDamage(this.gateHp, damage.gate);
