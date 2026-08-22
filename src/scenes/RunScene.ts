@@ -140,12 +140,17 @@ import {
 import type { AudioCue } from "../audio/ProceduralAudio";
 import {
     FrameBudgetMonitor,
+    meetsPerformanceMeasurementHypothesis,
+    performanceMeasurementContracts,
+    resolvePerformanceMeasurementMode,
     selectPerformanceProfile,
+    type PerformanceMeasurementMode,
     type PerformanceProfile,
 } from "../playtest/PerformanceProfile";
 import {
     getAntiCampingPresetUpgradeIds,
     getDevelopmentScenarioEvidencePolicy,
+    playtestScenarios,
     resolveDevelopmentRunPolicy,
     resolveDevelopmentScenarioMode,
     type DevelopmentRunPolicy,
@@ -165,7 +170,6 @@ const enemyBlockDistance = 112;
 const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
 const infernalSpinesVfxDurationMs = 160;
-const corruptionOffensePoolSize = 4;
 const corruptionOffenseVfxDurationMs = 360;
 
 interface EnemyEntity {
@@ -301,6 +305,10 @@ export class RunScene extends Phaser.Scene {
     private performanceProfile!: PerformanceProfile;
     private performanceMonitor: FrameBudgetMonitor | undefined;
     private performanceReported = false;
+    private performanceRepresentativeThroughout = true;
+    private performanceMeasurementMode: PerformanceMeasurementMode | undefined;
+    private developmentCorruptionPerformance = false;
+    private skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
     private developmentScenario: PlaytestScenario | undefined;
     private developmentScenarioMode: DevelopmentScenarioMode | undefined;
     private developmentRunPolicy: DevelopmentRunPolicy | undefined;
@@ -453,11 +461,17 @@ export class RunScene extends Phaser.Scene {
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
         this.developmentRunPolicy = resolveDevelopmentRunPolicy(import.meta.env.DEV, window.location.search);
         this.developmentScenario = this.developmentScenarioMode?.scenario;
+        this.performanceMeasurementMode = resolvePerformanceMeasurementMode(
+            import.meta.env.DEV,
+            window.location.search,
+        );
+        const measuresCorruptionPerformance = this.performanceMeasurementMode === "corruption";
+        this.developmentCorruptionPerformance = measuresCorruptionPerformance;
         this.performanceProfile = selectPerformanceProfile(
             navigator.maxTouchPoints,
             Math.min(window.innerWidth, window.innerHeight),
         );
-        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true;
+        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true || measuresCorruptionPerformance;
         const antiCampingUpgradeIds = getAntiCampingPresetUpgradeIds(this.developmentScenarioMode);
         const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
             ? availableUpgrades
@@ -466,9 +480,11 @@ export class RunScene extends Phaser.Scene {
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
             gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
-            ...(this.developmentScenario === undefined || this.developmentScenarioMode?.kind === "anti-camping"
-                ? {}
-                : { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }),
+            ...(this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
+                ? { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }
+                : measuresCorruptionPerformance
+                    ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
+                    : {}),
         }, resolveRunSeed(import.meta.env.DEV, window.location.search), scenarioUpgradeDefinitions);
         this.enemies = [];
         this.souls = [];
@@ -509,6 +525,10 @@ export class RunScene extends Phaser.Scene {
         } else if (developmentParams?.get("m11Smoke") === "1") {
             this.session.advance(839_500);
             this.crusadeDirector.advance(839_500);
+        } else if (measuresCorruptionPerformance) {
+            const startAtMs = performanceMeasurementContracts.corruption.startAtMs - 500;
+            this.session.advance(startAtMs);
+            this.crusadeDirector.advance(startAtMs);
         }
         this.attackCooldownMs = 0;
         this.leviathanProtectionMs = 0;
@@ -522,12 +542,13 @@ export class RunScene extends Phaser.Scene {
         this.beneathCooldownMs = 0;
         this.broodSystem = new BroodSystem({
             maxActive: this.session.getBroodLimit(),
-            impLimit: corruptionBalanceProfile.impLimit[this.performanceProfile.id],
+            impLimit: this.performanceProfile.corruptionImpLimit,
         }, runSeed ^ 0x51f15e);
         this.corruptionProcRandom = new SeededRandom(runSeed ^ 0xc077a11);
         this.corruptionOffense = new CorruptionOffense(new SeededRandom(runSeed ^ 0xa17e55));
-        this.corruptionRiftPool = new TimedEffectPool(corruptionOffensePoolSize);
-        this.corruptionSpikesPool = new TimedEffectPool(corruptionOffensePoolSize);
+        this.corruptionRiftPool = new TimedEffectPool(this.performanceProfile.corruptionRiftLimit);
+        this.corruptionSpikesPool = new TimedEffectPool(this.performanceProfile.corruptionSpikesLimit);
+        this.skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
         this.lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
         this.pendingCrimsonDeathHealing = 0;
         this.broodVisuals = [];
@@ -542,16 +563,22 @@ export class RunScene extends Phaser.Scene {
         this.gabriel = undefined;
         this.gabrielDefeatFinalizer = new GabrielDefeatFinalizer();
         this.proceduralArt = shouldUseProceduralArt(import.meta.env.DEV, window.location.search);
-        this.performanceMonitor = import.meta.env.DEV && developmentParams?.get("measurePerformance") === "1"
-            ? new FrameBudgetMonitor(this.performanceProfile.targetFps, 600)
-            : undefined;
+        const measurementContract = this.performanceMeasurementMode === undefined
+            ? undefined
+            : performanceMeasurementContracts[this.performanceMeasurementMode];
+        this.performanceMonitor = measurementContract === undefined
+            ? undefined
+            : new FrameBudgetMonitor(this.performanceProfile.targetFps, measurementContract.completion);
         this.performanceReported = false;
+        this.performanceRepresentativeThroughout = true;
         this.developmentAutoCompleteAtMs = this.developmentRunPolicy?.forcesBossDefeat === true
             ? (this.developmentScenario?.startingActiveTimeMs ?? 0)
-                + (developmentParams?.get("measurePerformance") === "1" ? 15_000 : 2_500)
+                + (this.performanceMeasurementMode === "corruption" ? 31_000
+                    : this.performanceMeasurementMode === "standard" ? 15_000 : 2_500)
             : undefined;
         this.developmentAutoChoose = this.developmentScenario !== undefined
-            || this.developmentRunPolicy?.kind === "normal-validation";
+            || this.developmentRunPolicy?.kind === "normal-validation"
+            || measuresCorruptionPerformance;
         this.developmentNormalValidation = this.developmentRunPolicy?.kind === "normal-validation";
         this.scenarioBossBuildDamage = 0;
         this.scenarioLeviathanDamageReceived = 0;
@@ -1655,6 +1682,7 @@ export class RunScene extends Phaser.Scene {
     private createCorruptionOffenseEffect(effect: CorruptionOffenseEffect, activeTimeMs: number): boolean {
         const pool = effect.kind === "rift" ? this.corruptionRiftPool : this.corruptionSpikesPool;
         if (!pool.acquire({ ...effect, endsAtMs: activeTimeMs + corruptionOffenseVfxDurationMs }, activeTimeMs)) {
+            this.skippedCorruptionEffects[effect.kind] += 1;
             return false;
         }
         for (const hit of effect.hits) {
@@ -1913,6 +1941,9 @@ export class RunScene extends Phaser.Scene {
     ): void {
         const gabriel = this.gabriel;
         if (gabriel === undefined) {
+            return;
+        }
+        if (this.developmentCorruptionPerformance && !this.performanceReported) {
             return;
         }
         const previousHp = gabriel.battle.snapshot.hp;
@@ -2284,9 +2315,21 @@ export class RunScene extends Phaser.Scene {
 
     private measurePerformance(delta: number): void {
         const monitor = this.performanceMonitor;
+        const mode = this.performanceMeasurementMode;
+        const contract = mode === undefined ? undefined : performanceMeasurementContracts[mode];
         if (monitor === undefined || this.performanceReported
-            || this.session.getSnapshot().activeTimeMs < 720_000) {
+            || contract === undefined
+            || this.session.getSnapshot().activeTimeMs < contract.startAtMs) {
             return;
+        }
+        if (contract.requiresRepresentativeCorruption) {
+            const representativeNow = this.corruptionGrid.coverage >= 0.9
+                && this.gabriel !== undefined
+                && !this.gabriel.battle.snapshot.defeated;
+            if (!monitor.hasSamples && !representativeNow) {
+                return;
+            }
+            this.performanceRepresentativeThroughout &&= representativeNow;
         }
         monitor.sample(delta);
         if (!monitor.isComplete) {
@@ -2294,19 +2337,65 @@ export class RunScene extends Phaser.Scene {
         }
         this.performanceReported = true;
         const report = monitor.report();
-        console.info("[M13_PERF]", JSON.stringify({
-            methodology: "600 kolejnych aktywnych klatek reprezentatywnej końcówki od 12:00; pauzy pominięte",
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const activeObjects = {
+            enemies: this.enemies.length,
+            souls: this.souls.length,
+            brood: this.broodSystem.getActive().length,
+            enemyProjectiles: this.enemyProjectilePool.active(activeTimeMs).length,
+            abilityZones: this.abilityZonePool.active(activeTimeMs).length,
+            corruptionCells: this.corruptionGrid.size,
+        };
+        if (mode === "standard") {
+            console.info("[M13_PERF]", JSON.stringify({
+                methodology: "600 kolejnych aktywnych klatek reprezentatywnej końcówki od 12:00; pauzy pominięte",
+                profile: this.performanceProfile,
+                report,
+                activeObjects,
+                meetsHypothesis: meetsPerformanceMeasurementHypothesis(
+                    mode,
+                    report,
+                    this.performanceProfile.targetFps,
+                    this.performanceRepresentativeThroughout,
+                ),
+            }));
+            return;
+        }
+        console.info("[M29_PERF]", JSON.stringify({
+            methodology: "30 sekund aktywnych klatek po fali 13:50, z aktywnym Gabrielem i pokryciem >=90%; pauzy pominięte",
             profile: this.performanceProfile,
             report,
-            activeObjects: {
-                enemies: this.enemies.length,
-                souls: this.souls.length,
-                brood: this.broodSystem.getActive().length,
-                enemyProjectiles: this.enemyProjectilePool.active(this.session.getSnapshot().activeTimeMs).length,
-                abilityZones: this.abilityZonePool.active(this.session.getSnapshot().activeTimeMs).length,
-                corruptionCells: this.corruptionGrid.size,
+            activeObjects,
+            corruption: {
+                coverage: this.corruptionGrid.coverage,
+                gabrielActive: this.gabriel !== undefined,
+                rendererLayers: this.proceduralArt ? 1 : this.corruptionArtLayers.length,
+                growth: this.corruptionGrowth.getMetrics(),
+                effects: {
+                    imp: {
+                        active: this.broodSystem.getActive().filter((entity) => entity.kind === "imp").length,
+                        limit: this.performanceProfile.corruptionImpLimit,
+                        skipped: this.skippedCorruptionEffects.imp,
+                    },
+                    rift: {
+                        active: this.corruptionRiftPool.active(activeTimeMs).length,
+                        limit: this.performanceProfile.corruptionRiftLimit,
+                        skipped: this.skippedCorruptionEffects.rift,
+                    },
+                    spikes: {
+                        active: this.corruptionSpikesPool.active(activeTimeMs).length,
+                        limit: this.performanceProfile.corruptionSpikesLimit,
+                        skipped: this.skippedCorruptionEffects.spikes,
+                    },
+                },
+                representativeStateThroughout: this.performanceRepresentativeThroughout,
             },
-            meetsHypothesis: report.averageFps >= this.performanceProfile.targetFps,
+            meetsHypothesis: meetsPerformanceMeasurementHypothesis(
+                "corruption",
+                report,
+                this.performanceProfile.targetFps,
+                this.performanceRepresentativeThroughout,
+            ),
         }));
     }
 
@@ -2354,6 +2443,24 @@ export class RunScene extends Phaser.Scene {
             this.refreshCorruptionArtLayers();
         }
         this.session.updateCorruption(0, "inactive");
+        if (import.meta.env.DEV
+            && new URLSearchParams(window.location.search).get("measureCorruptionPerformance") === "1") {
+            this.seedCorruptionPerformanceSurface();
+        }
+    }
+
+    private seedCorruptionPerformanceSurface(): void {
+        const targetCells = Math.ceil(this.corruptionGrid.capacity * 0.9);
+        const columnCount = Math.ceil(worldWidth / corruptionCellSize);
+        for (let index = 0; index < targetCells; index += 1) {
+            const cell = this.corruptionGrid.addCell(index % columnCount, Math.floor(index / columnCount));
+            if (cell !== undefined) {
+                this.renderCorruptionCell(cell);
+            }
+        }
+        this.session.updateCorruption(this.corruptionGrid.coverage, "inactive");
+        this.session.chooseCorruptionSpecialization("infernal-brood");
+        this.refreshCorruptionArtLayers();
     }
 
     private addCorruption(origin: { readonly x: number; readonly y: number }, radius: number): CorruptionCell[] {
@@ -2422,7 +2529,9 @@ export class RunScene extends Phaser.Scene {
             deathOnActiveCorruption,
             isSecondaryCorruptionKill(provenance),
         )) {
-            this.broodSystem.spawn("imp", deathPosition);
+            if (this.broodSystem.spawn("imp", deathPosition) === undefined) {
+                this.skippedCorruptionEffects.imp += 1;
+            }
         }
     }
 

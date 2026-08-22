@@ -45,6 +45,25 @@ describe("skończony rozrost świeżych plam Corruption", () => {
         expect(first.grid.getCells().every((cell) => cell.x + cell.width / 2 <= 420)).toBe(true);
     });
 
+    it("nie skanuje siatki pomiędzy niskoczęstotliwościowymi krokami rozrostu", () => {
+        const { initialCells, growth } = setup();
+        growth.enqueue({
+            origin: { x: 400, y: 400 }, initialCells, stage: "living-hell", provenance: "standard",
+        });
+        for (let frame = 0; frame < 19; frame += 1) {
+            growth.advance(16);
+        }
+
+        expect(growth.getMetrics()).toEqual({
+            advanceCalls: 19,
+            intervalSteps: 0,
+            frontierCandidatesInspected: 0,
+            cellsAdded: 0,
+        });
+        growth.advance(16);
+        expect(growth.getMetrics()).toMatchObject({ advanceCalls: 20, intervalSteps: 1, cellsAdded: 1 });
+    });
+
     it.each(["corruption-fire", "corruption-rift", "corruption-spikes", "corruption-imp"] as const)(
         "pochodzenie %s pozostawia zwykłą plamę bez aktywnego źródła",
         (provenance) => {

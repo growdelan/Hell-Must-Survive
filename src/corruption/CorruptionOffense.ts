@@ -48,7 +48,8 @@ export class CorruptionOffense {
                 return;
             }
             const effect = resolveAbyssalRift(targets, isActiveAt, this.random, stage);
-            if (effect !== undefined && createEffect(effect)) {
+            if (effect !== undefined) {
+                createEffect(effect);
                 this.riftAccumulatorMs %= corruptionBalanceProfile.abyssalRiftIntervalMs;
             } else {
                 this.riftAccumulatorMs = corruptionBalanceProfile.abyssalRiftIntervalMs;
@@ -62,7 +63,8 @@ export class CorruptionOffense {
                 return;
             }
             const effect = resolveInfernalSpikes(targets, isActiveAt, this.random, stage);
-            if (effect !== undefined && createEffect(effect)) {
+            if (effect !== undefined) {
+                createEffect(effect);
                 this.spikesAccumulatorMs %= corruptionBalanceProfile.infernalSpikesIntervalMs;
             } else {
                 this.spikesAccumulatorMs = corruptionBalanceProfile.infernalSpikesIntervalMs;

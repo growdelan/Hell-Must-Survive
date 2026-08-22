@@ -48,7 +48,7 @@ describe("ofensywny teren Corruption", () => {
         expect(resolveInfernalSpikes(targets, () => false, new SeededRandom(99))).toBeUndefined();
     });
 
-    it("nie zużywa interwału bez legalnego celu ani miejsca w osobnej puli", () => {
+    it("nie zużywa interwału bez legalnego celu, ale rozlicza odrzuconą aktywację tylko raz", () => {
         const offense = new CorruptionOffense(new SeededRandom(4));
         const createEffect = vi.fn((_effect: CorruptionOffenseEffect) => false);
         offense.advance(3_000, "abyssal-dominion", "infernal-growth", targets, () => false, createEffect);
@@ -56,12 +56,30 @@ describe("ofensywny teren Corruption", () => {
 
         offense.advance(1, "abyssal-dominion", "infernal-growth", targets, () => true, createEffect);
         offense.advance(1, "abyssal-dominion", "infernal-growth", targets, () => true, createEffect);
-        expect(createEffect).toHaveBeenCalledTimes(2);
+        expect(createEffect).toHaveBeenCalledTimes(1);
 
         createEffect.mockReturnValue(true);
+        offense.advance(2_997, "abyssal-dominion", "infernal-growth", targets, () => true, createEffect);
+        expect(createEffect).toHaveBeenCalledTimes(1);
         offense.advance(1, "abyssal-dominion", "infernal-growth", targets, () => true, createEffect);
-        offense.advance(2_998, "abyssal-dominion", "infernal-growth", targets, () => true, createEffect);
-        expect(createEffect).toHaveBeenCalledTimes(3);
+        expect(createEffect).toHaveBeenCalledTimes(2);
+    });
+
+    it("przy saturacji zużywa seed i liczy pominięcia tak samo przy podziale 30 i 60 FPS", () => {
+        const trace = (frameMs: number, frameCount: number) => {
+            const offense = new CorruptionOffense(new SeededRandom(44));
+            const skipped: CorruptionOffenseEffect[] = [];
+            for (let frame = 0; frame < frameCount; frame += 1) {
+                offense.advance(frameMs, "abyssal-dominion", "infernal-growth", targets, () => true, (effect) => {
+                    skipped.push(effect);
+                    return false;
+                });
+            }
+            return skipped;
+        };
+
+        expect(trace(100, 60)).toEqual(trace(50, 120));
+        expect(trace(100, 60)).toHaveLength(2);
     });
 
     it("uruchamia kolce dopiero po Infernal Growth i co 2500 ms", () => {

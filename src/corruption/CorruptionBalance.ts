@@ -29,7 +29,6 @@ export interface CorruptionBalanceProfile {
     readonly impLifetimeMs: number;
     readonly impDamage: number;
     readonly impAttackCooldownMs: number;
-    readonly impLimit: Readonly<Record<"desktop" | "mobile", number>>;
 }
 
 export const corruptionBalanceProfile: CorruptionBalanceProfile = Object.freeze({
@@ -56,7 +55,6 @@ export const corruptionBalanceProfile: CorruptionBalanceProfile = Object.freeze(
     impLifetimeMs: 8_000,
     impDamage: 24,
     impAttackCooldownMs: 900,
-    impLimit: Object.freeze({ desktop: 6, mobile: 4 }),
 });
 
 export function getGrowthProfile(stage: CorruptionStage): CorruptionGrowthStageProfile | undefined {

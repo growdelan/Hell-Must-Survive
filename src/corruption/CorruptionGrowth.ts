@@ -24,8 +24,19 @@ interface ActiveCorruptionSource {
     readonly frontier: CorruptionCell[];
 }
 
+export interface CorruptionGrowthMetrics {
+    readonly advanceCalls: number;
+    readonly intervalSteps: number;
+    readonly frontierCandidatesInspected: number;
+    readonly cellsAdded: number;
+}
+
 export class CorruptionGrowth {
     private readonly sources: ActiveCorruptionSource[] = [];
+    private advanceCalls = 0;
+    private intervalSteps = 0;
+    private frontierCandidatesInspected = 0;
+    private cellsAdded = 0;
 
     public constructor(
         private readonly grid: CorruptionGrid,
@@ -35,6 +46,15 @@ export class CorruptionGrowth {
 
     public get activeSourceCount(): number {
         return this.sources.length;
+    }
+
+    public getMetrics(): CorruptionGrowthMetrics {
+        return {
+            advanceCalls: this.advanceCalls,
+            intervalSteps: this.intervalSteps,
+            frontierCandidatesInspected: this.frontierCandidatesInspected,
+            cellsAdded: this.cellsAdded,
+        };
     }
 
     public enqueue(request: CorruptionSourceRequest): boolean {
@@ -56,6 +76,7 @@ export class CorruptionGrowth {
         if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
             return [];
         }
+        this.advanceCalls += 1;
         const added: CorruptionCell[] = [];
         for (const source of this.sources) {
             const activeDeltaMs = Math.min(deltaMs, Math.max(0, source.remainingMs));
@@ -64,9 +85,11 @@ export class CorruptionGrowth {
             while (source.remainingBudget > 0
                 && source.accumulatorMs >= source.intervalMs && source.frontier.length > 0) {
                 source.accumulatorMs -= source.intervalMs;
+                this.intervalSteps += 1;
                 const frontierCandidates = uniqueCells(
                     source.frontier.flatMap((cell) => this.grid.getUncorruptedNeighbors(cell)),
                 );
+                this.frontierCandidatesInspected += frontierCandidates.length;
                 if (frontierCandidates.length === 0) {
                     source.frontier.length = 0;
                     break;
@@ -83,6 +106,7 @@ export class CorruptionGrowth {
                 }
                 source.frontier.push(cell);
                 added.push(cell);
+                this.cellsAdded += 1;
                 source.remainingBudget -= 1;
             }
         }
