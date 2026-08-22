@@ -202,6 +202,24 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 - Walidacja: `./scripts/verify.sh`, normalny smoke desktop i touch-emulation, smoke gamepada, sześć przyspieszonych presetów oraz pomiar reprezentatywnej końcówki.
 - Zależności i ryzyka: zależy od Milestone 12; przed ukończeniem wymaga decyzji TODO o liczbie testerów i progu jakościowym. Test fizycznego telefonu pozostaje bramką przed publicznym demem.
 
+### Milestone 14 — korekty orientacji, skali ludzi i naporu krucjaty
+
+- Status: `planned`.
+- Cel: usunąć błędną blokadę portrait na desktopie, przywrócić monumentalną skalę Lewiatana i przyspieszyć napór ludzi bez utraty uczciwego poziomu trudności.
+- Kryteria akceptacji:
+  - Blokada portrait działa wyłącznie na rozpoznanym urządzeniu mobilnym; pionowe lub wąskie okno desktopowe pozostaje grywalne, a obrót mobile do landscape wznawia tę samą sesję.
+  - Penitent, Crusader, Longbowman, Templar, Priest, Exorcist i Paladin są wizualnie oraz kolizyjnie mniejsi o około 35%; rozmiary Lewiatana, Gabriela i machiny oblężniczej pozostają bez zmian.
+  - Pierwsza grupa sześciu ludzi pojawia się po 0,5 s i wchodzi w kontakt z graczem najpóźniej około piątej sekundy.
+  - Każda faza utrzymuje stały strumień grup oraz rozpoczyna się większą falą: odpowiednio 6, 8, 10, 12 i 14 ludzi.
+  - Regularne grupy i interwały wynoszą kolejno: 2–3 co 2,1–2,6 s; 3 co 1,9–2,3 s; 3–4 co 1,7–2,1 s; 4 co 1,5–1,8 s; 4–5 co 1,25–1,55 s.
+  - Limity aktywnych przeciwników wynoszą 64 desktop i 44 mobile, limity Souls 96 i 72, a limity pomiotu pozostają bez zmian.
+  - Mnożniki obrażeń otrzymywanych przez Lewiatana i Wrota wynoszą odpowiednio `0,07` i `0,16`; limit pięciu napastników Wrót oraz okres ochronny Lewiatana pozostają bez zmian.
+  - Progi level-upu i transformacji 4/10 nie zmieniają się; mnożnik Souls `0,65` wolno zastosować tylko wtedy, gdy trzy kontrolne runy osiągną `Awakens` przed 4:00.
+- Zakres: polityka rozpoznawania mobile dla portrait, osobne rozmiary prezentacji i kolizji ludzi, grupowe oraz fazowe spawny, limity profili i mnożniki obrażeń.
+- Poza zakresem: nowe role przeciwników, nowe assety, przebudowa progresji, nowe mechaniki, pełna macierz scenariuszy i pomiar wydajności końcówki.
+- Walidacja: skupione testy polityki orientacji, deterministycznego harmonogramu grup, rozmiarów postaci, limitów i mnożników; końcową ocenę rozgrywki użytkownik wykonuje samodzielnie po wdrożeniu.
+- Zależności i ryzyka: zależy od Milestone 13; większa horda może przyspieszyć progresję Souls i obniżyć czytelność na mobile, dlatego ewentualna korekta nagród jest ograniczona do opisanej reguły.
+
 ## Ukończone milestone'y
 
 Zachowuj tutaj tylko krótką listę ukończonych elementów. Pełne szczegóły starszych milestone'ów przenoś do `docs/archive/roadmap/` i dodawaj bezpośredni link do właściwego pliku.
