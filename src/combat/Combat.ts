@@ -33,6 +33,8 @@ export interface TickDamage {
     readonly gate: number;
 }
 
+export const leviathanAttackRange = 200;
+
 export function applyDamage(currentHp: number, damage: number): number {
     if (!Number.isFinite(damage) || damage <= 0) {
         return Math.max(0, currentHp);

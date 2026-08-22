@@ -4,6 +4,7 @@ import {
     chooseEnemyObjective,
     collectTickDamage,
     distanceBetween,
+    leviathanAttackRange,
     rangedMovementTowardsBand,
     selectNearestLegalTarget,
     velocityTowardsTarget,
@@ -113,12 +114,14 @@ import {
     type PerformanceProfile,
 } from "../playtest/PerformanceProfile";
 import {
+    getAntiCampingPresetUpgradeIds,
     resolveDevelopmentRunPolicy,
     resolveDevelopmentScenarioMode,
     type DevelopmentRunPolicy,
     type DevelopmentScenarioMode,
     type PlaytestScenario,
 } from "../playtest/PlaytestScenarios";
+import { availableUpgrades } from "../progression/Upgrades";
 import { playtestBalanceProfile, scaleIncomingDamage } from "../playtest/BalanceProfile";
 import { shouldPauseForPortrait } from "../playtest/MobileOrientation";
 
@@ -127,7 +130,6 @@ const worldHeight = 1600;
 const playerSpeed = 260;
 const gatePosition = { x: worldWidth / 2, y: worldHeight / 2 };
 const gateBounds = { ...gatePosition, width: gateBodyContract.width, height: gateBodyContract.height };
-const leviathanAttackRange = 270;
 const enemyBlockDistance = 112;
 const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
@@ -343,11 +345,15 @@ export class RunScene extends Phaser.Scene {
         this.measurePerformance(delta);
 
         this.session.advance(delta);
-        if (input.x !== 0 || input.y !== 0) {
+        const movementLocked = this.developmentScenarioMode?.kind === "anti-camping";
+        if (!movementLocked && (input.x !== 0 || input.y !== 0)) {
             this.facing = { x: input.x, y: input.y };
         }
         const slowMultiplier = this.getLeviathanSlowMultiplier(this.session.getSnapshot().activeTimeMs);
-        this.leviathan.setVelocity(input.x * playerSpeed * slowMultiplier, input.y * playerSpeed * slowMultiplier);
+        this.leviathan.setVelocity(
+            movementLocked ? 0 : input.x * playerSpeed * slowMultiplier,
+            movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
+        );
         this.updateCombat(delta);
         if (hasRunEnded(this.session.getResult())) {
             this.finishRunIfNeeded();
@@ -396,14 +402,18 @@ export class RunScene extends Phaser.Scene {
             Math.min(window.innerWidth, window.innerHeight),
         );
         this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true;
+        const antiCampingUpgradeIds = getAntiCampingPresetUpgradeIds(this.developmentScenarioMode);
+        const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
+            ? availableUpgrades
+            : availableUpgrades.filter((upgrade) => antiCampingUpgradeIds.includes(upgrade.id));
         this.session = new RunSession({
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
             gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
-            ...(this.developmentScenario === undefined
+            ...(this.developmentScenario === undefined || this.developmentScenarioMode?.kind === "anti-camping"
                 ? {}
                 : { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }),
-        }, resolveRunSeed(import.meta.env.DEV, window.location.search));
+        }, resolveRunSeed(import.meta.env.DEV, window.location.search), scenarioUpgradeDefinitions);
         this.enemies = [];
         this.souls = [];
         this.nextEnemyId = 1;
@@ -414,9 +424,11 @@ export class RunScene extends Phaser.Scene {
         );
         this.developmentM9SmokeState = undefined;
         this.developmentM10SmokeState = undefined;
-        if (this.developmentScenario !== undefined) {
+        if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
             this.session.advance(this.developmentScenario.startingActiveTimeMs);
             this.crusadeDirector.advance(this.developmentScenario.startingActiveTimeMs);
+        }
+        if (this.developmentScenario !== undefined) {
             console.info("[M13_SCENARIO]", JSON.stringify({
                 event: "started",
                 id: this.developmentScenario.id,
@@ -1711,7 +1723,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     private installDevelopmentM13Scenario(): void {
-        if (this.developmentScenario === undefined) {
+        if (this.developmentScenario === undefined || this.developmentScenarioMode?.kind === "anti-camping") {
             return;
         }
         const roles: readonly EnemyRole[] = this.developmentScenarioMode?.kind === "validation"

@@ -1,6 +1,6 @@
 export const playtestBalanceProfile = {
-    incomingLeviathanDamageMultiplier: 0.07,
-    incomingGateDamageMultiplier: 0.16,
+    incomingLeviathanDamageMultiplier: 0.16,
+    incomingGateDamageMultiplier: 0.22,
 } as const;
 
 export function scaleIncomingDamage(damage: number, multiplier: number): number {

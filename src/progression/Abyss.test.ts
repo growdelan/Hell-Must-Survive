@@ -62,7 +62,7 @@ describe("ścieżka Abyss", () => {
     });
 
     it("respektuje zasięg wyszukiwania i jego rozwój", () => {
-        const target = [{ id: 1, x: 500, y: 0, hp: 100, targetClass: "regular" as const }];
+        const target = [{ id: 1, x: 400, y: 0, hp: 100, targetClass: "regular" as const }];
 
         expect(resolveTentacleAttack({ x: 0, y: 0 }, target, { ...fullRanks, reach: 0 })).toEqual([]);
         expect(resolveTentacleAttack({ x: 0, y: 0 }, target, fullRanks)).toHaveLength(1);
@@ -84,9 +84,9 @@ describe("ścieżka Abyss", () => {
 
     it("Beneath All Things wybiera gęstą grupę i respektuje odporność bossa", () => {
         const hits = resolveBeneathAllThings({ x: 0, y: 0 }, [
-            { id: 1, x: 400, y: 400, hp: 100, targetClass: "regular" },
-            { id: 2, x: 440, y: 400, hp: 500, targetClass: "elite" },
-            { id: 3, x: 460, y: 400, hp: 5000, targetClass: "boss" },
+            { id: 1, x: 300, y: 0, hp: 100, targetClass: "regular" },
+            { id: 2, x: 340, y: 0, hp: 500, targetClass: "elite" },
+            { id: 3, x: 360, y: 0, hp: 5000, targetClass: "boss" },
             { id: 4, x: -500, y: -500, hp: 100, targetClass: "regular" },
         ]);
 

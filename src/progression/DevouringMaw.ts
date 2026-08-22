@@ -29,9 +29,9 @@ export function getDevourTargetClass(role: EnemyRole): DevourTargetClass {
 }
 
 const profiles: readonly DevourProfile[] = [
-    { cooldownMs: 5200, range: 190, halfAngleRadians: 0.55, maxTargets: 1, eliteDamage: 65, bossDamage: 32 },
-    { cooldownMs: 4200, range: 235, halfAngleRadians: 0.72, maxTargets: 2, eliteDamage: 90, bossDamage: 45 },
-    { cooldownMs: 3200, range: 285, halfAngleRadians: 0.9, maxTargets: 3, eliteDamage: 120, bossDamage: 60 },
+    { cooldownMs: 5200, range: 140, halfAngleRadians: 0.55, maxTargets: 1, eliteDamage: 65, bossDamage: 32 },
+    { cooldownMs: 4200, range: 175, halfAngleRadians: 0.72, maxTargets: 2, eliteDamage: 90, bossDamage: 45 },
+    { cooldownMs: 3200, range: 210, halfAngleRadians: 0.9, maxTargets: 3, eliteDamage: 120, bossDamage: 60 },
 ];
 
 export function getDevourProfile(rank: number): DevourProfile | undefined {

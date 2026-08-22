@@ -3,6 +3,7 @@ import { SeededRandom } from "./SeededRandom";
 
 export const hellspawnAwakeningThreshold = 4;
 export const hellspawnAscendantThreshold = 10;
+export const parasiticBirthRange = 165;
 
 export type BroodKind = "larva" | "parasite" | "hellspawn";
 export type BroodLifecycle = "maturing" | "seeking" | "hunting";
@@ -180,7 +181,7 @@ export class BroodSystem {
         if (this.random.next() < broodChance) {
             pushIfDefined(spawned, this.spawn("larva", origin));
         }
-        if (distanceFromLeviathan <= 230 && this.ranks.parasiticBirth > 0) {
+        if (distanceFromLeviathan <= parasiticBirthRange && this.ranks.parasiticBirth > 0) {
             const parasiteCount = this.ranks.parasiticBirth;
             for (let index = 0; index < parasiteCount; index += 1) {
                 pushIfDefined(spawned, this.spawn("parasite", offsetOrigin(origin, index)));
@@ -303,7 +304,7 @@ export class BroodSystem {
             sourceId: slot.id,
             x: slot.x,
             y: slot.y,
-            radius: [0, 90, 125, 165][rank]!,
+            radius: [0, 65, 90, 120][rank]!,
             damage: [0, 28, 46, 68][rank]!,
             corruptionRadius: [0, 45, 80, 120][rank]!,
             provenance: "broodExplosion",
@@ -345,7 +346,7 @@ export function getInfernalSpinesProfile(rank: number): InfernalSpinesProfile | 
     }
     return {
         cooldownMs: [0, 2300, 1750, 1250][safeRank]!,
-        range: [0, 175, 225, 285][safeRank]!,
+        range: [0, 125, 165, 210][safeRank]!,
         damage: [0, 34, 48, 64][safeRank]!,
         targetCount: [0, 1, 2, 4][safeRank]!,
     };

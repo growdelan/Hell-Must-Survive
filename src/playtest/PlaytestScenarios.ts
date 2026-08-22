@@ -18,12 +18,20 @@ export interface PlaytestScenario {
 
 export interface DevelopmentScenarioMode {
     readonly scenario: PlaytestScenario;
-    readonly kind: "validation" | "navigation";
+    readonly kind: "validation" | "navigation" | "anti-camping";
     readonly protectsRun: boolean;
     readonly forcesBossDefeat: boolean;
 }
 
 export const productionBaseHealth = { leviathan: 420, gate: 650 } as const;
+
+export const antiCampingScenarioContract = Object.freeze({
+    maxActiveTimeMs: 540_000,
+    locksMovement: true,
+    protectsRun: false,
+    forcesBossDefeat: false,
+    supportedScenarioIds: ["pure-gluttony", "pure-abyss", "pure-hellspawn"] as const,
+});
 
 export interface DevelopmentRunPolicy {
     readonly kind: "scenario-validation" | "normal-validation" | "navigation";
@@ -102,13 +110,20 @@ export function resolveDevelopmentScenarioMode(
     if (scenario === undefined) {
         return undefined;
     }
-    const navigation = new URLSearchParams(search).get("navigationSmoke") === "1";
+    const params = new URLSearchParams(search);
+    const navigation = params.get("navigationSmoke") === "1";
+    const antiCamping = params.get("antiCamping") === "1"
+        && antiCampingScenarioContract.supportedScenarioIds.some((id) => id === scenario.id);
     return {
         scenario,
-        kind: navigation ? "navigation" : "validation",
+        kind: navigation ? "navigation" : antiCamping ? "anti-camping" : "validation",
         protectsRun: navigation,
         forcesBossDefeat: navigation,
     };
+}
+
+export function getAntiCampingPresetUpgradeIds(mode: DevelopmentScenarioMode | undefined): readonly string[] {
+    return mode?.kind === "anti-camping" ? Object.keys(mode.scenario.initialUpgradeRanks) : [];
 }
 
 export function resolveDevelopmentRunPolicy(isDevelopment: boolean, search: string): DevelopmentRunPolicy | undefined {

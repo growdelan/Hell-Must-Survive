@@ -48,7 +48,8 @@ export interface AbyssVisualProfile {
 
 const graspDamage = [34, 48, 64] as const;
 const graspCooldownMs = [1900, 1520, 1220] as const;
-const reachDistance = [0, 90, 180, 280] as const;
+const tentacleBaseRange = 210;
+const reachDistance = [0, 70, 140, 210] as const;
 const pullDistance = [0, 34, 50, 68] as const;
 
 export function getTentacleProfile(ranks: AbyssRanks): TentacleProfile | undefined {
@@ -63,7 +64,7 @@ export function getTentacleProfile(ranks: AbyssRanks): TentacleProfile | undefin
     return {
         damage: graspDamage[graspRank - 1]!,
         cooldownMs: Math.round(graspCooldownMs[graspRank - 1]! * (1 - eyesRank * 0.1)),
-        range: 300 + reachDistance[clampRank(ranks.reach)]!,
+        range: tentacleBaseRange + reachDistance[clampRank(ranks.reach)]!,
         tentacleCount,
         independentTargetCount: Math.min(tentacleCount, Math.max(1, armRank) + eyesRank),
         pullDistance: pullDistance[dragRank]!,
@@ -155,12 +156,13 @@ export function resolveTentacleAttack(
     });
 }
 
-export function resolveBeneathAllThings(_origin: WorldPoint, targets: readonly DevourTarget[]): TentacleHit[] {
-    const alive = targets.filter((target) => target.hp > 0);
+export function resolveBeneathAllThings(origin: WorldPoint, targets: readonly DevourTarget[]): TentacleHit[] {
+    const acquisitionRange = 420;
+    const alive = targets.filter((target) => target.hp > 0 && distanceSquared(origin, target) <= acquisitionRange ** 2);
     if (alive.length === 0) {
         return [];
     }
-    const radius = 190;
+    const radius = 140;
     const center = alive.reduce((best, candidate) => {
         const count = alive.reduce((total, target) => total + (distanceSquared(candidate, target) <= radius ** 2 ? 1 : 0), 0);
         return count > best.count || (count === best.count && candidate.id < best.target.id)

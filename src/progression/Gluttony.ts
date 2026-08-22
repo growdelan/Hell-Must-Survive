@@ -28,14 +28,14 @@ export interface CorruptionPlacementRequest extends WorldPoint {
 const feastHealing = [12, 20, 30] as const;
 const bottomlessMaxHpGain = [20, 32, 48] as const;
 const ruptureProfiles: readonly RuptureProfile[] = [
-    { radius: 125, damage: 28, corruptionRadius: 0 },
-    { radius: 165, damage: 44, corruptionRadius: 0 },
-    { radius: 210, damage: 62, corruptionRadius: 150 },
+    { radius: 90, damage: 28, corruptionRadius: 0 },
+    { radius: 120, damage: 44, corruptionRadius: 0 },
+    { radius: 150, damage: 62, corruptionRadius: 150 },
 ];
 const secondMouthProfiles: readonly SecondMouthProfile[] = [
-    { cooldownMs: 3600, range: 175, maxTargets: 1, damage: 36 },
-    { cooldownMs: 2800, range: 215, maxTargets: 1, damage: 48 },
-    { cooldownMs: 2100, range: 255, maxTargets: 2, damage: 62 },
+    { cooldownMs: 3600, range: 125, maxTargets: 1, damage: 36 },
+    { cooldownMs: 2800, range: 155, maxTargets: 1, damage: 48 },
+    { cooldownMs: 2100, range: 185, maxTargets: 2, damage: 62 },
 ];
 
 export function getFeastHealing(rank: number, targetClass: DevourTargetClass): number {
@@ -127,7 +127,7 @@ export function resolveEndlessMaw(origin: WorldPoint, targets: readonly DevourTa
         boss: 160,
     };
     return targets
-        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y) <= 360)
+        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y) <= 260)
         .sort((first, second) => {
             const firstDistance = Math.hypot(first.x - origin.x, first.y - origin.y);
             const secondDistance = Math.hypot(second.x - origin.x, second.y - origin.y);
