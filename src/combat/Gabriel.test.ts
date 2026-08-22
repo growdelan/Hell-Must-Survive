@@ -5,8 +5,13 @@ import {
     GabrielDefeatFinalizer,
     gabrielAuraRadius,
     gabrielAuraTelegraphMs,
+    gabrielAttackCooldownMs,
+    gabrielAttackDamage,
+    gabrielAttackTelegraphMs,
     gabrielBeamHalfWidth,
     gabrielChargeHalfWidth,
+    gabrielEscortIntervalMs,
+    gabrielEscortRoles,
     gabrielMaxHp,
     getGabrielLaneEnd,
     getMinimumEscapeTimeMs,
@@ -14,6 +19,7 @@ import {
     isPointInBeam,
     isPointInChargeLane,
     isPointInWideStrike,
+    resolveGabrielEscort,
 } from "./Gabriel";
 
 describe("Sir Gabriel", () => {
@@ -35,6 +41,41 @@ describe("Sir Gabriel", () => {
             "charge", "wide-strike", "beam", "aura",
         ]);
         expect(battle.applyDamage(1).enteredPhaseTwo).toBe(false);
+    });
+
+    it("używa nowych parametrów obu faz bez skracania telegrafów", () => {
+        expect(gabrielMaxHp).toBe(3_000);
+        expect(gabrielAttackCooldownMs).toEqual({ 1: 2_200, 2: 1_500 });
+        expect(gabrielAttackDamage).toEqual({ charge: 70, "wide-strike": 54, beam: 86, aura: 36 });
+        expect(gabrielAttackTelegraphMs).toEqual({
+            charge: 1_200,
+            "wide-strike": 1_000,
+            beam: 1_500,
+            aura: 1_500,
+        });
+    });
+
+    it("wybiera deterministyczną czteroosobową eskortę i respektuje wolne miejsca limitu", () => {
+        expect(gabrielEscortRoles).toEqual(["paladin", "longbowman", "exorcist", "paladin"]);
+        expect(resolveGabrielEscort("entry", 840_000, 92, 96, Number.NEGATIVE_INFINITY)).toMatchObject({
+            attempted: true,
+            roles: ["paladin", "longbowman", "exorcist", "paladin"],
+            lastEscortAtMs: 840_000,
+        });
+        expect(resolveGabrielEscort("phase-two", 850_000, 94, 96, 840_000).roles)
+            .toEqual(["paladin", "longbowman"]);
+        expect(resolveGabrielEscort("entry", 840_000, 96, 96, Number.NEGATIVE_INFINITY).roles).toEqual([]);
+    });
+
+    it("przywołuje okresową eskortę najwyżej co 35 sekund i tylko poniżej 40% limitu", () => {
+        const lastEscortAtMs = 840_000;
+
+        expect(resolveGabrielEscort("periodic", lastEscortAtMs + gabrielEscortIntervalMs - 1, 0, 60, lastEscortAtMs))
+            .toMatchObject({ attempted: false, roles: [], lastEscortAtMs });
+        expect(resolveGabrielEscort("periodic", lastEscortAtMs + gabrielEscortIntervalMs, 24, 60, lastEscortAtMs))
+            .toMatchObject({ attempted: false, roles: [], lastEscortAtMs });
+        expect(resolveGabrielEscort("periodic", lastEscortAtMs + gabrielEscortIntervalMs, 23, 60, lastEscortAtMs))
+            .toMatchObject({ attempted: true, roles: gabrielEscortRoles, lastEscortAtMs: 875_000 });
     });
 
     it("pozwala zejść ruchem z telegrafowanych obszarów", () => {

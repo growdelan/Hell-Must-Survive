@@ -89,13 +89,15 @@ import { SeededRandom } from "../progression/SeededRandom";
 import {
     GabrielBattle,
     GabrielDefeatFinalizer,
+    gabrielAttackCooldownMs,
+    gabrielAttackDamage,
+    gabrielAttackTelegraphMs,
     gabrielAuraRadius,
-    gabrielAuraTelegraphMs,
     gabrielBeamHalfWidth,
     gabrielChargeHalfWidth,
     gabrielCorruptionClearRadius,
     gabrielDefeatCorruptionRadius,
-    gabrielEscortCount,
+    gabrielMaxHp,
     gabrielRadius,
     gabrielSoulsValue,
     gabrielWideStrikeRadius,
@@ -105,7 +107,9 @@ import {
     isPointInBeam,
     isPointInChargeLane,
     isPointInWideStrike,
+    resolveGabrielEscort,
     type GabrielAttack,
+    type GabrielEscortTrigger,
 } from "../combat/Gabriel";
 import type { AudioCue } from "../audio/ProceduralAudio";
 import {
@@ -207,6 +211,7 @@ interface GabrielEntity {
     attack: GabrielAttack | undefined;
     target: { x: number; y: number };
     phaseTwoHandled: boolean;
+    lastEscortAtMs: number;
 }
 
 export class RunScene extends Phaser.Scene {
@@ -1504,12 +1509,14 @@ export class RunScene extends Phaser.Scene {
             image,
             healthText,
             attackSequence: 0,
-            cooldownMs: 1_800,
+            cooldownMs: gabrielAttackCooldownMs[1],
             telegraphMs: 0,
             attack: undefined,
             target: { x: this.leviathan.x, y: this.leviathan.y },
             phaseTwoHandled: false,
+            lastEscortAtMs: Number.NEGATIVE_INFINITY,
         };
+        this.summonGabrielEscort("entry");
         if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
             console.info("[M11_SMOKE]", JSON.stringify({ event: "gabriel-spawned", activeTimeMs: this.session.getSnapshot().activeTimeMs }));
         }
@@ -1532,19 +1539,17 @@ export class RunScene extends Phaser.Scene {
         if (snapshot.phase === 2 && !gabriel.phaseTwoHandled) {
             gabriel.phaseTwoHandled = true;
             this.clearCorruption(gabriel.image, gabrielCorruptionClearRadius);
-            for (let index = 0; index < gabrielEscortCount && this.enemies.length < this.performanceProfile.enemyLimit; index += 1) {
-                const angle = index * Math.PI;
-                this.spawnEnemy("paladin", gabriel.image.x + Math.cos(angle) * 150, gabriel.image.y + Math.sin(angle) * 150);
-            }
+            const escortCount = this.summonGabrielEscort("phase-two");
             this.cameras.main.flash(500, 255, 242, 170, false);
             if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
                 console.info("[M11_SMOKE]", JSON.stringify({
                     event: "phase-two",
-                    escortCount: gabrielEscortCount,
+                    escortCount,
                     corruptionCellsRemaining: this.corruptionGrid.size,
                 }));
             }
         }
+        this.summonGabrielEscort("periodic");
         if (gabriel.telegraphMs > 0 && gabriel.attack !== undefined) {
             this.renderGabrielTelegraph(gabriel);
             gabriel.image.setVelocity(0, 0);
@@ -1558,9 +1563,7 @@ export class RunScene extends Phaser.Scene {
         if (gabriel.cooldownMs <= 0) {
             gabriel.attack = getGabrielAttack(gabriel.attackSequence++, snapshot.phase);
             gabriel.target = { x: this.leviathan.x, y: this.leviathan.y };
-            gabriel.telegraphMs = gabriel.attack === "aura"
-                ? gabrielAuraTelegraphMs
-                : gabriel.attack === "beam" ? 1_500 : gabriel.attack === "charge" ? 1_200 : 1_000;
+            gabriel.telegraphMs = gabrielAttackTelegraphMs[gabriel.attack];
             return 0;
         }
         const velocity = velocityTowardsTarget(gabriel.image, this.leviathan, 68);
@@ -1594,25 +1597,45 @@ export class RunScene extends Phaser.Scene {
         let damage = 0;
         if (attack === "charge") {
             if (isPointInChargeLane(this.leviathan, gabriel.image, gabriel.target)) {
-                damage = 58;
+                damage = gabrielAttackDamage[attack];
             }
             gabriel.image.setPosition(gabriel.target.x, gabriel.target.y);
         } else if (attack === "wide-strike") {
             const facing = { x: gabriel.target.x - gabriel.image.x, y: gabriel.target.y - gabriel.image.y };
-            damage = isPointInWideStrike(this.leviathan, gabriel.image, facing) ? 44 : 0;
+            damage = isPointInWideStrike(this.leviathan, gabriel.image, facing) ? gabrielAttackDamage[attack] : 0;
         } else if (attack === "beam") {
-            damage = isPointInBeam(this.leviathan, gabriel.image, gabriel.target) ? 72 : 0;
+            damage = isPointInBeam(this.leviathan, gabriel.image, gabriel.target) ? gabrielAttackDamage[attack] : 0;
         } else {
             for (const enemy of this.enemies) {
                 if (distanceBetween(enemy.image, gabriel.image) <= gabrielAuraRadius) {
                     enemy.supportBuffMs = Math.max(enemy.supportBuffMs, 5_000);
                 }
             }
-            damage = distanceBetween(this.leviathan, gabriel.image) <= gabrielAuraRadius ? 28 : 0;
+            damage = distanceBetween(this.leviathan, gabriel.image) <= gabrielAuraRadius ? gabrielAttackDamage[attack] : 0;
         }
         gabriel.attack = undefined;
-        gabriel.cooldownMs = gabriel.battle.snapshot.phase === 2 ? 1_900 : 2_500;
+        gabriel.cooldownMs = gabrielAttackCooldownMs[gabriel.battle.snapshot.phase];
         return damage;
+    }
+
+    private summonGabrielEscort(trigger: GabrielEscortTrigger): number {
+        const gabriel = this.gabriel;
+        if (gabriel === undefined) {
+            return 0;
+        }
+        const resolution = resolveGabrielEscort(
+            trigger,
+            this.session.getSnapshot().activeTimeMs,
+            this.enemies.length,
+            this.performanceProfile.enemyLimit,
+            gabriel.lastEscortAtMs,
+        );
+        gabriel.lastEscortAtMs = resolution.lastEscortAtMs;
+        for (const [index, role] of resolution.roles.entries()) {
+            const angle = index * Math.PI * 2 / resolution.roles.length;
+            this.spawnEnemy(role, gabriel.image.x + Math.cos(angle) * 150, gabriel.image.y + Math.sin(angle) * 150);
+        }
+        return resolution.roles.length;
     }
 
     private damageGabriel(
@@ -1896,7 +1919,7 @@ export class RunScene extends Phaser.Scene {
                 activeTimeMs: result.activeTimeMs,
                 build: result.build,
                 evidence: {
-                    bossDefeatSource: validation && this.scenarioBossBuildDamage >= 2_400
+                    bossDefeatSource: validation && this.scenarioBossBuildDamage >= gabrielMaxHp
                         ? "build-combat"
                         : validation ? "not-defeated-by-build" : "navigation-harness",
                     bossDamageDealtByBuild: this.scenarioBossBuildDamage,
@@ -1921,7 +1944,7 @@ export class RunScene extends Phaser.Scene {
                 activeTimeMs: result.activeTimeMs,
                 build: result.build,
                 evidence: {
-                    bossDefeatSource: this.scenarioBossBuildDamage >= 2_400 ? "build-combat" : "not-defeated-by-build",
+                    bossDefeatSource: this.scenarioBossBuildDamage >= gabrielMaxHp ? "build-combat" : "not-defeated-by-build",
                     bossDamageDealtByBuild: this.scenarioBossBuildDamage,
                     leviathanDamageReceived: this.scenarioLeviathanDamageReceived,
                     gateDamageReceived: this.scenarioGateDamageReceived,

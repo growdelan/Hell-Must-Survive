@@ -1,9 +1,11 @@
-import type { WorldPoint } from "./Combat";
+import type { EnemyRole, WorldPoint } from "./Combat";
 
 export const gabrielSpawnTimeMs = 840_000;
-export const gabrielMaxHp = 2_400;
+export const gabrielMaxHp = 3_000;
 export const gabrielRadius = 46;
-export const gabrielEscortCount = 2;
+export const gabrielEscortCount = 4;
+export const gabrielEscortIntervalMs = 35_000;
+export const gabrielPeriodicEscortEnemyRatio = 0.4;
 export const gabrielCorruptionClearRadius = 360;
 export const gabrielDefeatCorruptionRadius = 140;
 export const gabrielSoulsValue = 500;
@@ -16,6 +18,39 @@ export const gabrielAuraTelegraphMs = 1_500;
 
 export type GabrielPhase = 1 | 2;
 export type GabrielAttack = "charge" | "wide-strike" | "aura" | "beam";
+export type GabrielEscortTrigger = "entry" | "phase-two" | "periodic";
+
+export const gabrielAttackCooldownMs: Readonly<Record<GabrielPhase, number>> = Object.freeze({
+    1: 2_200,
+    2: 1_500,
+});
+
+export const gabrielAttackTelegraphMs: Readonly<Record<GabrielAttack, number>> = Object.freeze({
+    charge: 1_200,
+    "wide-strike": 1_000,
+    beam: 1_500,
+    aura: gabrielAuraTelegraphMs,
+});
+
+export const gabrielAttackDamage: Readonly<Record<GabrielAttack, number>> = Object.freeze({
+    charge: 70,
+    "wide-strike": 54,
+    beam: 86,
+    aura: 36,
+});
+
+export const gabrielEscortRoles: readonly EnemyRole[] = Object.freeze([
+    "paladin",
+    "longbowman",
+    "exorcist",
+    "paladin",
+]);
+
+export interface GabrielEscortResolution {
+    readonly attempted: boolean;
+    readonly roles: readonly EnemyRole[];
+    readonly lastEscortAtMs: number;
+}
 
 export interface GabrielDamageResult {
     readonly hp: number;
@@ -60,6 +95,28 @@ export class GabrielDefeatFinalizer {
         applyEffects();
         return true;
     }
+}
+
+export function resolveGabrielEscort(
+    trigger: GabrielEscortTrigger,
+    activeTimeMs: number,
+    activeEnemyCount: number,
+    enemyLimit: number,
+    lastEscortAtMs: number,
+): GabrielEscortResolution {
+    const periodic = trigger === "periodic";
+    const intervalElapsed = activeTimeMs - lastEscortAtMs >= gabrielEscortIntervalMs;
+    const belowPeriodicThreshold = activeEnemyCount < enemyLimit * gabrielPeriodicEscortEnemyRatio;
+    if (periodic && (!intervalElapsed || !belowPeriodicThreshold)) {
+        return { attempted: false, roles: [], lastEscortAtMs };
+    }
+
+    const availableSlots = Math.max(0, Math.floor(enemyLimit) - Math.max(0, Math.floor(activeEnemyCount)));
+    return {
+        attempted: true,
+        roles: gabrielEscortRoles.slice(0, availableSlots),
+        lastEscortAtMs: activeTimeMs,
+    };
 }
 
 export function getGabrielAttack(sequence: number, phase: GabrielPhase): GabrielAttack {
