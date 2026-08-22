@@ -44,7 +44,8 @@ import { advanceDirectAttackCooldowns } from "../corruption/CorruptionCooldowns"
 import {
     corruptionBalanceProfile,
     isSecondaryCorruptionKill,
-    type CorruptionKillProvenance,
+    toCorruptionKillProvenance,
+    toCorruptionOffenseDeathProvenance,
 } from "../corruption/CorruptionBalance";
 import { CorruptionGrowth } from "../corruption/CorruptionGrowth";
 import { CorruptionOffense, type CorruptionOffenseEffect } from "../corruption/CorruptionOffense";
@@ -1698,7 +1699,7 @@ export class RunScene extends Phaser.Scene {
             enemy.image.setPosition(enemy.image.x + hit.pull.x, enemy.image.y + hit.pull.y);
             enemy.hitFlashMs = 150;
             if (enemy.hp <= 0) {
-                enemy.deathProvenance = effect.kind === "rift" ? "corruptionRift" : "corruptionSpikes";
+                enemy.deathProvenance = toCorruptionOffenseDeathProvenance(effect.kind);
             }
         }
         return true;
@@ -2748,15 +2749,5 @@ export class RunScene extends Phaser.Scene {
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);
-    }
-}
-
-function toCorruptionKillProvenance(provenance: EnemyDeathProvenance): CorruptionKillProvenance {
-    switch (provenance) {
-        case "corruptionFire": return "corruption-fire";
-        case "corruptionImp": return "corruption-imp";
-        case "corruptionRift": return "corruption-rift";
-        case "corruptionSpikes": return "corruption-spikes";
-        default: return "standard";
     }
 }

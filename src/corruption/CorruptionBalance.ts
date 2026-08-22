@@ -1,4 +1,5 @@
 import type { CorruptionStage } from "./CorruptionProgression";
+import type { EnemyDeathProvenance } from "../progression/Hellspawn";
 
 export type CorruptionKillProvenance = "standard" | "corruption-fire" | "corruption-rift"
     | "corruption-spikes" | "corruption-imp";
@@ -66,4 +67,20 @@ export function getGrowthProfile(stage: CorruptionStage): CorruptionGrowthStageP
 
 export function isSecondaryCorruptionKill(provenance: CorruptionKillProvenance): boolean {
     return provenance !== "standard";
+}
+
+export function toCorruptionOffenseDeathProvenance(
+    kind: "rift" | "spikes",
+): Extract<EnemyDeathProvenance, "corruptionRift" | "corruptionSpikes"> {
+    return kind === "rift" ? "corruptionRift" : "corruptionSpikes";
+}
+
+export function toCorruptionKillProvenance(provenance: EnemyDeathProvenance): CorruptionKillProvenance {
+    switch (provenance) {
+        case "corruptionFire": return "corruption-fire";
+        case "corruptionImp": return "corruption-imp";
+        case "corruptionRift": return "corruption-rift";
+        case "corruptionSpikes": return "corruption-spikes";
+        default: return "standard";
+    }
 }
