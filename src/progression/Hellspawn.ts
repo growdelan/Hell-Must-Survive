@@ -1,0 +1,443 @@
+import type { WorldPoint } from "../combat/Combat";
+import { SeededRandom } from "./SeededRandom";
+
+export const hellspawnAwakeningThreshold = 4;
+export const hellspawnAscendantThreshold = 10;
+
+export type BroodKind = "larva" | "parasite" | "hellspawn";
+export type BroodLifecycle = "maturing" | "seeking" | "hunting";
+export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines" | "hellspawnAttack" | "broodExplosion";
+
+export interface HellspawnRanks {
+    readonly broodWithin: number;
+    readonly parasiticBirth: number;
+    readonly infernalSpines: number;
+    readonly livingCarcass: number;
+    readonly broodmother: number;
+}
+
+export interface BroodTarget extends WorldPoint {
+    readonly id: number;
+    readonly hp: number;
+}
+
+export interface BroodEntitySnapshot extends WorldPoint {
+    readonly id: number;
+    readonly kind: BroodKind;
+    readonly lifecycle: BroodLifecycle;
+    readonly remainingMs: number;
+}
+
+export interface BroodHit {
+    readonly sourceId: number;
+    readonly targetId: number;
+    readonly damage: number;
+    readonly provenance: "hellspawnAttack" | "broodExplosion";
+    readonly infects: boolean;
+}
+
+export interface BroodExplosion extends WorldPoint {
+    readonly sourceId: number;
+    readonly radius: number;
+    readonly damage: number;
+    readonly corruptionRadius: number;
+    readonly provenance: "broodExplosion";
+}
+
+export interface BroodAdvanceResult {
+    readonly hits: readonly BroodHit[];
+    readonly explosions: readonly BroodExplosion[];
+    readonly transformedIds: readonly number[];
+    readonly recycledIds: readonly number[];
+}
+
+export interface BroodSystemConfig {
+    readonly maxActive: number;
+    readonly poolCapacity?: number;
+}
+
+export interface InfernalSpinesProfile {
+    readonly cooldownMs: number;
+    readonly range: number;
+    readonly damage: number;
+    readonly targetCount: number;
+}
+
+export interface BroodDefeatInput extends WorldPoint {
+    readonly enemyId: number;
+    readonly soulsValue: number;
+    readonly infected: boolean;
+    readonly provenance: EnemyDeathProvenance;
+    readonly distanceFromLeviathan: number;
+}
+
+export interface BroodDefeatResolution {
+    readonly soulsValue: number;
+    readonly spawned: readonly BroodEntitySnapshot[];
+}
+
+interface BroodSlot {
+    readonly id: number;
+    active: boolean;
+    kind: BroodKind;
+    lifecycle: BroodLifecycle;
+    x: number;
+    y: number;
+    remainingMs: number;
+    attackCooldownMs: number;
+}
+
+const larvaMaturationMs = 1100;
+const parasiteLifetimeMs = 3000;
+const hellspawnLifetimeMs = 11_000;
+const emptyRanks: HellspawnRanks = {
+    broodWithin: 0,
+    parasiticBirth: 0,
+    infernalSpines: 0,
+    livingCarcass: 0,
+    broodmother: 0,
+};
+
+export class BroodSystem {
+    private readonly slots: BroodSlot[];
+    private ranks: HellspawnRanks = emptyRanks;
+    private ascendant = false;
+    private broodmotherAccumulatorMs = 0;
+    private activeCount = 0;
+
+    public constructor(
+        config: BroodSystemConfig,
+        seed = 1,
+        private readonly random = new SeededRandom(seed),
+    ) {
+        const maxActive = toPositiveInteger(config.maxActive);
+        const capacity = Math.max(maxActive, toPositiveInteger(config.poolCapacity ?? maxActive));
+        this.configuredLimit = maxActive;
+        this.slots = Array.from({ length: capacity }, (_, index) => ({
+            id: index + 1,
+            active: false,
+            kind: "larva" as const,
+            lifecycle: "maturing" as const,
+            x: 0,
+            y: 0,
+            remainingMs: 0,
+            attackCooldownMs: 0,
+        }));
+    }
+
+    private readonly configuredLimit: number;
+
+    public setBuild(ranks: HellspawnRanks, ascendant: boolean): void {
+        this.ranks = {
+            broodWithin: clampRank(ranks.broodWithin),
+            parasiticBirth: clampRank(ranks.parasiticBirth),
+            infernalSpines: clampRank(ranks.infernalSpines),
+            livingCarcass: clampRank(ranks.livingCarcass),
+            broodmother: clampRank(ranks.broodmother),
+        };
+        this.ascendant = ascendant;
+    }
+
+    public getActive(): readonly BroodEntitySnapshot[] {
+        return this.slots.filter((slot) => slot.active).map((slot) => ({
+            id: slot.id,
+            kind: slot.kind,
+            lifecycle: slot.lifecycle,
+            x: slot.x,
+            y: slot.y,
+            remainingMs: slot.remainingMs,
+        }));
+    }
+
+    public getActiveLimit(): number {
+        const buildLimit = 4 + this.ranks.broodWithin * 2 + this.ranks.broodmother * 2 + (this.ascendant ? 4 : 0);
+        return Math.min(this.configuredLimit, buildLimit);
+    }
+
+    public spawn(kind: BroodKind, origin: WorldPoint): BroodEntitySnapshot | undefined {
+        if (this.activeCount >= this.getActiveLimit()) {
+            return undefined;
+        }
+        const slot = this.slots.find((candidate) => !candidate.active);
+        if (slot === undefined) {
+            return undefined;
+        }
+        activateSlot(slot, kind, origin);
+        this.activeCount += 1;
+        return this.snapshot(slot);
+    }
+
+    public handleEnemyDeath(
+        origin: WorldPoint,
+        distanceFromLeviathan: number,
+        provenance: EnemyDeathProvenance,
+    ): readonly BroodEntitySnapshot[] {
+        if (provenance === "broodExplosion") {
+            return [];
+        }
+        const spawned: BroodEntitySnapshot[] = [];
+        const broodChance = [0, 0.22, 0.38, 0.55][this.ranks.broodWithin]!;
+        if (this.random.next() < broodChance) {
+            pushIfDefined(spawned, this.spawn("larva", origin));
+        }
+        if (distanceFromLeviathan <= 230 && this.ranks.parasiticBirth > 0) {
+            const parasiteCount = this.ranks.parasiticBirth;
+            for (let index = 0; index < parasiteCount; index += 1) {
+                pushIfDefined(spawned, this.spawn("parasite", offsetOrigin(origin, index)));
+            }
+        }
+        if (this.ascendant) {
+            pushIfDefined(spawned, this.spawn("larva", offsetOrigin(origin, 3)));
+            pushIfDefined(spawned, this.spawn("parasite", offsetOrigin(origin, 4)));
+            pushIfDefined(spawned, this.spawn("hellspawn", offsetOrigin(origin, 5)));
+        }
+        return spawned;
+    }
+
+    public spawnFromDevour(origin: WorldPoint): BroodEntitySnapshot | undefined {
+        if (this.random.next() >= 0.5) {
+            return undefined;
+        }
+        return this.spawn("larva", origin);
+    }
+
+    public advance(
+        deltaMs: number,
+        leviathan: WorldPoint,
+        targets: readonly BroodTarget[],
+        isCorrupted: (point: WorldPoint) => boolean = () => false,
+        isSuppressed: (point: WorldPoint) => boolean = () => false,
+    ): BroodAdvanceResult {
+        if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
+            return { hits: [], explosions: [], transformedIds: [], recycledIds: [] };
+        }
+        const hits: BroodHit[] = [];
+        const explosions: BroodExplosion[] = [];
+        const transformedIds: number[] = [];
+        const recycledIds: number[] = [];
+        if (!isSuppressed(leviathan)) {
+            this.advanceBroodmother(deltaMs, leviathan);
+        }
+
+        for (const slot of this.slots) {
+            if (!slot.active) {
+                continue;
+            }
+            if (isSuppressed(slot)) {
+                continue;
+            }
+            slot.remainingMs -= deltaMs;
+            slot.attackCooldownMs -= deltaMs;
+            if (slot.kind === "larva") {
+                if (slot.remainingMs <= 0) {
+                    activateSlot(slot, "hellspawn", slot);
+                    transformedIds.push(slot.id);
+                }
+                continue;
+            }
+
+            const target = nearestTarget(slot, targets);
+            if (target !== undefined) {
+                const corruptedMultiplier = isCorrupted(slot) ? 1.35 : 1;
+                moveTowards(slot, target, deltaMs, (slot.kind === "parasite" ? 245 : 145) * corruptedMultiplier);
+                const distance = Math.hypot(target.x - slot.x, target.y - slot.y);
+                if (distance <= (slot.kind === "parasite" ? 30 : 42) && slot.attackCooldownMs <= 0) {
+                    const infectChance = [0, 0.35, 0.6, 0.85][this.ranks.parasiticBirth]!;
+                    hits.push({
+                        sourceId: slot.id,
+                        targetId: target.id,
+                        damage: slot.kind === "parasite" ? 12 + this.ranks.parasiticBirth * 7 : 20,
+                        provenance: "hellspawnAttack",
+                        infects: slot.kind === "parasite" && this.random.next() < infectChance,
+                    });
+                    if (slot.kind === "parasite") {
+                        this.recycleSlot(slot);
+                        recycledIds.push(slot.id);
+                        continue;
+                    }
+                    slot.attackCooldownMs = 700;
+                }
+            }
+            if (slot.remainingMs <= 0) {
+                const explosion = this.createExplosion(slot);
+                if (explosion !== undefined) {
+                    explosions.push(explosion);
+                }
+                this.recycleSlot(slot);
+                recycledIds.push(slot.id);
+            }
+        }
+        return { hits, explosions, transformedIds, recycledIds };
+    }
+
+    public retire(entityId: number, cause: "killed" | "broodExplosion" | "restart"): BroodExplosion | undefined {
+        const slot = this.slots.find((candidate) => candidate.active && candidate.id === entityId);
+        if (slot === undefined) {
+            return undefined;
+        }
+        const explosion = cause === "killed" ? this.createExplosion(slot) : undefined;
+        this.recycleSlot(slot);
+        return explosion;
+    }
+
+    private advanceBroodmother(deltaMs: number, origin: WorldPoint): void {
+        const rank = this.ranks.broodmother;
+        if (rank === 0) {
+            this.broodmotherAccumulatorMs = 0;
+            return;
+        }
+        const intervalMs = [0, 7000, 5000, 3400][rank]!;
+        this.broodmotherAccumulatorMs += deltaMs;
+        while (this.broodmotherAccumulatorMs >= intervalMs) {
+            this.broodmotherAccumulatorMs -= intervalMs;
+            this.spawn("hellspawn", origin);
+        }
+    }
+
+    private createExplosion(slot: BroodSlot): BroodExplosion | undefined {
+        if (slot.kind !== "hellspawn" || this.ranks.livingCarcass === 0) {
+            return undefined;
+        }
+        const rank = this.ranks.livingCarcass;
+        return {
+            sourceId: slot.id,
+            x: slot.x,
+            y: slot.y,
+            radius: [0, 90, 125, 165][rank]!,
+            damage: [0, 28, 46, 68][rank]!,
+            corruptionRadius: [0, 45, 80, 120][rank]!,
+            provenance: "broodExplosion",
+        };
+    }
+
+    private recycleSlot(slot: BroodSlot): void {
+        slot.active = false;
+        this.activeCount = Math.max(0, this.activeCount - 1);
+        slot.remainingMs = 0;
+        slot.attackCooldownMs = 0;
+    }
+
+    private snapshot(slot: BroodSlot): BroodEntitySnapshot {
+        return { id: slot.id, kind: slot.kind, lifecycle: slot.lifecycle, x: slot.x, y: slot.y, remainingMs: slot.remainingMs };
+    }
+}
+
+export class BroodDefeatResolver {
+    private readonly resolvedEnemyIds = new Set<number>();
+
+    public resolve(defeat: BroodDefeatInput, broodSystem: BroodSystem): BroodDefeatResolution | undefined {
+        if (this.resolvedEnemyIds.has(defeat.enemyId)) {
+            return undefined;
+        }
+        this.resolvedEnemyIds.add(defeat.enemyId);
+        const spawned = [...broodSystem.handleEnemyDeath(defeat, defeat.distanceFromLeviathan, defeat.provenance)];
+        if (defeat.infected) {
+            pushIfDefined(spawned, broodSystem.spawn("hellspawn", defeat));
+        }
+        return { soulsValue: defeat.soulsValue, spawned };
+    }
+}
+
+export function getInfernalSpinesProfile(rank: number): InfernalSpinesProfile | undefined {
+    const safeRank = clampRank(rank);
+    if (safeRank === 0) {
+        return undefined;
+    }
+    return {
+        cooldownMs: [0, 2300, 1750, 1250][safeRank]!,
+        range: [0, 175, 225, 285][safeRank]!,
+        damage: [0, 34, 48, 64][safeRank]!,
+        targetCount: [0, 1, 2, 4][safeRank]!,
+    };
+}
+
+export function getInfernalSpinesVfxExtension(remainingMs: number, durationMs = 160): number {
+    if (!Number.isFinite(remainingMs) || !Number.isFinite(durationMs) || durationMs <= 0
+        || remainingMs <= 0 || remainingMs >= durationMs) {
+        return 0;
+    }
+    return Math.sin(Math.PI * (1 - remainingMs / durationMs));
+}
+
+export function resolveInfernalSpines(origin: WorldPoint, targets: readonly BroodTarget[], rank: number): BroodHit[] {
+    const profile = getInfernalSpinesProfile(rank);
+    if (profile === undefined) {
+        return [];
+    }
+    return targets
+        .filter((target) => target.hp > 0 && Math.hypot(target.x - origin.x, target.y - origin.y) <= profile.range)
+        .sort((first, second) => Math.hypot(first.x - origin.x, first.y - origin.y)
+            - Math.hypot(second.x - origin.x, second.y - origin.y) || first.id - second.id)
+        .slice(0, profile.targetCount)
+        .map((target) => ({
+            sourceId: 0,
+            targetId: target.id,
+            damage: Math.min(target.hp, profile.damage),
+            provenance: "hellspawnAttack" as const,
+            infects: false,
+        }));
+}
+
+export function resolveBroodExplosion(explosion: BroodExplosion, targets: readonly BroodTarget[]): BroodHit[] {
+    return targets
+        .filter((target) => target.hp > 0 && Math.hypot(target.x - explosion.x, target.y - explosion.y) <= explosion.radius)
+        .map((target) => ({
+            sourceId: explosion.sourceId,
+            targetId: target.id,
+            damage: Math.min(target.hp, explosion.damage),
+            provenance: "broodExplosion" as const,
+            infects: false,
+        }));
+}
+
+function activateSlot(slot: BroodSlot, kind: BroodKind, origin: WorldPoint): void {
+    slot.active = true;
+    slot.kind = kind;
+    slot.lifecycle = kind === "larva" ? "maturing" : kind === "parasite" ? "seeking" : "hunting";
+    slot.x = origin.x;
+    slot.y = origin.y;
+    slot.remainingMs = kind === "larva" ? larvaMaturationMs : kind === "parasite" ? parasiteLifetimeMs : hellspawnLifetimeMs;
+    slot.attackCooldownMs = 0;
+}
+
+function nearestTarget(origin: WorldPoint, targets: readonly BroodTarget[]): BroodTarget | undefined {
+    return targets.filter((target) => target.hp > 0).reduce<BroodTarget | undefined>((nearest, target) => {
+        if (nearest === undefined) {
+            return target;
+        }
+        const distance = (target.x - origin.x) ** 2 + (target.y - origin.y) ** 2;
+        const nearestDistance = (nearest.x - origin.x) ** 2 + (nearest.y - origin.y) ** 2;
+        return distance < nearestDistance || (distance === nearestDistance && target.id < nearest.id) ? target : nearest;
+    }, undefined);
+}
+
+function moveTowards(origin: BroodSlot, target: WorldPoint, deltaMs: number, speed: number): void {
+    const dx = target.x - origin.x;
+    const dy = target.y - origin.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance === 0) {
+        return;
+    }
+    const movement = Math.min(distance, speed * deltaMs / 1000);
+    origin.x += dx / distance * movement;
+    origin.y += dy / distance * movement;
+}
+
+function offsetOrigin(origin: WorldPoint, index: number): WorldPoint {
+    const angle = index * 2.39996;
+    return { x: origin.x + Math.cos(angle) * 14, y: origin.y + Math.sin(angle) * 14 };
+}
+
+function pushIfDefined(values: BroodEntitySnapshot[], value: BroodEntitySnapshot | undefined): void {
+    if (value !== undefined) {
+        values.push(value);
+    }
+}
+
+function clampRank(rank: number): number {
+    return Math.max(0, Math.min(3, Math.floor(Number.isFinite(rank) ? rank : 0)));
+}
+
+function toPositiveInteger(value: number): number {
+    return Math.max(1, Math.floor(Number.isFinite(value) ? value : 1));
+}

@@ -1,0 +1,50 @@
+import type { InputSource } from "./input/InputVector";
+import type { PauseReason } from "./run/PauseReasons";
+import type { RunSnapshot } from "./run/RunSession";
+import type { UpgradeCard } from "./progression/Upgrades";
+import type { AudioCue } from "./audio/ProceduralAudio";
+
+export const gameEvents = {
+    inputSourceChanged: "input-source-changed",
+    pauseChanged: "pause-changed",
+    touchVectorChanged: "touch-vector-changed",
+    runSnapshotChanged: "run-snapshot-changed",
+    gateWarning: "gate-warning",
+    upgradeOfferChanged: "upgrade-offer-changed",
+    upgradeChosen: "upgrade-chosen",
+    crusadePhaseAnnounced: "crusade-phase-announced",
+    audioCue: "audio-cue",
+} as const;
+
+export const registryKeys = {
+    pauseState: "pause-state",
+    runSnapshot: "run-snapshot",
+    upgradeOffer: "upgrade-offer",
+} as const;
+
+export interface PauseChangedPayload {
+    readonly paused: boolean;
+    readonly reasons: readonly PauseReason[];
+}
+
+export interface InputSourceChangedPayload {
+    readonly source: InputSource;
+}
+
+export interface GateWarningPayload {
+    readonly direction: "lewo" | "prawo" | "góra" | "dół";
+    readonly offscreen?: boolean;
+    readonly underAttack?: boolean;
+    readonly thresholds?: readonly (50 | 25)[];
+}
+
+export interface CrusadePhaseAnnouncementPayload {
+    readonly name: string;
+}
+
+export type AudioCuePayload = AudioCue;
+
+export type RunSnapshotPayload = RunSnapshot;
+export interface UpgradeOfferPayload {
+    readonly cards: readonly UpgradeCard[];
+}

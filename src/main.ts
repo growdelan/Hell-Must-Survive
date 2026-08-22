@@ -1,23 +1,16 @@
 import Phaser from "phaser";
 
 import "./style.css";
+import { BootScene } from "./scenes/BootScene";
+import { HudScene } from "./scenes/HudScene";
+import { ResultScene } from "./scenes/ResultScene";
+import { RunScene } from "./scenes/RunScene";
+import { ProceduralAudioController } from "./audio/ProceduralAudio";
+import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
 
-class BootScene extends Phaser.Scene {
-    public constructor() {
-        super("BootScene");
-    }
-
-    public create(): void {
-        const { centerX, centerY } = this.cameras.main;
-
-        this.add
-            .text(centerX, centerY, "Hell Must Survive", {
-                color: "#f4f4f5",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: "42px",
-            })
-            .setOrigin(0.5);
-    }
+const developmentSafeArea = resolveDevelopmentSafeArea(import.meta.env.DEV, window.location.search);
+if (developmentSafeArea !== undefined) {
+    applySafeAreaVariables(document.documentElement.style, developmentSafeArea);
 }
 
 const gameConfig: Phaser.Types.Core.GameConfig = {
@@ -30,7 +23,19 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [BootScene],
+    physics: {
+        default: "arcade",
+        arcade: {
+            debug: false,
+        },
+    },
+    input: {
+        activePointers: 2,
+        gamepad: true,
+    },
+    scene: [BootScene, RunScene, HudScene, ResultScene],
 };
 
-new Phaser.Game(gameConfig);
+const game = new Phaser.Game(gameConfig);
+const audio = new ProceduralAudioController(game.events, window);
+window.addEventListener("beforeunload", () => audio.destroy(), { once: true });

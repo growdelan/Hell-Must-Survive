@@ -4,11 +4,11 @@ Roadmapa opisuje możliwe do zweryfikowania przyrosty produktu. Dozwolone status
 
 Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełnione, adekwatna walidacja przeszła, a problemy blokujące z review zostały rozwiązane.
 
-## Planowane milestone'y
+## Milestone'y pierwszego MVP
 
 ### Milestone 1 — sterowalna arena wieloplatformowa
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: uruchomić arenę z Lewiatanem sterowanym przez wspólną warstwę wejścia na desktopie i w emulacji mobile.
 - Kryteria akceptacji:
   - `BootScene` przechodzi do `RunScene`, a gracz uzyskuje kontrolę w ciągu 10 sekund.
@@ -23,7 +23,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 2 — bazowy loop obrony
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: dostarczyć krótką walkę, w której Lewiatan broni siebie i Wrót przed dwoma podstawowymi rolami.
 - Kryteria akceptacji:
   - Bazowy autoatak wybiera najbliższego legalnego przeciwnika i może go zabić.
@@ -38,7 +38,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 3 — Souls i pierwsza decyzja buildu
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zamknąć pierwszą pętlę zabicie → Souls → level-up → wybór → widoczny efekt.
 - Kryteria akceptacji:
   - Pokonani przeciwnicy pozostawiają Souls zbierane przez kontakt i bazowy promień przyciągania.
@@ -53,7 +53,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 4 — pełny pionowy slice Gluttony
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zweryfikować główny wyróżnik gry przez kompletny build Gluttony z proceduralną fizyczną mutacją.
 - Kryteria akceptacji:
   - Działają trzy rangi `Devouring Maw`, `Feast of Flesh`, `Bottomless Stomach`, `Ruptured Belly` i `Second Mouth`.
@@ -68,7 +68,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 5 — Corruption
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: dodać trwały, wydajny zapis dominacji Lewiatana na arenie i bazową korzyść mechaniczną.
 - Kryteria akceptacji:
   - Śmierć przeciwnika zaznacza komórki rzadkiej siatki zależnie od wielkości celu, a skażenie pozostaje do końca runu.
@@ -83,7 +83,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 6 — pełna ścieżka Abyss
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: dostarczyć kompletny build kontroli tłumu oparty na mackach i wielu celach.
 - Kryteria akceptacji:
   - Działają trzy rangi `Grasp of the Abyss`, `Many-Armed Horror`, `Drag Them Below`, `Abyssal Reach` i `Eyes of the Deep`.
@@ -98,7 +98,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 7 — pełna ścieżka Hellspawn
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: dostarczyć kompletny build pomiotu z kontrolowanym lifecycle i wydajnością.
 - Kryteria akceptacji:
   - Działają trzy rangi `Brood Within`, `Parasitic Birth`, `Infernal Spines`, `Living Carcass` i `Broodmother`.
@@ -113,7 +113,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 8 — trzy buildy hybrydowe
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: domknąć katalog 18 kart i zweryfikować interakcje między każdą parą ścieżek.
 - Kryteria akceptacji:
   - Próg 3+3 odblokowuje właściwą hybrydę, a karta pojawia się co najmniej raz w ciągu trzech kolejnych level-upów.
@@ -128,7 +128,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 9 — pierwsze dwie krucjaty
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zbudować ciągły, sześciominutowy dyrektor walki z pierwszymi czterema rolami przeciwników.
 - Kryteria akceptacji:
   - `The First Crusade` działa od 0:00 do 3:00 z Penitents i Crusaders.
@@ -143,7 +143,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 10 — pełny roster i The Last Crusade
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: rozszerzyć dyrektora do pięciu faz i pełnych ośmiu ról przed wejściem bossa.
 - Kryteria akceptacji:
   - `The Inquisition`, `The Holy War Machine` i `The Last Crusade` zaczynają się odpowiednio około 6:00, 9:00 i 12:00.
@@ -158,7 +158,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 11 — Gabriel i kompletny wynik runu
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: dostarczyć pełny około 15-minutowy run z finałowym bossem, zwycięstwem i podsumowaniem.
 - Kryteria akceptacji:
   - `Sir Gabriel, the Unbroken` pojawia się około 14:00 i ma dwie fazy zgodne z GDD.
@@ -173,7 +173,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 12 — rasterowa oprawa playtestowa
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zastąpić podstawową prezentację spójnym zestawem rasterowych assetów wystarczających do oceny fizycznej mutacji.
 - Kryteria akceptacji:
   - Zestaw obejmuje bazowego Lewiatana, moduły wszystkich mutacji, osiem ról, Gabriela, Wrota, Souls, arenę i ikony kart.
@@ -188,7 +188,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 13 — build gotowy do wewnętrznego playtestu
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: ustabilizować kompletny build, czytelność, sygnały audio i wydajność przed wewnętrznym testem produktu.
 - Kryteria akceptacji:
   - Proceduralne sygnały audio obejmują Souls, level-up, `Awakens`, `Ascendant`, obrażenia Wrót, zmianę fazy, oblężenie, bossa, zwycięstwo i porażkę.
@@ -202,8 +202,40 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 - Walidacja: `./scripts/verify.sh`, normalny smoke desktop i touch-emulation, smoke gamepada, sześć przyspieszonych presetów oraz pomiar reprezentatywnej końcówki.
 - Zależności i ryzyka: zależy od Milestone 12; przed ukończeniem wymaga decyzji TODO o liczbie testerów i progu jakościowym. Test fizycznego telefonu pozostaje bramką przed publicznym demem.
 
+### Milestone 14 — korekty orientacji, skali ludzi i naporu krucjaty
+
+- Status: `done`.
+- Cel: usunąć błędną blokadę portrait na desktopie, przywrócić monumentalną skalę Lewiatana i przyspieszyć napór ludzi bez utraty uczciwego poziomu trudności.
+- Kryteria akceptacji:
+  - Blokada portrait działa wyłącznie na rozpoznanym urządzeniu mobilnym; pionowe lub wąskie okno desktopowe pozostaje grywalne, a obrót mobile do landscape wznawia tę samą sesję.
+  - Penitent, Crusader, Longbowman, Templar, Priest, Exorcist i Paladin są wizualnie oraz kolizyjnie mniejsi o około 35%; rozmiary Lewiatana, Gabriela i machiny oblężniczej pozostają bez zmian.
+  - Pierwsza grupa sześciu ludzi pojawia się po 0,5 s i wchodzi w kontakt z graczem najpóźniej około piątej sekundy.
+  - Każda faza utrzymuje stały strumień grup oraz rozpoczyna się większą falą: odpowiednio 6, 8, 10, 12 i 14 ludzi.
+  - Regularne grupy i interwały wynoszą kolejno: 2–3 co 2,1–2,6 s; 3 co 1,9–2,3 s; 3–4 co 1,7–2,1 s; 4 co 1,5–1,8 s; 4–5 co 1,25–1,55 s.
+  - Limity aktywnych przeciwników wynoszą 64 desktop i 44 mobile, limity Souls 96 i 72, a limity pomiotu pozostają bez zmian.
+  - Mnożniki obrażeń otrzymywanych przez Lewiatana i Wrota wynoszą odpowiednio `0,07` i `0,16`; limit pięciu napastników Wrót oraz okres ochronny Lewiatana pozostają bez zmian.
+  - Progi level-upu i transformacji 4/10 nie zmieniają się; mnożnik Souls `0,65` wolno zastosować tylko wtedy, gdy trzy kontrolne runy osiągną `Awakens` przed 4:00.
+- Zakres: polityka rozpoznawania mobile dla portrait, osobne rozmiary prezentacji i kolizji ludzi, grupowe oraz fazowe spawny, limity profili i mnożniki obrażeń.
+- Poza zakresem: nowe role przeciwników, nowe assety, przebudowa progresji, nowe mechaniki, pełna macierz scenariuszy i pomiar wydajności końcówki.
+- Walidacja: skupione testy polityki orientacji, deterministycznego harmonogramu grup, rozmiarów postaci, limitów i mnożników; końcową ocenę rozgrywki użytkownik wykonuje samodzielnie po wdrożeniu.
+- Zależności i ryzyka: zależy od Milestone 13; większa horda może przyspieszyć progresję Souls i obniżyć czytelność na mobile, dlatego ewentualna korekta nagród jest ograniczona do opisanej reguły.
+
 ## Ukończone milestone'y
 
 Zachowuj tutaj tylko krótką listę ukończonych elementów. Pełne szczegóły starszych milestone'ów przenoś do `docs/archive/roadmap/` i dodawaj bezpośredni link do właściwego pliku.
 
 - Milestone 0: fundament projektu webowego (done) — TypeScript, Phaser 3, Vite, walidacja typów, produkcyjny build i smoke test serwera deweloperskiego.
+- Milestone 1: sterowalna arena wieloplatformowa (done) — klawiatura, gamepad, dotyk, kamera i niezależne powody pauzy.
+- Milestone 2: bazowy loop obrony (done) — autoatak, Wrota, dwie role przeciwników, porażki i czysty restart.
+- Milestone 3: Souls i pierwsza decyzja buildu (done) — seedowane oferty, level-up i trzy rangi `Devouring Maw`.
+- Milestone 4: pełny pionowy slice Gluttony (done) — pięć kart, progi transformacji i capstone.
+- Milestone 5: Corruption (done) — trwała rzadka siatka, zbiorczy renderer i bonus szybkości ataku.
+- Milestone 6: pełna ścieżka Abyss (done) — wielocelowe macki, kontrola i transformacje.
+- Milestone 7: pełna ścieżka Hellspawn (done) — pooling, limity i lifecycle pomiotu.
+- Milestone 8: trzy buildy hybrydowe (done) — kompletna pula 18 kart i gwarancje ofert.
+- Milestone 9: pierwsze dwie krucjaty (done) — deterministyczny dyrektor i cztery role.
+- Milestone 10: pełny roster i The Last Crusade (done) — pięć faz, osiem ról i ostrzeżenia Wrót.
+- Milestone 11: Gabriel i kompletny wynik runu (done) — boss, zwycięstwo, wynik i restart.
+- Milestone 12: rasterowa oprawa playtestowa (done) — 55 assetów, preload i debugowy fallback.
+- Milestone 13: build gotowy technicznie do wewnętrznego playtestu (done) — audio, safe areas, profile balansu, macierz scenariuszy i pomiary wydajności.
+- Milestone 14: korekty orientacji, skali ludzi i naporu krucjaty (done) — portrait tylko na mobile, mniejsze sylwetki ludzi, grupowe fale oraz podniesione limity i presja obrażeń.

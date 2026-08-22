@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+
+import {
+    createRuptureCorruptionRequest,
+    getFeastHealing,
+    getDevourAttackMode,
+    getRuptureProfile,
+    getSecondMouthProfile,
+    isEndlessMawAttack,
+    resolveEndlessMaw,
+    resolveRadialDamage,
+    resolveSecondMouth,
+} from "./Gluttony";
+
+describe("efekty Gluttony", () => {
+    it("Feast of Flesh leczy więcej za silniejszą ofiarę i rośnie z rangą", () => {
+        expect(getFeastHealing(1, "regular")).toBeLessThan(getFeastHealing(1, "elite"));
+        expect(getFeastHealing(1, "elite")).toBeLessThan(getFeastHealing(1, "boss"));
+        expect(getFeastHealing(3, "regular")).toBeGreaterThan(getFeastHealing(1, "regular"));
+    });
+
+    it("Ruptured Belly zwiększa obrażenia i promień oraz wystawia hook Corruption dopiero na trzeciej randze", () => {
+        const first = getRuptureProfile(1)!;
+        const third = getRuptureProfile(3)!;
+
+        expect(third.damage).toBeGreaterThan(first.damage);
+        expect(third.radius).toBeGreaterThan(first.radius);
+        expect(createRuptureCorruptionRequest({ x: 10, y: 20 }, 2)).toBeUndefined();
+        expect(createRuptureCorruptionRequest({ x: 10, y: 20 }, 3)).toEqual({
+            x: 10,
+            y: 20,
+            radius: third.corruptionRadius,
+            source: "ruptured-belly",
+        });
+    });
+
+    it("eksplozja zadaje ograniczone obrażenia tylko w promieniu", () => {
+        expect(resolveRadialDamage({ x: 0, y: 0 }, [
+            { id: 1, x: 30, y: 0, hp: 20, targetClass: "regular" },
+            { id: 2, x: 300, y: 0, hp: 100, targetClass: "elite" },
+        ], 100, 50)).toEqual([
+            { targetId: 1, targetClass: "regular", damage: 20, executed: false },
+        ]);
+    });
+
+    it("Second Mouth atakuje tylny sektor, rośnie i nie wykonuje elit", () => {
+        expect(getSecondMouthProfile(3)!.range).toBeGreaterThan(getSecondMouthProfile(1)!.range);
+        const hits = resolveSecondMouth({ x: 0, y: 0 }, { x: 1, y: 0 }, [
+            { id: 1, x: 100, y: 0, hp: 30, targetClass: "regular" },
+            { id: 2, x: -100, y: 0, hp: 300, targetClass: "elite" },
+            { id: 3, x: -120, y: 20, hp: 5000, targetClass: "boss" },
+        ], 3);
+
+        expect(hits).toEqual([
+            { targetId: 2, targetClass: "elite", damage: 62, executed: false },
+            { targetId: 3, targetClass: "boss", damage: 62, executed: false },
+        ]);
+    });
+
+    it("The Endless Maw uruchamia się co czwarty Devour i respektuje odporności", () => {
+        expect([1, 2, 3, 4, 5, 8].filter(isEndlessMawAttack)).toEqual([4, 8]);
+        const hits = resolveEndlessMaw({ x: 0, y: 0 }, [
+            { id: 1, x: 80, y: 0, hp: 40, targetClass: "regular" },
+            { id: 2, x: 100, y: 0, hp: 500, targetClass: "elite" },
+            { id: 3, x: 120, y: 0, hp: 5000, targetClass: "boss" },
+        ]);
+
+        expect(hits).toContainEqual({ targetId: 1, targetClass: "regular", damage: 40, executed: true });
+        expect(hits).toContainEqual({ targetId: 2, targetClass: "elite", damage: 280, executed: false });
+        expect(hits).toContainEqual({ targetId: 3, targetClass: "boss", damage: 160, executed: false });
+    });
+
+    it("The Endless Maw ma własny tryb ataku bez rangi Devouring Maw", () => {
+        expect(getDevourAttackMode(0, false, 1)).toBe("none");
+        expect(getDevourAttackMode(0, true, 1)).toBe("endlessMaw");
+        expect(getDevourAttackMode(3, true, 4)).toBe("endlessMaw");
+        expect(getDevourAttackMode(3, true, 5)).toBe("devour");
+    });
+});

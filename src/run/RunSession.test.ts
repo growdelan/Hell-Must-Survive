@@ -1,0 +1,507 @@
+import { describe, expect, it } from "vitest";
+
+import { collectTickDamage } from "../combat/Combat";
+import { hasRunEnded, RunSession } from "./RunSession";
+import type { UpgradeDefinition } from "../progression/Upgrades";
+import { abyssUpgrades, availableUpgrades, gluttonyUpgrades, hellspawnUpgrades } from "../progression/Upgrades";
+import { getDevourAttackMode } from "../progression/Gluttony";
+import { GabrielDefeatFinalizer } from "../combat/Gabriel";
+
+function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]): readonly UpgradeDefinition[] {
+    return [{
+        id,
+        name: id,
+        path: "gluttony",
+        maxRank: 3,
+        descriptions: ["1", "2", "3"],
+        effect,
+    }];
+}
+
+describe("RunSession", () => {
+    it("ładuje kontrolowany preset buildu bez przekraczania rang i wylicza transformację", () => {
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: {
+                "devouring-maw": 99,
+                "feast-of-flesh": 3,
+                "bottomless-stomach": 3,
+                "ruptured-belly": 3,
+                unknown: 3,
+            },
+        });
+
+        expect(session.getSnapshot()).toMatchObject({
+            gluttonyAwakened: true,
+            level: 13,
+            pathPoints: { gluttony: 12 },
+        });
+        expect(session.getUpgradeRank("devouring-maw")).toBe(3);
+        expect(session.getUpgradeRank("unknown")).toBe(0);
+    });
+
+    it("kończy run osobną przyczyną po śmierci Lewiatana", () => {
+        const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+
+        session.damageLeviathan(20);
+
+        expect(session.getResult()).toMatchObject({ outcome: "lost", reason: "leviathan-destroyed" });
+    });
+
+    it("kończy run osobną przyczyną po zniszczeniu Wrót", () => {
+        const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+
+        session.damageGate(30);
+
+        expect(session.getResult()).toMatchObject({ outcome: "lost", reason: "gate-destroyed" });
+    });
+
+    it("przy jednoczesnym zniszczeniu obu celów priorytetyzuje śmierć Lewiatana", () => {
+        const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+
+        const tickDamage = collectTickDamage([
+            { target: "gate", damage: 30 },
+            { target: "leviathan", damage: 20 },
+        ]);
+        session.damageTargets(tickDamage);
+
+        expect(session.getResult()).toMatchObject({ reason: "leviathan-destroyed", leviathanHp: 0, gateHp: 0 });
+    });
+
+    it("wygrywa wyłącznie po śmierci Gabriela, bez zwycięstwa od samego czasu", () => {
+        const session = new RunSession(undefined, 77);
+        session.advance(1_000_000);
+
+        expect(session.getResult()).toBeUndefined();
+        session.defeatBoss();
+
+        expect(session.getResult()).toMatchObject({ outcome: "won", reason: "gabriel-defeated", seed: 77 });
+    });
+
+    it("daje porażce pierwszeństwo przed śmiercią Gabriela w tej samej aktualizacji", () => {
+        const leviathanLoss = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+        const gateLoss = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+
+        leviathanLoss.resolveCombatOutcome({ leviathan: 20 }, true);
+        gateLoss.resolveCombatOutcome({ gate: 30 }, true);
+
+        expect(leviathanLoss.getResult()).toMatchObject({ outcome: "lost", reason: "leviathan-destroyed" });
+        expect(gateLoss.getResult()).toMatchObject({ outcome: "lost", reason: "gate-destroyed" });
+    });
+
+    it("finalizuje pokonanie Gabriela raz przed atomowym wynikiem i wlicza go do statystyk", () => {
+        const session = new RunSession(undefined, 55);
+        const finalizer = new GabrielDefeatFinalizer();
+        const finalize = () => finalizer.finalize(() => session.recordEnemyDefeated());
+
+        expect(finalize()).toBe(true);
+        session.resolveCombatOutcome({}, true);
+        expect(finalize()).toBe(false);
+
+        expect(session.getResult()).toMatchObject({
+            outcome: "won",
+            enemiesDefeated: 1,
+            stats: { enemiesDefeated: 1 },
+        });
+    });
+
+    it("zwraca niezmienny, kompletny wynik z seedem, buildem, statystykami i HP", () => {
+        const session = new RunSession(undefined, 123);
+        session.collectSouls(40);
+        session.chooseUpgrade(session.getUpgradeOffer()[0]!.id);
+        session.recordEnemyDefeated();
+        session.defeatBoss();
+
+        const result = session.getResult()!;
+        expect(result).toMatchObject({
+            outcome: "won",
+            seed: 123,
+            build: { level: 2 },
+            stats: { enemiesDefeated: 1, devouredEnemies: 0 },
+            hp: { leviathan: { current: 420, max: 420 }, gate: { current: 650, max: 650 } },
+        });
+        expect(result.build.upgrades).toHaveLength(1);
+        expect(Object.isFrozen(result)).toBe(true);
+        expect(Object.isFrozen(result.build)).toBe(true);
+        expect(Object.isFrozen(result.build.upgrades)).toBe(true);
+        expect(Object.isFrozen(result.hp.leviathan)).toBe(true);
+    });
+
+    it("nie przyjmuje obrażeń ani zdarzeń po zakończeniu", () => {
+        const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+        session.damageGate(30);
+        session.damageLeviathan(20);
+        session.recordEnemyDefeated();
+
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 20, gateHp: 0, enemiesDefeated: 0 });
+    });
+
+    it("brama końca aktualizacji blokuje Souls, spawny, zmianę fazy i zdarzenia bossa w kończącym ticku", () => {
+        const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+        const emitted: string[] = [];
+        session.resolveCombatOutcome({ leviathan: 20 }, true);
+
+        if (!hasRunEnded(session.getResult())) {
+            session.collectSouls(40);
+            session.advance(180_000);
+            emitted.push("spawn", "phase", "boss");
+        }
+
+        expect(emitted).toEqual([]);
+        expect(session.getSnapshot()).toMatchObject({ phase: "lost", souls: 0, activeTimeMs: 0 });
+    });
+
+    it("nowy run ma świeży stan bez czasu, obrażeń i wyniku poprzedniej sesji", () => {
+        const first = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+        first.advance(5000);
+        first.recordEnemyDefeated();
+        first.damageLeviathan(20);
+
+        const restarted = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
+
+        expect(restarted.runId).not.toBe(first.runId);
+        expect(restarted.getSnapshot()).toMatchObject({
+            phase: "playing",
+            activeTimeMs: 0,
+            leviathanHp: 20,
+            gateHp: 30,
+            enemiesDefeated: 0,
+        });
+    });
+
+    it("timer liczy wyłącznie aktywny czas", () => {
+        const session = new RunSession();
+        session.advance(1000);
+        session.setPaused(true);
+        session.advance(1000);
+        session.setPaused(false);
+        session.advance(500);
+
+        expect(session.getSnapshot().activeTimeMs).toBe(1500);
+    });
+
+    it("zmienia fazę krucjaty wyłącznie po trzech minutach aktywnej gry", () => {
+        const session = new RunSession();
+        session.advance(179_000);
+        session.setPaused(true);
+        session.advance(60_000);
+
+        expect(session.getSnapshot()).toMatchObject({
+            activeTimeMs: 179_000,
+            crusadePhaseName: "The First Crusade",
+        });
+
+        session.setPaused(false);
+        session.advance(1_000);
+
+        expect(session.getSnapshot()).toMatchObject({
+            activeTimeMs: 180_000,
+            crusadePhaseName: "The Consecrated Host",
+        });
+    });
+
+    it("dwa typowe dropy Souls uruchamiają pierwszy level-up i zatrzymują timer", () => {
+        const session = new RunSession(undefined, 21);
+        session.advance(20_000);
+        session.collectSouls(20);
+        session.collectSouls(20);
+        session.advance(40_000);
+
+        expect(session.getSnapshot()).toMatchObject({ phase: "levelUp", level: 2, activeTimeMs: 20_000 });
+        expect(session.getUpgradeOffer()).toHaveLength(3);
+    });
+
+    it("kolejkuje nadmiar Souls jako osobne wybory", () => {
+        const session = new RunSession(undefined, 12);
+        session.collectSouls(160);
+        const firstOffer = session.getUpgradeOffer();
+
+        expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 2, level: 3, phase: "levelUp" });
+        expect(session.chooseUpgrade(firstOffer[0]!.id)).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 1, phase: "levelUp" });
+        expect(session.getUpgradeOffer()).not.toBe(firstOffer);
+        expect(session.chooseUpgrade(session.getUpgradeOffer()[0]!.id)).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 0, phase: "playing" });
+    });
+
+    it("odtwarza oferty dla tego samego seeda i nalicza rangi", () => {
+        const first = new RunSession(undefined, 99);
+        const second = new RunSession(undefined, 99);
+        first.collectSouls(40);
+        second.collectSouls(40);
+
+        expect(first.getUpgradeOffer().map((card) => card.id)).toEqual(second.getUpgradeOffer().map((card) => card.id));
+        const chosen = first.getUpgradeOffer()[0]!;
+        first.chooseUpgrade(chosen.id);
+        expect(first.getUpgradeRank(chosen.id)).toBe(1);
+    });
+
+    it("automatycznie wraca do gry przy pustej puli", () => {
+        const definition = [{
+            id: "single",
+            name: "Single",
+            path: "gluttony" as const,
+            maxRank: 1,
+            descriptions: ["Test"],
+            effect: "future" as const,
+        }];
+        const session = new RunSession(undefined, 1, definition);
+        session.collectSouls(40);
+        session.chooseUpgrade("single");
+        session.collectSouls(60);
+
+        expect(session.getSnapshot()).toMatchObject({ phase: "playing", pendingLevelUps: 0 });
+        expect(session.getUpgradeOffer()).toEqual([]);
+    });
+
+    it("leczy za pożarcie bez przekraczania maksymalnego HP", () => {
+        const session = new RunSession(undefined, 1, singleGluttonyUpgrade("feast-of-flesh", "feast"));
+        session.collectSouls(40);
+        session.chooseUpgrade("feast-of-flesh");
+        session.damageLeviathan(5);
+
+        const reward = session.recordDevoured("regular");
+
+        expect(reward.healed).toBe(5);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 420, leviathanMaxHp: 420 });
+    });
+
+    it("Bottomless Stomach co cztery ofiary zwiększa max HP i zachowuje proporcję HP", () => {
+        const session = new RunSession(undefined, 1, singleGluttonyUpgrade("bottomless-stomach", "maxHp"));
+        session.collectSouls(40);
+        session.chooseUpgrade("bottomless-stomach");
+        session.damageLeviathan(210);
+        session.recordDevoured("regular");
+        session.recordDevoured("regular");
+        session.recordDevoured("regular");
+        const reward = session.recordDevoured("regular");
+
+        expect(reward.maxHpGained).toBe(20);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 220, leviathanMaxHp: 440 });
+    });
+
+    it("przyspieszony seedowany build osiąga progi 4 i 10 oraz nie blokuje dalszych kart", () => {
+        const first = new RunSession(undefined, 404, gluttonyUpgrades);
+        const second = new RunSession(undefined, 404, gluttonyUpgrades);
+        first.collectSouls(2200);
+        second.collectSouls(2200);
+        const firstChoices: string[] = [];
+        const secondChoices: string[] = [];
+
+        for (let index = 0; index < 11; index += 1) {
+            const firstChoice = first.getUpgradeOffer()[0]!.id;
+            const secondChoice = second.getUpgradeOffer()[0]!.id;
+            firstChoices.push(firstChoice);
+            secondChoices.push(secondChoice);
+            first.chooseUpgrade(firstChoice);
+            second.chooseUpgrade(secondChoice);
+            if (index === 3) {
+                expect(first.getSnapshot()).toMatchObject({ gluttonyAwakened: true, pathPoints: { gluttony: 4 } });
+            }
+        }
+
+        expect(firstChoices).toEqual(secondChoices);
+        expect(first.getSnapshot()).toMatchObject({
+            pathPoints: { gluttony: 11 },
+            ascendantPath: "gluttony",
+            phase: "levelUp",
+        });
+        expect(first.getSnapshot().pendingLevelUps).toBeGreaterThan(0);
+        expect(first.tryClaimAscendant("abyss")).toBe(false);
+        expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
+    });
+
+    it("odblokowuje działający capstone przy 10 punktach bez Devouring Maw", () => {
+        const session = new RunSession(undefined, 818, gluttonyUpgrades);
+        session.collectSouls(2200);
+
+        for (let point = 0; point < 10; point += 1) {
+            const choice = session.getUpgradeOffer().find((card) => card.id !== "devouring-maw");
+            expect(choice).toBeDefined();
+            session.chooseUpgrade(choice!.id);
+        }
+
+        const snapshot = session.getSnapshot();
+        expect(snapshot).toMatchObject({
+            pathPoints: { gluttony: 10 },
+            ascendantPath: "gluttony",
+        });
+        expect(session.getUpgradeRank("devouring-maw")).toBe(0);
+        expect(getDevourAttackMode(0, snapshot.ascendantPath === "gluttony", 1)).toBe("endlessMaw");
+    });
+
+    it("przyspieszony seedowany run Abyss osiąga Awakens i Beneath All Things", () => {
+        const first = new RunSession(undefined, 606, abyssUpgrades);
+        const second = new RunSession(undefined, 606, abyssUpgrades);
+        first.collectSouls(2200);
+        second.collectSouls(2200);
+        const firstChoices: string[] = [];
+        const secondChoices: string[] = [];
+
+        for (let point = 0; point < 11; point += 1) {
+            const firstChoice = first.getUpgradeOffer()[0]!.id;
+            const secondChoice = second.getUpgradeOffer()[0]!.id;
+            firstChoices.push(firstChoice);
+            secondChoices.push(secondChoice);
+            first.chooseUpgrade(firstChoice);
+            second.chooseUpgrade(secondChoice);
+            if (point === 3) {
+                expect(first.getSnapshot()).toMatchObject({ abyssAwakened: true, pathPoints: { abyss: 4 } });
+            }
+        }
+
+        expect(firstChoices).toEqual(secondChoices);
+        expect(first.getSnapshot()).toMatchObject({
+            abyssAwakened: true,
+            pathPoints: { abyss: 11 },
+            ascendantPath: "abyss",
+            phase: "levelUp",
+        });
+        expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
+    });
+
+    it("utrzymuje jednego globalnego Ascendant i nie blokuje późniejszych kart", () => {
+        const definitions: readonly UpgradeDefinition[] = [
+            {
+                id: "gluttony-test",
+                name: "Gluttony",
+                path: "gluttony",
+                maxRank: 10,
+                descriptions: ["test"],
+                effect: "future",
+            },
+            {
+                id: "abyss-test",
+                name: "Abyss",
+                path: "abyss",
+                maxRank: 10,
+                descriptions: ["test"],
+                effect: "future",
+            },
+            {
+                id: "abyss-late-card",
+                name: "Abyss Late Card",
+                path: "abyss",
+                maxRank: 1,
+                descriptions: ["test"],
+                effect: "future",
+            },
+        ];
+        const session = new RunSession(undefined, 77, definitions);
+        session.collectSouls(10_000);
+
+        for (let rank = 0; rank < 10; rank += 1) {
+            expect(session.chooseUpgrade("gluttony-test")).toBe(true);
+        }
+        for (let rank = 0; rank < 10; rank += 1) {
+            expect(session.chooseUpgrade("abyss-test")).toBe(true);
+        }
+        expect(session.chooseUpgrade("abyss-late-card")).toBe(true);
+
+        expect(session.getSnapshot()).toMatchObject({
+            gluttonyAwakened: true,
+            abyssAwakened: true,
+            ascendantPath: "gluttony",
+            upgradeRanks: { "abyss-late-card": 1 },
+        });
+        expect(session.tryClaimAscendant("abyss")).toBe(false);
+    });
+
+    it("przyspieszony seedowany run Hellspawn osiąga Awakens i Father of Vermin", () => {
+        const first = new RunSession(undefined, 707, hellspawnUpgrades);
+        const second = new RunSession(undefined, 707, hellspawnUpgrades);
+        first.collectSouls(2200);
+        second.collectSouls(2200);
+        const firstChoices: string[] = [];
+        const secondChoices: string[] = [];
+
+        for (let point = 0; point < 11; point += 1) {
+            const firstChoice = first.getUpgradeOffer()[0]!.id;
+            const secondChoice = second.getUpgradeOffer()[0]!.id;
+            firstChoices.push(firstChoice);
+            secondChoices.push(secondChoice);
+            first.chooseUpgrade(firstChoice);
+            second.chooseUpgrade(secondChoice);
+            if (point === 3) {
+                expect(first.getSnapshot()).toMatchObject({ hellspawnAwakened: true, pathPoints: { hellspawn: 4 } });
+            }
+        }
+
+        expect(firstChoices).toEqual(secondChoices);
+        expect(first.getSnapshot()).toMatchObject({
+            hellspawnAwakened: true,
+            pathPoints: { hellspawn: 11 },
+            ascendantPath: "hellspawn",
+            phase: "levelUp",
+        });
+        expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
+    });
+
+    it.each([
+        ["feeding-tentacles", ["gluttony", "abyss"], 811],
+        ["brood-feast", ["gluttony", "hellspawn"], 812],
+        ["tentacled-brood", ["abyss", "hellspawn"], 813],
+    ] as const)("przyspieszony seedowany run odblokowuje %s i oferuje ją najpóźniej w trzecim level-upie",
+        (hybridId, requiredPaths, seed) => {
+            const first = runHybridScenario(hybridId, requiredPaths, seed);
+            const second = runHybridScenario(hybridId, requiredPaths, seed);
+
+            expect(first.choices).toEqual(second.choices);
+            expect(first.offerNumber).toBeGreaterThanOrEqual(1);
+            expect(first.offerNumber).toBeLessThanOrEqual(3);
+            expect(first.pathPointsAfterChoice).toEqual(first.pathPointsBeforeChoice);
+            expect(first.rank).toBe(1);
+        });
+});
+
+function runHybridScenario(
+    hybridId: string,
+    requiredPaths: readonly ["gluttony" | "abyss" | "hellspawn", "gluttony" | "abyss" | "hellspawn"],
+    seed: number,
+): {
+    readonly choices: readonly string[];
+    readonly offerNumber: number;
+    readonly pathPointsBeforeChoice: RunSession["getSnapshot"] extends () => infer Snapshot
+        ? Snapshot extends { pathPoints: infer Points } ? Points : never : never;
+    readonly pathPointsAfterChoice: RunSession["getSnapshot"] extends () => infer Snapshot
+        ? Snapshot extends { pathPoints: infer Points } ? Points : never : never;
+    readonly rank: number;
+} {
+    const session = new RunSession(undefined, seed, availableUpgrades);
+    session.collectSouls(20_000);
+    const choices: string[] = [];
+    let eligibleOfferNumber = 0;
+    let pathPointsBeforeChoice = session.getSnapshot().pathPoints;
+
+    for (let choiceIndex = 0; choiceIndex < 45 && session.getUpgradeRank(hybridId) === 0; choiceIndex += 1) {
+        const snapshot = session.getSnapshot();
+        const eligible = requiredPaths.every((path) => snapshot.pathPoints[path] >= 3);
+        if (eligible) {
+            eligibleOfferNumber += 1;
+        }
+        const offer = session.getUpgradeOffer();
+        const hybrid = offer.find((card) => card.id === hybridId);
+        if (hybrid !== undefined) {
+            pathPointsBeforeChoice = snapshot.pathPoints;
+            choices.push(hybrid.id);
+            session.chooseUpgrade(hybrid.id);
+            break;
+        }
+        const neededPath = requiredPaths.find((path) => snapshot.pathPoints[path] < 3);
+        const selected = offer.find((card) => card.requiredPathPoints === undefined && card.path === neededPath)
+            ?? offer.find((card) => card.requiredPathPoints === undefined)
+            ?? offer[0];
+        expect(selected).toBeDefined();
+        choices.push(selected!.id);
+        session.chooseUpgrade(selected!.id);
+    }
+
+    return {
+        choices,
+        offerNumber: eligibleOfferNumber,
+        pathPointsBeforeChoice,
+        pathPointsAfterChoice: session.getSnapshot().pathPoints,
+        rank: session.getUpgradeRank(hybridId),
+    };
+}

@@ -1,0 +1,608 @@
+import Phaser from "phaser";
+
+import { getUpgradePathLabel } from "../presentation/UpgradeCardPresentation";
+import {
+    awakeningTextureKeys,
+    characterTextureKeys,
+    getUpgradeCardTextureKey,
+    shouldUseProceduralArt,
+    upgradeArt,
+    worldTextureKeys,
+} from "../presentation/GameArt";
+import { availableUpgrades } from "../progression/Upgrades";
+import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
+
+import {
+    gameEvents,
+    registryKeys,
+    type GateWarningPayload,
+    type CrusadePhaseAnnouncementPayload,
+    type InputSourceChangedPayload,
+    type PauseChangedPayload,
+    type RunSnapshotPayload,
+    type UpgradeOfferPayload,
+} from "../gameEvents";
+import type { PauseReason } from "../run/PauseReasons";
+import {
+    isTouchJoystickEnabled,
+    shouldResetTouchJoystick,
+    shouldSuppressJoystickAfterUpgradeChoice,
+    type UpgradeChoiceSource,
+} from "../input/TouchJoystick";
+
+const joystickRadius = 72;
+const joystickCenter = new Phaser.Math.Vector2(120, 600);
+
+const pauseLabels: Record<PauseReason, string> = {
+    manual: "PAUZA",
+    blur: "BRAK FOKUSU",
+    portrait: "OBRÓĆ URZĄDZENIE DO LANDSCAPE",
+    levelUp: "WYBÓR ULEPSZENIA",
+};
+
+function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
+    const paths = [
+        { name: "GLUTTONY", points: snapshot.pathPoints.gluttony, awakened: snapshot.gluttonyAwakened },
+        { name: "ABYSS", points: snapshot.pathPoints.abyss, awakened: snapshot.abyssAwakened },
+        { name: "HELLSPAWN", points: snapshot.pathPoints.hellspawn, awakened: snapshot.hellspawnAwakened },
+    ];
+    const leading = paths.reduce((current, candidate) => candidate.points > current.points ? candidate : current);
+    return leading.awakened ? `${leading.name} AWAKENS` : `${leading.name} ${leading.points}/10`;
+}
+
+export class HudScene extends Phaser.Scene {
+    private pauseBackdrop!: Phaser.GameObjects.Rectangle;
+    private pauseText!: Phaser.GameObjects.Text;
+    private inputText!: Phaser.GameObjects.Text;
+    private joystickKnob!: Phaser.GameObjects.Arc;
+    private joystickPointerId: number | undefined;
+    private leviathanHpBar!: Phaser.GameObjects.Rectangle;
+    private gateHpBar!: Phaser.GameObjects.Rectangle;
+    private leviathanHpText!: Phaser.GameObjects.Text;
+    private gateHpText!: Phaser.GameObjects.Text;
+    private timerText!: Phaser.GameObjects.Text;
+    private phaseText!: Phaser.GameObjects.Text;
+    private phaseAnnouncementText!: Phaser.GameObjects.Text;
+    private phaseAnnouncementRemainingMs = 0;
+    private gateWarningText!: Phaser.GameObjects.Text;
+    private gateWarningRemainingMs = 0;
+    private gateOffscreen = false;
+    private gateDirection: GateWarningPayload["direction"] = "góra";
+    private gateThresholdWarnings = new GateThresholdWarningQueue();
+    private transformationText!: Phaser.GameObjects.Text;
+    private transformationRemainingMs = 0;
+    private lastTransformation = "";
+    private soulsBar!: Phaser.GameObjects.Rectangle;
+    private soulsText!: Phaser.GameObjects.Text;
+    private upgradesText!: Phaser.GameObjects.Text;
+    private upgradeObjects: Phaser.GameObjects.GameObject[] = [];
+    private currentOffer: UpgradeOfferPayload = { cards: [] };
+    private selectedCardIndex = 0;
+    private choiceKeys: Phaser.Input.Keyboard.Key[] = [];
+    private confirmWasDown = false;
+    private leftWasDown = false;
+    private rightWasDown = false;
+    private suppressJoystickUntilPointerUp = false;
+    private proceduralArt = false;
+
+    public constructor() {
+        super("HudScene");
+    }
+
+    public create(): void {
+        this.proceduralArt = shouldUseProceduralArt(import.meta.env.DEV, window.location.search);
+        this.gateWarningRemainingMs = 0;
+        this.gateThresholdWarnings = new GateThresholdWarningQueue();
+        this.joystickPointerId = undefined;
+        this.add
+            .text(32, 18, "LEWIATAN", {
+                color: "#f3c76b",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "24px",
+                fontStyle: "bold",
+            })
+            .setScrollFactor(0);
+        this.add
+            .text(32, 112, "Ruch: WASD / strzałki / gamepad / dotyk   •   Pauza: Esc / Menu", {
+                color: "#d2c5d6",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "16px",
+            })
+            .setScrollFactor(0);
+
+        this.createHealthBars();
+        this.createSoulsBar();
+        this.upgradesText = this.add.text(1248, 122, "", {
+            align: "right",
+            color: "#ffe098",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "15px",
+            fontStyle: "bold",
+        }).setOrigin(1, 0).setScrollFactor(0).setDepth(8);
+        this.timerText = this.add.text(640, 26, "00:00", {
+            color: "#f4f4f5",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "27px",
+            fontStyle: "bold",
+        }).setOrigin(0.5, 0).setScrollFactor(0);
+        this.phaseText = this.add.text(640, 58, "", {
+            color: "#e1c47f",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "15px",
+            fontStyle: "bold",
+        }).setOrigin(0.5, 0).setScrollFactor(0);
+        this.gateWarningText = this.add.text(640, 130, "", {
+            align: "center",
+            backgroundColor: "#6b1620",
+            color: "#ffe4a8",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "23px",
+            fontStyle: "bold",
+            padding: { x: 18, y: 10 },
+        }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(8).setVisible(false);
+        this.transformationText = this.add.text(640, 205, "", {
+            align: "center",
+            backgroundColor: "#5d101c",
+            color: "#ffd479",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "38px",
+            fontStyle: "bold",
+            padding: { x: 28, y: 16 },
+        }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(12).setVisible(false);
+        this.phaseAnnouncementText = this.add.text(640, 285, "", {
+            align: "center",
+            color: "#fff0bd",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "42px",
+            fontStyle: "bold",
+            stroke: "#3b1118",
+            strokeThickness: 8,
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(13).setVisible(false);
+
+        this.inputText = this.add
+            .text(1248, 100, "WEJŚCIE: KLAWIATURA", {
+                color: "#a99bad",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "15px",
+            })
+            .setOrigin(1, 0)
+            .setScrollFactor(0);
+
+        this.createJoystick();
+
+        this.pauseBackdrop = this.add
+            .rectangle(640, 360, 1280, 720, 0x07070a, 0.78)
+            .setScrollFactor(0)
+            .setDepth(20)
+            .setVisible(false);
+        this.pauseText = this.add
+            .text(640, 360, "", {
+                align: "center",
+                color: "#f4f4f5",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "34px",
+                fontStyle: "bold",
+                wordWrap: { width: 920 },
+            })
+            .setOrigin(0.5)
+            .setScrollFactor(0)
+            .setDepth(21)
+            .setVisible(false);
+
+        this.game.events.on(gameEvents.pauseChanged, this.handlePauseChanged, this);
+        this.game.events.on(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
+        this.game.events.on(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
+        this.game.events.on(gameEvents.gateWarning, this.handleGateWarning, this);
+        this.game.events.on(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.on(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
+
+        const initialPauseState = this.registry.get(registryKeys.pauseState) as PauseChangedPayload | undefined;
+        if (initialPauseState !== undefined) {
+            this.handlePauseChanged(initialPauseState);
+        }
+        const initialSnapshot = this.registry.get(registryKeys.runSnapshot) as RunSnapshotPayload | undefined;
+        if (initialSnapshot !== undefined) {
+            this.handleRunSnapshotChanged(initialSnapshot);
+        }
+        const initialOffer = this.registry.get(registryKeys.upgradeOffer) as UpgradeOfferPayload | undefined;
+        if (initialOffer !== undefined) {
+            this.handleUpgradeOfferChanged(initialOffer);
+        }
+        this.choiceKeys = [
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.TWO),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.THREE),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT),
+            this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER),
+        ];
+        this.choiceKeys[0]!.on("down", () => this.chooseCard(0, "keyboard"));
+        this.choiceKeys[1]!.on("down", () => this.chooseCard(1, "keyboard"));
+        this.choiceKeys[2]!.on("down", () => this.chooseCard(2, "keyboard"));
+        this.choiceKeys[3]!.on("down", () => this.moveCardSelection(-1));
+        this.choiceKeys[4]!.on("down", () => this.moveCardSelection(1));
+        this.choiceKeys[5]!.on("down", () => this.chooseCard(this.selectedCardIndex, "keyboard"));
+        this.installDevelopmentArtGallery();
+    }
+
+    public update(_time: number, delta: number): void {
+        this.gateWarningRemainingMs = Math.max(0, this.gateWarningRemainingMs - delta);
+        const gateThreshold = this.gateThresholdWarnings.advance(delta);
+        if (gateThreshold !== undefined) {
+            this.gateWarningText.setText(`WROTA: POZOSTAŁO ${gateThreshold}% HP`).setVisible(true);
+        } else if (this.gateWarningRemainingMs === 0 && !this.gateOffscreen) {
+            this.gateWarningText.setVisible(false);
+        } else if (this.gateWarningRemainingMs === 0) {
+            this.showGateDirection();
+        }
+        this.transformationRemainingMs = Math.max(0, this.transformationRemainingMs - delta);
+        if (this.transformationRemainingMs === 0) {
+            this.transformationText.setVisible(false);
+        }
+        this.phaseAnnouncementRemainingMs = Math.max(0, this.phaseAnnouncementRemainingMs - delta);
+        if (this.phaseAnnouncementRemainingMs === 0) {
+            this.phaseAnnouncementText.setVisible(false);
+        }
+        this.updateUpgradeInput();
+    }
+
+    private installDevelopmentArtGallery(): void {
+        if (!import.meta.env.DEV || this.proceduralArt
+            || new URLSearchParams(window.location.search).get("m12Gallery") !== "1") {
+            return;
+        }
+        this.add.rectangle(640, 360, 1280, 720, 0x09060d, 0.97).setScrollFactor(0).setDepth(80);
+        this.add.image(58, 52, characterTextureKeys.leviathan)
+            .setDisplaySize(70, 78).setScrollFactor(0).setDepth(81);
+        this.add.text(106, 24, "M12 — 18 MUTACJI / AWAKENS / ASCENDANT", {
+            color: "#ffe098", fontFamily: "system-ui, sans-serif", fontSize: "25px", fontStyle: "bold",
+        }).setScrollFactor(0).setDepth(81);
+
+        availableUpgrades.forEach((upgrade, index) => {
+            const column = index % 6;
+            const row = Math.floor(index / 6);
+            const x = 105 + column * 205;
+            const y = 150 + row * 180;
+            this.add.image(x - 35, y, upgradeArt[upgrade.id]!.mutationKey)
+                .setDisplaySize(88, 88).setScrollFactor(0).setDepth(81);
+            this.add.image(x + 49, y, upgradeArt[upgrade.id]!.cardKey)
+                .setDisplaySize(58, 58).setScrollFactor(0).setDepth(82);
+            this.add.text(x, y + 59, upgrade.name, {
+                align: "center", color: "#f5dfcf", fontFamily: "system-ui, sans-serif", fontSize: "12px",
+                wordWrap: { width: 186 },
+            }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(82);
+        });
+
+        const transformations = [
+            { key: awakeningTextureKeys.gluttony, label: "GLUTTONY AWAKENS" },
+            { key: awakeningTextureKeys.abyss, label: "ABYSS AWAKENS" },
+            { key: awakeningTextureKeys.hellspawn, label: "HELLSPAWN AWAKENS" },
+            { key: worldTextureKeys.ascendantCrown, label: "ASCENDANT" },
+        ];
+        transformations.forEach((transformation, index) => {
+            const x = 820 + index * 120;
+            this.add.image(x, 650, transformation.key).setDisplaySize(86, 86).setScrollFactor(0).setDepth(81);
+            this.add.text(x, 696, transformation.label, {
+                align: "center", color: "#ffbd69", fontFamily: "system-ui, sans-serif", fontSize: "10px",
+            }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(82);
+        });
+    }
+
+    private createSoulsBar(): void {
+        this.add.rectangle(490, 78, 300, 22, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x315a70).setScrollFactor(0);
+        this.soulsBar = this.add.rectangle(492, 80, 296, 18, 0x55cbe8, 1).setOrigin(0, 0).setScrollFactor(0);
+        this.soulsText = this.add.text(640, 89, "", {
+            color: "#ffffff",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "13px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
+    }
+
+    private createHealthBars(): void {
+        this.add.rectangle(32, 55, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
+        this.leviathanHpBar = this.add.rectangle(34, 57, 306, 20, 0xb52d38, 1).setOrigin(0, 0).setScrollFactor(0);
+        this.leviathanHpText = this.add.text(187, 67, "", {
+            color: "#ffffff",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "14px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
+
+        this.add.text(1248, 58, "WROTA PIEKŁA", {
+            color: "#f3c76b",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "20px",
+            fontStyle: "bold",
+        }).setOrigin(1, 1).setScrollFactor(0);
+        this.add.rectangle(938, 62, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
+        this.gateHpBar = this.add.rectangle(940, 64, 306, 20, 0xe27232, 1).setOrigin(0, 0).setScrollFactor(0);
+        this.gateHpText = this.add.text(1093, 74, "", {
+            color: "#ffffff",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "14px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
+    }
+
+    private createJoystick(): void {
+        this.add.circle(joystickCenter.x, joystickCenter.y, joystickRadius, 0x211a2a, 0.72)
+            .setStrokeStyle(3, 0x9d849f, 0.8)
+            .setScrollFactor(0)
+            .setInteractive();
+        this.joystickKnob = this.add.circle(joystickCenter.x, joystickCenter.y, 30, 0xd7b75e, 0.85)
+            .setScrollFactor(0);
+
+        this.input.on(Phaser.Input.Events.POINTER_DOWN, this.handlePointerDown, this);
+        this.input.on(Phaser.Input.Events.POINTER_MOVE, this.handlePointerMove, this);
+        this.input.on(Phaser.Input.Events.POINTER_UP, this.handlePointerUp, this);
+        this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, this.handlePointerUp, this);
+    }
+
+    private handlePointerDown(pointer: Phaser.Input.Pointer): void {
+        if (!isTouchJoystickEnabled(this.currentOffer.cards.length, this.suppressJoystickUntilPointerUp)) {
+            return;
+        }
+        if (Phaser.Math.Distance.Between(pointer.x, pointer.y, joystickCenter.x, joystickCenter.y) <= joystickRadius * 1.35) {
+            this.joystickPointerId = pointer.id;
+            this.updateJoystick(pointer);
+        }
+    }
+
+    private handlePointerMove(pointer: Phaser.Input.Pointer): void {
+        if (!isTouchJoystickEnabled(this.currentOffer.cards.length)) {
+            return;
+        }
+        if (pointer.id === this.joystickPointerId && pointer.isDown) {
+            this.updateJoystick(pointer);
+        }
+    }
+
+    private handlePointerUp(pointer: Phaser.Input.Pointer): void {
+        this.suppressJoystickUntilPointerUp = false;
+        if (pointer.id !== this.joystickPointerId) {
+            return;
+        }
+
+        this.joystickPointerId = undefined;
+        this.joystickKnob.setPosition(joystickCenter.x, joystickCenter.y);
+        this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
+    }
+
+    private updateJoystick(pointer: Phaser.Input.Pointer): void {
+        const offset = new Phaser.Math.Vector2(pointer.x - joystickCenter.x, pointer.y - joystickCenter.y);
+        if (offset.length() > joystickRadius) {
+            offset.setLength(joystickRadius);
+        }
+
+        this.joystickKnob.setPosition(joystickCenter.x + offset.x, joystickCenter.y + offset.y);
+        this.game.events.emit(gameEvents.touchVectorChanged, {
+            x: offset.x / joystickRadius,
+            y: offset.y / joystickRadius,
+        });
+    }
+
+    private handlePauseChanged(payload: PauseChangedPayload): void {
+        this.pauseBackdrop.setVisible(payload.paused);
+        this.pauseText
+            .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n"))
+            .setVisible(payload.paused);
+    }
+
+    private handleInputSourceChanged(payload: InputSourceChangedPayload): void {
+        const labels = { keyboard: "KLAWIATURA", gamepad: "GAMEPAD", touch: "DOTYK" } as const;
+        this.inputText.setText(`WEJŚCIE: ${labels[payload.source]}`);
+    }
+
+    private handleRunSnapshotChanged(snapshot: RunSnapshotPayload): void {
+        this.leviathanHpBar.setScale(Math.max(0, snapshot.leviathanHp / snapshot.leviathanMaxHp), 1);
+        this.gateHpBar.setScale(Math.max(0, snapshot.gateHp / snapshot.gateMaxHp), 1);
+        this.leviathanHpText.setText(`${Math.ceil(snapshot.leviathanHp)} / ${snapshot.leviathanMaxHp}`);
+        this.gateHpText.setText(`${Math.ceil(snapshot.gateHp)} / ${snapshot.gateMaxHp}`);
+
+        const totalSeconds = Math.floor(snapshot.activeTimeMs / 1000);
+        const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
+        const seconds = (totalSeconds % 60).toString().padStart(2, "0");
+        this.timerText.setText(`${minutes}:${seconds}`);
+        this.phaseText.setText(snapshot.crusadePhaseName);
+        this.soulsBar.setScale(Math.max(0, Math.min(1, snapshot.souls / snapshot.soulsForNextLevel)), 1);
+        this.soulsText.setText(`POZIOM ${snapshot.level}  •  SOULS ${snapshot.souls} / ${snapshot.soulsForNextLevel}`);
+        const upgradeNames: Record<string, string> = {
+            "devouring-maw": "Devouring Maw",
+            "feast-of-flesh": "Feast of Flesh",
+            "bottomless-stomach": "Bottomless Stomach",
+            "ruptured-belly": "Ruptured Belly",
+            "second-mouth": "Second Mouth",
+            "grasp-of-the-abyss": "Grasp of the Abyss",
+            "many-armed-horror": "Many-Armed Horror",
+            "drag-them-below": "Drag Them Below",
+            "abyssal-reach": "Abyssal Reach",
+            "eyes-of-the-deep": "Eyes of the Deep",
+            "brood-within": "Brood Within",
+            "parasitic-birth": "Parasitic Birth",
+            "infernal-spines": "Infernal Spines",
+            "living-carcass": "Living Carcass",
+            "broodmother": "Broodmother",
+            "feeding-tentacles": "Feeding Tentacles",
+            "brood-feast": "Brood Feast",
+            "tentacled-brood": "Tentacled Brood",
+        };
+        const transformation = snapshot.ascendantPath === "abyss"
+            ? "BENEATH ALL THINGS"
+            : snapshot.ascendantPath === "gluttony"
+                ? "THE ENDLESS MAW"
+                : snapshot.ascendantPath === "hellspawn"
+                    ? "FATHER OF VERMIN"
+                    : getLeadingTransformation(snapshot);
+        if ((transformation === "GLUTTONY AWAKENS" || transformation === "THE ENDLESS MAW"
+            || transformation === "ABYSS AWAKENS" || transformation === "BENEATH ALL THINGS"
+            || transformation === "HELLSPAWN AWAKENS" || transformation === "FATHER OF VERMIN")
+            && transformation !== this.lastTransformation) {
+            this.transformationText.setText(transformation).setVisible(true);
+            this.transformationRemainingMs = 2600;
+        }
+        this.lastTransformation = transformation;
+        this.upgradesText.setText([transformation, ...Object.entries(snapshot.upgradeRanks)
+            .map(([id, rank]) => `${upgradeNames[id] ?? id}  ${rank}/${id === "feeding-tentacles"
+                || id === "brood-feast" || id === "tentacled-brood" ? 1 : 3}`)
+        ].join("\n"));
+    }
+
+    private handleCrusadePhaseAnnounced(payload: CrusadePhaseAnnouncementPayload): void {
+        this.phaseAnnouncementText.setText(payload.name).setVisible(true);
+        this.phaseAnnouncementRemainingMs = 3_200;
+    }
+
+    private handleUpgradeOfferChanged(payload: UpgradeOfferPayload): void {
+        for (const object of this.upgradeObjects) {
+            object.destroy();
+        }
+        this.upgradeObjects = [];
+        this.currentOffer = payload;
+        this.selectedCardIndex = 0;
+        if (shouldResetTouchJoystick(payload.cards.length)) {
+            this.resetJoystick();
+        }
+        if (payload.cards.length === 0) {
+            return;
+        }
+
+        const heading = this.add.text(640, 145, "WYBIERZ ULEPSZENIE", {
+            color: "#ffe098",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "34px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
+        this.upgradeObjects.push(heading);
+
+        payload.cards.forEach((card, index) => {
+            const x = 240 + index * 400;
+            const background = this.add.rectangle(x, 390, 350, 390, 0x211827, 0.98)
+                .setStrokeStyle(4, index === 0 ? 0xffd36a : 0x72566f)
+                .setScrollFactor(0)
+                .setDepth(30)
+                .setInteractive({ useHandCursor: true });
+            background.on(Phaser.Input.Events.POINTER_OVER, () => {
+                this.selectedCardIndex = index;
+                this.refreshCardSelection();
+            });
+            background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
+            const pathLabel = getUpgradePathLabel(card);
+            const cardTextureKey = getUpgradeCardTextureKey(card.id, import.meta.env.DEV, window.location.search);
+            const icon = cardTextureKey !== undefined
+                ? this.add.image(x, 250, cardTextureKey)
+                    .setDisplaySize(88, 88).setScrollFactor(0).setDepth(31)
+                : this.add.rectangle(x, 250, 0, 0, 0x000000, 0).setVisible(false);
+            const textY = cardTextureKey !== undefined ? 303 : 225;
+            const text = this.add.text(x, textY, `${index + 1}  •  ${card.name}\n\n${pathLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
+                align: "center",
+                color: "#f7edf4",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "21px",
+                fontStyle: "bold",
+                lineSpacing: 8,
+                wordWrap: { width: 300 },
+            }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            this.upgradeObjects.push(background, icon, text);
+        });
+    }
+
+    private updateUpgradeInput(): void {
+        if (this.currentOffer.cards.length === 0) {
+            return;
+        }
+        const pad = this.input.gamepad?.getPad(0);
+        if (pad === undefined) {
+            return;
+        }
+        const leftDown = pad.left || pad.axes[0]?.getValue()! < -0.6;
+        const rightDown = pad.right || pad.axes[0]?.getValue()! > 0.6;
+        const confirmDown = pad.A;
+        if (leftDown && !this.leftWasDown) {
+            this.moveCardSelection(-1);
+        }
+        if (rightDown && !this.rightWasDown) {
+            this.moveCardSelection(1);
+        }
+        if (confirmDown && !this.confirmWasDown) {
+            this.chooseCard(this.selectedCardIndex, "gamepad");
+        }
+        this.leftWasDown = leftDown;
+        this.rightWasDown = rightDown;
+        this.confirmWasDown = confirmDown;
+    }
+
+    private moveCardSelection(direction: -1 | 1): void {
+        if (this.currentOffer.cards.length === 0) {
+            return;
+        }
+        this.selectedCardIndex = (this.selectedCardIndex + direction + this.currentOffer.cards.length) % this.currentOffer.cards.length;
+        this.refreshCardSelection();
+    }
+
+    private refreshCardSelection(): void {
+        for (let index = 0; index < this.currentOffer.cards.length; index += 1) {
+            const background = this.upgradeObjects[1 + index * 3];
+            if (background instanceof Phaser.GameObjects.Rectangle) {
+                background.setStrokeStyle(4, index === this.selectedCardIndex ? 0xffd36a : 0x72566f);
+            }
+        }
+    }
+
+    private chooseCard(index: number, source: UpgradeChoiceSource): void {
+        const card = this.currentOffer.cards[index];
+        if (card !== undefined) {
+            this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
+            this.game.events.emit(gameEvents.upgradeChosen, card.id);
+        }
+    }
+
+    private resetJoystick(): void {
+        this.joystickPointerId = undefined;
+        this.joystickKnob.setPosition(joystickCenter.x, joystickCenter.y);
+        this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
+    }
+
+    private handleGateWarning(payload: GateWarningPayload): void {
+        this.gateDirection = payload.direction;
+        this.gateOffscreen = payload.offscreen ?? true;
+        if (payload.thresholds !== undefined) {
+            this.gateThresholdWarnings.enqueue(payload.thresholds);
+            const threshold = this.gateThresholdWarnings.advance(0);
+            if (threshold !== undefined) {
+                this.gateWarningText.setText(`WROTA: POZOSTAŁO ${threshold}% HP`).setVisible(true);
+            }
+        } else if (this.gateThresholdWarnings.advance(0) !== undefined) {
+            return;
+        } else if (payload.underAttack) {
+            this.gateWarningRemainingMs = 1_400;
+            const arrow = this.getGateArrow();
+            this.gateWarningText.setText(`${arrow}  WROTA SĄ ATAKOWANE  ${arrow}`).setVisible(true);
+        } else if (this.gateWarningRemainingMs === 0) {
+            this.showGateDirection();
+        }
+    }
+
+    private showGateDirection(): void {
+        const arrow = this.getGateArrow();
+        this.gateWarningText.setText(`${arrow}  WROTA  ${arrow}`).setVisible(this.gateOffscreen);
+    }
+
+    private getGateArrow(): string {
+        return ({ lewo: "←", prawo: "→", góra: "↑", dół: "↓" } as const)[this.gateDirection];
+    }
+
+    private cleanup(): void {
+        this.game.events.off(gameEvents.pauseChanged, this.handlePauseChanged, this);
+        this.game.events.off(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
+        this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
+        this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
+        this.game.events.off(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.off(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
+        for (const key of this.choiceKeys) {
+            key.destroy();
+        }
+        this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
+    }
+}

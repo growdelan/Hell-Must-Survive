@@ -29,7 +29,10 @@ fi
 echo "+ npm run typecheck"
 npm run typecheck
 
+echo "+ npm test"
+npm test
+
 echo "+ npm run build"
 npm run build
 
-echo "Walidacja TypeScript + Phaser 3 + Vite zakończona powodzeniem ($(node --version))."
+echo "Walidacja Vitest + TypeScript + Phaser 3 + Vite zakończona powodzeniem ($(node --version))."

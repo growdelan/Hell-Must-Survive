@@ -1,0 +1,154 @@
+import type { EnemyRole } from "../combat/Combat";
+import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
+
+export interface GameArtAsset {
+    readonly key: string;
+    readonly path: string;
+}
+
+const assetRoot = "assets";
+
+export const characterTextureKeys = {
+    leviathan: "art-character-leviathan",
+    penitent: "art-character-penitent",
+    crusader: "art-character-crusader",
+    longbowman: "art-character-longbowman",
+    templar: "art-character-templar",
+    priest: "art-character-priest",
+    exorcist: "art-character-exorcist",
+    paladin: "art-character-paladin",
+    "siege-engine": "art-character-siege-engine",
+    gabriel: "art-character-gabriel",
+} as const;
+
+export const enemyTextureKeys: Readonly<Record<EnemyRole, string>> = {
+    penitent: characterTextureKeys.penitent,
+    crusader: characterTextureKeys.crusader,
+    longbowman: characterTextureKeys.longbowman,
+    templar: characterTextureKeys.templar,
+    priest: characterTextureKeys.priest,
+    exorcist: characterTextureKeys.exorcist,
+    paladin: characterTextureKeys.paladin,
+    "siege-engine": characterTextureKeys["siege-engine"],
+};
+
+export const worldTextureKeys = {
+    arena: "art-world-arena",
+    gate: "art-world-gate",
+    soul: "art-world-soul",
+    corruption: "art-world-corruption",
+    hellspawn: "art-world-hellspawn",
+    gluttonyAwakens: "art-world-gluttony-ascendant",
+    abyssAwakens: "art-world-abyss-awakens",
+    hellspawnAwakens: "art-world-hellspawn-awakens",
+    ascendantCrown: "art-world-ascendant-crown",
+} as const;
+
+export const gateBodyContract = Object.freeze({ width: 150, height: 150, isCircle: false });
+
+export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
+    gluttony: worldTextureKeys.gluttonyAwakens,
+    abyss: worldTextureKeys.abyssAwakens,
+    hellspawn: worldTextureKeys.hellspawnAwakens,
+};
+
+export const upgradeArt = Object.freeze(Object.fromEntries(availableUpgrades.map((upgrade) => [upgrade.id, {
+    mutationKey: `art-mutation-${upgrade.id}`,
+    cardKey: `art-card-${upgrade.id}`,
+}])) as Readonly<Record<string, Readonly<{ mutationKey: string; cardKey: string }>>>);
+
+const characterAssets = Object.entries(characterTextureKeys).map(([name, key]) => ({
+    key,
+    path: `${assetRoot}/characters/${name}.png`,
+}));
+const mutationAssets = availableUpgrades.map((upgrade) => ({
+    key: upgradeArt[upgrade.id]!.mutationKey,
+    path: `${assetRoot}/mutations/${upgrade.id}.png`,
+}));
+const cardAssets = availableUpgrades.map((upgrade) => ({
+    key: upgradeArt[upgrade.id]!.cardKey,
+    path: `${assetRoot}/cards/${upgrade.id}.png`,
+}));
+const worldFileNames: Readonly<Record<keyof typeof worldTextureKeys, string>> = {
+    arena: "arena",
+    gate: "gate",
+    soul: "soul",
+    corruption: "corruption",
+    hellspawn: "hellspawn",
+    gluttonyAwakens: "gluttony-ascendant",
+    abyssAwakens: "abyss-awakens",
+    hellspawnAwakens: "hellspawn-awakens",
+    ascendantCrown: "ascendant-crown",
+};
+const worldAssets = Object.entries(worldTextureKeys).map(([name, key]) => ({
+    key,
+    path: `${assetRoot}/world/${worldFileNames[name as keyof typeof worldTextureKeys]}.png`,
+}));
+
+export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
+    ...characterAssets,
+    ...mutationAssets,
+    ...cardAssets,
+    ...worldAssets,
+]);
+
+export function shouldUseProceduralArt(isDevelopment: boolean, search: string): boolean {
+    return isDevelopment && new URLSearchParams(search).get("proceduralArt") === "1";
+}
+
+export function shouldUseRasterCardIcons(isDevelopment: boolean, search: string): boolean {
+    return !shouldUseProceduralArt(isDevelopment, search);
+}
+
+export function getUpgradeCardTextureKey(
+    upgradeId: string,
+    isDevelopment: boolean,
+    search: string,
+): string | undefined {
+    return shouldUseRasterCardIcons(isDevelopment, search) ? upgradeArt[upgradeId]?.cardKey : undefined;
+}
+
+export interface ScaledCircleBody {
+    readonly radius: number;
+    readonly offsetX: number;
+    readonly offsetY: number;
+}
+
+export function getScaledCircleBody(
+    sourceWidth: number,
+    sourceHeight: number,
+    displayWidth: number,
+    worldRadius: number,
+): ScaledCircleBody {
+    const scale = displayWidth / sourceWidth;
+    const radius = worldRadius / scale;
+    return {
+        radius,
+        offsetX: sourceWidth / 2 - radius,
+        offsetY: sourceHeight / 2 - radius,
+    };
+}
+
+export interface UpgradeVisualState {
+    readonly id: string;
+    readonly rank: number;
+    readonly angle: number;
+    readonly distance: number;
+    readonly size: number;
+}
+
+export function getUpgradeVisualStates(ranks: Readonly<Record<string, number>>): readonly UpgradeVisualState[] {
+    return availableUpgrades.flatMap((upgrade, index) => {
+        const rank = ranks[upgrade.id] ?? 0;
+        if (rank === 0) {
+            return [];
+        }
+        return [{
+            id: upgrade.id,
+            rank,
+            angle: index * 2.39996 - Math.PI / 2,
+            distance: index < 15 ? 43 + (index % 3) * 8 : 65,
+            size: (index < 15 ? 38 : 51) + rank * 5,
+        }];
+    });
+}
