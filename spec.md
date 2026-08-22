@@ -2,25 +2,25 @@
 
 ## Cel
 
-- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; ręczny playtest po PRD 001 wykazał ponadto zbyt brutalny początek, nieczytelne znaczenie Corruption i brak przestrzennego celu runu.
+- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; audyt P0 wykazał ponadto martwe oferty, stały produkcyjny seed, utratę Souls przy limicie i skumulowany próg około 6:00, które zaciemniają związek decyzji gracza z porażką.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym rozwój trwa do finału, ruch jest konieczny, Corruption przejmuje co najmniej 90% areny, a ostatnie 2–3 minuty tworzą czytelne apogeum.
-- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, portrait, ręczne ataki, wrapper desktopowy, Steam i natywne wydanie macOS.
+- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym pierwszy wybór działa natychmiast, większość nowych graczy regularnie przekracza 6:00, rozwój trwa do finału, ruch jest konieczny, Corruption przejmuje co najmniej 90% areny, a Gabriel wchodzi po czytelnym apogeum hordy.
+- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, elementy P1/P2 audytu `v0.4.0`, publiczne demo, portrait, ręczne ataki, wrapper desktopowy, Steam i natywne wydanie macOS.
 
 ## Zakres funkcjonalny
 
 ### Pętla runu
 
-1. Gracz uruchamia run i w ciągu 10 sekund przejmuje kontrolę nad Lewiatanem.
+1. Gracz uruchamia run z nowym losowym seedem i w ciągu 10 sekund przejmuje kontrolę nad Lewiatanem.
 2. Porusza się po arenie, podczas gdy ataki działają automatycznie.
 3. Broni własnego HP oraz Wrót Piekła przed przeciwnikami o różnych priorytetach celu.
 4. Pokonani przeciwnicy pozostawiają Souls i trwałe Corruption, którego pokrycie tworzy drugi cel runu.
 5. Przy 5% pokrycia gracz raz wybiera niezależną specjalizację Corruption; kolejne moce uruchamiają się przy 20%, 40% i 70%.
-6. Souls podnoszą poziom; czas zatrzymuje się, a gracz wybiera jedną z maksymalnie trzech legalnych kart.
+6. Souls podnoszą poziom; czas zatrzymuje się, a gracz wybiera jedną z maksymalnie trzech legalnych i funkcjonalnych kart. Pierwsza oferta zawsze przedstawia po jednym aktywnym rdzeniu Gluttony, Abyss i Hellspawn.
 7. Rangi kart rozwijają Gluttony, Abyss, Hellspawn albo jedną z trzech hybryd i zmieniają wygląd Lewiatana.
 8. Pięć faz krucjaty eskaluje liczebnością, tempem i składem do fal szczytowych oraz pojawienia się `Sir Gabriel, the Unbroken` około czternastej minuty.
 9. Zabicie bossa kończy run zwycięstwem; śmierć Lewiatana albo zniszczenie Wrót kończy go porażką. Samo przejęcie mapy nie jest zwycięstwem.
-10. Ekran wyniku pokazuje statystyki buildu i Corruption oraz umożliwia natychmiastowe `Run Again`.
+10. Ekran wyniku pokazuje statystyki buildu, Corruption, przyczyny obrażeń, bilans Souls i seed oraz umożliwia `Nowy run` albo `Powtórz ten seed`.
 
 ### Sterowanie i prezentacja
 
@@ -37,8 +37,9 @@
 - Pula zawiera 15 bazowych upgrade'ów po trzy rangi i 3 jednorazowe hybrydy.
 - Ranga bazowego upgrade'u dodaje punkt odpowiedniej ścieżki.
 - `Awakens` uruchamia się przy 4 punktach, a pierwszy i jedyny `Ascendant` przy 10 punktach.
-- Nagrody przeciwników są skalowane przez `0,65`, pierwszy próg pozostaje 40 Souls, a kolejne rosną liniowo o 30.
-- Docelowo pierwszy level-up następuje do 1:00, `Awakens` około 5:00, trzy czyste buildy osiągają `Ascendant` około 11:00–12:00, a kanoniczny pełny build nie jest ukończony przed 13:00. Kanoniczne hybrydy kończą się na poziomie 14 bez wymogu `Ascendant`.
+- Nagrody przeciwników są skalowane przez `0,65`, pierwszy próg P0 wynosi startowo 35 Souls, a kolejne rosną liniowo o 31; wartość nagrody nie może zniknąć po osiągnięciu limitu orbów.
+- Docelowo mediana pierwszego level-upu wynosi 0:35–0:50, mediana pierwszego `Awakens` 4:30–5:20, trzy czyste buildy osiągają `Ascendant` około 11:00–12:00, a kanoniczny pełny build nie jest ukończony przed 13:00. Kanoniczne hybrydy kończą się na poziomie 14 bez wymogu `Ascendant`.
+- Karty zależne są legalne dopiero po zdobyciu funkcjonalnego rdzenia. Do pierwszego `Awakens` polityka oferty chroni kontynuację prowadzącej ścieżki, co najmniej jeden natychmiastowy efekt oraz wildcard bez naruszania terminu gwarancji hybrydy.
 - Hybryda staje się legalna przy 3 punktach w obu wymaganych ścieżkach i musi pojawić się w ciągu trzech kolejnych level-upów.
 - Corruption nie dodaje punktów ścieżki i nie trafia do zwykłej oferty. Przy 5% pokrycia udostępnia osobny, obowiązkowy wybór `Crimson Dominion`, `Abyssal Dominion` albo `Infernal Brood`, a dalsze poziomy odblokowuje automatycznie.
 - Nieodwracalne progi Corruption wynoszą 5/20/40/70%; bieżące pokrycie może spaść po czyszczeniu Gabriela, ale raz zdobyte moce pozostają aktywne.
@@ -88,6 +89,11 @@
 | `CorruptionProgression` | Progi pokrycia, oczekujący wybór, specjalizacja, najwyższy etap i reguły `Hell Claims All`. |
 | `CorruptionSnapshot` | Bieżące i maksymalne pokrycie, etap, specjalizacja oraz aktywność lub tłumienie bonusu dla HUD-u. |
 | `CorruptionRunSummary` | Specjalizacja, najwyższy etap oraz końcowe i maksymalne pokrycie zapisane w wyniku runu. |
+| `RunSeed` | Produkcyjny seed korzenia, jego źródło i stabilne strumienie domenowe używane przez replay. |
+| `SoulLedger` | Wyprodukowana, zebrana, pozostająca i utracona wartość Souls z zerową utratą przez limit. |
+| `RunTelemetry` | Lokalny akumulator zdarzeń bieżącego runu bez backendu i zewnętrznej wysyłki. |
+| `RunTelemetrySummary` | Niezmienna agregacja do wyniku, diagnozy porażki oraz porównawczej walidacji P0. |
+| `ContinuousRunScenario` | Seedowany scenariusz ciągłej walki używający produkcyjnych profili i czystych resolverów bez renderera. |
 | `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
 
 Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
@@ -95,21 +101,22 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 ### Systemy rozgrywki
 
 - Definicje przeciwników, upgrade'ów i krucjat są niemutowalnymi modułami TypeScript oddzielonymi od wykonujących je systemów.
-- Seedowany generator liczb losowych jest wstrzykiwany do ofert kart i dyrektora krucjat; logika domenowa nie wywołuje bezpośrednio `Math.random`.
+- Produkcyjny root seed jest losowany dla nowego runu i wyprowadza stabilne strumienie dla ofert, krucjaty, zdolności, Corruption oraz pomiotu; logika domenowa nie wywołuje bezpośrednio `Math.random`.
 - Arcade Physics obsługuje ruch, proste kolizje i overlap. Arena MVP nie ma przeszkód wymagających navmesha ani pathfindingu.
 - Przeciwnicy kierują się bezpośrednio do celu zgodnie z rolą; ograniczona separacja zapobiega pełnemu nakładaniu bez kosztownej symulacji tłumu.
 - Siedem ludzkich ról używa bazowej szerokości prezentacji 56 px, czyli około połowy wysokości bazowego Lewiatana, przy niezmienionych indywidualnych hitboxach; Gabriel i machina oblężnicza zachowują odrębne, większe kontrakty rozmiaru.
 - Wrota używają prezentacji i prostokątnego korpusu `300×300`, ośmiu miejsc ataku wokół obwodu oraz bazowych 650 HP.
-- Dyrektor krucjaty generuje seedowane regularne grupy, większą falę na początku każdej fazy i trzy fale szczytowe `The Last Crusade`; intensywność oraz wagi ról zależą od profilu desktop/mobile.
-- Longbowman, Priest, Exorcist, Paladin i machina używają typowanych, telegrafowanych zdolności dystansowych lub obszarowych; spowolnienia nie mnożą się, a pociski i strefy są poolowane.
+- Dyrektor krucjaty generuje seedowane regularne grupy, fale otwierające i trzy fale szczytowe `The Last Crusade`; P0 dodaje przejście 6:00–6:30, limity ról i fazowe limity atakujących Wrota, a intensywność i wagi zależą od profilu desktop/mobile.
+- Longbowman, Priest, Exorcist, Paladin i machina używają typowanych, telegrafowanych zdolności dystansowych lub obszarowych; pierwszy cooldown jest seedowany, starty tej samej roli są rozszczepiane przez scheduler, spowolnienia nie mnożą się, a pociski i strefy są poolowane.
 - Leviathan jest kontenerem modułów wizualnych. Jego logiczny hitbox i statystyki nie rosną automatycznie ze skalą grafiki.
 - Corruption jest rzadką siatką logiczną renderowaną zbiorczo do `RenderTexture`; mierzy unikalne pokrycie, rozwija wyłącznie świeże legalne plamy i nie tworzy osobnych obiektów fizycznych komórek.
 - Bazowy bonus Corruption przyspiesza wszystkie bezpośrednie cooldowny Lewiatana `×1,2`; osobny model prowadzi progi 5/20/40/70 i jedną z trzech specjalizacji bez rozszerzania `UpgradePath`.
 - Efekty Corruption zapisują pochodzenie zabójstwa, aby ogień, szczeliny, kolce i Impy dawały Souls oraz zwykłą plamę bez uruchamiania kolejnej generacji proców.
-- Przeciwnicy, pociski, Souls, pasożyty i Hellspawny używają poolingu oraz limitów z `RunConfig`.
+- Przeciwnicy, pociski, Souls, pasożyty i Hellspawny używają poolingu oraz limitów z `RunConfig`; Souls ponad próg zagęszczenia są koalescowane z zachowaniem pełnej wartości.
 - Po osiągnięciu limitu pomiotu nowy spawn jest pomijany; aktywna jednostka nie jest usuwana w celu zwolnienia miejsca.
 - Szczegółowe wartości progresji, Wrót, zasięgów, ról, faz, profili i Gabriela określa [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md).
 - Szczegółowe kontrakty pokrycia, specjalizacji, rozrostu i prezentacji Corruption określa [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md).
+- Nadrzędne dla zmienionych przez P0 ofert, Souls, profili faz, zdolności, finału i walidacji są [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz wskazany w nim pakiet źródłowy.
 
 ### Reguły brzegowe
 
@@ -117,6 +124,8 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Nadmiar Souls może zakolejkować kilka level-upów, ale każda decyzja jest pokazywana osobno.
 - Jeśli 5% Corruption zostanie osiągnięte podczas widocznego level-upu, bieżąca karta jest rozstrzygana pierwsza, a wybór Corruption pojawia się przed następnym zakolejkowanym level-upem.
 - Oferta nie zawiera duplikatów ani kart z maksymalną rangą. Jeśli legalnych kart jest mniej niż trzy, pokazuje wszystkie; przy pustej puli automatycznie wraca do gry.
+- Karta z niespełnionym wymaganiem funkcjonalnym nie jest legalna; gwarancja hybrydy nie może usunąć ostatniej dostępnej karty działającej natychmiast.
+- Brak wolnego miejsca w puli Souls nie może usunąć wartości nagrody; scalenie zmniejsza liczbę encji, ale zachowuje ledger.
 - Boss ma tagi odporności na egzekucję i wymuszone przemieszczenie; elity używają osłabionych wariantów kontroli.
 - Jeżeli śmierć Lewiatana albo Wrót wystąpi w tej samej aktualizacji co śmierć bossa, porażka ma pierwszeństwo.
 - Zdarzenia wynikające z zakończonego runu nie mogą uruchomić kolejnego level-upu, spawnu ani obrażeń.
@@ -128,9 +137,9 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 
 - Aktualny build używa 55 rasterowych assetów playtestowych z `public/assets`; PRD 002 rozszerza katalog o trzy warstwy etapów terenu i trzy ilustracje specjalizacji.
 - Proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug; brak wymaganego rastra w produkcji jest jawnym błędem preloadu.
-- Seed, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV` i nie trafiają do produkcyjnego przepływu użytkownika.
+- Parametr URL seeda, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV`; produkcyjny przepływ losuje root seed, pokazuje go w wyniku i pozwala powtórzyć go bez URL.
 - Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
-- MVP nie wysyła telemetrii, nie używa backendu, nie zapisuje progresji i nie wymaga sekretów.
+- MVP nie wysyła telemetrii, nie używa backendu, nie zapisuje progresji i nie wymaga sekretów; P0 prowadzi wyłącznie lokalny akumulator danych bieżącego runu oraz kontrolowany eksport do wewnętrznej walidacji.
 
 ## Decyzje techniczne
 
@@ -163,6 +172,11 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Uzasadnienie: ten sam seed musi odtwarzać oferty kart i harmonogram losowych spawnów w testach oraz debugowaniu.
 - Konsekwencje: bezpośrednie `Math.random` jest niedozwolone w logice rozgrywki.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 3–13.
+
+- Decyzja: od PRD 003 losować produkcyjny root seed i wyprowadzać z niego nazwane strumienie domenowe.
+- Uzasadnienie: zwykłe runy potrzebują różnorodności, a replay i walidacja muszą odtwarzać losowe subsystemy bez przypadkowego sprzęgania ich liczbą wywołań.
+- Konsekwencje: `Nowy run` tworzy seed z Web Crypto i bezpiecznym fallbackiem, `Powtórz ten seed` zachowuje root seed, a parametr URL pozostaje tylko w DEV.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 35.
 
 - Decyzja: używać Phaser Arcade Physics, bez ECS, pathfindingu i zewnętrznego silnika fizyki.
 - Uzasadnienie: arena nie zawiera przeszkód, a proste sterowanie do celu wystarcza ośmiu rolom przeciwników.
@@ -199,6 +213,11 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: przekroczenie limitu blokuje nowy spawn, a docelowe wartości zostaną ustalone pomiarem.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 7–13.
 
+- Decyzja: traktować Souls jako zachowywaną wartość ekonomiczną niezależną od liczby encji prezentacji.
+- Uzasadnienie: limit poola nie może odbierać graczowi progresji dokładnie wtedy, gdy horda osiąga wysoką gęstość.
+- Konsekwencje: Souls używają ledgera i deterministycznej koalescencji; limit może ograniczyć liczbę orbów, ale `lostByObjectLimit` zawsze wynosi zero.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 37.
+
 - Decyzja: utrzymywać osobne profile limitów dla desktopu i mobile oraz jawne mnożniki obrażeń runu.
 - Uzasadnienie: reprezentatywna końcówka ma zachować responsywność i apogeum bez ukrytej nietykalności w scenariuszach walidacyjnych.
 - Konsekwencje: PRD 001 ustala limity przeciwników/Souls/pomiotu na 96/144/24 desktop i 60/96/18 mobile, dodaje limity pocisków oraz stref, a obrażenia Lewiatana i Wrót mnoży odpowiednio przez 0,16 i 0,22.
@@ -208,6 +227,11 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Uzasadnienie: gęstość, skład, progresja i presja muszą być mierzalne bez rozrzucania nowych wartości pomiędzy logiką sceny.
 - Konsekwencje: `RunScene` adaptuje profile do Phaser, a harmonogram, zasięgi, efekty zdolności i metryki progresji mają czyste resolvery oraz testy; zmiana wartości kontraktowych wymaga aktualizacji szczegółowej specyfikacji.
 - Dotyczy PRD / milestone'u: PRD 001; Milestone 15–21.
+
+- Decyzja: walidować P0 na continuous-run harness współdzielącym produkcyjne profile i czyste resolvery.
+- Uzasadnienie: ślady ze sztuczną nagrodą co 10 s i boss startujący z gotowym buildem nie mierzą nakładania ekonomii, hordy i decyzji w pełnym runie.
+- Konsekwencje: harness działa bez renderera, ale nie utrzymuje równoległych formuł balansu; baseline `v0.3.1` powstaje przed zmianami zachowania, a tuning następuje dopiero na kompletnym P0.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 33–34 i 46.
 
 - Decyzja: używać proceduralnego WebAudio do sygnałów pierwszego MVP.
 - Uzasadnienie: Souls, level-up, transformacje, Wrota, fazy, oblężenie, boss i wynik wymagają czytelnego feedbacku bez rozpoczynania finalnej produkcji audio.
@@ -224,10 +248,10 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: Milestone 12 używa skillu `imagegen`, zapisuje assety w `public/assets` i nie usuwa debugowego fallbacku.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 1–12.
 
-- Decyzja: nie dodawać backendu, telemetrii, trwałego zapisu ani zewnętrznych usług do pierwszego MVP.
-- Uzasadnienie: celem jest walidacja pojedynczego runu, a nie meta-progresja ani analiza publicznej kohorty.
-- Konsekwencje: ekran wyniku działa na danych bieżącej sesji, a kryteria jakościowe są zbierane podczas wewnętrznego playtestu.
-- Dotyczy PRD / milestone'u: PRD 000; Milestone 1–13.
+- Decyzja: nie dodawać backendu, zewnętrznej telemetrii, trwałego zapisu progresji ani usług zewnętrznych do pierwszego MVP; PRD 003 dopuszcza lokalną obserwowalność runu.
+- Uzasadnienie: P0 wymaga porównywalnych danych, ale nie wymaga identyfikacji graczy, publicznej kohorty ani warstwy usługowej.
+- Konsekwencje: `RunTelemetry` żyje w bieżącej sesji, tworzy niezmienne podsumowanie wyniku i może zostać kontrolowanie wyeksportowane do wewnętrznej analizy bez sieci.
+- Dotyczy PRD / milestone'u: PRD 000 i 003; Milestone 1–13, 33 i 45–48.
 
 ## Dokumenty szczegółowe
 
@@ -236,6 +260,8 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kanoniczny koncept pierwszego MVP: [`docs/product/hell-must-survive-mvp.md`](docs/product/hell-must-survive-mvp.md)
 - Kontrakty rebalansu PRD 001: [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md)
 - Kontrakty Corruption PRD 002: [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md)
+- Kontrakty uczciwego rebalansu P0 PRD 003: [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md)
+- Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
 - Samodzielne decyzje techniczne: `docs/decisions/`
 
@@ -257,10 +283,14 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Końcowa ręczna bramka PRD 001 obejmuje sześć runów w normalnym tempie i akceptuje dokładnie 3–4 zwycięstwa wraz z potwierdzeniem aktywnego ruchu oraz czytelnej końcówki.
 - PRD 002 wymaga seedowanych śladów pokrycia około 1:00/4:00/8:00/12:00–13:00/15:00, braku biernego przejęcia mapy, trzech specjalizacji, kontroli reakcji łańcuchowych oraz ponownej bramki 3–4 zwycięstw na 6 runów.
 - Ręczna tabela sześciu runów PRD 002 została zaakceptowana; obecny balans jest bardzo trudny, lecz odpowiedni na ten etap.
+- PRD 003 wymaga automatycznej macierzy co najmniej 100 seedów dla trzech czystych i trzech hybrydowych buildów, bez sztucznych nagród i bez izolowanego startu bossa.
+- PRD 003 wymaga najpierw baseline `v0.3.1`, następnie jednego spójnego buildu P0, minimum 30 pełnych runów desktop i 10 pełnych runów na fizycznym telefonie oraz pomiaru funnelu, burstu 6:00, bilansu Souls i czasu Gabriela.
 
 ## Otwarte decyzje i TODO
 
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
+- TODO PRD 003: wskazać minimalny przepływ prezentacji wymagań kart, ponieważ aktualny build nie ma kompendium wymaganego przez PRD.
+- TODO PRD 003: ustalić promień i fallback koalescencji Souls, dokładne odepchnięcie `Ascendant`, mapowanie zastępstw limitowanych ról, lokalny eksport danych oraz podział ręcznej próby baseline/P0.
 - Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
 - Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.
 - TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
@@ -276,4 +306,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-22.
-- Aktualny zakres obowiązywania: kompletny build PRD 000, zaakceptowany rebalans PRD 001 w Milestone'ach 15–22 oraz ukończone i ręcznie zaakceptowane Corruption PRD 002 w Milestone'ach 23–31.
+- Aktualny zakres obowiązywania: kompletny build PRD 000, zaakceptowany rebalans PRD 001 w Milestone'ach 15–22, ukończone Corruption PRD 002 w Milestone'ach 23–31 oraz zaplanowany pakiet P0 PRD 003 dla `v0.4.0`.
