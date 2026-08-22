@@ -4,10 +4,14 @@ export function shouldSuppressJoystickAfterUpgradeChoice(source: UpgradeChoiceSo
     return source === "pointer";
 }
 
-export function isTouchJoystickEnabled(upgradeCardCount: number, suppressUntilPointerUp = false): boolean {
-    return upgradeCardCount === 0 && !suppressUntilPointerUp;
+export function isTouchJoystickEnabled(
+    isMobileDevice: boolean,
+    choiceCount: number,
+    suppressUntilPointerUp = false,
+): boolean {
+    return isMobileDevice && choiceCount === 0 && !suppressUntilPointerUp;
 }
 
-export function shouldResetTouchJoystick(upgradeCardCount: number): boolean {
-    return !isTouchJoystickEnabled(upgradeCardCount);
+export function shouldResetTouchJoystick(isMobileDevice: boolean, choiceCount: number): boolean {
+    return isMobileDevice && !isTouchJoystickEnabled(isMobileDevice, choiceCount);
 }

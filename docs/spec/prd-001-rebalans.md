@@ -77,6 +77,10 @@ Redukcja nie obejmuje promienia Corruption, ruchu autonomicznych Hellspawnów an
 
 Mnożnik prędkości faz wynosi kolejno `1,00`, `1,03`, `1,06`, `1,09`, `1,12`. Bonus wsparcia Priesta jest nakładany po mnożniku fazy. Prędkość szarży Paladina pozostaje osobnym parametrem zdolności.
 
+### Skala prezentacji
+
+Penitent, Crusader, Longbowman, Templar, Priest, Exorcist i Paladin używają bazowej szerokości prezentacji 56 px. Przy proporcjach rasterów `192×256` daje to około 75 px wysokości, czyli połowę bazowej wysokości Lewiatana. Promienie kolizji pozostają odpowiednio `12/15/12/18/14/16/19`; mnożniki animacji ataku nie zmieniają logicznego hitboxu. Gabriel i machina oblężnicza zachowują własne większe rozmiary.
+
 ### Zdolności wywierające presję
 
 | Rola | Zachowanie | Parametry |

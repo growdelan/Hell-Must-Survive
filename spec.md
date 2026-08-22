@@ -25,6 +25,7 @@
 ### Sterowanie i prezentacja
 
 - Gracz steruje wyłącznie ruchem: klawiaturą, gamepadem albo wirtualnym joystickiem.
+- Wirtualny joystick jest tworzony i aktywny wyłącznie na rozpoznanym urządzeniu mobilnym; wąski viewport ani sam ekran dotykowy nie włączają go na desktopie.
 - Zmiana aktywnego urządzenia wejścia nie wymaga restartu.
 - Utrata fokusu, ręczna pauza, level-up, wybór specjalizacji Corruption i mobilny portrait są niezależnymi powodami zatrzymania gry.
 - Mobile web jest obsługiwane w landscape; portrait na rozpoznanym urządzeniu mobilnym wyświetla blokującą planszę obrotu, natomiast proporcje okna desktopowego nie zatrzymują runu.
@@ -97,7 +98,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Seedowany generator liczb losowych jest wstrzykiwany do ofert kart i dyrektora krucjat; logika domenowa nie wywołuje bezpośrednio `Math.random`.
 - Arcade Physics obsługuje ruch, proste kolizje i overlap. Arena MVP nie ma przeszkód wymagających navmesha ani pathfindingu.
 - Przeciwnicy kierują się bezpośrednio do celu zgodnie z rolą; ograniczona separacja zapobiega pełnemu nakładaniu bez kosztownej symulacji tłumu.
-- Siedem ludzkich ról używa sylwetek i hitboxów zmniejszonych o około 35%; Gabriel, Lewiatan i machina oblężnicza zachowują odrębne, większe kontrakty rozmiaru.
+- Siedem ludzkich ról używa bazowej szerokości prezentacji 56 px, czyli około połowy wysokości bazowego Lewiatana, przy niezmienionych indywidualnych hitboxach; Gabriel i machina oblężnicza zachowują odrębne, większe kontrakty rozmiaru.
 - Wrota używają prezentacji i prostokątnego korpusu `300×300`, ośmiu miejsc ataku wokół obwodu oraz bazowych 650 HP.
 - Dyrektor krucjaty generuje seedowane regularne grupy, większą falę na początku każdej fazy i trzy fale szczytowe `The Last Crusade`; intensywność oraz wagi ról zależą od profilu desktop/mobile.
 - Longbowman, Priest, Exorcist, Paladin i machina używają typowanych, telegrafowanych zdolności dystansowych lub obszarowych; spowolnienia nie mnożą się, a pociski i strefy są poolowane.

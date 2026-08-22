@@ -58,7 +58,7 @@ describe("katalog rasterowej oprawy", () => {
     it.each([
         ["Lewiatan", 192, 256, 112, 42],
         ["Gabriel", 192, 256, 118, 46],
-        ["Penitent", 192, 256, 29, 12],
+        ["Penitent", 192, 256, 56, 12],
         ["Soul", 128, 128, 30, 10],
     ])("utrzymuje logiczny promień %s niezależnie od rozmiaru bitmapy", (_name, width, height, displayWidth, radius) => {
         const body = getScaledCircleBody(width, height, displayWidth, radius);
@@ -67,8 +67,8 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it.each([
-        ["zwykły atak", 29, 1.14, 12],
-        ["szarża Paladyna", 46, 1.18, 19],
+        ["zwykły atak", 56, 1.14, 12],
+        ["szarża Paladyna", 56, 1.18, 19],
     ])("utrzymuje stały hitbox podczas animacji: %s", (_name, baseDisplayWidth, multiplier, collisionRadius) => {
         const sourceWidth = 192;
         const displayWidth = baseDisplayWidth * multiplier;

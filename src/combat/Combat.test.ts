@@ -98,23 +98,23 @@ describe("targetowanie", () => {
             });
     });
 
-    it("oddziela zmniejszoną prezentację i kolizję ludzi od niezmienionej machiny", () => {
+    it("ustawia ludzi na połowę wysokości Lewiatana bez zmiany kolizji ani machiny", () => {
         expect(Object.fromEntries(Object.entries(enemyDefinitions).map(([role, definition]) => [
             role,
             [definition.displayWidth, definition.collisionRadius],
         ]))).toEqual({
-            penitent: [29, 12],
-            crusader: [37, 15],
-            longbowman: [30, 12],
-            templar: [43, 18],
-            priest: [35, 14],
-            exorcist: [38, 16],
-            paladin: [46, 19],
+            penitent: [56, 12],
+            crusader: [56, 15],
+            longbowman: [56, 12],
+            templar: [56, 18],
+            priest: [56, 14],
+            exorcist: [56, 16],
+            paladin: [56, 19],
             "siege-engine": [98.8, 38],
         });
         expect(getEnemyDisplayWidth("siege-engine", false)).toBe(98.8);
         expect(getEnemyDisplayWidth("siege-engine", true)).toBe(88);
-        expect(getEnemyDisplayWidth("paladin", true)).toBe(46);
+        expect(getEnemyDisplayWidth("paladin", true)).toBe(56);
     });
 
     it("Longbowman wycofuje się z bliska i zatrzymuje w paśmie ostrzału", () => {

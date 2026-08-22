@@ -6,7 +6,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ## Aktualny plan
 
-Brak milestone'ów `planned`, `in_progress` lub `blocked`. Wydanie `v0.3.0` obejmujące PRD 001 i PRD 002 zostało opublikowane. Następny przyrost wymaga nowego PRD albo ograniczonego milestone'u opartego na konkretnych obserwacjach z playtestów.
+Brak milestone'ów `planned`, `in_progress` lub `blocked`. Wydanie `v0.3.1` obejmuje opublikowane PRD 001 i PRD 002 oraz ograniczoną korektę Milestone'u 32. Następny przyrost wymaga nowego PRD albo ograniczonego milestone'u opartego na konkretnych obserwacjach z playtestów.
 
 ## Ukończone milestone'y
 
@@ -36,3 +36,7 @@ Pełne kryteria, zakresy, zależności i walidacje znajdują się w archiwach:
 
 - Milestone 23–27 (`done`) — mierzalny rdzeń Corruption, wybór specjalizacji, rozrost, teren ofensywny i globalizacja.
 - Milestone 28–31 (`done`) — rasterowa przemiana, limity wydajności, automatyczna gotowość i zaakceptowana ręczna bramka.
+
+### Korekty po `v0.3.0`
+
+- Milestone 32: czytelność sterowania i skali postaci (`done`) — joystick dotykowy jest tworzony wyłącznie na rozpoznanym mobile, a siedem ludzkich ról ma bazową szerokość 56 px przy niezmienionych hitboxach i balansie. Walidacja: 39 plików testowych, 275 testów, TypeScript, build Vite, smoke test w zwykłym i wąskim viewportcie desktopowym oraz zaakceptowany ręczny playtest sterowania i czytelności postaci.

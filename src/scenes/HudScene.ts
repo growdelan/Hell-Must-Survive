@@ -33,6 +33,7 @@ import {
     shouldSuppressJoystickAfterUpgradeChoice,
     type UpgradeChoiceSource,
 } from "../input/TouchJoystick";
+import { isRecognizedMobileDevice } from "../playtest/MobileOrientation";
 
 const joystickRadius = 72;
 const joystickCenter = new Phaser.Math.Vector2(120, 600);
@@ -59,8 +60,9 @@ export class HudScene extends Phaser.Scene {
     private pauseBackdrop!: Phaser.GameObjects.Rectangle;
     private pauseText!: Phaser.GameObjects.Text;
     private inputText!: Phaser.GameObjects.Text;
-    private joystickKnob!: Phaser.GameObjects.Arc;
+    private joystickKnob: Phaser.GameObjects.Arc | undefined;
     private joystickPointerId: number | undefined;
+    private touchJoystickAvailable = false;
     private leviathanHpBar!: Phaser.GameObjects.Rectangle;
     private gateHpBar!: Phaser.GameObjects.Rectangle;
     private leviathanHpText!: Phaser.GameObjects.Text;
@@ -181,7 +183,10 @@ export class HudScene extends Phaser.Scene {
             .setOrigin(1, 0)
             .setScrollFactor(0);
 
-        this.createJoystick();
+        this.touchJoystickAvailable = this.isMobileDevice();
+        if (this.touchJoystickAvailable) {
+            this.createJoystick();
+        }
 
         this.pauseBackdrop = this.add
             .rectangle(640, 360, 1280, 720, 0x07070a, 0.78)
@@ -378,7 +383,11 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handlePointerDown(pointer: Phaser.Input.Pointer): void {
-        if (!isTouchJoystickEnabled(this.currentOffer.cards.length, this.suppressJoystickUntilPointerUp)) {
+        if (!isTouchJoystickEnabled(
+            this.touchJoystickAvailable,
+            this.getActiveChoiceCount(),
+            this.suppressJoystickUntilPointerUp,
+        )) {
             return;
         }
         if (Phaser.Math.Distance.Between(pointer.x, pointer.y, joystickCenter.x, joystickCenter.y) <= joystickRadius * 1.35) {
@@ -388,7 +397,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handlePointerMove(pointer: Phaser.Input.Pointer): void {
-        if (!isTouchJoystickEnabled(this.currentOffer.cards.length)) {
+        if (!isTouchJoystickEnabled(this.touchJoystickAvailable, this.getActiveChoiceCount())) {
             return;
         }
         if (pointer.id === this.joystickPointerId && pointer.isDown) {
@@ -403,7 +412,7 @@ export class HudScene extends Phaser.Scene {
         }
 
         this.joystickPointerId = undefined;
-        this.joystickKnob.setPosition(joystickCenter.x, joystickCenter.y);
+        this.joystickKnob?.setPosition(joystickCenter.x, joystickCenter.y);
         this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
     }
 
@@ -413,7 +422,7 @@ export class HudScene extends Phaser.Scene {
             offset.setLength(joystickRadius);
         }
 
-        this.joystickKnob.setPosition(joystickCenter.x + offset.x, joystickCenter.y + offset.y);
+        this.joystickKnob?.setPosition(joystickCenter.x + offset.x, joystickCenter.y + offset.y);
         this.game.events.emit(gameEvents.touchVectorChanged, {
             x: offset.x / joystickRadius,
             y: offset.y / joystickRadius,
@@ -511,7 +520,7 @@ export class HudScene extends Phaser.Scene {
         this.upgradeObjects = [];
         this.currentOffer = payload;
         this.selectedCardIndex = 0;
-        if (shouldResetTouchJoystick(payload.cards.length)) {
+        if (shouldResetTouchJoystick(this.touchJoystickAvailable, this.getActiveChoiceCount())) {
             this.resetJoystick();
         }
         if (payload.cards.length === 0) {
@@ -566,7 +575,7 @@ export class HudScene extends Phaser.Scene {
         this.upgradeObjects = [];
         this.currentCorruptionChoice = payload;
         this.selectedCardIndex = 0;
-        if (shouldResetTouchJoystick(payload.options.length)) {
+        if (shouldResetTouchJoystick(this.touchJoystickAvailable, this.getActiveChoiceCount())) {
             this.resetJoystick();
         }
         if (payload.options.length === 0) {
@@ -717,8 +726,21 @@ export class HudScene extends Phaser.Scene {
 
     private resetJoystick(): void {
         this.joystickPointerId = undefined;
-        this.joystickKnob.setPosition(joystickCenter.x, joystickCenter.y);
+        this.joystickKnob?.setPosition(joystickCenter.x, joystickCenter.y);
         this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
+    }
+
+    private isMobileDevice(): boolean {
+        const navigatorWithClientHints = navigator as Navigator & {
+            readonly userAgentData?: { readonly mobile?: boolean };
+        };
+        const userAgentDataMobile = navigatorWithClientHints.userAgentData?.mobile;
+        return isRecognizedMobileDevice({
+            ...(userAgentDataMobile === undefined ? {} : { userAgentDataMobile }),
+            userAgent: navigator.userAgent,
+            platform: navigator.platform,
+            maxTouchPoints: navigator.maxTouchPoints,
+        });
     }
 
     private handleGateWarning(payload: GateWarningPayload): void {
