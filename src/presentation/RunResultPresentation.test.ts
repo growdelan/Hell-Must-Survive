@@ -19,6 +19,7 @@ describe("prezentacja wyniku runu", () => {
             ] },
             stats: { enemiesDefeated: 12, devouredEnemies: 5 },
             hp: { leviathan: { current: 100, max: 420 }, gate: { current: 200, max: 650 } },
+            corruption: { finalCoverage: 0.187, maximumCoverage: 0.423, highestStage: "infernal-growth" },
         } satisfies RunResult;
 
         expect(getRunResultLines(result).join("\n")).toContain("15:01");
@@ -27,5 +28,6 @@ describe("prezentacja wyniku runu", () => {
         expect(getRunResultLines(result).join("\n")).toContain("Pożarci: 5");
         expect(getRunResultLines(result).join("\n")).toContain("100/420");
         expect(getRunResultLines(result).join("\n")).toContain("200/650");
+        expect(getRunResultLines(result).join("\n")).toContain("Corruption: 18.7%   •   Maksimum: 42.3%");
     });
 });

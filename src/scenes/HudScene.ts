@@ -74,6 +74,10 @@ export class HudScene extends Phaser.Scene {
     private lastTransformation = "";
     private soulsBar!: Phaser.GameObjects.Rectangle;
     private soulsText!: Phaser.GameObjects.Text;
+    private corruptionBar!: Phaser.GameObjects.Rectangle;
+    private corruptionText!: Phaser.GameObjects.Text;
+    private corruptionBonusText!: Phaser.GameObjects.Text;
+    private corruptionThresholdMarkers: Phaser.GameObjects.Rectangle[] = [];
     private upgradesText!: Phaser.GameObjects.Text;
     private upgradeObjects: Phaser.GameObjects.GameObject[] = [];
     private currentOffer: UpgradeOfferPayload = { cards: [] };
@@ -112,6 +116,7 @@ export class HudScene extends Phaser.Scene {
 
         this.createHealthBars();
         this.createSoulsBar();
+        this.createCorruptionBar();
         this.upgradesText = this.add.text(1248, 122, "", {
             align: "right",
             color: "#ffe098",
@@ -300,6 +305,25 @@ export class HudScene extends Phaser.Scene {
         }).setOrigin(0.5).setScrollFactor(0);
     }
 
+    private createCorruptionBar(): void {
+        const x = 490;
+        const y = 112;
+        const width = 300;
+        this.add.rectangle(x, y, width, 20, 0x120d14, 0.94)
+            .setOrigin(0, 0).setStrokeStyle(2, 0x812741).setScrollFactor(0);
+        this.corruptionBar = this.add.rectangle(x + 2, y + 2, width - 4, 16, 0x9f2f54, 1)
+            .setOrigin(0, 0).setScale(0, 1).setScrollFactor(0);
+        this.corruptionThresholdMarkers = [0.05, 0.2, 0.4, 0.7].map((threshold) => this.add
+            .rectangle(x + width * threshold, y - 2, 2, 24, 0xd6b08a, 0.9)
+            .setOrigin(0.5, 0).setScrollFactor(0));
+        this.corruptionText = this.add.text(640, y + 10, "CORRUPTION 0.0%", {
+            color: "#ffffff", fontFamily: "system-ui, sans-serif", fontSize: "12px", fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0);
+        this.corruptionBonusText = this.add.text(640, y + 24, "BONUS ×1,2: NIEAKTYWNY", {
+            color: "#9d8e9e", fontFamily: "system-ui, sans-serif", fontSize: "11px", fontStyle: "bold",
+        }).setOrigin(0.5, 0).setScrollFactor(0);
+    }
+
     private createHealthBars(): void {
         this.add.rectangle(32, 55, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
         this.leviathanHpBar = this.add.rectangle(34, 57, 306, 20, 0xb52d38, 1).setOrigin(0, 0).setScrollFactor(0);
@@ -408,6 +432,17 @@ export class HudScene extends Phaser.Scene {
         this.phaseText.setText(snapshot.crusadePhaseName);
         this.soulsBar.setScale(Math.max(0, Math.min(1, snapshot.souls / snapshot.soulsForNextLevel)), 1);
         this.soulsText.setText(`POZIOM ${snapshot.level}  •  SOULS ${snapshot.souls} / ${snapshot.soulsForNextLevel}`);
+        this.corruptionBar.setScale(snapshot.corruption.currentCoverage, 1);
+        this.corruptionText.setText(`CORRUPTION ${(snapshot.corruption.currentCoverage * 100).toFixed(1)}%`);
+        const bonusPresentation = snapshot.corruption.bonusState === "active"
+            ? { label: "AKTYWNY", color: "#ffbd69" }
+            : snapshot.corruption.bonusState === "suppressed"
+                ? { label: "TŁUMIONY", color: "#e85d4a" }
+                : { label: "NIEAKTYWNY", color: "#9d8e9e" };
+        this.corruptionBonusText.setText(`BONUS ×1,2: ${bonusPresentation.label}`).setColor(bonusPresentation.color);
+        snapshot.corruption.thresholds.forEach((threshold, index) => {
+            this.corruptionThresholdMarkers[index]?.setFillStyle(threshold.reached ? 0xffbd69 : 0xd6b08a);
+        });
         const upgradeNames: Record<string, string> = {
             "devouring-maw": "Devouring Maw",
             "feast-of-flesh": "Feast of Flesh",

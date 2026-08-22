@@ -38,6 +38,14 @@ export class CorruptionGrid {
         return this.corruptedCells.size;
     }
 
+    public get capacity(): number {
+        return this.columnCount * this.rowCount;
+    }
+
+    public get coverage(): number {
+        return this.capacity === 0 ? 0 : this.size / this.capacity;
+    }
+
     public addCircle(origin: WorldPoint, radius: number): CorruptionCell[] {
         if (!Number.isFinite(origin.x) || !Number.isFinite(origin.y) || !Number.isFinite(radius) || radius <= 0) {
             return [];
@@ -170,11 +178,4 @@ export class CorruptionGrid {
 
 export function getEnemyCorruptionRadius(role: EnemyRole): number {
     return role === "penitent" ? 58 : role === "siege-engine" ? 105 : 82;
-}
-
-export function getLeviathanAttackCooldownMs(baseCooldownMs: number, isOnCorruption: boolean): number {
-    if (!Number.isFinite(baseCooldownMs) || baseCooldownMs <= 0) {
-        return 0;
-    }
-    return isOnCorruption ? baseCooldownMs / corruptionAttackSpeedMultiplier : baseCooldownMs;
 }

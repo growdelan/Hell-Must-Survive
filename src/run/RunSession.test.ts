@@ -156,6 +156,7 @@ describe("RunSession", () => {
         const first = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
         first.advance(5000);
         first.recordEnemyDefeated();
+        first.updateCorruption(0.42, "active");
         first.damageLeviathan(20);
 
         const restarted = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
@@ -167,6 +168,17 @@ describe("RunSession", () => {
             leviathanHp: 20,
             gateHp: 30,
             enemiesDefeated: 0,
+            corruption: {
+                currentCoverage: 0,
+                maximumCoverage: 0,
+                stage: "stain",
+                bonusState: "inactive",
+            },
+        });
+        expect(first.getResult()?.corruption).toEqual({
+            finalCoverage: 0.42,
+            maximumCoverage: 0.42,
+            highestStage: "infernal-growth",
         });
     });
 

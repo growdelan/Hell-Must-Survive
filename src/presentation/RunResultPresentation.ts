@@ -17,7 +17,12 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         `Build: poziom ${result.build.level}   •   Ascendant: ${path}`,
         `Upgrade'y: ${upgrades}`,
         `Pokonani: ${result.stats.enemiesDefeated}   •   Pożarci: ${result.stats.devouredEnemies}`,
+        `Corruption: ${formatCoverage(result.corruption.finalCoverage)}   •   Maksimum: ${formatCoverage(result.corruption.maximumCoverage)}`,
         `HP Lewiatana: ${Math.ceil(result.hp.leviathan.current)}/${result.hp.leviathan.max}`,
         `HP Wrót: ${Math.ceil(result.hp.gate.current)}/${result.hp.gate.max}`,
     ];
+}
+
+function formatCoverage(coverage: number): string {
+    return `${(coverage * 100).toFixed(1)}%`;
 }

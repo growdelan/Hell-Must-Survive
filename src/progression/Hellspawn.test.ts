@@ -9,7 +9,6 @@ import {
     resolveInfernalSpines,
     type HellspawnRanks,
 } from "./Hellspawn";
-import { getLeviathanAttackCooldownMs } from "../corruption/CorruptionGrid";
 
 const fullRanks: HellspawnRanks = {
     broodWithin: 3,
@@ -128,13 +127,6 @@ describe("ścieżka Hellspawn", () => {
         expect(getInfernalSpinesVfxExtension(80)).toBe(1);
         expect(getInfernalSpinesVfxExtension(40)).toBeCloseTo(Math.SQRT1_2);
         expect(getInfernalSpinesVfxExtension(0)).toBe(0);
-    });
-
-    it("Corruption skraca cooldown Infernal Spines tak jak pozostałych autoataków", () => {
-        const baseCooldown = getInfernalSpinesProfile(2)!.cooldownMs;
-
-        expect(getLeviathanAttackCooldownMs(baseCooldown, false)).toBe(baseCooldown);
-        expect(getLeviathanAttackCooldownMs(baseCooldown, true)).toBeCloseTo(baseCooldown / 1.2);
     });
 
     it("pasożyt zakaża cel, którego śmierć tworzy jeden Hellspawn i rozlicza Souls tylko raz", () => {

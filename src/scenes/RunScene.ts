@@ -37,9 +37,10 @@ import {
 import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
-    getLeviathanAttackCooldownMs,
     type CorruptionCell,
 } from "../corruption/CorruptionGrid";
+import { advanceDirectAttackCooldowns } from "../corruption/CorruptionCooldowns";
+import type { CorruptionBonusState } from "../corruption/CorruptionProgression";
 import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
@@ -242,6 +243,7 @@ export class RunScene extends Phaser.Scene {
     private leviathanPresentation!: LeviathanPresentation;
     private corruptionGrid!: CorruptionGrid;
     private corruptionTexture!: Phaser.GameObjects.RenderTexture;
+    private corruptionStamp: Phaser.GameObjects.Image | undefined;
     private tentacleCooldownMs = 0;
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
@@ -512,12 +514,22 @@ export class RunScene extends Phaser.Scene {
     private updateCombat(delta: number): void {
         const enemyAttacks: EnemyAttack[] = [];
         this.attackGraphics.clear();
-        this.attackCooldownMs -= delta;
-        this.devourCooldownMs -= delta;
-        this.secondMouthCooldownMs -= delta;
-        this.tentacleCooldownMs -= delta;
-        this.beneathCooldownMs -= delta;
-        this.infernalSpinesCooldownMs -= delta;
+        const bonusState = this.getCorruptionBonusState(this.leviathan);
+        this.session.updateCorruption(this.corruptionGrid.coverage, bonusState);
+        const cooldowns = advanceDirectAttackCooldowns({
+            "auto-attack": this.attackCooldownMs,
+            devour: this.devourCooldownMs,
+            "second-mouth": this.secondMouthCooldownMs,
+            tentacles: this.tentacleCooldownMs,
+            "beneath-all-things": this.beneathCooldownMs,
+            "infernal-spines": this.infernalSpinesCooldownMs,
+        }, delta, bonusState === "active");
+        this.attackCooldownMs = cooldowns["auto-attack"];
+        this.devourCooldownMs = cooldowns.devour;
+        this.secondMouthCooldownMs = cooldowns["second-mouth"];
+        this.tentacleCooldownMs = cooldowns.tentacles;
+        this.beneathCooldownMs = cooldowns["beneath-all-things"];
+        this.infernalSpinesCooldownMs = cooldowns["infernal-spines"];
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
@@ -766,10 +778,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         this.applyTentacleHits(hits, false);
-        this.tentacleCooldownMs = getLeviathanAttackCooldownMs(
-            profile.cooldownMs,
-            this.hasCorruptionBonus(this.leviathan),
-        );
+        this.tentacleCooldownMs = profile.cooldownMs;
     }
 
     private performBeneathAllThings(): void {
@@ -814,10 +823,7 @@ export class RunScene extends Phaser.Scene {
             return enemy === undefined ? [] : [{ x: enemy.image.x, y: enemy.image.y }];
         });
         this.infernalSpinesVfxMs = infernalSpinesVfxDurationMs;
-        this.infernalSpinesCooldownMs = getLeviathanAttackCooldownMs(
-            profile.cooldownMs,
-            this.hasCorruptionBonus(this.leviathan),
-        );
+        this.infernalSpinesCooldownMs = profile.cooldownMs;
     }
 
     private renderInfernalSpinesVfx(): void {
@@ -1070,10 +1076,7 @@ export class RunScene extends Phaser.Scene {
                 this.gabriel.image.x,
                 this.gabriel.image.y,
             );
-            this.attackCooldownMs = getLeviathanAttackCooldownMs(
-                leviathanBaseAttackCooldownMs,
-                this.hasCorruptionBonus(this.leviathan),
-            );
+            this.attackCooldownMs = leviathanBaseAttackCooldownMs;
             return;
         }
         const enemy = target === undefined ? undefined : this.enemies.find((candidate) => candidate.id === target.id);
@@ -1089,10 +1092,7 @@ export class RunScene extends Phaser.Scene {
             enemy.image.x,
             enemy.image.y,
         );
-        this.attackCooldownMs = getLeviathanAttackCooldownMs(
-            leviathanBaseAttackCooldownMs,
-            this.hasCorruptionBonus(this.leviathan),
-        );
+        this.attackCooldownMs = leviathanBaseAttackCooldownMs;
     }
 
     private updateEnemy(
@@ -1472,9 +1472,11 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private hasCorruptionBonus(point: { readonly x: number; readonly y: number }): boolean {
-        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        return this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, activeTimeMs);
+    private getCorruptionBonusState(point: { readonly x: number; readonly y: number }): CorruptionBonusState {
+        if (!this.corruptionGrid.isCorrupted(point)) {
+            return "inactive";
+        }
+        return this.isExorcismActiveAt(point, this.session.getSnapshot().activeTimeMs) ? "suppressed" : "active";
     }
 
     private updateSpawns(): void {
@@ -2055,12 +2057,17 @@ export class RunScene extends Phaser.Scene {
         this.corruptionTexture = this.add.renderTexture(0, 0, worldWidth, worldHeight)
             .setOrigin(0, 0)
             .setDepth(0.5);
+        this.corruptionStamp = this.proceduralArt
+            ? undefined
+            : this.make.image({ key: worldTextureKeys.corruption, add: false }).setOrigin(0, 0).setAlpha(0.72);
+        this.session.updateCorruption(0, "inactive");
     }
 
     private addCorruption(origin: { readonly x: number; readonly y: number }, radius: number): void {
         for (const cell of this.corruptionGrid.addCircle(origin, radius)) {
             this.renderCorruptionCell(cell);
         }
+        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
     }
 
     private clearCorruption(origin: { readonly x: number; readonly y: number }, radius: number): void {
@@ -2071,10 +2078,16 @@ export class RunScene extends Phaser.Scene {
         for (const cell of this.corruptionGrid.getCells()) {
             this.renderCorruptionCell(cell);
         }
+        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
     }
 
     private renderCorruptionCell(cell: CorruptionCell): void {
-        this.corruptionTexture.fill(0x67152f, 0.68, cell.x, cell.y, cell.width, cell.height);
+        if (this.corruptionStamp === undefined) {
+            this.corruptionTexture.fill(0x67152f, 0.68, cell.x, cell.y, cell.width, cell.height);
+            return;
+        }
+        this.corruptionStamp.setDisplaySize(cell.width, cell.height);
+        this.corruptionTexture.draw(this.corruptionStamp, cell.x, cell.y);
     }
 
     private createTextures(): void {
@@ -2249,6 +2262,8 @@ export class RunScene extends Phaser.Scene {
             key.removeAllListeners();
         }
         this.developmentKeys = [];
+        this.corruptionStamp?.destroy();
+        this.corruptionStamp = undefined;
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.upgradeOffer);
     }
