@@ -34,14 +34,28 @@ import {
     isGateAttackInRange,
     registerGateBodyColliders,
 } from "../combat/LateEnemyBehaviors";
+import { flushPostCombatRewards } from "../combat/PostCombatRewards";
 import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
     type CorruptionCell,
 } from "../corruption/CorruptionGrid";
 import { advanceDirectAttackCooldowns } from "../corruption/CorruptionCooldowns";
+import {
+    corruptionBalanceProfile,
+    isSecondaryCorruptionKill,
+    type CorruptionKillProvenance,
+} from "../corruption/CorruptionBalance";
+import { CorruptionGrowth } from "../corruption/CorruptionGrowth";
 import type { CorruptionBonusState, CorruptionSpecialization } from "../corruption/CorruptionProgression";
-import { getDirectAttackRangeMultiplier, resolveInfernalFireDamage } from "../corruption/CorruptionSpecializations";
+import {
+    getAbyssalEnemySpeedMultiplier,
+    getCrimsonStainRadiusMultiplier,
+    getDirectAttackRangeMultiplier,
+    resolveCrimsonDeathHealing,
+    resolveInfernalFireDamage,
+    shouldSpawnInfernalImp,
+} from "../corruption/CorruptionSpecializations";
 import { corruptionChoicePayload } from "../corruption/CorruptionChoices";
 import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
@@ -246,6 +260,10 @@ export class RunScene extends Phaser.Scene {
     private corruptionGrid!: CorruptionGrid;
     private corruptionTexture!: Phaser.GameObjects.RenderTexture;
     private corruptionStamp: Phaser.GameObjects.Image | undefined;
+    private corruptionGrowth!: CorruptionGrowth;
+    private corruptionProcRandom!: SeededRandom;
+    private lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
+    private pendingCrimsonDeathHealing = 0;
     private tentacleCooldownMs = 0;
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
@@ -485,7 +503,13 @@ export class RunScene extends Phaser.Scene {
         this.devourAttackNumber = 0;
         this.tentacleCooldownMs = 0;
         this.beneathCooldownMs = 0;
-        this.broodSystem = new BroodSystem({ maxActive: this.session.getBroodLimit() }, runSeed ^ 0x51f15e);
+        this.broodSystem = new BroodSystem({
+            maxActive: this.session.getBroodLimit(),
+            impLimit: corruptionBalanceProfile.impLimit[this.performanceProfile.id],
+        }, runSeed ^ 0x51f15e);
+        this.corruptionProcRandom = new SeededRandom(runSeed ^ 0xc077a11);
+        this.lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
+        this.pendingCrimsonDeathHealing = 0;
         this.broodVisuals = [];
         this.infernalSpinesCooldownMs = 0;
         this.infernalSpinesVfxMs = 0;
@@ -524,6 +548,10 @@ export class RunScene extends Phaser.Scene {
 
     private updateCombat(delta: number): void {
         const enemyAttacks: EnemyAttack[] = [];
+        const pendingEnemyDeaths: Array<{
+            readonly enemy: EnemyEntity;
+            readonly position: { readonly x: number; readonly y: number };
+        }> = [];
         this.attackGraphics.clear();
         const bonusState = this.getCorruptionBonusState(this.leviathan);
         this.session.updateCorruption(this.corruptionGrid.coverage, bonusState);
@@ -544,6 +572,7 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const corruptionGrew = this.advanceCorruptionGrowth(delta, activeTimeMs);
         const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
         enemyAttacks.push(...this.updateEnemyProjectiles(delta, activeTimeMs));
         enemyAttacks.push(...this.updateAbilityZones(activeTimeMs));
@@ -576,19 +605,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy.hp <= 0) {
                 const deathPosition = { x: enemy.image.x, y: enemy.image.y };
                 enemy.image.disableBody(true, true);
-                const resolution = this.broodDefeatResolver.resolve({
-                    enemyId: enemy.id,
-                    ...deathPosition,
-                    soulsValue: enemy.soulsValue,
-                    infected: enemy.broodInfected,
-                    provenance: enemy.deathProvenance,
-                    distanceFromLeviathan: Math.hypot(deathPosition.x - this.leviathan.x, deathPosition.y - this.leviathan.y),
-                }, this.broodSystem);
-                if (resolution !== undefined) {
-                    this.session.recordEnemyDefeated();
-                    this.addCorruption(deathPosition, getEnemyCorruptionRadius(enemy.role));
-                    this.spawnSoul(deathPosition.x, deathPosition.y, resolution.soulsValue);
-                }
+                pendingEnemyDeaths.push({ enemy, position: deathPosition });
                 continue;
             }
 
@@ -615,14 +632,6 @@ export class RunScene extends Phaser.Scene {
         this.syncBroodVisuals();
         const tickDamage = collectTickDamage(enemyAttacks);
         const bossDefeated = this.gabriel?.battle.snapshot.defeated ?? false;
-        if (bossDefeated) {
-            this.gabrielDefeatFinalizer.finalize(() => {
-                const gabriel = this.gabriel!;
-                this.session.recordEnemyDefeated();
-                this.addCorruption(gabriel.image, gabrielDefeatCorruptionRadius);
-                this.spawnSoul(gabriel.image.x, gabriel.image.y, gabrielSoulsValue);
-            });
-        }
         if (tickDamage.gate > 0) {
             this.emitAudioCue("gate-damage");
         }
@@ -642,11 +651,46 @@ export class RunScene extends Phaser.Scene {
             this.session.resolveCombatOutcome({
                 leviathan: this.protectDevelopmentRun ? 0 : balancedLeviathanDamage,
                 gate: this.protectDevelopmentRun ? 0 : balancedGateDamage,
-            }, bossDefeated);
+            }, false);
         }
         if (!hasRunEnded(this.session.getResult())) {
+            if (corruptionGrew) {
+                this.session.updateCorruption(
+                    this.corruptionGrid.coverage,
+                    this.getCorruptionBonusState(this.leviathan),
+                );
+            }
+            flushPostCombatRewards(pendingEnemyDeaths, true, ({ enemy, position }) => {
+                const resolution = this.broodDefeatResolver.resolve({
+                    enemyId: enemy.id,
+                    ...position,
+                    soulsValue: enemy.soulsValue,
+                    infected: enemy.broodInfected,
+                    provenance: enemy.deathProvenance,
+                    distanceFromLeviathan: Math.hypot(position.x - this.leviathan.x, position.y - this.leviathan.y),
+                }, this.broodSystem);
+                if (resolution === undefined) {
+                    return;
+                }
+                this.session.recordEnemyDefeated();
+                this.resolveEnemyCorruptionDeath(enemy, position, activeTimeMs);
+                this.spawnSoul(position.x, position.y, resolution.soulsValue);
+            });
+            if (bossDefeated) {
+                this.gabrielDefeatFinalizer.finalize(() => {
+                    const gabriel = this.gabriel!;
+                    this.session.recordEnemyDefeated();
+                    this.addCorruption(gabriel.image, gabrielDefeatCorruptionRadius);
+                    this.spawnSoul(gabriel.image.x, gabriel.image.y, gabrielSoulsValue);
+                });
+                this.session.defeatBoss();
+            }
+        }
+        if (!hasRunEnded(this.session.getResult())) {
+            this.session.healLeviathan(this.pendingCrimsonDeathHealing);
             this.session.applyCrimsonRegeneration(delta);
         }
+        this.pendingCrimsonDeathHealing = 0;
         const gateHp = this.session.getSnapshot().gateHp;
         const offscreen = !this.cameras.main.worldView.contains(this.gate.x, this.gate.y);
         const direction = this.getGateWarningDirection().direction;
@@ -960,8 +1004,9 @@ export class RunScene extends Phaser.Scene {
                 visual.setVisible(false);
                 continue;
             }
-            const color = entity.kind === "larva" ? 0xf0b456 : entity.kind === "parasite" ? 0xcf3c68 : 0xb14f25;
-            const radius = entity.kind === "larva" ? 7 : entity.kind === "parasite" ? 6 : 11;
+            const color = entity.kind === "larva" ? 0xf0b456 : entity.kind === "parasite" ? 0xcf3c68
+                : entity.kind === "imp" ? 0xff6b31 : 0xb14f25;
+            const radius = entity.kind === "larva" ? 7 : entity.kind === "parasite" ? 6 : entity.kind === "imp" ? 9 : 11;
             visual.setPosition(entity.x, entity.y).setVisible(true);
             if (visual instanceof Phaser.GameObjects.Arc) {
                 visual.setRadius(radius).setFillStyle(color, 0.95);
@@ -1141,12 +1186,14 @@ export class RunScene extends Phaser.Scene {
         phaseSpeedMultiplier: number,
     ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
+        const corruptionSpeedMultiplier = this.getEnemyCorruptionSpeedMultiplier(enemy, activeTimeMs);
+        const effectiveSpeedMultiplier = phaseSpeedMultiplier * corruptionSpeedMultiplier;
         const specialUpdate = this.updateEnemyAbility(
             enemy,
             delta,
             gateAttackers,
             activeTimeMs,
-            phaseSpeedMultiplier,
+            effectiveSpeedMultiplier,
         );
         if (specialUpdate.handled) {
             return specialUpdate.attacks;
@@ -1167,7 +1214,7 @@ export class RunScene extends Phaser.Scene {
                 target,
                 minimumRange,
                 definition.attackRange,
-                definition.speed * phaseSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+                definition.speed * effectiveSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
                 { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
                 definition.collisionRadius,
             );
@@ -1186,7 +1233,7 @@ export class RunScene extends Phaser.Scene {
             const velocity = velocityTowardsTarget(
                 enemy.image,
                 target,
-                definition.speed * phaseSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+                definition.speed * effectiveSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
             );
             enemy.image.setVelocity(velocity.x, velocity.y);
             return [];
@@ -1229,7 +1276,11 @@ export class RunScene extends Phaser.Scene {
                 enemy.abilityActiveMs -= delta;
                 const target = enemy.abilityTarget ?? this.leviathan;
                 const velocity = getPaladinChargeVelocity(enemy.image, target);
-                enemy.image.setVelocity(velocity.x, velocity.y);
+                const corruptionSpeedMultiplier = this.getEnemyCorruptionSpeedMultiplier(enemy, activeTimeMs);
+                enemy.image.setVelocity(
+                    velocity.x * corruptionSpeedMultiplier,
+                    velocity.y * corruptionSpeedMultiplier,
+                );
                 this.setEnemyVisualScale(enemy, 1.18);
                 this.attackGraphics.lineStyle(7, 0xff9d3d, 0.55).lineBetween(enemy.image.x, enemy.image.y, target.x, target.y);
                 if (enemy.abilityActiveMs <= 0) {
@@ -1501,6 +1552,18 @@ export class RunScene extends Phaser.Scene {
     private getSpecializationRangeMultiplier(): number {
         const corruption = this.session.getSnapshot().corruption;
         return getDirectAttackRangeMultiplier(corruption.specialization, corruption.bonusState);
+    }
+
+    private getEnemyCorruptionSpeedMultiplier(enemy: EnemyEntity, activeTimeMs: number): number {
+        const corruption = this.session.getSnapshot().corruption;
+        const active = this.corruptionGrid.isCorrupted(enemy.image)
+            && !this.isExorcismActiveAt(enemy.image, activeTimeMs);
+        return getAbyssalEnemySpeedMultiplier(
+            enemy.targetClass,
+            corruption.specialization,
+            corruption.stage,
+            active,
+        );
     }
 
     private applyInfernalFire(deltaMs: number, activeTimeMs: number): void {
@@ -2149,6 +2212,10 @@ export class RunScene extends Phaser.Scene {
 
     private createCorruptionSurface(): void {
         this.corruptionGrid = new CorruptionGrid({ worldWidth, worldHeight, cellSize: corruptionCellSize });
+        this.corruptionGrowth = new CorruptionGrowth(
+            this.corruptionGrid,
+            resolveRunSeed(import.meta.env.DEV, window.location.search) ^ 0x6a09e667,
+        );
         this.corruptionTexture = this.add.renderTexture(0, 0, worldWidth, worldHeight)
             .setOrigin(0, 0)
             .setDepth(0.5);
@@ -2158,11 +2225,72 @@ export class RunScene extends Phaser.Scene {
         this.session.updateCorruption(0, "inactive");
     }
 
-    private addCorruption(origin: { readonly x: number; readonly y: number }, radius: number): void {
-        for (const cell of this.corruptionGrid.addCircle(origin, radius)) {
+    private addCorruption(origin: { readonly x: number; readonly y: number }, radius: number): CorruptionCell[] {
+        const added = this.corruptionGrid.addCircle(origin, radius);
+        for (const cell of added) {
             this.renderCorruptionCell(cell);
         }
         this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        return added;
+    }
+
+    private advanceCorruptionGrowth(deltaMs: number, activeTimeMs: number): boolean {
+        const added = this.corruptionGrowth.advance(
+            deltaMs,
+            (point) => this.isExorcismActiveAt(point, activeTimeMs),
+        );
+        if (added.length === 0) {
+            return false;
+        }
+        for (const cell of added) {
+            this.renderCorruptionCell(cell);
+        }
+        return true;
+    }
+
+    private resolveEnemyCorruptionDeath(
+        enemy: EnemyEntity,
+        deathPosition: { readonly x: number; readonly y: number },
+        activeTimeMs: number,
+    ): void {
+        const before = this.session.getSnapshot().corruption;
+        const suppressed = this.isExorcismActiveAt(deathPosition, activeTimeMs);
+        const deathOnActiveCorruption = this.corruptionGrid.isCorrupted(deathPosition) && !suppressed;
+        const provenance = toCorruptionKillProvenance(enemy.deathProvenance);
+        const radiusMultiplier = getCrimsonStainRadiusMultiplier(
+            before.specialization,
+            before.stage,
+            !suppressed && !isSecondaryCorruptionKill(provenance),
+        );
+        const initialCells = this.addCorruption(
+            deathPosition,
+            getEnemyCorruptionRadius(enemy.role) * radiusMultiplier,
+        );
+        const after = this.session.getSnapshot().corruption;
+        this.corruptionGrowth.enqueue({ origin: deathPosition, initialCells, stage: after.stage, provenance });
+
+        const healing = resolveCrimsonDeathHealing(
+            this.session.getSnapshot().leviathanMaxHp,
+            activeTimeMs,
+            this.lastCrimsonDeathHealingAtMs,
+            after.specialization,
+            after.stage,
+            deathOnActiveCorruption,
+        );
+        if (healing > 0) {
+            this.pendingCrimsonDeathHealing += healing;
+            this.lastCrimsonDeathHealingAtMs = activeTimeMs;
+        }
+
+        if (shouldSpawnInfernalImp(
+            this.corruptionProcRandom.next(),
+            after.specialization,
+            after.stage,
+            deathOnActiveCorruption,
+            isSecondaryCorruptionKill(provenance),
+        )) {
+            this.broodSystem.spawn("imp", deathPosition);
+        }
     }
 
     private clearCorruption(origin: { readonly x: number; readonly y: number }, radius: number): void {
@@ -2363,5 +2491,15 @@ export class RunScene extends Phaser.Scene {
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);
+    }
+}
+
+function toCorruptionKillProvenance(provenance: EnemyDeathProvenance): CorruptionKillProvenance {
+    switch (provenance) {
+        case "corruptionFire": return "corruption-fire";
+        case "corruptionImp": return "corruption-imp";
+        case "corruptionRift": return "corruption-rift";
+        case "corruptionSpikes": return "corruption-spikes";
+        default: return "standard";
     }
 }

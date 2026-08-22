@@ -74,6 +74,34 @@ export class CorruptionGrid {
         return added;
     }
 
+    public addCell(column: number, row: number): CorruptionCell | undefined {
+        if (!Number.isInteger(column) || !Number.isInteger(row)
+            || column < 0 || column >= this.columnCount || row < 0 || row >= this.rowCount) {
+            return undefined;
+        }
+        const key = this.getKey(column, row);
+        if (this.corruptedCells.has(key)) {
+            return undefined;
+        }
+        this.corruptedCells.add(key);
+        return this.createCell(column, row);
+    }
+
+    public getUncorruptedNeighbors(cell: Pick<CorruptionCell, "column" | "row">): CorruptionCell[] {
+        return [
+            { column: cell.column - 1, row: cell.row },
+            { column: cell.column + 1, row: cell.row },
+            { column: cell.column, row: cell.row - 1 },
+            { column: cell.column, row: cell.row + 1 },
+        ].flatMap(({ column, row }) => {
+            if (column < 0 || column >= this.columnCount || row < 0 || row >= this.rowCount
+                || this.corruptedCells.has(this.getKey(column, row))) {
+                return [];
+            }
+            return [this.createCell(column, row)];
+        });
+    }
+
     public isCorrupted(point: WorldPoint): boolean {
         if (
             !Number.isFinite(point.x) || !Number.isFinite(point.y) ||

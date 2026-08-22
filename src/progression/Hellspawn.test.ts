@@ -53,6 +53,24 @@ describe("ścieżka Hellspawn", () => {
         expect(system.getActive().map((entity) => entity.id)).toEqual([first.id, second.id, third.id]);
     });
 
+    it("Imp żyje 8 sekund, używa parametrów M25 i respektuje podlimit oraz wspólny limit", () => {
+        const system = new BroodSystem({ maxActive: 3, poolCapacity: 6, impLimit: 2 });
+        const first = system.spawn("imp", { x: 0, y: 0 })!;
+        const second = system.spawn("imp", { x: 0, y: 0 })!;
+        expect(system.spawn("imp", { x: 0, y: 0 })).toBeUndefined();
+        const hits = system.advance(1, { x: 0, y: 0 }, [{ id: 5, x: 0, y: 0, hp: 100 }]).hits;
+        expect(hits).toContainEqual(expect.objectContaining({ sourceId: first.id, damage: 24, provenance: "corruptionImp" }));
+        expect(hits).toContainEqual(expect.objectContaining({ sourceId: second.id, damage: 24, provenance: "corruptionImp" }));
+        expect(system.spawn("hellspawn", { x: 100, y: 0 })).toBeDefined();
+        expect(system.spawn("larva", { x: 100, y: 0 })).toBeUndefined();
+        expect(system.advance(899, { x: 0, y: 0 }, [{ id: 5, x: 0, y: 0, hp: 100 }]).hits
+            .filter((hit) => hit.provenance === "corruptionImp")).toEqual([]);
+        expect(system.advance(1, { x: 0, y: 0 }, [{ id: 5, x: 0, y: 0, hp: 100 }]).hits
+            .filter((hit) => hit.provenance === "corruptionImp")).toHaveLength(2);
+        system.advance(7_099, { x: 0, y: 0 }, []);
+        expect(system.getActive().filter((entity) => entity.kind === "imp")).toEqual([]);
+    });
+
     it("recykling zwraca slot do puli, a nowy system po restarcie jest pusty", () => {
         const system = new BroodSystem({ maxActive: 4 });
         const parasite = system.spawn("parasite", { x: 0, y: 0 })!;

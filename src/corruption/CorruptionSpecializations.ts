@@ -1,9 +1,12 @@
 import type { WorldPoint } from "../combat/Combat";
-import type { CorruptionBonusState, CorruptionSpecialization } from "./CorruptionProgression";
+import { corruptionBalanceProfile } from "./CorruptionBalance";
+import type { CorruptionBonusState, CorruptionSpecialization, CorruptionStage } from "./CorruptionProgression";
 
 export const crimsonRegenerationPerSecond = 0.004;
 export const abyssalRangeMultiplier = 1.15;
 export const infernalFireDamagePerSecond = 6;
+
+export type CorruptionEnemyClass = "regular" | "elite" | "boss";
 
 export interface CorruptionDamageTarget extends WorldPoint {
     readonly id: number;
@@ -50,6 +53,60 @@ export function resolveInfernalFireDamage(
     return targets.flatMap((target) => target.hp > 0 && isActiveAt(target)
         ? [{ targetId: target.id, damage: Math.min(target.hp, damage) }]
         : []);
+}
+
+export function getCrimsonStainRadiusMultiplier(
+    specialization: CorruptionSpecialization | undefined,
+    stage: CorruptionStage,
+    active: boolean,
+): number {
+    return specialization === "crimson-dominion" && stageAtLeastLivingHell(stage) && active
+        ? Math.sqrt(corruptionBalanceProfile.crimsonStainAreaMultiplier)
+        : 1;
+}
+
+export function resolveCrimsonDeathHealing(
+    maximumHp: number,
+    activeTimeMs: number,
+    lastHealingAtMs: number,
+    specialization: CorruptionSpecialization | undefined,
+    stage: CorruptionStage,
+    active: boolean,
+): number {
+    if (specialization !== "crimson-dominion" || !stageAtLeastLivingHell(stage) || !active
+        || activeTimeMs - lastHealingAtMs < corruptionBalanceProfile.crimsonDeathHealCooldownMs) {
+        return 0;
+    }
+    return positiveFinite(maximumHp) * corruptionBalanceProfile.crimsonDeathHealFraction;
+}
+
+export function getAbyssalEnemySpeedMultiplier(
+    targetClass: CorruptionEnemyClass,
+    specialization: CorruptionSpecialization | undefined,
+    stage: CorruptionStage,
+    active: boolean,
+): number {
+    if (specialization !== "abyssal-dominion" || !stageAtLeastLivingHell(stage) || !active || targetClass === "boss") {
+        return 1;
+    }
+    return targetClass === "elite"
+        ? corruptionBalanceProfile.abyssalEliteSpeedMultiplier
+        : corruptionBalanceProfile.abyssalRegularSpeedMultiplier;
+}
+
+export function shouldSpawnInfernalImp(
+    roll: number,
+    specialization: CorruptionSpecialization | undefined,
+    stage: CorruptionStage,
+    active: boolean,
+    secondaryKill: boolean,
+): boolean {
+    return specialization === "infernal-brood" && stageAtLeastLivingHell(stage) && active && !secondaryKill
+        && Number.isFinite(roll) && roll >= 0 && roll < corruptionBalanceProfile.infernalImpChance;
+}
+
+function stageAtLeastLivingHell(stage: CorruptionStage): boolean {
+    return stage === "living-hell" || stage === "infernal-growth" || stage === "hell-claims-all";
 }
 
 function positiveFinite(value: number): number {

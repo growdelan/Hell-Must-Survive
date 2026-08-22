@@ -6,9 +6,13 @@ import { resolveEndlessMaw, resolveSecondMouth } from "../progression/Gluttony";
 import { resolveInfernalSpines } from "../progression/Hellspawn";
 import { corruptionChoicePayload } from "./CorruptionChoices";
 import {
+    getAbyssalEnemySpeedMultiplier,
     getCrimsonRegeneration,
+    getCrimsonStainRadiusMultiplier,
     getDirectAttackRangeMultiplier,
+    resolveCrimsonDeathHealing,
     resolveInfernalFireDamage,
+    shouldSpawnInfernalImp,
 } from "./CorruptionSpecializations";
 
 describe("specjalizacje Corruption przy Blood Soil", () => {
@@ -70,5 +74,30 @@ describe("specjalizacje Corruption przy Blood Soil", () => {
             (point) => point.x === 10,
         )).toEqual([{ targetId: 1, damage: 3 }]);
         expect(resolveInfernalFireDamage(targets, 1000, "crimson-dominion", () => true)).toEqual([]);
+    });
+});
+
+describe("specjalizacje Corruption przy Living Hell", () => {
+    it("Crimson zwiększa powierzchnię o 35% i leczy 0,5% najwyżej raz na 500 ms", () => {
+        const radiusMultiplier = getCrimsonStainRadiusMultiplier("crimson-dominion", "living-hell", true);
+        expect(radiusMultiplier ** 2).toBeCloseTo(1.35);
+        expect(getCrimsonStainRadiusMultiplier("crimson-dominion", "living-hell", false)).toBe(1);
+        expect(resolveCrimsonDeathHealing(600, 2_000, 1_499, "crimson-dominion", "living-hell", true)).toBe(3);
+        expect(resolveCrimsonDeathHealing(600, 2_000, 1_501, "crimson-dominion", "living-hell", true)).toBe(0);
+        expect(resolveCrimsonDeathHealing(600, 2_000, 1_000, "crimson-dominion", "living-hell", false)).toBe(0);
+    });
+
+    it("Abyssal spowalnia zwykłych o 12%, elity o 6%, a Gabriel pozostaje odporny", () => {
+        expect(getAbyssalEnemySpeedMultiplier("regular", "abyssal-dominion", "living-hell", true)).toBe(0.88);
+        expect(getAbyssalEnemySpeedMultiplier("elite", "abyssal-dominion", "living-hell", true)).toBe(0.94);
+        expect(getAbyssalEnemySpeedMultiplier("boss", "abyssal-dominion", "living-hell", true)).toBe(1);
+        expect(getAbyssalEnemySpeedMultiplier("regular", "abyssal-dominion", "living-hell", false)).toBe(1);
+    });
+
+    it("Infernal Brood używa progu 15%, Exorcism i provenance blokują proc", () => {
+        expect(shouldSpawnInfernalImp(0.149, "infernal-brood", "living-hell", true, false)).toBe(true);
+        expect(shouldSpawnInfernalImp(0.15, "infernal-brood", "living-hell", true, false)).toBe(false);
+        expect(shouldSpawnInfernalImp(0.01, "infernal-brood", "living-hell", false, false)).toBe(false);
+        expect(shouldSpawnInfernalImp(0.01, "infernal-brood", "living-hell", true, true)).toBe(false);
     });
 });
