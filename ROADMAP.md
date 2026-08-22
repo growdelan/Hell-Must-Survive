@@ -4,225 +4,138 @@ Roadmapa opisuje możliwe do zweryfikowania przyrosty produktu. Dozwolone status
 
 Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełnione, adekwatna walidacja przeszła, a problemy blokujące z review zostały rozwiązane.
 
-## Milestone'y pierwszego MVP
+## PRD 001 — rebalans presji i progresji
 
-### Milestone 1 — sterowalna arena wieloplatformowa
+Źródło: [`prd/001-rebalans-presji-i-progresji.md`](prd/001-rebalans-presji-i-progresji.md). Szczegółowe wartości i kontrakty: [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md).
 
-- Status: `done`.
-- Cel: uruchomić arenę z Lewiatanem sterowanym przez wspólną warstwę wejścia na desktopie i w emulacji mobile.
+### Milestone 15 — monumentalne Wrota i obwód obrony
+
+- Status: `planned`.
+- Cel: uczynić Wrota realnie większym centralnym obiektem bez automatycznego wzmacniania ich HP ani psucia dojść jednostek.
 - Kryteria akceptacji:
-  - `BootScene` przechodzi do `RunScene`, a gracz uzyskuje kontrolę w ciągu 10 sekund.
-  - Lewiatan porusza się przez `WASD`/strzałki, gamepad i wirtualny joystick oraz pozostaje w granicach świata.
-  - Kamera śledzi Lewiatana, a zmiana aktywnego urządzenia wejścia nie wymaga restartu.
-  - Ręczna pauza, blur i portrait są niezależnymi powodami zatrzymania; landscape prawidłowo wznawia grę.
-  - Vitest jest skonfigurowany, a `./scripts/verify.sh` uruchamia testy, typecheck i build.
-- Zakres: sceny start/run/HUD, `InputVector`, `PauseReason`, arena, kamera, proceduralny placeholder Lewiatana i fundament testów.
-- Poza zakresem: przeciwnicy, obrażenia, Souls i upgrade'y.
-- Walidacja: `./scripts/verify.sh`, testy normalizacji wejścia i powodów pauzy oraz smoke klawiatury, gamepada, dotyku i portrait.
-- Zależności i ryzyka: zależy od Milestone 0; ryzykiem są konflikty wielu źródeł wejścia i wznowienie przy nadal aktywnej blokadzie.
+  - Prezentacja i statyczny korpus Wrót mają `300×300` jednostek świata, a maksymalne HP pozostaje bazowo `650`.
+  - Lewiatan, Gabriel i przeciwnicy nie przenikają przez nowy obrys ani nie zostają uwięzieni pomiędzy Wrotami a granicą areny.
+  - Osiem miejsc ataku jest rozmieszczonych wokół obwodu; dystans napastnika jest liczony do obrysu, nie do środka Wrót.
+  - Machina oblężnicza zachowuje priorytet miejsca ataku, a nieaktywne jednostki nie zadają obrażeń Wrotom.
+  - Ostrzeżenia kierunkowe, progi HP i pozycja kamery wskazują powiększone Wrota prawidłowo.
+- Zakres: kontrakt prezentacji i kolizji Wrót, geometria obwodu, wybór ośmiu napastników, pozycje ataku i testy sceny.
+- Poza zakresem: zmiana HP, obrażeń, tempa fal i zachowań ofensywnych ról.
+- Walidacja: `./scripts/verify.sh`, testy geometrii i wyboru napastników oraz smoke kolizji Lewiatana, Gabriela i wszystkich ośmiu ról wokół Wrót.
+- Zależności i ryzyka: zależy od Milestone 14; większy korpus może zaburzyć istniejące dystanse ataku i przestrzeń przechwytywania.
 
-### Milestone 2 — bazowy loop obrony
+### Milestone 16 — czytelna presja istniejących ról
 
-- Status: `done`.
-- Cel: dostarczyć krótką walkę, w której Lewiatan broni siebie i Wrót przed dwoma podstawowymi rolami.
+- Status: `planned`.
+- Cel: zmusić gracza do reagowania na dystans, obszary i kontrolę pola bez dodawania nowych przeciwników.
 - Kryteria akceptacji:
-  - Bazowy autoatak wybiera najbliższego legalnego przeciwnika i może go zabić.
-  - Penitent priorytetyzuje Wrota, a Crusader Lewiatana; zablokowany Penitent reaguje na Lewiatana.
-  - Lewiatan i Wrota mają HP, czytelne paski oraz osobne przyczyny porażki.
-  - Atakowane Wrota poza ekranem generują podstawowe ostrzeżenie kierunkowe.
-  - `Run Again` tworzy świeży stan bez encji, timerów i zdarzeń poprzedniego runu.
-- Zakres: `RunSession`, obrażenia, HP, bazowy autoatak, Penitent, Crusader, Wrota, HUD i porażka.
-- Poza zakresem: Souls, level-up, Corruption i zwycięstwo.
-- Walidacja: `./scripts/verify.sh`, testy obrażeń, targetowania, priorytetu zakończeń i restartu oraz smoke obu porażek.
-- Zależności i ryzyka: zależy od Milestone 1; ryzykiem są przypadkowe obrażenia Wrót bez czytelnego sygnału.
+  - Longbowman blokuje cel podczas telegrafu i wystrzeliwuje możliwy do uniknięcia pocisk zamiast gwarantowanego trafienia.
+  - Priest naprzemiennie wspiera sojuszników i tworzy zapowiadany obszar konsekracji pod zapamiętaną pozycją Lewiatana.
+  - Exorcist umieszcza egzorcyzm pod zapamiętaną pozycją Lewiatana; strefa zadaje obrażenia, spowalnia oraz tłumi Corruption i pomiot.
+  - Szarża Paladina kończy się obszarowym uderzeniem, a atak machiny rani Wrota i Lewiatana pozostającego w pobliżu.
+  - Wszystkie zdolności używają wspólnego, typowanego kontraktu telegraf → wykonanie → efekt i mają okno uniku określone w specyfikacji.
+  - Bazowe prędkości ról odpowiadają tabeli PRD 001 i pozostają deterministyczne.
+- Zakres: zachowania Longbowmana, Priesta, Exorcisty, Paladina i machiny, strefy kontroli, pociski, telegrafy, efekty ruchu i bazowe prędkości.
+- Poza zakresem: nowe role, nowe rasterowe assety, liczebność faz, mnożniki obrażeń runu i Gabriel.
+- Walidacja: `./scripts/verify.sh`, testy czystych resolverów zdolności i czasu uniku oraz smoke wszystkich pięciu zachowań na desktopie i mobile landscape.
+- Zależności i ryzyka: zależy od Milestone 15; nakładające się strefy nie mogą tworzyć nieczytelnej ani trwałej blokady ruchu.
 
-### Milestone 3 — Souls i pierwsza decyzja buildu
+### Milestone 17 — narastająca krucjata i apogeum
 
-- Status: `done`.
-- Cel: zamknąć pierwszą pętlę zabicie → Souls → level-up → wybór → widoczny efekt.
+- Status: `planned`.
+- Cel: zbudować monotoniczną eskalację pięciu faz zakończoną gęstym naporem i trzema falami szczytowymi.
 - Kryteria akceptacji:
-  - Pokonani przeciwnicy pozostawiają Souls zbierane przez kontakt i bazowy promień przyciągania.
-  - Typowy run osiąga pierwszy level-up nie później niż po 60 sekundach.
-  - Level-up zatrzymuje aktywny timer i pokazuje trzy różne legalne karty bez reroll, banish i skip.
-  - Ten sam seed odtwarza ofertę, karta o maksymalnej randze znika, a kolejne level-upy są kolejkowane osobno.
-  - `Devouring Maw` działa w trzech rangach; elita otrzymuje obrażenia zamiast natychmiastowej egzekucji.
-- Zakres: Souls, XP, seedowane RNG, `UpgradeDefinition`, oferta kart, UI wyboru i `Devouring Maw`.
-- Poza zakresem: pozostałe upgrade'y Gluttony i transformacja końcowa.
-- Walidacja: `./scripts/verify.sh`, testy RNG, puli kart, rang, kolejki level-upów i Devour oraz smoke wyboru myszą, klawiaturą, gamepadem i dotykiem.
-- Zależności i ryzyka: zależy od Milestone 2; ryzykiem jest rozjazd pauzy HUD-u z autorytatywnym stanem runu.
+  - Profile desktop i mobile używają rozmiarów grup, interwałów, fal otwierających, wag ról i mnożników prędkości zapisanych w specyfikacji.
+  - Średnia liczba planowanych jednostek na minutę rośnie w każdej kolejnej fazie dla obu profili.
+  - `The Last Crusade` wywołuje fale szczytowe o 12:30, 13:10 i 13:50 aktywnego czasu bez zatrzymywania regularnych grup.
+  - Fala szczytowa liczy 28 jednostek desktop i 20 mobile, dokładnie dwukrotnie więcej niż fala otwierająca `The Inquisition` tego profilu.
+  - Limity wynoszą 96 przeciwników i 144 Souls desktop oraz 60 przeciwników i 96 Souls mobile; limity pomiotu pozostają 24/18.
+  - Osiągnięcie limitu pomija nowy spawn bez usunięcia aktywnej jednostki, a seed nadal odtwarza pełny harmonogram.
+- Zakres: profile intensywności, harmonogram regularnych i szczytowych fal, wagi ról, fazowe tempo, limity przeciwników i Souls.
+- Poza zakresem: nagrody Souls, zasięgi Lewiatana, obrażenia runu, Gabriel i finalne strojenie wydajności.
+- Walidacja: `./scripts/verify.sh`, testy kompletnego harmonogramu 0:00–14:00 dla obu profili, monotoniczności, stosunku `2×`, seedów i limitów oraz przyspieszony smoke apogeum.
+- Zależności i ryzyka: zależy od Milestone 16; większa horda może nasycić limit zbyt wcześnie albo zasłonić telegrafy.
 
-### Milestone 4 — pełny pionowy slice Gluttony
+### Milestone 18 — krótszy zasięg i przełamanie campingu
 
-- Status: `done`.
-- Cel: zweryfikować główny wyróżnik gry przez kompletny build Gluttony z proceduralną fizyczną mutacją.
+- Status: `planned`.
+- Cel: przywrócić konieczność podchodzenia do celów i regularnej zmiany pozycji podczas obrony Wrót.
 - Kryteria akceptacji:
-  - Działają trzy rangi `Devouring Maw`, `Feast of Flesh`, `Bottomless Stomach`, `Ruptured Belly` i `Second Mouth`.
-  - Każda ranga dodaje punkt Gluttony; 4 punkty uruchamiają `Gluttony Awakens`, a 10 `The Endless Maw`.
-  - Pierwszy `Ascendant` blokuje inne końcowe transformacje bez blokowania dalszych kart.
-  - Leczenie nie przekracza maksymalnego HP, wzrost maksymalnego HP zachowuje jawną proporcję, a boss/elite respektują odporności.
-  - Zwykłe rangi i oba progi mają czytelne proceduralne warstwy lub VFX bez zmiany hitboxu.
-- Zakres: pełna ścieżka Gluttony, punkty ścieżki, `Awakens`, `Ascendant`, capstone i modułowy placeholder Lewiatana.
-- Poza zakresem: Corruption jako system, Abyss, Hellspawn i hybrydy.
-- Walidacja: `./scripts/verify.sh`, testy progów, leczenia, maksymalnego HP, odporności i capstone oraz przyspieszony seedowany run Gluttony.
-- Zależności i ryzyka: zależy od Milestone 3; ryzykiem jest sprzężenie efektów Gluttony z nieistniejącym jeszcze Corruption.
+  - Bazowy autoatak i wszystkie ofensywne zasięgi wskazane w specyfikacji maleją o 25–35% względem Milestone 14.
+  - `Beneath All Things` wybiera skupiska wyłącznie w zasięgu 420 jednostek od Lewiatana zamiast globalnie.
+  - Mnożniki otrzymywanych obrażeń wynoszą `0,16` dla Lewiatana i `0,22` dla Wrót.
+  - Z pozycji przy Wrotach żaden z sześciu kanonicznych buildów nie obejmuje wszystkich czterech głównych podejść.
+  - Nieruchomy scenariusz każdego z trzech czystych buildów kończy się porażką Lewiatana albo Wrót przed 9:00 bez ochrony i autokilla.
+  - Ruch pozostaje wystarczający do opuszczenia każdego telegrafowanego obszaru przed jego wykonaniem.
+- Zakres: zasięgi autoataku, Gluttony, Abyss i Hellspawn, ograniczenie globalnego capstone, mnożniki obrażeń i scenariusz antycampingowy.
+- Poza zakresem: nagrody Souls, progi transformacji, skład fal i parametry Gabriela.
+- Walidacja: `./scripts/verify.sh`, testy tabel zasięgów, geometrii podejść, skalowania obrażeń i czasu ucieczki oraz trzy pełne przyspieszone scenariusze bez ruchu.
+- Zależności i ryzyka: zależy od Milestone 17; jednolita redukcja nie może zniszczyć tożsamości ani wykonalności żadnej ścieżki.
 
-### Milestone 5 — Corruption
+### Milestone 19 — tempo Souls na cały run
 
-- Status: `done`.
-- Cel: dodać trwały, wydajny zapis dominacji Lewiatana na arenie i bazową korzyść mechaniczną.
+- Status: `planned`.
+- Cel: przesunąć rozwój buildu z pierwszych dziesięciu minut na pełny czas krucjaty bez opóźnienia pierwszej decyzji.
 - Kryteria akceptacji:
-  - Śmierć przeciwnika zaznacza komórki rzadkiej siatki zależnie od wielkości celu, a skażenie pozostaje do końca runu.
-  - Nakładające się obszary renderują się jako spójna powierzchnia, bez osobnych fizycznych obiektów plam.
-  - Lewiatan na Corruption otrzymuje dokładnie jeden bonus +20% szybkości ataku niezależnie od liczby nakładających się plam.
-  - Corruption nie leczy Wrót, nie osłabia bazowo wrogów i nie tworzy osobnego warunku zwycięstwa.
-  - `Ruptured Belly` tworzy większy obszar zgodnie z rangą.
-- Zakres: siatka logiczna, `RenderTexture`, zapytanie o komórkę, buff i integracja Gluttony.
-- Poza zakresem: interakcje Abyss i Hellspawn.
-- Walidacja: `./scripts/verify.sh`, testy siatki, trwałości, braku kumulacji i buffu oraz smoke narastającego skażenia.
-- Zależności i ryzyka: zależy od Milestone 4; ryzykiem jest koszt aktualizacji renderera i zbyt szybkie pokrycie areny.
+  - Każda nagroda przeciwnika jest skalowana dokładnie raz przez `soulsRewardMultiplier = 0,65`, przed utworzeniem obiektu Souls.
+  - Pierwszy próg pozostaje `40`, a liniowy przyrost progu zmienia się z `20` na `30` Souls na poziom.
+  - Kanoniczny pełny build oznacza poziom 16 i pięć kart rangi 3 dla ścieżki czystej albo poziom 14, cztery wskazane karty rangi 3 i hybrydę dla ścieżki hybrydowej.
+  - W sześciu deterministycznych śladach progresji żaden `Awakens` nie występuje przed 4:00, mediana mieści się w 4:30–5:30, a pierwszy `Ascendant` w 11:00–12:00.
+  - Żaden kanoniczny pełny build nie jest ukończony przed 13:00, a pierwszy level-up następuje do 60 sekund.
+  - Nadmiar Souls, kolejka level-upów i gwarancja hybrydy nadal działają bez podwójnego skalowania nagród.
+- Zakres: profil nagród, krzywa level-upu, definicja pełnego buildu, ślady czasowe i metryki progresji sześciu buildów.
+- Poza zakresem: progi transformacji 4/10, pula kart, liczebność fal i trudność bossa.
+- Walidacja: `./scripts/verify.sh`, testy skalowania i krzywej, sześć deterministycznych śladów progresji oraz kontrolowany run pierwszej minuty.
+- Zależności i ryzyka: zależy od Milestone 17; rzeczywista skuteczność buildów może zmienić liczbę zbieranych Souls mimo poprawnej krzywej modelowej.
 
-### Milestone 6 — pełna ścieżka Abyss
+### Milestone 20 — Gabriel pod presją krucjaty
 
-- Status: `done`.
-- Cel: dostarczyć kompletny build kontroli tłumu oparty na mackach i wielu celach.
+- Status: `planned`.
+- Cel: utrzymać apogeum po pojawieniu się bossa i zakończyć run wymagającą, lecz uczciwą walką.
 - Kryteria akceptacji:
-  - Działają trzy rangi `Grasp of the Abyss`, `Many-Armed Horror`, `Drag Them Below`, `Abyssal Reach` i `Eyes of the Deep`.
-  - Macki rozdzielają cele, respektują zasięg oraz ograniczają bezsensowne skupienie na słabym przeciwniku.
-  - Zwykłe cele są przyciągane, elity przesuwane słabiej, a boss pozostaje nieruchomy.
-  - 4 punkty uruchamiają `Abyss Awakens`, a 10 `Beneath All Things`, jeśli nie osiągnięto wcześniej innego `Ascendant`.
-  - Ścieżka ma czytelne proceduralne macki i oczy bez zmiany logicznego hitboxu.
-- Zakres: pięć upgrade'ów, wielocelowe macki, kontrola, transformacje i wizualne źródła na Corruption.
-- Poza zakresem: Hellspawn i hybrydy.
-- Walidacja: `./scripts/verify.sh`, testy wyboru celów, zasięgu, przyciągania, odporności i progów oraz przyspieszony run Abyss.
-- Zależności i ryzyka: zależy od Milestone 5; ryzykiem jest koszt wielu równoczesnych wyszukiwań celów.
+  - Gabriel ma 3000 HP, zachowuje dwie fazy i dotychczasową odporność na egzekucję oraz przemieszczenie.
+  - Cooldown ataków wynosi 2200 ms w fazie pierwszej i 1500 ms w drugiej; wszystkie dotychczasowe telegrafy pozostają co najmniej tak długie jak w Milestone 14.
+  - Obrażenia surowe charge/wide-strike/beam/aura wynoszą odpowiednio 70/54/86/36 przed mnożnikiem runu.
+  - Gabriel przywołuje czteroosobową eskortę przy wejściu, przy przejściu do fazy drugiej i nie częściej niż co 35 sekund, gdy liczba aktywnych wrogów spadnie poniżej 40% limitu profilu.
+  - Skład eskorty używa wyłącznie istniejących Paladynów, Longbowmenów i Exorcystów oraz respektuje limit przeciwników.
+  - Każdy z sześciu presetów pokonuje Gabriela przez rzeczywiste obrażenia buildu bez ochrony runu i wymuszonej śmierci bossa.
+- Zakres: HP, obrażenia, cooldowny, eskorta i walidacja Gabriela podczas aktywnej presji.
+- Poza zakresem: trzecia faza bossa, nowe ataki, nowa rola eskorty i nowe assety.
+- Walidacja: `./scripts/verify.sh`, testy faz, obrażeń, cooldownów, warunku eskorty i limitów oraz sześć przyspieszonych walk z bossem.
+- Zależności i ryzyka: zależy od Milestone 16, 17, 18 i 19; nakładanie telegrafów bossa i hordy może stworzyć kombinacje bez legalnej drogi uniku.
 
-### Milestone 7 — pełna ścieżka Hellspawn
+### Milestone 21 — build technicznie gotowy do playtestu PRD 001
 
-- Status: `done`.
-- Cel: dostarczyć kompletny build pomiotu z kontrolowanym lifecycle i wydajnością.
+- Status: `planned`.
+- Cel: potwierdzić spójność całego rebalansu, wydajność i brak regresji przed sześcioma ręcznymi runami.
 - Kryteria akceptacji:
-  - Działają trzy rangi `Brood Within`, `Parasitic Birth`, `Infernal Spines`, `Living Carcass` i `Broodmother`.
-  - Larwy, pasożyty i Hellspawny mają jawny lifecycle, korzystają z poolingu i wspólnych limitów.
-  - Osiągnięcie limitu pomija nowy spawn bez usuwania aktywnej jednostki i bez błędu.
-  - Eksplozje nie tworzą nieograniczonej rekurencji i prawidłowo dodają Corruption.
-  - 4 punkty uruchamiają `Hellspawn Awakens`, a 10 `Father of Vermin`, jeśli capstone jest nadal dostępny.
-- Zakres: pięć upgrade'ów, lifecycle pomiotu, pooling, limity, transformacje i interakcje Corruption.
-- Poza zakresem: hybrydy między ścieżkami.
-- Walidacja: `./scripts/verify.sh`, testy spawnów, limitów, eksplozji, recyklingu i Corruption oraz przyspieszony run Hellspawn.
-- Zależności i ryzyka: zależy od Milestone 5 i kontraktów Milestone 3; ryzykiem są kaskady spawnów oraz przeciążenie końcówki.
+  - `./scripts/verify.sh` przechodzi wraz z pełną macierzą regresji sterowania, pauzy, level-upu, obu porażek, zwycięstwa i restartu.
+  - Automatyczna macierz trzech czystych i trzech hybrydowych buildów przechodzi z rzeczywistymi obrażeniami po obu stronach.
+  - Reprezentatywne apogeum utrzymuje około 60 FPS desktop oraz minimum 30 FPS w emulacji mobile, bez przekraczania limitów obiektów.
+  - Telegrafy pozostają czytelne przy maksymalnej gęstości, a ważne cele, Souls, Lewiatan i Wrota nie znikają pod efektami.
+  - Jeden pełny kontrolowany run w normalnym tempie potwierdza okna progresji oraz brak bezpiecznego campingu.
+- Zakres: pełna walidacja, macierz scenariuszy, pomiar wydajności, smoke desktop/mobile i poprawki wyłącznie problemów blokujących PRD 001.
+- Poza zakresem: ręczna bramka 3–4 zwycięstw, fizyczne mobile QA, nowe funkcje i szeroki refaktor.
+- Walidacja: pełne `./scripts/verify.sh`, sześć scenariuszy, normalny run, profil desktop/mobile oraz niezależne review całego zakresu PRD 001.
+- Zależności i ryzyka: zależy od Milestone 15–20; produkcyjny chunk JavaScript pozostaje osobnym ryzykiem, jeśli nie wpływa na responsywność runu.
 
-### Milestone 8 — trzy buildy hybrydowe
+### Milestone 22 — ręczna bramka balansu PRD 001
 
-- Status: `done`.
-- Cel: domknąć katalog 18 kart i zweryfikować interakcje między każdą parą ścieżek.
+- Status: `planned`.
+- Cel: zdecydować na podstawie sześciu ręcznych runów, czy rebalans realizuje trudność i apogeum wymagane przez PRD 001.
 - Kryteria akceptacji:
-  - Próg 3+3 odblokowuje właściwą hybrydę, a karta pojawia się co najmniej raz w ciągu trzech kolejnych level-upów.
-  - `Feeding Tentacles` przekazuje zwykłe cele do Devour, a elity tylko przyciąga i rani.
-  - `Brood Feast` może utworzyć Hellspawna z pożartego celu.
-  - `Tentacled Brood` zakaża trafiony cel i tworzy Hellspawna po jego śmierci.
-  - Hybrydy mają jedną rangę, nie dodają punktów ścieżki i respektują limity pomiotu.
-- Zakres: trzy hybrydy, gwarancja ofert, interakcje systemów i kompletna pula 18 kart.
-- Poza zakresem: nowe karty i osobna ścieżka Corruption.
-- Walidacja: `./scripts/verify.sh`, testy eligibility, gwarancji ofert i efektów oraz trzy przyspieszone seedowane runy hybrydowe.
-- Zależności i ryzyka: zależy od Milestone 6 i 7; ryzykiem są podwójne naliczenia śmierci, Souls i efektów Devour.
-
-### Milestone 9 — pierwsze dwie krucjaty
-
-- Status: `done`.
-- Cel: zbudować ciągły, sześciominutowy dyrektor walki z pierwszymi czterema rolami przeciwników.
-- Kryteria akceptacji:
-  - `The First Crusade` działa od 0:00 do 3:00 z Penitents i Crusaders.
-  - `The Consecrated Host` działa od 3:00 do 6:00 i dodaje Longbowmen oraz Templars bez czyszczenia areny.
-  - Longbowman utrzymuje dystans i pokazuje tor ataku, a Templar osłania linię frontu jako opancerzony przeciwnik.
-  - HUD pokazuje aktywny timer i nazwę fazy, a przejście jest zapowiedziane bez zatrzymywania rozgrywki.
-  - Ten sam seed i aktywny czas odtwarzają harmonogram spawnów.
-- Zakres: `CrusadePhaseDefinition`, dyrektor, cztery role, UI fazy i ciągłe przejście.
-- Poza zakresem: Priest, Exorcist, Paladin, oblężenie i boss.
-- Walidacja: `./scripts/verify.sh`, testy harmonogramu, aktywnego timera i priorytetów celów oraz sześciominutowy smoke.
-- Zależności i ryzyka: funkcjonalnie zależy od Milestone 2 i integruje się po Milestone 8; ryzykiem jest nierównomierne spiętrzenie spawnów na granicy faz.
-
-### Milestone 10 — pełny roster i The Last Crusade
-
-- Status: `done`.
-- Cel: rozszerzyć dyrektora do pięciu faz i pełnych ośmiu ról przed wejściem bossa.
-- Kryteria akceptacji:
-  - `The Inquisition`, `The Holy War Machine` i `The Last Crusade` zaczynają się odpowiednio około 6:00, 9:00 i 12:00.
-  - Priest czytelnie leczy lub wzmacnia ludzi, a Exorcist zapowiada obszar czasowo tłumiący pomiot i bonus Corruption.
-  - Paladin używa telegrafowanej szarży, a Apostolic Siege Engine zawsze priorytetyzuje Wrota i sygnalizuje silny atak.
-  - Stały pasek, kierunek i progi 50%/25% ostrzegają o stanie Wrót.
-  - Limit napastników przy Wrotach zapobiega nieczytelnej, natychmiastowej utracie celu.
-- Zakres: cztery późne role, fazy 3–5, ostrzeżenia Wrót, telegrafy i skalowanie do 14:00.
-- Poza zakresem: finałowy boss, ekran zwycięstwa i rasterowy art pass.
-- Walidacja: `./scripts/verify.sh`, testy pięciu faz, ośmiu ról, egzorcyzmu, oblężenia i limitu napastników oraz przyspieszony run do 14:00.
-- Zależności i ryzyka: zależy od Milestone 8 i 9; ryzykiem jest niesprawiedliwa presja poza ekranem oraz zbyt kosztowne wsparcie grup.
-
-### Milestone 11 — Gabriel i kompletny wynik runu
-
-- Status: `done`.
-- Cel: dostarczyć pełny około 15-minutowy run z finałowym bossem, zwycięstwem i podsumowaniem.
-- Kryteria akceptacji:
-  - `Sir Gabriel, the Unbroken` pojawia się około 14:00 i ma dwie fazy zgodne z GDD.
-  - Szarża, szerokie uderzenie, aura i promień są telegrafowane oraz możliwe do uniknięcia samym ruchem.
-  - Boss jest odporny na egzekucję i przemieszczenie; poniżej 50% HP czyści część Corruption i przywołuje eskortę.
-  - Zwycięstwo następuje tylko po śmierci bossa, a jednoczesna śmierć Lewiatana albo Wrót ma pierwszeństwo jako porażka.
-  - `RunResult` i `ResultScene` pokazują wynik, czas, seed, build, statystyki, HP oraz działające `Run Again`.
-- Zakres: boss, jego fazy, stan zwycięstwa, pełny wynik i restart.
-- Poza zakresem: rasterowa oprawa, finalne audio i strojenie wydajności.
-- Walidacja: `./scripts/verify.sh`, testy odporności, faz, priorytetu zakończeń i wyniku oraz jeden pełny 15-minutowy smoke.
-- Zależności i ryzyka: zależy od Milestone 10; ryzykiem jest nieczytelność bossa podczas aktywnej końcowej hordy.
-
-### Milestone 12 — rasterowa oprawa playtestowa
-
-- Status: `done`.
-- Cel: zastąpić podstawową prezentację spójnym zestawem rasterowych assetów wystarczających do oceny fizycznej mutacji.
-- Kryteria akceptacji:
-  - Zestaw obejmuje bazowego Lewiatana, moduły wszystkich mutacji, osiem ról, Gabriela, Wrota, Souls, arenę i ikony kart.
-  - Wszystkie 18 upgrade'ów daje widoczny efekt, a `Awakens` i `Ascendant` wyraźnie zmieniają sylwetkę.
-  - Warstwy wizualne nie zmieniają hitboxu i nie zasłaniają Wrót, Souls ani głównych telegraphów.
-  - Assety ładują się z `public/assets` bez błędów; proceduralny fallback pozostaje dostępny wyłącznie w debug.
-  - Widoki desktop i mobile landscape zachowują czytelność oraz spójny styl groteski z czarnym humorem.
-- Zakres: wygenerowanie assetów przez skill `imagegen`, przygotowanie plików, preload, mapowanie prezentacji i kontrola wizualna.
-- Poza zakresem: finalna oprawa publicznego dema, marketing i pełna produkcja audio.
-- Walidacja: `./scripts/verify.sh`, kontrola preloadu, screenshoty reprezentatywnych buildów desktop/mobile i wizualna weryfikacja wszystkich mutacji.
-- Zależności i ryzyka: zależy od Milestone 11; ryzykiem jest niespójność wygenerowanych assetów i eksplozja liczby kombinacji warstw.
-
-### Milestone 13 — build gotowy do wewnętrznego playtestu
-
-- Status: `done`.
-- Cel: ustabilizować kompletny build, czytelność, sygnały audio i wydajność przed wewnętrznym testem produktu.
-- Kryteria akceptacji:
-  - Proceduralne sygnały audio obejmują Souls, level-up, `Awakens`, `Ascendant`, obrażenia Wrót, zmianę fazy, oblężenie, bossa, zwycięstwo i porażkę.
-  - HUD respektuje safe areas, dotyk i landscape, a wszystkie ważne zagrożenia pozostają czytelne w końcówce.
-  - Pooling, limity i profile balansu utrzymują hipotezę 60 FPS desktop i minimum 30 FPS w emulacji mobile podczas reprezentatywnej końcówki.
-  - Jeden pełny run działa w normalnym tempie, a trzy czyste i trzy hybrydowe buildy przechodzą przyspieszone scenariusze.
-  - Klawiatura, gamepad i emulowany dotyk umożliwiają pełny run; portrait zatrzymuje i zachowuje sesję.
-  - Tester może rozpoznać build, przyczynę wyniku i rozpocząć kolejny run jednym działaniem.
-- Zakres: proceduralne audio, HUD, safe areas, telegraphy, pomiary, limity, balans i kompletna macierz scenariuszy MVP.
-- Poza zakresem: fizyczne mobile QA, meta-progresja, publiczne demo, muzyka finalna, Steam i wrapper desktopowy.
-- Walidacja: `./scripts/verify.sh`, normalny smoke desktop i touch-emulation, smoke gamepada, sześć przyspieszonych presetów oraz pomiar reprezentatywnej końcówki.
-- Zależności i ryzyka: zależy od Milestone 12; przed ukończeniem wymaga decyzji TODO o liczbie testerów i progu jakościowym. Test fizycznego telefonu pozostaje bramką przed publicznym demem.
-
-### Milestone 14 — korekty orientacji, skali ludzi i naporu krucjaty
-
-- Status: `done`.
-- Cel: usunąć błędną blokadę portrait na desktopie, przywrócić monumentalną skalę Lewiatana i przyspieszyć napór ludzi bez utraty uczciwego poziomu trudności.
-- Kryteria akceptacji:
-  - Blokada portrait działa wyłącznie na rozpoznanym urządzeniu mobilnym; pionowe lub wąskie okno desktopowe pozostaje grywalne, a obrót mobile do landscape wznawia tę samą sesję.
-  - Penitent, Crusader, Longbowman, Templar, Priest, Exorcist i Paladin są wizualnie oraz kolizyjnie mniejsi o około 35%; rozmiary Lewiatana, Gabriela i machiny oblężniczej pozostają bez zmian.
-  - Pierwsza grupa sześciu ludzi pojawia się po 0,5 s i wchodzi w kontakt z graczem najpóźniej około piątej sekundy.
-  - Każda faza utrzymuje stały strumień grup oraz rozpoczyna się większą falą: odpowiednio 6, 8, 10, 12 i 14 ludzi.
-  - Regularne grupy i interwały wynoszą kolejno: 2–3 co 2,1–2,6 s; 3 co 1,9–2,3 s; 3–4 co 1,7–2,1 s; 4 co 1,5–1,8 s; 4–5 co 1,25–1,55 s.
-  - Limity aktywnych przeciwników wynoszą 64 desktop i 44 mobile, limity Souls 96 i 72, a limity pomiotu pozostają bez zmian.
-  - Mnożniki obrażeń otrzymywanych przez Lewiatana i Wrota wynoszą odpowiednio `0,07` i `0,16`; limit pięciu napastników Wrót oraz okres ochronny Lewiatana pozostają bez zmian.
-  - Progi level-upu i transformacji 4/10 nie zmieniają się; mnożnik Souls `0,65` wolno zastosować tylko wtedy, gdy trzy kontrolne runy osiągną `Awakens` przed 4:00.
-- Zakres: polityka rozpoznawania mobile dla portrait, osobne rozmiary prezentacji i kolizji ludzi, grupowe oraz fazowe spawny, limity profili i mnożniki obrażeń.
-- Poza zakresem: nowe role przeciwników, nowe assety, przebudowa progresji, nowe mechaniki, pełna macierz scenariuszy i pomiar wydajności końcówki.
-- Walidacja: skupione testy polityki orientacji, deterministycznego harmonogramu grup, rozmiarów postaci, limitów i mnożników; końcową ocenę rozgrywki użytkownik wykonuje samodzielnie po wdrożeniu.
-- Zależności i ryzyka: zależy od Milestone 13; większa horda może przyspieszyć progresję Souls i obniżyć czytelność na mobile, dlatego ewentualna korekta nagród jest ograniczona do opisanej reguły.
+  - Tester wykonuje po jednym runie dla trzech czystych i trzech hybrydowych buildów w normalnym tempie.
+  - Dokładnie 3–4 z 6 runów kończą się zwycięstwem, a każda porażka ma możliwą do wskazania przyczynę w ruchu, priorytecie celów albo buildzie.
+  - Żaden `Awakens` nie występuje przed 4:00, mediana przypada około 5:00, `Ascendant` około 11:00–12:00, a pełny build nie przed 13:00.
+  - Tester potwierdza konieczność regularnego ruchu od środkowej fazy i wyraźne apogeum w ostatnich 2–3 minutach.
+  - Wynik playtestu, aktywne ryzyka i decyzja o akceptacji albo osobnym milestone korekty są zapisane w `STATUS.md`.
+- Zakres: sześć ręcznych runów, zapis wyników i decyzja produktowa.
+- Poza zakresem: automatyczna implementacja dalszego strojenia, publiczna kohorta i fizyczne mobile QA.
+- Walidacja: tabela sześciu wyników z czasami transformacji, wynikiem, przyczyną porażki i oceną czytelności końcówki.
+- Zależności i ryzyka: zależy od Milestone 21 i działania użytkownika; sześć runów jest bramką wewnętrzną, nie statystycznym pomiarem szerokiej populacji.
 
 ## Ukończone milestone'y
 
-Zachowuj tutaj tylko krótką listę ukończonych elementów. Pełne szczegóły starszych milestone'ów przenoś do `docs/archive/roadmap/` i dodawaj bezpośredni link do właściwego pliku.
+Pełne kryteria i walidacje PRD 000 znajdują się w [`docs/archive/roadmap/prd-000-milestones-1-14.md`](docs/archive/roadmap/prd-000-milestones-1-14.md).
 
 - Milestone 0: fundament projektu webowego (done) — TypeScript, Phaser 3, Vite, walidacja typów, produkcyjny build i smoke test serwera deweloperskiego.
 - Milestone 1: sterowalna arena wieloplatformowa (done) — klawiatura, gamepad, dotyk, kamera i niezależne powody pauzy.

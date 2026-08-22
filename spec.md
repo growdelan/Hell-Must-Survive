@@ -2,9 +2,9 @@
 
 ## Cel
 
-- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów i fizyczna transformacja Lewiatana tworzą satysfakcjonującą, powtarzalną pętlę survivors-like.
+- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów i fizyczna transformacja Lewiatana tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; pierwszy playtest wykazał zbyt szybki rozwój, małą presję końcówki i bezpieczny camping przy Wrotach.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wewnętrzny build jednego kompletnego, około 15-minutowego runu, który pozwala zbudować czystą albo hybrydową mutację, obronić Wrota i pokonać finałowego bossa.
+- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym rozwój trwa do finału, ruch jest konieczny, a ostatnie 2–3 minuty tworzą czytelne apogeum.
 - Poza zakresem: meta-progresja, inne demony, wiele map, `Crusade Adaptation`, publiczne demo, portrait, ręczne ataki, wrapper desktopowy, Steam i natywne wydanie macOS.
 
 ## Zakres funkcjonalny
@@ -17,7 +17,7 @@
 4. Pokonani przeciwnicy pozostawiają Souls i Corruption.
 5. Souls podnoszą poziom; czas zatrzymuje się, a gracz wybiera jedną z maksymalnie trzech legalnych kart.
 6. Rangi kart rozwijają Gluttony, Abyss, Hellspawn albo jedną z trzech hybryd i zmieniają wygląd Lewiatana.
-7. Pięć faz krucjaty eskaluje do pojawienia się `Sir Gabriel, the Unbroken` około czternastej minuty.
+7. Pięć faz krucjaty eskaluje liczebnością, tempem i składem do fal szczytowych oraz pojawienia się `Sir Gabriel, the Unbroken` około czternastej minuty.
 8. Zabicie bossa kończy run zwycięstwem; śmierć Lewiatana albo zniszczenie Wrót kończy go porażką.
 9. Ekran wyniku pokazuje statystyki i umożliwia natychmiastowe `Run Again`.
 
@@ -35,6 +35,8 @@
 - Pula zawiera 15 bazowych upgrade'ów po trzy rangi i 3 jednorazowe hybrydy.
 - Ranga bazowego upgrade'u dodaje punkt odpowiedniej ścieżki.
 - `Awakens` uruchamia się przy 4 punktach, a pierwszy i jedyny `Ascendant` przy 10 punktach.
+- Nagrody przeciwników są skalowane przez `0,65`, pierwszy próg pozostaje 40 Souls, a kolejne rosną liniowo o 30.
+- Docelowo pierwszy level-up następuje do 1:00, `Awakens` około 5:00, `Ascendant` około 11:00–12:00, a kanoniczny pełny build nie przed 13:00.
 - Hybryda staje się legalna przy 3 punktach w obu wymaganych ścieżkach i musi pojawić się w ciągu trzech kolejnych level-upów.
 - MVP nie zawiera rerolli, banish, skip, aktywnych zdolności ani meta-waluty.
 - Szczegółowy katalog kart, ról przeciwników i faz znajduje się w kanonicznym GDD.
@@ -73,8 +75,12 @@
 | `InputVector` | Znormalizowany kierunek `x`, `y` o długości nieprzekraczającej 1 oraz ostatnie aktywne źródło. |
 | `PauseReason` | `manual`, `blur`, `portrait` albo `levelUp`; run wznawia się dopiero po usunięciu wszystkich powodów. |
 | `EnemyDefinition` | Statystyki, klasa celu, zachowanie, wartość Souls oraz niezależne rozmiary prezentacji i kolizji. |
+| `EnemyAbilityDefinition` | Seedowalna sekwencja cooldownu, telegrafu, wykonania i czasowego efektu istniejącej roli. |
 | `UpgradeDefinition` | Ścieżka, limit rang, wymagania, efekt, warstwa wizualna i zasady oferty. |
 | `CrusadePhaseDefinition` | Przedział aktywnego czasu, zestaw ról, interwał i rozmiar regularnej grupy, falę otwierającą oraz komunikat fazy. |
+| `CrusadeIntensityProfile` | Parametry grup, fal otwierających i szczytowych, wag ról oraz tempa dla desktopu albo mobile. |
+| `RunBalanceProfile` | Nagrody Souls, krzywa poziomów i jawne mnożniki obrażeń produkcyjnego runu. |
+| `ProgressionTrace` | Wyłącznie deweloperski zapis czasów decyzji i transformacji używany w deterministycznej walidacji. |
 | `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
 
 Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
@@ -86,11 +92,14 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Arcade Physics obsługuje ruch, proste kolizje i overlap. Arena MVP nie ma przeszkód wymagających navmesha ani pathfindingu.
 - Przeciwnicy kierują się bezpośrednio do celu zgodnie z rolą; ograniczona separacja zapobiega pełnemu nakładaniu bez kosztownej symulacji tłumu.
 - Siedem ludzkich ról używa sylwetek i hitboxów zmniejszonych o około 35%; Gabriel, Lewiatan i machina oblężnicza zachowują odrębne, większe kontrakty rozmiaru.
-- Dyrektor krucjaty generuje seedowane regularne grupy oraz większą falę na początku każdej fazy; pierwsza grupa sześciu ludzi jest planowana na 0,5 sekundy aktywnego czasu.
+- Wrota używają prezentacji i prostokątnego korpusu `300×300`, ośmiu miejsc ataku wokół obwodu oraz bazowych 650 HP.
+- Dyrektor krucjaty generuje seedowane regularne grupy, większą falę na początku każdej fazy i trzy fale szczytowe `The Last Crusade`; intensywność oraz wagi ról zależą od profilu desktop/mobile.
+- Longbowman, Priest, Exorcist, Paladin i machina używają typowanych, telegrafowanych zdolności dystansowych lub obszarowych; spowolnienia nie mnożą się, a pociski i strefy są poolowane.
 - Leviathan jest kontenerem modułów wizualnych. Jego logiczny hitbox i statystyki nie rosną automatycznie ze skalą grafiki.
 - Corruption jest rzadką siatką logiczną renderowaną zbiorczo do `RenderTexture`; efekt sprawdza komórkę Lewiatana zamiast kolizji z osobnymi plamami.
 - Przeciwnicy, pociski, Souls, pasożyty i Hellspawny używają poolingu oraz limitów z `RunConfig`.
 - Po osiągnięciu limitu pomiotu nowy spawn jest pomijany; aktywna jednostka nie jest usuwana w celu zwolnienia miejsca.
+- Szczegółowe wartości progresji, Wrót, zasięgów, ról, faz, profili i Gabriela określa [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md).
 
 ### Reguły brzegowe
 
@@ -169,9 +178,14 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 7–13.
 
 - Decyzja: utrzymywać osobne profile limitów dla desktopu i mobile oraz jawne mnożniki obrażeń runu.
-- Uzasadnienie: reprezentatywna końcówka ma zachować responsywność bez ukrytej nietykalności w scenariuszach walidacyjnych.
-- Konsekwencje: desktop używa limitów 64 przeciwników, 96 Souls i 24 jednostek pomiotu, mobile 44/72/18; obrażenia Lewiatana i Wrót są mnożone odpowiednio przez 0,07 i 0,16.
-- Dotyczy PRD / milestone'u: PRD 000; Milestone 13–14.
+- Uzasadnienie: reprezentatywna końcówka ma zachować responsywność i apogeum bez ukrytej nietykalności w scenariuszach walidacyjnych.
+- Konsekwencje: PRD 001 ustala limity przeciwników/Souls/pomiotu na 96/144/24 desktop i 60/96/18 mobile, dodaje limity pocisków oraz stref, a obrażenia Lewiatana i Wrót mnoży odpowiednio przez 0,16 i 0,22.
+- Dotyczy PRD / milestone'u: PRD 000–001; Milestone 13–14 i 17–18.
+
+- Decyzja: zapisywać strojenie PRD 001 w niemutowalnych profilach danych i walidować je seedowanymi śladami oraz scenariuszami.
+- Uzasadnienie: gęstość, skład, progresja i presja muszą być mierzalne bez rozrzucania nowych wartości pomiędzy logiką sceny.
+- Konsekwencje: `RunScene` adaptuje profile do Phaser, a harmonogram, zasięgi, efekty zdolności i metryki progresji mają czyste resolvery oraz testy; zmiana wartości kontraktowych wymaga aktualizacji szczegółowej specyfikacji.
+- Dotyczy PRD / milestone'u: PRD 001; Milestone 15–21.
 
 - Decyzja: używać proceduralnego WebAudio do sygnałów pierwszego MVP.
 - Uzasadnienie: Souls, level-up, transformacje, Wrota, fazy, oblężenie, boss i wynik wymagają czytelnego feedbacku bez rozpoczynania finalnej produkcji audio.
@@ -198,6 +212,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów zamiast kopiować ich pełną treść:
 
 - Kanoniczny koncept pierwszego MVP: [`docs/product/hell-must-survive-mvp.md`](docs/product/hell-must-survive-mvp.md)
+- Kontrakty rebalansu PRD 001: [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
 - Samodzielne decyzje techniczne: `docs/decisions/`
 
@@ -215,12 +230,13 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Test na fizycznym telefonie jest obowiązkową bramką przed publicznym demem, ale nie blokuje wewnętrznego MVP.
 - Hipoteza wydajnościowa końcowego buildu to 60 FPS na desktopie i minimum 30 FPS w emulacji mobile podczas reprezentatywnej końcówki.
 - Co najmniej jeden pełny run jest sprawdzany w normalnym tempie; pozostałe ścieżki i hybrydy mogą używać deweloperskiego przyspieszenia oraz presetów.
+- PRD 001 wymaga dodatkowo scenariusza bez ruchu przegrywającego przed 9:00, sześciu śladów progresji, trzech fal szczytowych, sześciu rzeczywistych walk z Gabrielem i ponownego pomiaru apogeum.
+- Końcowa ręczna bramka PRD 001 obejmuje sześć runów w normalnym tempie i akceptuje dokładnie 3–4 zwycięstwa wraz z potwierdzeniem aktywnego ruchu oraz czytelnej końcówki.
 
 ## Otwarte decyzje i TODO
 
-- TODO: dostroić dokładne statystyki, częstotliwości spawnów i rozmiar siatki Corruption na podstawie wyników playtestu.
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
-- TODO: przed rozpoczęciem wewnętrznego playtestu ustalić liczbę testerów oraz próg jakościowy decydujący o dalszym rozwoju.
+- TODO: po Milestone 22 zdecydować, czy wynik sześciu runów akceptuje PRD 001, czy wymaga osobnego, ograniczonego milestone'u strojenia.
 - TODO: po rasterowym art passie zatwierdzić finalne nazwy robocze i kierunek oprawy.
 - TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
 
@@ -235,4 +251,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-22.
-- Aktualny zakres obowiązywania: kompletny build techniczny pierwszego MVP wynikający z PRD 000, gotowy do wewnętrznego playtestu po ustaleniu bramki produktowej.
+- Aktualny zakres obowiązywania: kompletny build techniczny PRD 000 oraz zaplanowany rebalans presji i progresji PRD 001 w Milestone'ach 15–22.

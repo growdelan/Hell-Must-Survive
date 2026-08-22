@@ -4,47 +4,43 @@ Ten plik jest krótką pamięcią operacyjną między sesjami. Zapisuj tylko inf
 
 ## Aktualny zakres
 
-- Milestone / zadanie: PRD 000 — pierwszy kompletny MVP runu.
-- Status: Milestone 0–14 zakończone i zatwierdzone; build jest gotowy do ręcznego playtestu użytkownika.
-- Poza zakresem: fizyczne mobile QA, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy i Steam.
+- Milestone / zadanie: PRD 001 — rebalans presji i progresji runu.
+- Status: PRD 001 jest gotowy do realizacji jako Milestone 15–22; Milestone 0–14 pozostają zakończone.
+- Poza zakresem: nowe role i buildy, fizyczne mobile QA, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy i Steam.
 
 ## Co zrobiono
 
-- Dostarczono kompletny około 15-minutowy run z pięcioma fazami krucjaty, ośmioma rolami i bossem `Sir Gabriel, the Unbroken`.
-- Działają trzy pełne ścieżki buildu, trzy hybrydy, 18 kart, Souls, level-up, Corruption, transformacje i oba warunki porażki.
-- Gra obsługuje klawiaturę, gamepad i dotyk, niezależne powody pauzy, mobile landscape i safe areas.
-- Dodano 55 rasterowych assetów playtestowych oraz proceduralny fallback dostępny wyłącznie w debug.
-- Dodano proceduralne WebAudio, pooling, profile limitów i deterministyczne narzędzia scenariuszy deweloperskich.
-- Portrait zatrzymuje run wyłącznie na rozpoznanym urządzeniu mobilnym; proporcje okna desktopowego nie blokują rozgrywki.
-- Ludzkie role są o około 35% mniejsze od wcześniejszych sylwetek, a krucjaty napierają seedowanymi grupami i falami fazowymi.
-- Każdy Milestone 1–14 przeszedł niezależne review i został zapisany osobnym lokalnym commitem.
+- PRD 000 dostarczył kompletny około 15-minutowy run z trzema ścieżkami, trzema hybrydami, pięcioma fazami, ośmioma rolami i Gabrielem.
+- Trzy ręczne runy po Milestone 14 wykazały `Awakens` przed 4:00, praktycznie pełny build około 10:00, zbyt małe fale i bezpieczny camping przy Wrotach.
+- Ustalono docelową trudność 3–4 zwycięstw na 6 runów, `Awakens` około 5:00, `Ascendant` około 11:00–12:00 i pełny build nie przed 13:00.
+- PRD 001 definiuje wolniejszą progresję, krótsze zasięgi, groźniejsze istniejące role, apogeum krucjaty, większe Wrota i trudniejszego Gabriela.
+- Plan dzieli zakres na Milestone 15–22; szczegóły zakończonego PRD 000 przeniesiono do `docs/archive/roadmap/prd-000-milestones-1-14.md`.
 
 ## Co jest następne
 
-- Ręcznie sprawdzić tempo Souls, odczuwalną trudność i czytelność większej hordy, a następnie zdecydować, czy zastosować warunkowy mnożnik Souls `0,65`.
+- Zaimplementować Milestone 15 — monumentalne Wrota i obwód obrony — bez rozszerzania zakresu o balans fal albo obrażeń.
 
 ## Ostatnia walidacja
 
 | Data | Zakres | Komenda / sposób | Wynik | Uwagi |
 |---|---|---|---|---|
-| 2026-08-22 | Milestone 14 — skupiona walidacja | 6 plików Vitest, `npm run typecheck`, `git diff --check` | OK | 45 testów; niezależne review zatwierdziło diff po jednej rundzie poprawek. |
-| 2026-08-22 | Pełna walidacja repozytorium | `./scripts/verify.sh` | OK | 24 pliki testowe, 144 testy, TypeScript i produkcyjny build Vite. |
-| 2026-08-22 | Pełny run bez ochrony i autokilla | rzeczywista scena Phaser | OK | Zwycięstwo po 853,5 s przez `build-combat`; Lewiatan i Wrota otrzymały obrażenia. |
-| 2026-08-22 | Macierz buildów i wydajność | 3 czyste + 3 hybrydowe presety; pomiar końcówki | OK | Wszystkie buildy wygrały; około 60 FPS desktop i 60 FPS w emulacji mobile przy progu 30 FPS. |
+| 2026-08-22 | Plan PRD 001 i kompakcja kontekstu | `./scripts/check-context-size.sh`, `./scripts/verify.sh`, `git diff --check` | OK | Kontekst w limitach; 25 plików testowych, 156 testów, TypeScript i produkcyjny build Vite. |
+| 2026-08-22 | Pełna walidacja repozytorium przed PRD 001 | `./scripts/verify.sh` | OK | 24 pliki testowe, 144 testy, TypeScript i produkcyjny build Vite. |
+| 2026-08-22 | Pełny run bez ochrony i autokilla | rzeczywista scena Phaser | OK technicznie | Zwycięstwo po 853,5 s; późniejszy ręczny playtest odrzucił balans jako zbyt łatwy. |
 
 ## Blokery i ryzyka
 
-- Brak aktywnych blokerów technicznych dla wewnętrznego playtestu.
-- Milestone 14 nie przeszedł nowego pełnego `verify`, produkcyjnego buildu, macierzy sześciu scenariuszy ani pomiaru końcówki; pominięto je na polecenie użytkownika.
-- Odczucie trudności, tempo progresji Souls i czytelność limitów 64/44 przeciwników wymagają ręcznej oceny użytkownika.
-- Przed playtestem trzeba ustalić liczbę testerów i mierzalny próg decyzji o dalszym rozwoju.
-- Fizyczny telefon i fizyczny gamepad nie zostały zweryfikowane; fizyczne mobile QA pozostaje bramką przed publicznym demem.
-- Produkcyjny chunk JavaScript ma około 1,31 MB i przekracza domyślny próg ostrzegawczy Vite 500 kB.
-- Subiektywna jakość proceduralnych sygnałów audio wymaga oceny podczas playtestu.
+- Brak aktywnych blokerów technicznych dla Milestone 15.
+- Gęstsza horda może ponownie przyspieszyć Souls mimo mnożnika `0,65`; okna progresji trzeba mierzyć po zmianie faz.
+- Nakładanie telegrafów wrogów i Gabriela może pogorszyć czytelność albo stworzyć kombinacje bez drogi uniku.
+- Limity 96/60 przeciwników wymagają ponownego pomiaru 60 FPS desktop i minimum 30 FPS mobile.
+- Dwukrotnie większe Wrota wymagają geometrii obwodu i ośmiu miejsc ataku, aby nie blokować jednostek.
+- Fizyczny telefon i gamepad pozostają nieweryfikowane; fizyczne mobile QA jest bramką dopiero przed publicznym demem.
+- Produkcyjny chunk JavaScript około 1,31 MB nadal przekracza domyślny próg ostrzegawczy Vite 500 kB.
 
 ## Handoff
 
-- Najkrótsze streszczenie: techniczny zakres MVP wraz z korektami pierwszego playtestu jest zatwierdzony; końcowa ocena nowej gęstości i trudności należy do użytkownika.
-- Decyzje, których nie wolno zgubić: TypeScript, Phaser 3, Vite, npm, czysty `RunSession`, seedowana logika, raster produkcyjny i fallback tylko w debug.
-- Pliki do przeczytania jako pierwsze: `STATUS.md`, `ROADMAP.md`, `spec.md`, `src/run/RunSession.ts`, `src/scenes/RunScene.ts`.
-- Następny bezpieczny krok: uruchomić grę ręcznie, ocenić Milestone 14 i dopiero na podstawie trzech kontrolnych runów rozważyć mnożnik Souls `0,65`.
+- Najkrótsze streszczenie: kompletne MVP działa, lecz jego balans został odrzucony po trzech runach; PRD 001 ma przywrócić ruch, trudność i apogeum.
+- Decyzje, których nie wolno zgubić: TypeScript, Phaser 3, Vite, npm, czysty `RunSession`, seedowana logika, osiem istniejących ról, raster produkcyjny i fallback tylko w debug.
+- Pliki do przeczytania jako pierwsze: `STATUS.md`, sekcja Milestone 15 w `ROADMAP.md`, `spec.md`, `docs/spec/prd-001-rebalans.md`, `src/presentation/GameArt.ts`, `src/combat/LateEnemyBehaviors.ts`, `src/scenes/RunScene.ts`.
+- Następny bezpieczny krok: uruchomić `$codex-flow-implement-milestone` wyłącznie dla Milestone 15.
