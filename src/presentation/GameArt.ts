@@ -44,6 +44,19 @@ export const worldTextureKeys = {
     ascendantCrown: "art-world-ascendant-crown",
 } as const;
 
+export const corruptionTerrainTextureKeys = {
+    base: worldTextureKeys.corruption,
+    "living-hell": "art-corruption-living-hell",
+    "infernal-growth": "art-corruption-infernal-growth",
+    "hell-claims-all": "art-corruption-hell-claims-all",
+} as const;
+
+export const corruptionChoiceTextureKeys = {
+    "crimson-dominion": "art-corruption-choice-crimson-dominion",
+    "abyssal-dominion": "art-corruption-choice-abyssal-dominion",
+    "infernal-brood": "art-corruption-choice-infernal-brood",
+} as const;
+
 export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
 
 export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
@@ -84,12 +97,21 @@ const worldAssets = Object.entries(worldTextureKeys).map(([name, key]) => ({
     key,
     path: `${assetRoot}/world/${worldFileNames[name as keyof typeof worldTextureKeys]}.png`,
 }));
+const corruptionTerrainAssets = Object.entries(corruptionTerrainTextureKeys).flatMap(([name, key]) => name === "base"
+    ? []
+    : [{ key, path: `${assetRoot}/corruption/${name}.png` }]);
+const corruptionChoiceAssets = Object.entries(corruptionChoiceTextureKeys).map(([name, key]) => ({
+    key,
+    path: `${assetRoot}/corruption/${name}.png`,
+}));
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...characterAssets,
     ...mutationAssets,
     ...cardAssets,
     ...worldAssets,
+    ...corruptionTerrainAssets,
+    ...corruptionChoiceAssets,
 ]);
 
 export function shouldUseProceduralArt(isDevelopment: boolean, search: string): boolean {
@@ -106,6 +128,16 @@ export function getUpgradeCardTextureKey(
     search: string,
 ): string | undefined {
     return shouldUseRasterCardIcons(isDevelopment, search) ? upgradeArt[upgradeId]?.cardKey : undefined;
+}
+
+export function getCorruptionChoiceTextureKey(
+    specialization: keyof typeof corruptionChoiceTextureKeys,
+    isDevelopment: boolean,
+    search: string,
+): string | undefined {
+    return shouldUseRasterCardIcons(isDevelopment, search)
+        ? corruptionChoiceTextureKeys[specialization]
+        : undefined;
 }
 
 export interface ScaledCircleBody {

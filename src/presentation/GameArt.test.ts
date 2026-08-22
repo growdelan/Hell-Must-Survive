@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    corruptionChoiceTextureKeys,
+    corruptionTerrainTextureKeys,
     enemyTextureKeys,
     gateBodyContract,
     gameArtAssets,
     getScaledCircleBody,
+    getCorruptionChoiceTextureKey,
     getUpgradeCardTextureKey,
     getUpgradeVisualStates,
     shouldUseRasterCardIcons,
@@ -27,6 +30,19 @@ describe("katalog rasterowej oprawy", () => {
         expect(availableUpgrades).toHaveLength(18);
         expect(Object.keys(upgradeArt)).toEqual(availableUpgrades.map((upgrade) => upgrade.id));
         expect(new Set(Object.values(upgradeArt).flatMap((entry) => [entry.mutationKey, entry.cardKey])).size).toBe(36);
+    });
+
+    it("kataloguje trzy warstwy etapów i trzy ilustracje specjalizacji", () => {
+        expect(Object.keys(corruptionTerrainTextureKeys)).toEqual([
+            "base", "living-hell", "infernal-growth", "hell-claims-all",
+        ]);
+        expect(Object.keys(corruptionChoiceTextureKeys)).toEqual([
+            "crimson-dominion", "abyssal-dominion", "infernal-brood",
+        ]);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/corruption/"))).toHaveLength(6);
+        expect(getCorruptionChoiceTextureKey("crimson-dominion", false, ""))
+            .toBe("art-corruption-choice-crimson-dominion");
+        expect(getCorruptionChoiceTextureKey("crimson-dominion", true, "?proceduralArt=1")).toBeUndefined();
     });
 
     it("nadaje widoczny stan prezentacji każdemu aktywnemu upgrade'owi", () => {
@@ -62,7 +78,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(55);
+        expect(gameArtAssets).toHaveLength(61);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/") && asset.path.endsWith(".png"))).toBe(true);

@@ -62,6 +62,7 @@ import {
     shouldSpawnInfernalImp,
 } from "../corruption/CorruptionSpecializations";
 import { corruptionChoicePayload } from "../corruption/CorruptionChoices";
+import { getCorruptionTerrainPolicy } from "../presentation/CorruptionArt";
 import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
@@ -82,6 +83,7 @@ import { resolveRunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
 import {
     characterTextureKeys,
+    corruptionTerrainTextureKeys,
     enemyTextureKeys,
     gateBodyContract,
     getScaledCircleBody,
@@ -269,8 +271,9 @@ export class RunScene extends Phaser.Scene {
     private devourAttackNumber = 0;
     private leviathanPresentation!: LeviathanPresentation;
     private corruptionGrid!: CorruptionGrid;
-    private corruptionTexture!: Phaser.GameObjects.RenderTexture;
-    private corruptionStamp: Phaser.GameObjects.Image | undefined;
+    private corruptionTexture: Phaser.GameObjects.RenderTexture | undefined;
+    private corruptionMaskGraphics: Phaser.GameObjects.Graphics | undefined;
+    private corruptionArtLayers: Phaser.GameObjects.TileSprite[] = [];
     private corruptionGrowth!: CorruptionGrowth;
     private corruptionProcRandom!: SeededRandom;
     private corruptionOffense!: CorruptionOffense;
@@ -678,6 +681,7 @@ export class RunScene extends Phaser.Scene {
                     this.corruptionGrid.coverage,
                     this.getCorruptionBonusState(this.leviathan),
                 );
+                this.refreshCorruptionArtLayers();
             }
             flushPostCombatRewards(pendingEnemyDeaths, true, ({ enemy, position }) => {
                 const resolution = this.broodDefeatResolver.resolve({
@@ -2181,6 +2185,7 @@ export class RunScene extends Phaser.Scene {
         if (!this.session.chooseCorruptionSpecialization(specialization)) {
             return;
         }
+        this.refreshCorruptionArtLayers();
         this.pauseReasons.set("corruptionChoice", false);
         this.registry.remove(registryKeys.corruptionChoice);
         this.game.events.emit(gameEvents.corruptionChoiceChanged, { options: [] });
@@ -2334,12 +2339,20 @@ export class RunScene extends Phaser.Scene {
             this.corruptionGrid,
             resolveRunSeed(import.meta.env.DEV, window.location.search) ^ 0x6a09e667,
         );
-        this.corruptionTexture = this.add.renderTexture(0, 0, worldWidth, worldHeight)
-            .setOrigin(0, 0)
-            .setDepth(0.5);
-        this.corruptionStamp = this.proceduralArt
-            ? undefined
-            : this.make.image({ key: worldTextureKeys.corruption, add: false }).setOrigin(0, 0).setAlpha(0.72);
+        if (this.proceduralArt) {
+            this.corruptionTexture = this.add.renderTexture(0, 0, worldWidth, worldHeight)
+                .setOrigin(0, 0)
+                .setDepth(0.5);
+        } else {
+            this.corruptionMaskGraphics = this.make.graphics({ x: 0, y: 0 });
+            const mask = this.corruptionMaskGraphics.createGeometryMask();
+            this.corruptionArtLayers = getCorruptionTerrainPolicy("stain").map((policy, index) => this.add
+                .tileSprite(0, 0, worldWidth, worldHeight, corruptionTerrainTextureKeys[policy.id])
+                .setOrigin(0, 0)
+                .setDepth(0.2 + index * 0.05)
+                .setMask(mask));
+            this.refreshCorruptionArtLayers();
+        }
         this.session.updateCorruption(0, "inactive");
     }
 
@@ -2349,6 +2362,7 @@ export class RunScene extends Phaser.Scene {
             this.renderCorruptionCell(cell);
         }
         this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.refreshCorruptionArtLayers();
         return added;
     }
 
@@ -2416,20 +2430,34 @@ export class RunScene extends Phaser.Scene {
         if (this.corruptionGrid.removeCircle(origin, radius).length === 0) {
             return;
         }
-        this.corruptionTexture.clear();
+        this.corruptionTexture?.clear();
+        this.corruptionMaskGraphics?.clear();
         for (const cell of this.corruptionGrid.getCells()) {
             this.renderCorruptionCell(cell);
         }
         this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.refreshCorruptionArtLayers();
     }
 
     private renderCorruptionCell(cell: CorruptionCell): void {
-        if (this.corruptionStamp === undefined) {
-            this.corruptionTexture.fill(0x67152f, 0.68, cell.x, cell.y, cell.width, cell.height);
+        if (this.proceduralArt) {
+            this.corruptionTexture!.fill(0x67152f, 0.68, cell.x, cell.y, cell.width, cell.height);
             return;
         }
-        this.corruptionStamp.setDisplaySize(cell.width, cell.height);
-        this.corruptionTexture.draw(this.corruptionStamp, cell.x, cell.y);
+        this.corruptionMaskGraphics!.fillStyle(0xffffff, 1).fillRect(cell.x, cell.y, cell.width, cell.height);
+    }
+
+    private refreshCorruptionArtLayers(): void {
+        if (this.proceduralArt || this.corruptionArtLayers.length === 0) {
+            return;
+        }
+        const corruption = this.session.getSnapshot().corruption;
+        const policy = getCorruptionTerrainPolicy(corruption.stage, corruption.specialization);
+        for (let index = 0; index < policy.length; index += 1) {
+            const layer = this.corruptionArtLayers[index]!;
+            const layerPolicy = policy[index]!;
+            layer.setVisible(layerPolicy.active).setAlpha(layerPolicy.alpha).setTint(layerPolicy.tint);
+        }
     }
 
     private createTextures(): void {
@@ -2605,8 +2633,9 @@ export class RunScene extends Phaser.Scene {
             key.removeAllListeners();
         }
         this.developmentKeys = [];
-        this.corruptionStamp?.destroy();
-        this.corruptionStamp = undefined;
+        this.corruptionMaskGraphics?.destroy();
+        this.corruptionMaskGraphics = undefined;
+        this.corruptionArtLayers = [];
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);

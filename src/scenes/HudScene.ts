@@ -4,6 +4,7 @@ import { getUpgradePathLabel } from "../presentation/UpgradeCardPresentation";
 import {
     awakeningTextureKeys,
     characterTextureKeys,
+    getCorruptionChoiceTextureKey,
     getUpgradeCardTextureKey,
     shouldUseProceduralArt,
     upgradeArt,
@@ -12,6 +13,7 @@ import {
 import { availableUpgrades } from "../progression/Upgrades";
 import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
 import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "../presentation/ChoiceModalPolicy";
+import { corruptionChoiceLayout } from "../presentation/CorruptionArt";
 
 import {
     gameEvents,
@@ -571,7 +573,7 @@ export class HudScene extends Phaser.Scene {
             return;
         }
 
-        const heading = this.add.text(640, 145, "WYBIERZ DOMINIUM CORRUPTION", {
+        const heading = this.add.text(640, corruptionChoiceLayout.headingY, "WYBIERZ DOMINIUM CORRUPTION", {
             color: "#ffbd69",
             fontFamily: "system-ui, sans-serif",
             fontSize: "34px",
@@ -580,8 +582,15 @@ export class HudScene extends Phaser.Scene {
         this.upgradeObjects.push(heading);
 
         payload.options.forEach((option, index) => {
-            const x = 240 + index * 400;
-            const background = this.add.rectangle(x, 390, 350, 390, 0x2b111d, 0.98)
+            const x = corruptionChoiceLayout.cardCenters[index]!;
+            const background = this.add.rectangle(
+                x,
+                corruptionChoiceLayout.cardCenterY,
+                corruptionChoiceLayout.cardWidth,
+                corruptionChoiceLayout.cardHeight,
+                0x2b111d,
+                0.98,
+            )
                 .setStrokeStyle(4, index === 0 ? 0xffbd69 : 0x72566f)
                 .setScrollFactor(0)
                 .setDepth(30)
@@ -591,16 +600,27 @@ export class HudScene extends Phaser.Scene {
                 this.refreshCardSelection();
             });
             background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
-            const text = this.add.text(x, 245, `${index + 1}  •  ${option.name}\n\nBLOOD SOIL\n\n${option.description}`, {
+            const textureKey = getCorruptionChoiceTextureKey(option.id, import.meta.env.DEV, window.location.search);
+            const icon = textureKey !== undefined
+                ? this.add.image(x, corruptionChoiceLayout.illustrationY, textureKey)
+                    .setDisplaySize(corruptionChoiceLayout.illustrationSize, corruptionChoiceLayout.illustrationSize)
+                    .setScrollFactor(0).setDepth(31)
+                : this.add.rectangle(x, corruptionChoiceLayout.illustrationY, 0, 0, 0x000000, 0).setVisible(false);
+            const text = this.add.text(
+                x,
+                textureKey === undefined ? 245 : corruptionChoiceLayout.textY,
+                `${index + 1}  •  ${option.name}\n\n${option.description}`,
+                {
                 align: "center",
                 color: "#f7edf4",
                 fontFamily: "system-ui, sans-serif",
-                fontSize: "22px",
+                fontSize: "20px",
                 fontStyle: "bold",
-                lineSpacing: 10,
+                lineSpacing: 7,
                 wordWrap: { width: 300 },
-            }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
-            this.upgradeObjects.push(background, text);
+                },
+            ).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
     }
@@ -649,9 +669,8 @@ export class HudScene extends Phaser.Scene {
     }
 
     private refreshCardSelection(): void {
-        const isCorruptionChoice = this.currentCorruptionChoice.options.length > 0;
         for (let index = 0; index < this.getActiveChoiceCount(); index += 1) {
-            const background = this.upgradeObjects[1 + index * (isCorruptionChoice ? 2 : 3)];
+            const background = this.upgradeObjects[1 + index * 3];
             if (background instanceof Phaser.GameObjects.Rectangle) {
                 background.setStrokeStyle(4, index === this.selectedCardIndex ? 0xffd36a : 0x72566f);
             }
