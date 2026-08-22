@@ -47,7 +47,7 @@ export class CorruptionOffense {
             if (this.riftAccumulatorMs < corruptionBalanceProfile.abyssalRiftIntervalMs) {
                 return;
             }
-            const effect = resolveAbyssalRift(targets, isActiveAt, this.random);
+            const effect = resolveAbyssalRift(targets, isActiveAt, this.random, stage);
             if (effect !== undefined && createEffect(effect)) {
                 this.riftAccumulatorMs %= corruptionBalanceProfile.abyssalRiftIntervalMs;
             } else {
@@ -61,7 +61,7 @@ export class CorruptionOffense {
             if (this.spikesAccumulatorMs < corruptionBalanceProfile.infernalSpikesIntervalMs) {
                 return;
             }
-            const effect = resolveInfernalSpikes(targets, isActiveAt, this.random);
+            const effect = resolveInfernalSpikes(targets, isActiveAt, this.random, stage);
             if (effect !== undefined && createEffect(effect)) {
                 this.spikesAccumulatorMs %= corruptionBalanceProfile.infernalSpikesIntervalMs;
             } else {
@@ -82,6 +82,7 @@ export function resolveAbyssalRift(
     targets: readonly CorruptionOffenseTarget[],
     isActiveAt: (point: WorldPoint) => boolean,
     random: SeededRandom,
+    stage: CorruptionStage = "infernal-growth",
 ): CorruptionOffenseEffect | undefined {
     const legalTargets = stableLegalTargets(targets, isActiveAt);
     if (legalTargets.length === 0) {
@@ -98,8 +99,8 @@ export function resolveAbyssalRift(
         }
         return [{
             targetId: target.id,
-            damage: corruptionBalanceProfile.abyssalRiftDamage,
-            pull: getPull(target, center),
+            damage: stage === "hell-claims-all" ? 80 : corruptionBalanceProfile.abyssalRiftDamage,
+            pull: getPull(target, center, stage),
         }];
     });
     return { kind: "rift", x: center.x, y: center.y, hits };
@@ -109,6 +110,7 @@ export function resolveInfernalSpikes(
     targets: readonly CorruptionOffenseTarget[],
     isActiveAt: (point: WorldPoint) => boolean,
     random: SeededRandom,
+    stage: CorruptionStage = "infernal-growth",
 ): CorruptionOffenseEffect | undefined {
     const legalTargets = stableLegalTargets(targets, isActiveAt);
     if (legalTargets.length === 0) {
@@ -119,7 +121,11 @@ export function resolveInfernalSpikes(
         kind: "spikes",
         x: target.x,
         y: target.y,
-        hits: [{ targetId: target.id, damage: corruptionBalanceProfile.infernalSpikesDamage, pull: { x: 0, y: 0 } }],
+        hits: [{
+            targetId: target.id,
+            damage: corruptionBalanceProfile.infernalSpikesDamage * (stage === "hell-claims-all" ? 2 : 1),
+            pull: { x: 0, y: 0 },
+        }],
     };
 }
 
@@ -130,7 +136,7 @@ function stableLegalTargets(
     return targets.filter((target) => target.hp > 0 && isActiveAt(target)).sort((left, right) => left.id - right.id);
 }
 
-function getPull(target: CorruptionOffenseTarget, center: WorldPoint): WorldPoint {
+function getPull(target: CorruptionOffenseTarget, center: WorldPoint, stage: CorruptionStage): WorldPoint {
     if (target.targetClass === "boss") {
         return { x: 0, y: 0 };
     }
@@ -138,9 +144,10 @@ function getPull(target: CorruptionOffenseTarget, center: WorldPoint): WorldPoin
     if (distanceToCenter === 0) {
         return { x: 0, y: 0 };
     }
-    const strength = target.targetClass === "elite"
+    const baseStrength = target.targetClass === "elite"
         ? corruptionBalanceProfile.abyssalRiftElitePull
         : corruptionBalanceProfile.abyssalRiftRegularPull;
+    const strength = baseStrength * (stage === "hell-claims-all" ? 2 : 1);
     const applied = Math.min(distanceToCenter, strength);
     return {
         x: (center.x - target.x) / distanceToCenter * applied,

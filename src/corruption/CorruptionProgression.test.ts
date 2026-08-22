@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { CorruptionProgression } from "./CorruptionProgression";
+import { CorruptionGrid } from "./CorruptionGrid";
+import { CorruptionProgression, isCorruptionEffectActive } from "./CorruptionProgression";
 
 describe("CorruptionProgression", () => {
     it("publikuje bieżące i monotoniczne maksymalne pokrycie oraz stan bonusu", () => {
@@ -69,5 +70,36 @@ describe("CorruptionProgression", () => {
             stage: "infernal-growth",
         });
         expect(progression.getSnapshot().thresholds[2]?.reached).toBe(true);
+    });
+
+    it("utrzymuje Hell Claims All i globalny bonus po czyszczeniu, ale respektuje Exorcism", () => {
+        const grid = new CorruptionGrid({ worldWidth: 400, worldHeight: 400, cellSize: 40 });
+        for (let row = 0; row < 7; row += 1) {
+            for (let column = 0; column < 10; column += 1) {
+                grid.addCell(column, row);
+            }
+        }
+        const progression = new CorruptionProgression();
+        progression.updateCoverage(grid.coverage);
+        progression.updateBonusState("inactive");
+        progression.chooseSpecialization("abyssal-dominion");
+        grid.removeCircle({ x: 200, y: 140 }, 100);
+        progression.updateCoverage(grid.coverage);
+        progression.updateBonusState("inactive");
+
+        expect(progression.getSnapshot()).toMatchObject({
+            maximumCoverage: 0.7,
+            stage: "hell-claims-all",
+            bonusState: "active",
+            specialization: "abyssal-dominion",
+        });
+        expect(progression.getSnapshot().currentCoverage).toBeLessThan(0.7);
+        expect(progression.getRunSummary()).toMatchObject({
+            maximumCoverage: 0.7,
+            highestStage: "hell-claims-all",
+        });
+        expect(isCorruptionEffectActive("hell-claims-all", false, false)).toBe(true);
+        expect(isCorruptionEffectActive("hell-claims-all", true, true)).toBe(false);
+        expect(isCorruptionEffectActive("infernal-growth", false, false)).toBe(false);
     });
 });

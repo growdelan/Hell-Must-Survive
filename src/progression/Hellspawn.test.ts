@@ -71,6 +71,17 @@ describe("ścieżka Hellspawn", () => {
         expect(system.getActive().filter((entity) => entity.kind === "imp")).toEqual([]);
     });
 
+    it("Hell Claims All podwaja tylko obrażenia Impa bez zmiany cooldownu i limitu", () => {
+        const system = new BroodSystem({ maxActive: 2, impLimit: 1 });
+        system.spawn("imp", { x: 0, y: 0 });
+        expect(system.spawn("imp", { x: 0, y: 0 })).toBeUndefined();
+        const target = [{ id: 5, x: 0, y: 0, hp: 200 }];
+
+        expect(system.advance(1, { x: 0, y: 0 }, target, () => false, () => false, 2).hits[0]?.damage).toBe(48);
+        expect(system.advance(899, { x: 0, y: 0 }, target, () => false, () => false, 2).hits).toEqual([]);
+        expect(system.advance(1, { x: 0, y: 0 }, target, () => false, () => false, 2).hits[0]?.damage).toBe(48);
+    });
+
     it("recykling zwraca slot do puli, a nowy system po restarcie jest pusty", () => {
         const system = new BroodSystem({ maxActive: 4 });
         const parasite = system.spawn("parasite", { x: 0, y: 0 })!;

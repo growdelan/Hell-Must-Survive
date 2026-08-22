@@ -48,7 +48,9 @@ export class CorruptionProgression {
     }
 
     public updateBonusState(state: CorruptionBonusState): void {
-        this.bonusState = state;
+        this.bonusState = this.maximumCoverage >= corruptionThresholds[3] && state === "inactive"
+            ? "active"
+            : state;
     }
 
     public chooseSpecialization(specialization: CorruptionSpecialization): boolean {
@@ -84,6 +86,14 @@ export class CorruptionProgression {
             ...(this.specialization === undefined ? {} : { specialization: this.specialization }),
         });
     }
+}
+
+export function isCorruptionEffectActive(
+    stage: CorruptionStage,
+    corrupted: boolean,
+    suppressed: boolean,
+): boolean {
+    return !suppressed && (corrupted || stage === "hell-claims-all");
 }
 
 export function getCorruptionStage(maximumCoverage: number): CorruptionStage {

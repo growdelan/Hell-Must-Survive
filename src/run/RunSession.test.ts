@@ -530,6 +530,36 @@ describe("RunSession", () => {
         expect(session.getSnapshot()).toMatchObject({ leviathanHp: 215, gateHp: 400 });
     });
 
+    it("Hell Claims All nie kończy runu, zachowuje moce po czyszczeniu i zapisuje maksimum", () => {
+        const session = new RunSession({ leviathanMaxHp: 500, gateMaxHp: 600 }, 27);
+        session.damageLeviathan(100);
+        session.updateCorruption(0.7, "inactive");
+        expect(session.chooseCorruptionSpecialization("crimson-dominion")).toBe(true);
+        expect(session.getResult()).toBeUndefined();
+        expect(session.getSnapshot().corruption.bonusState).toBe("active");
+        expect(session.applyCrimsonRegeneration(1_000)).toBe(4);
+
+        session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 334, gateHp: 500 });
+        session.updateCorruption(0.25, "inactive");
+        expect(session.getSnapshot().corruption).toMatchObject({
+            currentCoverage: 0.25,
+            maximumCoverage: 0.7,
+            stage: "hell-claims-all",
+            bonusState: "active",
+        });
+
+        session.updateCorruption(0.9, "inactive");
+        expect(session.getResult()).toBeUndefined();
+        session.damageGate(500);
+        expect(session.getResult()?.corruption).toEqual({
+            finalCoverage: 0.9,
+            maximumCoverage: 0.9,
+            highestStage: "hell-claims-all",
+            specialization: "crimson-dominion",
+        });
+    });
+
     it("zapisuje specjalizację i etap Blood Soil w wyniku runu", () => {
         const session = new RunSession({ leviathanMaxHp: 20, gateMaxHp: 30 });
         session.updateCorruption(0.05, "active");

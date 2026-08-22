@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { CorruptionGrid } from "./CorruptionGrid";
 import { CorruptionGrowth } from "./CorruptionGrowth";
-import { CorruptionProgression } from "./CorruptionProgression";
+import { CorruptionProgression, corruptionSpecializations } from "./CorruptionProgression";
+import { getCrimsonStainRadiusMultiplier } from "./CorruptionSpecializations";
 
 function setup(seed = 17) {
     const grid = new CorruptionGrid({ worldWidth: 800, worldHeight: 800, cellSize: 40 });
@@ -88,4 +89,48 @@ describe("skończony rozrost świeżych plam Corruption", () => {
         expect(grid.coverage).toBe(coverageAtFourMinutes);
         expect(growth.activeSourceCount).toBe(0);
     });
+
+    it.each(corruptionSpecializations)(
+        "legalny profil końcowy dla %s prowadzi aktywny ślad do co najmniej 90% około 15:00",
+        (specialization) => {
+            const grid = new CorruptionGrid({ worldWidth: 2_400, worldHeight: 1_600, cellSize: 40 });
+            const growth = new CorruptionGrowth(grid, 27_027);
+            const progression = new CorruptionProgression();
+            const checkpoints = new Map<number, number>();
+
+            for (let death = 1; death <= 180; death += 1) {
+                const column = death * 17 % 58 + 1;
+                const row = death * 13 % 38 + 1;
+                const point = { x: column * 40 + 20, y: row * 40 + 20 };
+                const before = progression.getSnapshot();
+                const radiusMultiplier = getCrimsonStainRadiusMultiplier(
+                    before.specialization,
+                    before.stage,
+                    true,
+                );
+                const initialCells = grid.addCircle(point, 58 * radiusMultiplier);
+                progression.updateCoverage(grid.coverage);
+                if (progression.getSnapshot().pendingChoice) {
+                    progression.chooseSpecialization(specialization);
+                }
+                growth.enqueue({
+                    origin: point,
+                    initialCells,
+                    stage: progression.getSnapshot().stage,
+                    provenance: "standard",
+                });
+                growth.advance(5_000);
+                progression.updateCoverage(grid.coverage);
+                if ([12, 48, 96, 150, 180].includes(death)) {
+                    checkpoints.set(death, grid.coverage);
+                }
+            }
+
+            expect(checkpoints.get(96)).toBeGreaterThanOrEqual(0.4);
+            expect(checkpoints.get(150)).toBeGreaterThanOrEqual(0.7);
+            expect(checkpoints.get(180)).toBeGreaterThanOrEqual(0.9);
+            expect(checkpoints.get(180)).toBeLessThan(1);
+            expect(progression.getSnapshot()).toMatchObject({ stage: "hell-claims-all" });
+        },
+    );
 });

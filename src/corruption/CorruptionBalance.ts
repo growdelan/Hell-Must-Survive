@@ -35,8 +35,8 @@ export interface CorruptionBalanceProfile {
 export const corruptionBalanceProfile: CorruptionBalanceProfile = Object.freeze({
     growth: Object.freeze({
         "living-hell": Object.freeze({ lifetimeMs: 6_000, cellBudget: 14, intervalMs: 320 }),
-        "infernal-growth": Object.freeze({ lifetimeMs: 6_000, cellBudget: 14, intervalMs: 320 }),
-        "hell-claims-all": Object.freeze({ lifetimeMs: 6_000, cellBudget: 14, intervalMs: 320 }),
+        "infernal-growth": Object.freeze({ lifetimeMs: 7_500, cellBudget: 22, intervalMs: 300 }),
+        "hell-claims-all": Object.freeze({ lifetimeMs: 9_000, cellBudget: 36, intervalMs: 240 }),
     }),
     crimsonStainAreaMultiplier: 1.35,
     crimsonDeathHealFraction: 0.005,

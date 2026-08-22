@@ -362,6 +362,7 @@ export class RunSession {
             deltaMs,
             corruption.specialization,
             corruption.bonusState,
+            corruption.stage,
         ));
         return this.leviathanHp - previousHp;
     }

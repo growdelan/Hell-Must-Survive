@@ -219,6 +219,7 @@ export class BroodSystem {
         targets: readonly BroodTarget[],
         isCorrupted: (point: WorldPoint) => boolean = () => false,
         isSuppressed: (point: WorldPoint) => boolean = () => false,
+        impDamageMultiplier = 1,
     ): BroodAdvanceResult {
         if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
             return { hits: [], explosions: [], transformedIds: [], recycledIds: [] };
@@ -259,7 +260,9 @@ export class BroodSystem {
                         sourceId: slot.id,
                         targetId: target.id,
                         damage: slot.kind === "parasite" ? 12 + this.ranks.parasiticBirth * 7
-                            : slot.kind === "imp" ? corruptionBalanceProfile.impDamage : 20,
+                            : slot.kind === "imp"
+                                ? corruptionBalanceProfile.impDamage * finiteMultiplier(impDamageMultiplier)
+                                : 20,
                         provenance: slot.kind === "imp" ? "corruptionImp" : "hellspawnAttack",
                         infects: slot.kind === "parasite" && this.random.next() < infectChance,
                     });
@@ -463,4 +466,8 @@ function clampRank(rank: number): number {
 
 function toPositiveInteger(value: number): number {
     return Math.max(1, Math.floor(Number.isFinite(value) ? value : 1));
+}
+
+function finiteMultiplier(value: number): number {
+    return Number.isFinite(value) ? Math.max(0, value) : 1;
 }

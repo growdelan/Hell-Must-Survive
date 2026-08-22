@@ -48,7 +48,11 @@ import {
 } from "../corruption/CorruptionBalance";
 import { CorruptionGrowth } from "../corruption/CorruptionGrowth";
 import { CorruptionOffense, type CorruptionOffenseEffect } from "../corruption/CorruptionOffense";
-import type { CorruptionBonusState, CorruptionSpecialization } from "../corruption/CorruptionProgression";
+import {
+    isCorruptionEffectActive,
+    type CorruptionBonusState,
+    type CorruptionSpecialization,
+} from "../corruption/CorruptionProgression";
 import {
     getAbyssalEnemySpeedMultiplier,
     getCrimsonStainRadiusMultiplier,
@@ -566,8 +570,8 @@ export class RunScene extends Phaser.Scene {
             readonly position: { readonly x: number; readonly y: number };
         }> = [];
         this.attackGraphics.clear();
-        const bonusState = this.getCorruptionBonusState(this.leviathan);
-        this.session.updateCorruption(this.corruptionGrid.coverage, bonusState);
+        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        const bonusState = this.session.getSnapshot().corruption.bonusState;
         const cooldowns = advanceDirectAttackCooldowns({
             "auto-attack": this.attackCooldownMs,
             devour: this.devourCooldownMs,
@@ -947,6 +951,8 @@ export class RunScene extends Phaser.Scene {
             (point) => this.corruptionGrid.isCorrupted(point)
                 && !this.isExorcismActiveAt(point, activeTimeMs),
             (point) => this.isBroodSuppressedAt(point, activeTimeMs),
+            this.session.getSnapshot().corruption.stage === "hell-claims-all"
+                && this.session.getSnapshot().corruption.specialization === "infernal-brood" ? 2 : 1,
         );
         for (const hit of result.hits) {
             if (hit.targetId === 0) {
@@ -1566,13 +1572,12 @@ export class RunScene extends Phaser.Scene {
 
     private getSpecializationRangeMultiplier(): number {
         const corruption = this.session.getSnapshot().corruption;
-        return getDirectAttackRangeMultiplier(corruption.specialization, corruption.bonusState);
+        return getDirectAttackRangeMultiplier(corruption.specialization, corruption.bonusState, corruption.stage);
     }
 
     private getEnemyCorruptionSpeedMultiplier(enemy: EnemyEntity, activeTimeMs: number): number {
         const corruption = this.session.getSnapshot().corruption;
-        const active = this.corruptionGrid.isCorrupted(enemy.image)
-            && !this.isExorcismActiveAt(enemy.image, activeTimeMs);
+        const active = this.isCorruptionEffectActiveAt(enemy.image, activeTimeMs);
         return getAbyssalEnemySpeedMultiplier(
             enemy.targetClass,
             corruption.specialization,
@@ -1582,12 +1587,13 @@ export class RunScene extends Phaser.Scene {
     }
 
     private applyInfernalFire(deltaMs: number, activeTimeMs: number): void {
-        const specialization = this.session.getSnapshot().corruption.specialization;
+        const corruption = this.session.getSnapshot().corruption;
         for (const hit of resolveInfernalFireDamage(
             this.getBroodTargets(),
             deltaMs,
-            specialization,
-            (point) => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, activeTimeMs),
+            corruption.specialization,
+            (point) => this.isCorruptionEffectActiveAt(point, activeTimeMs),
+            corruption.stage,
         )) {
             if (hit.targetId === 0) {
                 this.damageGabriel(hit.damage);
@@ -1612,7 +1618,7 @@ export class RunScene extends Phaser.Scene {
             corruption.specialization,
             corruption.stage,
             this.getCorruptionOffenseTargets(),
-            (point) => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, activeTimeMs),
+            (point) => this.isCorruptionEffectActiveAt(point, activeTimeMs),
             (effect) => this.createCorruptionOffenseEffect(effect, activeTimeMs),
         );
     }
@@ -1701,10 +1707,24 @@ export class RunScene extends Phaser.Scene {
     }
 
     private getCorruptionBonusState(point: { readonly x: number; readonly y: number }): CorruptionBonusState {
-        if (!this.corruptionGrid.isCorrupted(point)) {
-            return "inactive";
+        const stage = this.session.getSnapshot().corruption.stage;
+        const corrupted = this.corruptionGrid.isCorrupted(point);
+        if ((corrupted || stage === "hell-claims-all")
+            && this.isExorcismActiveAt(point, this.session.getSnapshot().activeTimeMs)) {
+            return "suppressed";
         }
-        return this.isExorcismActiveAt(point, this.session.getSnapshot().activeTimeMs) ? "suppressed" : "active";
+        return corrupted ? "active" : "inactive";
+    }
+
+    private isCorruptionEffectActiveAt(
+        point: { readonly x: number; readonly y: number },
+        activeTimeMs: number,
+    ): boolean {
+        return isCorruptionEffectActive(
+            this.session.getSnapshot().corruption.stage,
+            this.corruptionGrid.isCorrupted(point),
+            this.isExorcismActiveAt(point, activeTimeMs),
+        );
     }
 
     private updateSpawns(): void {
@@ -2353,7 +2373,7 @@ export class RunScene extends Phaser.Scene {
     ): void {
         const before = this.session.getSnapshot().corruption;
         const suppressed = this.isExorcismActiveAt(deathPosition, activeTimeMs);
-        const deathOnActiveCorruption = this.corruptionGrid.isCorrupted(deathPosition) && !suppressed;
+        const deathWasOnCorruption = this.corruptionGrid.isCorrupted(deathPosition);
         const provenance = toCorruptionKillProvenance(enemy.deathProvenance);
         const radiusMultiplier = getCrimsonStainRadiusMultiplier(
             before.specialization,
@@ -2365,6 +2385,7 @@ export class RunScene extends Phaser.Scene {
             getEnemyCorruptionRadius(enemy.role) * radiusMultiplier,
         );
         const after = this.session.getSnapshot().corruption;
+        const deathOnActiveCorruption = isCorruptionEffectActive(after.stage, deathWasOnCorruption, suppressed);
         this.corruptionGrowth.enqueue({ origin: deathPosition, initialCells, stage: after.stage, provenance });
 
         const healing = resolveCrimsonDeathHealing(

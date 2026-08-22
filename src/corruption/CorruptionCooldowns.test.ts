@@ -5,6 +5,7 @@ import {
     directCorruptionAttackIds,
     type DirectAttackCooldowns,
 } from "./CorruptionCooldowns";
+import { RunSession } from "../run/RunSession";
 
 describe("katalog bezpośrednich cooldownów Corruption", () => {
     it("przyspiesza upływ każdego aktywnego cooldownu dokładnie x1,2", () => {
@@ -26,5 +27,26 @@ describe("katalog bezpośrednich cooldownów Corruption", () => {
         expect(entered["auto-attack"]).toBe(780);
         expect(directCorruptionAttackIds).not.toContain("brood-attack");
         expect(directCorruptionAttackIds).not.toContain("imp-attack");
+    });
+
+    it("po Hell Claims All używa globalnie tego samego x1,2 i nadal wyłącza je Exorcism", () => {
+        const session = new RunSession();
+        const cooldowns = Object.fromEntries(directCorruptionAttackIds.map((id) => [id, 1000])) as DirectAttackCooldowns;
+        session.updateCorruption(0.7, "inactive");
+        const global = advanceDirectAttackCooldowns(
+            cooldowns,
+            100,
+            session.getSnapshot().corruption.bonusState === "active",
+        );
+        session.updateCorruption(0.7, "suppressed");
+        const suppressed = advanceDirectAttackCooldowns(
+            cooldowns,
+            100,
+            session.getSnapshot().corruption.bonusState === "active",
+        );
+
+        expect(session.getSnapshot().corruption.bonusState).toBe("suppressed");
+        expect(Object.values(global)).toEqual([880, 880, 880, 880, 880, 880]);
+        expect(Object.values(suppressed)).toEqual([900, 900, 900, 900, 900, 900]);
     });
 });

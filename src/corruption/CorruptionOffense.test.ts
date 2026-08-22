@@ -74,4 +74,23 @@ describe("ofensywny teren Corruption", () => {
         expect(effects).toHaveBeenCalledOnce();
         expect(effects.mock.calls[0]![0]).toMatchObject({ kind: "spikes" });
     });
+
+    it("podwaja finałowe obrażenia i przyciągnięcie bez zmiany interwałów ani odporności Gabriela", () => {
+        const rift = resolveAbyssalRift(targets, () => true, new SeededRandom(7), "hell-claims-all");
+        expect(rift?.hits).toEqual([
+            { targetId: 1, damage: 80, pull: { x: 120, y: 0 } },
+            { targetId: 2, damage: 80, pull: { x: 0, y: 0 } },
+            { targetId: 3, damage: 80, pull: { x: 0, y: 0 } },
+        ]);
+        expect(resolveInfernalSpikes(
+            targets, () => true, new SeededRandom(99), "hell-claims-all",
+        )?.hits[0]?.damage).toBe(64);
+
+        const offense = new CorruptionOffense(new SeededRandom(2));
+        const effects = vi.fn((_effect: CorruptionOffenseEffect) => true);
+        offense.advance(2_999, "abyssal-dominion", "hell-claims-all", targets, () => true, effects);
+        expect(effects).not.toHaveBeenCalled();
+        offense.advance(1, "abyssal-dominion", "hell-claims-all", targets, () => true, effects);
+        expect(effects).toHaveBeenCalledOnce();
+    });
 });

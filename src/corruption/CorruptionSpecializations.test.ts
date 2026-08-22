@@ -111,3 +111,57 @@ describe("specjalizacje Corruption przy Infernal Growth", () => {
         expect(getCrimsonLeviathanDamageMultiplier("abyssal-dominion", "infernal-growth", "active")).toBe(1);
     });
 });
+
+describe("specjalizacje Corruption przy Hell Claims All", () => {
+    it("Crimson używa dokładnych finałowych wartości i nadal podlega tłumieniu", () => {
+        expect(getCrimsonRegeneration(500, 1_000, "crimson-dominion", "active", "hell-claims-all")).toBe(4);
+        expect(getCrimsonRegeneration(500, 1_000, "crimson-dominion", "suppressed", "hell-claims-all")).toBe(0);
+        expect(getCrimsonStainRadiusMultiplier("crimson-dominion", "hell-claims-all", true) ** 2).toBeCloseTo(1.7);
+        expect(resolveCrimsonDeathHealing(
+            600, 2_000, 1_000, "crimson-dominion", "hell-claims-all", true,
+        )).toBe(6);
+        expect(getCrimsonLeviathanDamageMultiplier(
+            "crimson-dominion", "hell-claims-all", "active",
+        )).toBe(0.7);
+        expect(getCrimsonLeviathanDamageMultiplier(
+            "crimson-dominion", "hell-claims-all", "suppressed",
+        )).toBe(1);
+    });
+
+    it("Abyssal używa +30% zasięgu i mnożników prędkości 0,76/0,88 bez wpływu na bossa", () => {
+        expect(getDirectAttackRangeMultiplier(
+            "abyssal-dominion", "active", "hell-claims-all",
+        )).toBe(1.3);
+        expect(getDirectAttackRangeMultiplier(
+            "abyssal-dominion", "suppressed", "hell-claims-all",
+        )).toBe(1);
+        expect(getAbyssalEnemySpeedMultiplier(
+            "regular", "abyssal-dominion", "hell-claims-all", true,
+        )).toBe(0.76);
+        expect(getAbyssalEnemySpeedMultiplier(
+            "elite", "abyssal-dominion", "hell-claims-all", true,
+        )).toBe(0.88);
+        expect(getAbyssalEnemySpeedMultiplier(
+            "boss", "abyssal-dominion", "hell-claims-all", true,
+        )).toBe(1);
+    });
+
+    it("Infernal używa ognia 12/s i szansy Impa 30% bez wtórnych proców", () => {
+        expect(resolveInfernalFireDamage(
+            [{ id: 1, x: 0, y: 0, hp: 20 }],
+            500,
+            "infernal-brood",
+            () => true,
+            "hell-claims-all",
+        )).toEqual([{ targetId: 1, damage: 6 }]);
+        expect(shouldSpawnInfernalImp(
+            0.299, "infernal-brood", "hell-claims-all", true, false,
+        )).toBe(true);
+        expect(shouldSpawnInfernalImp(
+            0.3, "infernal-brood", "hell-claims-all", true, false,
+        )).toBe(false);
+        expect(shouldSpawnInfernalImp(
+            0.1, "infernal-brood", "hell-claims-all", true, true,
+        )).toBe(false);
+    });
+});

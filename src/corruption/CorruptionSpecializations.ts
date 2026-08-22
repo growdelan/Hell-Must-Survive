@@ -23,18 +23,24 @@ export function getCrimsonRegeneration(
     deltaMs: number,
     specialization: CorruptionSpecialization | undefined,
     bonusState: CorruptionBonusState,
+    stage: CorruptionStage = "blood-soil",
 ): number {
     if (specialization !== "crimson-dominion" || bonusState !== "active") {
         return 0;
     }
-    return positiveFinite(maximumHp) * crimsonRegenerationPerSecond * positiveFinite(deltaMs) / 1000;
+    const rate = stage === "hell-claims-all" ? 0.008 : crimsonRegenerationPerSecond;
+    return positiveFinite(maximumHp) * rate * positiveFinite(deltaMs) / 1000;
 }
 
 export function getDirectAttackRangeMultiplier(
     specialization: CorruptionSpecialization | undefined,
     bonusState: CorruptionBonusState,
+    stage: CorruptionStage = "blood-soil",
 ): number {
-    return specialization === "abyssal-dominion" && bonusState === "active" ? abyssalRangeMultiplier : 1;
+    if (specialization !== "abyssal-dominion" || bonusState !== "active") {
+        return 1;
+    }
+    return stage === "hell-claims-all" ? 1.3 : abyssalRangeMultiplier;
 }
 
 export function resolveInfernalFireDamage(
@@ -42,11 +48,13 @@ export function resolveInfernalFireDamage(
     deltaMs: number,
     specialization: CorruptionSpecialization | undefined,
     isActiveAt: (point: WorldPoint) => boolean,
+    stage: CorruptionStage = "blood-soil",
 ): readonly CorruptionDamage[] {
     if (specialization !== "infernal-brood") {
         return [];
     }
-    const damage = infernalFireDamagePerSecond * positiveFinite(deltaMs) / 1000;
+    const damagePerSecond = stage === "hell-claims-all" ? 12 : infernalFireDamagePerSecond;
+    const damage = damagePerSecond * positiveFinite(deltaMs) / 1000;
     if (damage <= 0) {
         return [];
     }
@@ -60,9 +68,10 @@ export function getCrimsonStainRadiusMultiplier(
     stage: CorruptionStage,
     active: boolean,
 ): number {
-    return specialization === "crimson-dominion" && stageAtLeastLivingHell(stage) && active
-        ? Math.sqrt(corruptionBalanceProfile.crimsonStainAreaMultiplier)
-        : 1;
+    if (specialization !== "crimson-dominion" || !stageAtLeastLivingHell(stage) || !active) {
+        return 1;
+    }
+    return Math.sqrt(stage === "hell-claims-all" ? 1.7 : corruptionBalanceProfile.crimsonStainAreaMultiplier);
 }
 
 export function getCrimsonLeviathanDamageMultiplier(
@@ -71,7 +80,7 @@ export function getCrimsonLeviathanDamageMultiplier(
     bonusState: CorruptionBonusState,
 ): number {
     return specialization === "crimson-dominion" && stageAtLeastInfernalGrowth(stage) && bonusState === "active"
-        ? corruptionBalanceProfile.crimsonLeviathanDamageMultiplier
+        ? stage === "hell-claims-all" ? 0.7 : corruptionBalanceProfile.crimsonLeviathanDamageMultiplier
         : 1;
 }
 
@@ -87,7 +96,8 @@ export function resolveCrimsonDeathHealing(
         || activeTimeMs - lastHealingAtMs < corruptionBalanceProfile.crimsonDeathHealCooldownMs) {
         return 0;
     }
-    return positiveFinite(maximumHp) * corruptionBalanceProfile.crimsonDeathHealFraction;
+    const fraction = stage === "hell-claims-all" ? 0.01 : corruptionBalanceProfile.crimsonDeathHealFraction;
+    return positiveFinite(maximumHp) * fraction;
 }
 
 export function getAbyssalEnemySpeedMultiplier(
@@ -99,8 +109,10 @@ export function getAbyssalEnemySpeedMultiplier(
     if (specialization !== "abyssal-dominion" || !stageAtLeastLivingHell(stage) || !active || targetClass === "boss") {
         return 1;
     }
-    return targetClass === "elite"
-        ? corruptionBalanceProfile.abyssalEliteSpeedMultiplier
+    if (stage === "hell-claims-all") {
+        return targetClass === "elite" ? 0.88 : 0.76;
+    }
+    return targetClass === "elite" ? corruptionBalanceProfile.abyssalEliteSpeedMultiplier
         : corruptionBalanceProfile.abyssalRegularSpeedMultiplier;
 }
 
@@ -112,7 +124,8 @@ export function shouldSpawnInfernalImp(
     secondaryKill: boolean,
 ): boolean {
     return specialization === "infernal-brood" && stageAtLeastLivingHell(stage) && active && !secondaryKill
-        && Number.isFinite(roll) && roll >= 0 && roll < corruptionBalanceProfile.infernalImpChance;
+        && Number.isFinite(roll) && roll >= 0
+        && roll < (stage === "hell-claims-all" ? 0.3 : corruptionBalanceProfile.infernalImpChance);
 }
 
 function stageAtLeastLivingHell(stage: CorruptionStage): boolean {
