@@ -120,7 +120,7 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ### Milestone 22 — ręczna bramka balansu PRD 001
 
-- Status: `planned`.
+- Status: `blocked`.
 - Cel: zdecydować na podstawie sześciu ręcznych runów, czy rebalans realizuje trudność i apogeum wymagane przez PRD 001.
 - Kryteria akceptacji:
   - Tester wykonuje po jednym runie dla trzech czystych i trzech hybrydowych buildów w normalnym tempie.
@@ -131,7 +131,144 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 - Zakres: sześć ręcznych runów, zapis wyników i decyzja produktowa.
 - Poza zakresem: automatyczna implementacja dalszego strojenia, publiczna kohorta i fizyczne mobile QA.
 - Walidacja: tabela sześciu wyników z czasami transformacji, wynikiem, przyczyną porażki i oceną czytelności końcówki.
-- Zależności i ryzyka: zależy od Milestone 21 i działania użytkownika; sześć runów jest bramką wewnętrzną, nie statystycznym pomiarem szerokiej populacji.
+- Zależności i ryzyka: zależy od Milestone 21 i działania użytkownika; ręczna próba po PRD 001 wykazała `Awakens` przed 1:00 oraz porażki około trzeciej minuty, dlatego pełna bramka jest wstrzymana do technicznego ukończenia PRD 002. Tabela z Milestone'u 31 ma równocześnie rozstrzygnąć ten blocker.
+
+## PRD 002 — Corruption: Hell Claims the Arena
+
+Źródło: [`prd/002-corruption-hell-claims-the-arena.md`](prd/002-corruption-hell-claims-the-arena.md). Szczegółowe kontrakty: [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md).
+
+### Milestone 23 — mierzalny i użyteczny rdzeń Corruption
+
+- Status: `planned`.
+- Cel: uczynić bazowe Corruption widocznym, mierzalnym i zgodnym z obietnicą `×1,2` szybkości wszystkich bezpośrednich ataków.
+- Kryteria akceptacji:
+  - Każda rozliczona śmierć przeciwnika tworzy dokładnie jedną trwałą plamę zależną od roli, a nakładanie nie podwaja pokrycia.
+  - Snapshot podaje bieżące i maksymalne pokrycie oraz stan `inactive`, `active` albo `suppressed`; restart zeruje wszystkie wartości.
+  - Bazowy bonus dynamicznie przyspiesza autoatak, `Devour`/`Endless Maw`, `Second Mouth`, macki, `Beneath All Things` i `Infernal Spines` dokładnie `×1,2`, bez wpływu na autonomiczny pomiot.
+  - HUD pokazuje pasek, procent, znaczniki 5/20/40/70% oraz aktywny albo tłumiony bonus, a wynik zawiera końcowe i maksymalne pokrycie.
+  - Produkcyjna plama używa istniejącego rastra `corruption.png`; proceduralna powierzchnia pozostaje fallbackiem tylko w debug.
+- Zakres: kontrakty siatki i snapshotu, katalog cooldownów, bazowy renderer, HUD, wynik i reset stanu.
+- Poza zakresem: wybór specjalizacji, pasywny rozrost, nowe efekty walki i nowe rasterowe warstwy etapów.
+- Walidacja: `./scripts/verify.sh`, testy pokrycia, nakładania, usuwania, wszystkich cooldownów, snapshotu i restartu oraz smoke pierwszych plam na desktopie i mobile landscape.
+- Zależności i ryzyka: zależy od Milestone'ów 5, 16, 18 i 21; przeliczenie wszystkich timerów nie może podwójnie przyspieszyć ataków już objętych częściowym bonusem.
+
+### Milestone 24 — pierwszy wybór specjalizacji Corruption
+
+- Status: `planned`.
+- Cel: przy 5% zaoferować jeden niezależny wybór, który natychmiast daje odczuwalną i samodzielnie użyteczną moc.
+- Kryteria akceptacji:
+  - Pierwsze przekroczenie 5% ustawia nieodwracalny wybór spośród dokładnie trzech zawsze legalnych specjalizacji i zatrzymuje aktywny czas.
+  - Widoczny level-up kończy się przed wyborem Corruption, a wybór pojawia się przed następnym zakolejkowanym level-upem bez zgubienia żadnej decyzji.
+  - Mysz, dotyk, klawiatura i gamepad wybierają specjalizację bez skipu, rerolla i możliwości ponownego wyboru.
+  - `Crimson Dominion` regeneruje `0,4%` maksymalnego HP/s, `Abyssal Dominion` zwiększa zasięg bezpośrednich ataków o `15%`, a `Infernal Brood` zadaje wrogom na Corruption `6` surowych obrażeń/s.
+  - Exorcism lokalnie tłumi każdą z trzech mocy, a wynik runu zapisuje wybraną specjalizację i etap `Blood Soil`.
+- Zakres: model progów, `corruptionChoice`, osobny payload, UI trzech wyborów, pierwsze efekty specjalizacji i integracja wyniku.
+- Poza zakresem: standardowe karty Corruption, efekty 20/40/70%, rozrost i finalne rasterowe ilustracje.
+- Walidacja: `./scripts/verify.sh`, testy progu, nieodwracalności, kolejek pauzy i trzech resolverów oraz smoke wszystkich urządzeń wejścia i nakładających się powodów pauzy.
+- Zależności i ryzyka: zależy od Milestone'u 23; osobny modal nie może przykryć level-upu, portrait ani ręcznej pauzy.
+
+### Milestone 25 — Living Hell i świeże źródła rozrostu
+
+- Status: `planned`.
+- Cel: osiągać około 20% pokrycia w czwartej minucie przez walkę w różnych miejscach, bez samoczynnego przejęcia mapy i reakcji łańcuchowych.
+- Kryteria akceptacji:
+  - Przy 20% odblokowuje się `Living Hell`, a legalne świeże plamy otrzymują skończony, seedowany czas i budżet wzrostu zapisany w profilu danych.
+  - Bez nowych śmierci wszystkie źródła wyczerpują się i pokrycie przestaje rosnąć; scenariusz bez ruchu nadal przegrywa przed 9:00 i nie osiąga 70%.
+  - `Crimson Dominion` daje `+35%` powierzchni plamy i leczenie `0,5%` maksymalnego HP najwyżej raz na 500 ms; `Abyssal Dominion` spowalnia zwykłych o 12%, elity o 6%; `Infernal Brood` ma seedowane 15% szansy na ośmiosekundowego Impa.
+  - Milestone zapisuje w specyfikacji ustalone obrażenia, cooldown ataku oraz podlimity Impów desktop/mobile i respektuje wspólny limit pomiotu.
+  - Zabójstwa ognia i Impa dają Souls oraz zwykłą plamę, ale nie tworzą aktywnie rosnącego źródła ani kolejnego Impa.
+- Zakres: profil rozrostu, kolejka świeżych źródeł, pochodzenie zabójstwa, drugi poziom trzech specjalizacji i parametry Impa.
+- Poza zakresem: efekty 40/70%, finalne warstwy rastra i pełne strojenie końcówki.
+- Walidacja: `./scripts/verify.sh`, seedowane ślady do 4:00, test zatrzymania wzrostu, reakcji łańcuchowych, limitów i Exorcism oraz trzy przyspieszone scenariusze specjalizacji.
+- Zależności i ryzyka: zależy od Milestone'u 24 oraz obecnych systemów Souls i pomiotu; parametry muszą osiągnąć okno pokrycia bez przywrócenia campingu.
+
+### Milestone 26 — Infernal Growth i teren ofensywny
+
+- Status: `planned`.
+- Cel: przy 40% nadać każdej specjalizacji trzeci, wyraźny efekt walki bez naruszania odporności i czytelności telegrafów.
+- Kryteria akceptacji:
+  - Osiągnięcie 40% około ósmej minuty nieodwracalnie odblokowuje `Infernal Growth` i trzeci poziom wybranej specjalizacji.
+  - `Crimson Dominion` zmniejsza obrażenia Lewiatana na aktywnym Corruption mnożnikiem `0,85` bez wpływu na Wrota.
+  - `Abyssal Dominion` co 3000 ms wybiera legalne skażone skupisko, zadaje 40 surowych obrażeń i przyciąga zwykłych o 60, elity o 20; Gabriel respektuje odporności.
+  - `Infernal Brood` co 2500 ms wybiera skażonego przeciwnika w promieniu 90 i zadaje kolcami 32 surowe obrażenia.
+  - Zabójstwa szczeliny i kolców zachowują Souls oraz zwykłą plamę, ale nie uruchamiają wtórnego rozrostu ani proców; brak legalnego celu nie tworzy efektu.
+- Zakres: trzeci poziom specjalizacji, resolver skupisk, obrażenia i kontrola, pooling szczelin i kolców oraz pochodzenie zabójstw.
+- Poza zakresem: globalizacja 70%, finalne assety i ręczny balans całego runu.
+- Walidacja: `./scripts/verify.sh`, testy progów, mnożników, seedowanych celów, odporności, poolingu i braku łańcuchów oraz smoke nakładania z telegrafami wrogów.
+- Zależności i ryzyka: zależy od Milestone'u 25; szczeliny i kolce nie mogą wypierać wrogich stref z ich puli ani zasłaniać drogi uniku.
+
+### Milestone 27 — Hell Claims All
+
+- Status: `planned`.
+- Cel: nagrodzić 70% pokrycia finałową globalizacją specjalizacji i doprowadzić aktywny run do niemal pełnego przejęcia mapy.
+- Kryteria akceptacji:
+  - Pierwsze osiągnięcie 70% około 12:00–13:00 odblokowuje `Hell Claims All` na resztę runu, nawet gdy Gabriel później obniży bieżący procent.
+  - Bazowe `×1,2` działa globalnie poza Exorcism i nie jest podwajane; wartości wybranej specjalizacji odpowiadają dokładnie tabelom PRD 002.
+  - Globalne efekty nadal respektują lokalne Exorcism, odporności Gabriela, cooldowny i niezmienione limity obiektów.
+  - Legalne świeże źródła osiągają co najmniej 90% około piętnastej minuty, lecz 70% ani 90% nie kończy runu automatycznie.
+  - Czyszczenie Gabriela zmniejsza bieżące, ale nie maksymalne pokrycie, etap ani moce; restart usuwa wszystko.
+- Zakres: próg 70%, globalizacja i podwojenie wartości, końcowy profil rozrostu, podsumowanie wyniku i regresja Gabriela.
+- Poza zakresem: nowe fazy bossa, nowe progi mocy powyżej 70% i finalna oprawa rasterowa.
+- Walidacja: `./scripts/verify.sh`, pełne ślady pokrycia do 15:00 dla trzech specjalizacji, testy czyszczenia, Exorcism, odporności, wyniku i restartu.
+- Zależności i ryzyka: zależy od Milestone'u 26; globalne spowolnienie, regeneracja i obrażenia mogą usunąć koszt pozycjonowania albo zbyt wcześnie oczyścić hordę.
+
+### Milestone 28 — rasterowa przemiana areny
+
+- Status: `planned`.
+- Cel: pokazać przejście od zwykłej ziemi do pełnego Piekła bez utraty czytelności walki na desktopie i mobile.
+- Kryteria akceptacji:
+  - Z użyciem skillu `imagegen` powstają trzy przezroczyste warstwy etapów `Living Hell`, `Infernal Growth`, `Hell Claims All` oraz trzy ilustracje specjalizacji zgodne z istniejącą oprawą.
+  - Produkcja łączy istniejący `corruption.png` z warstwami krwi i tkanki, kości i szczelin oraz kolców i ognia; proceduralny fallback działa wyłącznie w debug.
+  - Warstwy zmieniają się z pokryciem i specjalizacją, nie tworzą obiektu na komórkę i prawidłowo odbudowują się po czyszczeniu Gabriela.
+  - Przeciwnicy, Lewiatan, Souls, Exorcism, telegrafy i ostrzeżenia Wrót pozostają jednoznacznie czytelne przy co najmniej 90% pokrycia.
+  - Wybór specjalizacji jest czytelny w 1280×720 oraz mobile landscape bez przewijania i obsługuje wszystkie źródła wejścia.
+- Zakres: nowe rasterowe assety, katalog preloadu, zbiorczy renderer etapów, ilustracje wyboru i kontrola depth/kontrastu.
+- Poza zakresem: nowe animacje postaci, finalna muzyka, nowe efekty mechaniczne i szeroki redesign HUD-u.
+- Walidacja: `./scripts/verify.sh`, galeria assetów, smoke etapów 5/20/40/70/90%, porównanie proceduralnego fallbacku oraz wizualna kontrola desktop/mobile.
+- Zależności i ryzyka: zależy od Milestone'u 27; wielowarstwowy renderer może podnieść koszt fill-rate i zasłonić telegraphy.
+
+### Milestone 29 — limity i wydajność końcówki Corruption
+
+- Status: `planned`.
+- Cel: utrzymać budżet wydajności przy pełnym Piekle, Impach, szczelinach, kolcach, hordzie i Gabrielu.
+- Kryteria akceptacji:
+  - Profile desktop/mobile mają jawne, przetestowane podlimity Impów oraz osobne limity szczelin i kolców, które nie wypierają wrogich pocisków ani stref.
+  - Osiągnięcie każdego limitu pomija nowy efekt bez usuwania aktywnego obiektu, utraty deterministyczności i błędu restartu.
+  - Reprezentatywne ostatnie 30 sekund krucjaty, fala 13:50 i Gabriel przy co najmniej 90% pokrycia utrzymują około 60 FPS desktop oraz minimum 30 FPS mobile.
+  - Liczba warstw renderera pozostaje stała względem liczby skażonych komórek, a rozrost nie skanuje pełnej siatki w każdej klatce.
+- Zakres: profile limitów, pooling, pomiar końcówki, optymalizacje wyłącznie systemu Corruption i raport metryk.
+- Poza zakresem: redukcja liczebności krucjaty, zmiana targetów FPS i ogólna optymalizacja bundla.
+- Walidacja: `./scripts/verify.sh`, testy nasycenia limitów, deterministyczności i restartu oraz pomiar desktop/mobile pełnej końcówki.
+- Zależności i ryzyka: zależy od Milestone'u 28; fill-rate i dodatkowe cele mogą przekroczyć budżet mimo zachowania limitów encji.
+
+### Milestone 30 — build technicznie gotowy do playtestu PRD 002
+
+- Status: `planned`.
+- Cel: potwierdzić pełną spójność PRD 002 i brak regresji przed sześcioma ręcznymi runami.
+- Kryteria akceptacji:
+  - Pełna macierz obejmuje trzy czyste i trzy hybrydowe buildy, każdą specjalizację dwa razy, wszystkie progi, rzeczywiste obrażenia i możliwą porażkę.
+  - Kontrolowane ślady potwierdzają okna około 1:00/4:00/8:00/12:00–13:00/15:00, brak biernego wzrostu oraz zakaz reakcji łańcuchowych.
+  - Smoke desktop/mobile potwierdza wybór, HUD, nakładające się pauzy, Exorcism, Gabriela, oba warunki porażki, zwycięstwo, wynik i czysty restart.
+  - Automatyczna walidacja, pomiary Milestone'u 29 i niezależne review całego PRD 002 nie zawierają problemów blokujących.
+- Zakres: pełna regresja, macierz scenariuszy, normalny kontrolowany run, poprawki wyłącznie problemów blokujących PRD 002 i niezależne review.
+- Poza zakresem: ręczna bramka 3–4 zwycięstw, fizyczny telefon, nowe funkcje i szeroki refaktor.
+- Walidacja: `./scripts/verify.sh`, `git diff --check`, sześć scenariuszy, normalny run, profile desktop/mobile i niezależne review zakresu Milestone'ów 23–29.
+- Zależności i ryzyka: zależy od Milestone'ów 23–29; deterministyczna macierz nie zastępuje oceny czytelności i satysfakcji rzeczywistego gracza.
+
+### Milestone 31 — ręczna bramka Corruption i balansu
+
+- Status: `planned`.
+- Cel: zdecydować na podstawie sześciu pełnych runów, czy Corruption przywraca trudny, lecz przechodni balans i daje czytelny drugi cel.
+- Kryteria akceptacji:
+  - Tester wykonuje trzy czyste i trzy hybrydowe buildy w normalnym tempie, a każda specjalizacja występuje dokładnie dwa razy.
+  - Dokładnie 3–4 z 6 runów kończą się zwycięstwem; porażki mają czytelną przyczynę w ruchu, priorytecie celów, buildzie albo strategii przejęcia.
+  - Runy, które docierają do odpowiednich faz, mieszczą progi pokrycia około 1:00/4:00/8:00/12:00–13:00 i co najmniej 90% około 15:00.
+  - Tester potwierdza odczuwalną przewagę każdej specjalizacji, konieczność walki w różnych miejscach i czytelność pełnego Piekła podczas Gabriela.
+  - Ta sama tabela zapisuje czasy `Awakens`, `Ascendant`, pełnego buildu, wynik i przyczynę porażki, aby rozstrzygnąć zablokowany Milestone 22.
+- Zakres: sześć ręcznych runów, tabela pokrycia i progresji, ocena trzech specjalizacji oraz decyzja o akceptacji albo osobnym ograniczonym strojeniu.
+- Poza zakresem: automatyczne strojenie po wynikach, publiczna kohorta i fizyczne mobile QA.
+- Walidacja: tabela sześciu wyników z buildem, specjalizacją, czasami progów, transformacjami, wynikiem, przyczyną porażki i oceną czytelności.
+- Zależności i ryzyka: zależy od Milestone'u 30 i działania użytkownika; mała próbka jest wewnętrzną bramką jakości, nie pomiarem statystycznym szerokiej populacji.
 
 ## Ukończone milestone'y
 
