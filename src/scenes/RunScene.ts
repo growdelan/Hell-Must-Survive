@@ -168,6 +168,12 @@ import {
 import { availableUpgrades } from "../progression/Upgrades";
 import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
 import { decideSoulSpawn, getSoulPresentation, SoulLedger } from "../progression/Souls";
+import {
+    isTransformationDamageProtected,
+    resolveTransformationLeviathanDamage,
+    resolveTransformationRecoveryBatch,
+    TransformationRecoveryQueue,
+} from "../progression/TransformationRecovery";
 import { shouldPauseForPortrait } from "../playtest/MobileOrientation";
 
 const worldWidth = 2400;
@@ -282,6 +288,10 @@ export class RunScene extends Phaser.Scene {
     private crusadeDirector!: CrusadeDirector;
     private attackCooldownMs = 0;
     private leviathanProtectionMs = 0;
+    private transformationProtectionUntilMs = 0;
+    private transformationRecoveryVfxUntilMs = 0;
+    private transformationRecoveryVfxRadius = 0;
+    private transformationRecoveryQueue = new TransformationRecoveryQueue();
     private ended = false;
     private devourCooldownMs = 0;
     private facing = { x: 0, y: -1 };
@@ -421,6 +431,7 @@ export class RunScene extends Phaser.Scene {
 
         this.measurePerformance(delta);
 
+        this.applyPendingTransformationRecovery();
         this.session.advance(delta);
         const movementLocked = this.developmentScenarioMode?.kind === "anti-camping";
         if (!movementLocked && (input.x !== 0 || input.y !== 0)) {
@@ -555,6 +566,10 @@ export class RunScene extends Phaser.Scene {
         }
         this.attackCooldownMs = 0;
         this.leviathanProtectionMs = 0;
+        this.transformationProtectionUntilMs = 0;
+        this.transformationRecoveryVfxUntilMs = 0;
+        this.transformationRecoveryVfxRadius = 0;
+        this.transformationRecoveryQueue = new TransformationRecoveryQueue();
         this.ended = false;
         this.devourCooldownMs = 0;
         this.facing = { x: 0, y: -1 };
@@ -645,6 +660,7 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        this.renderTransformationRecovery(activeTimeMs);
         const corruptionGrew = this.advanceCorruptionGrowth(delta, activeTimeMs);
         const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
         enemyAttacks.push(...this.updateEnemyProjectiles(delta, activeTimeMs));
@@ -711,7 +727,12 @@ export class RunScene extends Phaser.Scene {
             this.emitAudioCue("gate-damage");
         }
         const balancedLeviathanDamage = scaleIncomingDamage(
-            tickDamage.leviathan + gabrielDamage,
+            resolveTransformationLeviathanDamage(
+                tickDamage.leviathan,
+                gabrielDamage,
+                activeTimeMs,
+                this.transformationProtectionUntilMs,
+            ),
             playtestBalanceProfile.incomingLeviathanDamageMultiplier,
         );
         const balancedGateDamage = scaleIncomingDamage(
@@ -1333,7 +1354,7 @@ export class RunScene extends Phaser.Scene {
                 return [];
             }
             return [{ target: "gate", damage: definition.gateDamage }];
-        } else if (this.leviathanProtectionMs <= 0) {
+        } else if (!this.isLeviathanProtected(activeTimeMs)) {
             this.leviathanProtectionMs = 280;
             return [{ target: "leviathan", damage: definition.leviathanDamage }];
         }
@@ -1365,7 +1386,7 @@ export class RunScene extends Phaser.Scene {
                     enemy.image.setVelocity(0, 0);
                     const effect = enemyAbilityDefinitions.paladin.effect;
                     const hits = isPointInAbilityRadius(enemy.image, this.leviathan, effect.radius)
-                        && this.leviathanProtectionMs <= 0;
+                        && !this.isLeviathanProtected(activeTimeMs);
                     if (hits) {
                         this.leviathanProtectionMs = 280;
                         this.leviathanSlows.push({
@@ -1393,7 +1414,7 @@ export class RunScene extends Phaser.Scene {
             }
             enemy.abilityTelegraph = undefined;
             enemy.abilityCooldownMs = execution.definition.cooldownMs;
-            return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution) };
+            return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution, activeTimeMs) };
         }
 
         if (enemy.role === "siege-engine") {
@@ -1429,7 +1450,7 @@ export class RunScene extends Phaser.Scene {
                 }
                 enemy.abilityTelegraph = undefined;
                 enemy.abilityCooldownMs = execution.definition.cooldownMs;
-                return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution) };
+                return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution, activeTimeMs) };
             }
             if (enemy.abilityCooldownMs <= 0) {
                 enemy.abilityTelegraph = beginEnemyAbility(
@@ -1502,6 +1523,7 @@ export class RunScene extends Phaser.Scene {
     private resolveEnemyAbilityExecution(
         enemy: EnemyEntity,
         execution: EnemyAbilityExecution,
+        activeTimeMs: number,
     ): readonly EnemyAttack[] {
         const effect = execution.effect;
         if (effect.kind === "projectile") {
@@ -1536,7 +1558,7 @@ export class RunScene extends Phaser.Scene {
         }
         const impact = resolveSiegeImpact(execution.target, this.leviathan);
         this.attackGraphics.fillStyle(0xff7b38, 0.32).fillCircle(execution.target.x, execution.target.y, effect.radius);
-        const hitsLeviathan = impact.leviathanDamage > 0 && this.leviathanProtectionMs <= 0;
+        const hitsLeviathan = impact.leviathanDamage > 0 && !this.isLeviathanProtected(activeTimeMs);
         if (hitsLeviathan) {
             this.leviathanProtectionMs = 280;
         }
@@ -1576,7 +1598,8 @@ export class RunScene extends Phaser.Scene {
             projectile.x += projectile.velocityX * delta / 1_000;
             projectile.y += projectile.velocityY * delta / 1_000;
             this.attackGraphics.fillStyle(0xf7d36b, 0.95).fillCircle(projectile.x, projectile.y, 7);
-            if (isPointInAbilityRadius(projectile, this.leviathan, 46) && this.leviathanProtectionMs <= 0) {
+            if (isPointInAbilityRadius(projectile, this.leviathan, 46)
+                && !this.isLeviathanProtected(activeTimeMs)) {
                 projectile.hit = true;
                 projectile.endsAtMs = activeTimeMs;
                 this.leviathanProtectionMs = 280;
@@ -1597,7 +1620,7 @@ export class RunScene extends Phaser.Scene {
                 zone.tickMs,
                 activeTimeMs,
                 isPointInAbilityRadius(zone, this.leviathan, zone.radius),
-                this.leviathanProtectionMs,
+                this.getLeviathanProtectionMs(activeTimeMs),
             );
             zone.nextTickAtMs = tick.nextTickAtMs;
             if (tick.appliesDamage) {
@@ -2270,6 +2293,17 @@ export class RunScene extends Phaser.Scene {
             });
         }
         const after = this.session.getSnapshot();
+        this.transformationRecoveryQueue.observe({
+            gluttonyAwakened: before.gluttonyAwakened,
+            abyssAwakened: before.abyssAwakened,
+            hellspawnAwakened: before.hellspawnAwakened,
+            ascendant: before.ascendantPath !== undefined,
+        }, {
+            gluttonyAwakened: after.gluttonyAwakened,
+            abyssAwakened: after.abyssAwakened,
+            hellspawnAwakened: after.hellspawnAwakened,
+            ascendant: after.ascendantPath !== undefined,
+        });
         if ((!before.gluttonyAwakened && after.gluttonyAwakened)
             || (!before.abyssAwakened && after.abyssAwakened)
             || (!before.hellspawnAwakened && after.hellspawnAwakened)) {
@@ -2320,6 +2354,78 @@ export class RunScene extends Phaser.Scene {
         }
         this.game.events.emit(gameEvents.upgradeUnlocked, this.pendingUpgradeUnlock);
         this.pendingUpgradeUnlock = undefined;
+    }
+
+    private applyPendingTransformationRecovery(): void {
+        const recoveries = this.transformationRecoveryQueue.consume(!this.pauseReasons.isPaused);
+        if (recoveries.length === 0) {
+            return;
+        }
+
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const batch = resolveTransformationRecoveryBatch(
+            recoveries,
+            activeTimeMs,
+            this.session.getSnapshot().leviathanMaxHp,
+            this.leviathan,
+            this.enemies.map((enemy) => ({
+                id: enemy.id,
+                role: enemy.role,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                collisionRadius: enemyDefinitions[enemy.role].collisionRadius,
+            })),
+            { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
+            gateBounds,
+        );
+        if (batch === undefined) {
+            return;
+        }
+
+        if (batch.clearsTemporarySlows) {
+            this.leviathanSlows = [];
+        }
+        this.session.healLeviathan(batch.healingAmount);
+        this.transformationProtectionUntilMs = Math.max(
+            this.transformationProtectionUntilMs,
+            batch.protectionUntilMs,
+        );
+        this.transformationRecoveryVfxUntilMs = Math.max(
+            this.transformationRecoveryVfxUntilMs,
+            batch.vfxUntilMs,
+        );
+        this.transformationRecoveryVfxRadius = Math.max(this.transformationRecoveryVfxRadius, batch.vfxRadius);
+        const enemiesById = new Map(this.enemies.map((enemy) => [enemy.id, enemy]));
+        for (const position of batch.enemyPositions) {
+            enemiesById.get(position.id)?.image.setPosition(position.x, position.y);
+        }
+    }
+
+    private renderTransformationRecovery(activeTimeMs: number): void {
+        if (activeTimeMs >= this.transformationRecoveryVfxUntilMs) {
+            return;
+        }
+        const remaining = Math.min(1, (this.transformationRecoveryVfxUntilMs - activeTimeMs) / 900);
+        this.attackGraphics.fillStyle(0xff6b42, 0.05 + remaining * 0.08)
+            .fillCircle(this.leviathan.x, this.leviathan.y, this.transformationRecoveryVfxRadius);
+        this.attackGraphics.lineStyle(5, 0xffc36b, 0.3 + remaining * 0.45)
+            .strokeCircle(this.leviathan.x, this.leviathan.y, this.transformationRecoveryVfxRadius);
+    }
+
+    private isTransformationProtected(activeTimeMs: number): boolean {
+        return isTransformationDamageProtected(
+            "leviathan",
+            activeTimeMs,
+            this.transformationProtectionUntilMs,
+        );
+    }
+
+    private isLeviathanProtected(activeTimeMs: number): boolean {
+        return this.leviathanProtectionMs > 0 || this.isTransformationProtected(activeTimeMs);
+    }
+
+    private getLeviathanProtectionMs(activeTimeMs: number): number {
+        return Math.max(this.leviathanProtectionMs, this.transformationProtectionUntilMs - activeTimeMs);
     }
 
     private finishRunIfNeeded(): boolean {

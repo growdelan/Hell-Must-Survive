@@ -44,7 +44,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: wyszukiwanie wykonuje się tylko przy spawnie, a scalenie nie może stworzyć niezbieralnej wartości ani ułatwić mechanicznie dużego orba.
 - Wynik: deterministyczna koalescencja zachowuje pełną wartość przy miękkim i twardym limicie, ledger utrzymuje zerową stratę, a skondensowane orby zmieniają wyłącznie prezentację. Profil używa progów 35/31 oraz zasięgów 48/230 i szybkości 420. Walidacja: 41 plików, 312 testów, TypeScript, build Vite oraz smoke 200 dropów z 116 encjami, bilansem 2600/0/2600/0 i bez błędów konsoli.
 
-### Milestone 36 — recovery transformacji (`planned`)
+### Milestone 36 — recovery transformacji (`done`)
 
 - Cel: `Awakens` i `Ascendant` tworzą krótki, czytelny moment odzyskania przestrzeni bez trwałego obniżenia trudności.
 - Zakres: leczenie Lewiatana, usunięcie slow, ochrona, bezobrażeniowe odepchnięcie zwykłych i elit oraz odporność Gabriela.
@@ -52,6 +52,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: `Awakens` ma 200/80/20 px, 12% HP i 900 ms; `Ascendant` 280/140/50 px, 10% HP i 1200 ms; efekt startuje po zamknięciu całego łańcucha wyborów, nie leczy ani nie chroni Wrót i nie przesuwa Gabriela.
 - Walidacja: testy klasyfikacji ról, radialnego kierunku, `enemy.id` w centrum, granic świata/Wrót, kolejki pauz, ochrony, slow, telegrafów, stref, cooldownów i bossa, `./scripts/verify.sh`, smoke recovery.
 - Ryzyka i zależności: efekt nie może uruchomić się podczas pauzy, przerywać zachowań przeciwnika, umożliwiać campingu ani ukrywać zaniedbania Wrót.
+- Wynik: pierwsze `Awakens` i `Ascendant` kolejkują profile recovery uruchamiane dopiero po zamknięciu całego łańcucha wyborów. Recovery leczy wyłącznie Lewiatana, usuwa czasowe slow, daje ochronę liczoną aktywnym czasem i deterministycznie odpycha zwykłych oraz elity bez naruszania granic świata i Wrót; Gabriel pozostaje nieruchomy, a zachowania, telegrafy, strefy i cooldowny nie są resetowane. Po review domknięto ruch do, od i stycznie względem wszystkich boków i narożników Wrót, testowalny plan integracji recovery oraz agregację obrażeń Gabriela pod ochroną. Walidacja: 42 pliki, 326 testów, TypeScript, build Vite oraz smoke `Gluttony Awakens` z leczeniem 418→420, niezmienionym HP Wrót 590, widoczną falą recovery i bez błędów konsoli.
 
 ### Milestone 37 — przejście The Inquisition i profile naporu P0 (`planned`)
 

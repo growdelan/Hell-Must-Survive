@@ -4,13 +4,14 @@
 
 - Milestone'y 0–32 są ukończone; PRD 001 i PRD 002 przeszły automatyczne walidacje, niezależne review oraz wspólną ręczną bramkę.
 - Wydanie `v0.3.1` zostało opublikowane jako poprawka po `v0.3.0`: ukrywa joystick dotykowy na desktopie i zwiększa bazową szerokość siedmiu ludzkich ról do 56 px bez zmiany hitboxów.
-- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone'y 33–35 są ukończone, Milestone'y 36–43 mają status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
+- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone'y 33–36 są ukończone, Milestone'y 37–43 mają status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
 - P0 obejmuje seed/replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu i zdolności, handoff do Gabriela oraz czytelność decyzji i wyniku.
 - Telemetria, IndexedDB, eksport danych, continuous-run harness, baseline `v0.3.1` i osobne automatyczne lub ręczne bramki danych zostały usunięte z zakresu. Użytkownik sam oceni balans na osobnym branchu.
 - Poza obecnym zakresem: P1/P2 audytu balansu, nowe role i buildy, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy oraz Steam.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-23: Milestone 36 po review — `./scripts/verify.sh` OK; 42 pliki testowe, 326 testów, TypeScript i produkcyjny build Vite. Poprawki rozróżniają ruch do, od i stycznie względem wszystkich boków i narożników Wrót oraz dodają testowalny plan integracji leczenia, ochrony aktywnym czasem, slow, zachowania zdolności, braku ochrony Wrót i agregacji obrażeń Gabriela. Smoke `Gluttony Awakens` potwierdził leczenie Lewiatana 418→420, niezmienione HP Wrót 590, widoczną falę recovery i brak błędów oraz ostrzeżeń konsoli.
 - 2026-08-23: Milestone 35 — `./scripts/verify.sh` OK; 41 plików testowych, 312 testów, TypeScript i produkcyjny build Vite. Smoke 200 dropów Souls potwierdził koalescencję do 116 encji przy limicie 144, największą wartość 1105 ze skalą 1,55, bilans `2600 = 0 + 2600`, `soulsLost = 0` oraz brak błędów i ostrzeżeń konsoli.
 - 2026-08-23: Milestone 34 po review — `./scripts/verify.sh` OK; 40 plików testowych, 301 testów, TypeScript i produkcyjny build Vite. Test regresyjny oraz smoke skumulowanych level-upów z wyborem `Devouring Maw` i `Grasp of the Abyss` potwierdziły agregację wszystkich siedmiu odblokowanych kart po zamknięciu kolejki, bez nadpisania pierwszego komunikatu i bez błędów konsoli. Smoke test desktop 1280×720 i mobilnego viewportu landscape 800×450 potwierdził też trzy rdzenie pierwszej oferty i czytelne etykiety.
 - 2026-08-23: Milestone 33 — `./scripts/verify.sh` OK; 40 plików testowych, 280 testów, TypeScript i produkcyjny build Vite. Smoke test wyniku potwierdził, że `Powtórz ten seed` zachowuje `424242`, a `Nowy run` zmienił seed z `2275225122` na `3273923201`; brak błędów konsoli.
@@ -27,12 +28,12 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 36 — recovery transformacji. Nie wdrażać telemetrii, baseline'u, harnessu ani osobnych bramek danych.
+Rozpocząć Milestone 37 — przejście The Inquisition i profile naporu P0. Nie wdrażać telemetrii, baseline'u, harnessu ani osobnych bramek danych.
 
 ## Handoff
 
 - Corruption pozostaje systemem pomocniczym, nie czwartym buildem ani warunkiem zwycięstwa.
 - Progi Corruption pozostają odblokowane po czyszczeniu Gabriela, a Exorcism lokalnie tłumi wszystkie efekty.
 - Liczby P0 są profilem startowym; użytkownik może je później dostroić po własnych runach bez formalnej bramki porównawczej.
-- Wszystkie decyzje implementacyjne P0 są zamknięte; nic nie blokuje rozpoczęcia Milestone'u 36.
+- Wszystkie decyzje implementacyjne P0 są zamknięte; nic nie blokuje rozpoczęcia Milestone'u 37.
 - Do wznowienia wystarczą `STATUS.md`, aktywna część `ROADMAP.md`, `spec.md`, [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz podlinkowany tam pakiet analityczny.
