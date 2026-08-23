@@ -13,6 +13,7 @@ export const gameEvents = {
     gateWarning: "gate-warning",
     upgradeOfferChanged: "upgrade-offer-changed",
     upgradeChosen: "upgrade-chosen",
+    upgradeUnlocked: "upgrade-unlocked",
     corruptionChoiceChanged: "corruption-choice-changed",
     corruptionSpecializationChosen: "corruption-specialization-chosen",
     crusadePhaseAnnounced: "crusade-phase-announced",
@@ -51,6 +52,11 @@ export type AudioCuePayload = AudioCue;
 export type RunSnapshotPayload = RunSnapshot;
 export interface UpgradeOfferPayload {
     readonly cards: readonly UpgradeCard[];
+}
+
+export interface UpgradeUnlockedPayload {
+    readonly coreName: string;
+    readonly unlockedNames: readonly string[];
 }
 
 export interface CorruptionChoiceOption {

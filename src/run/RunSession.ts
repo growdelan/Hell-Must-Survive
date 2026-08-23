@@ -3,6 +3,7 @@ import { SeededRandom } from "../progression/SeededRandom";
 import {
     createUpgradeOffer,
     availableUpgrades,
+    getLegalUpgradeDefinitions,
     isHybridUpgrade,
     type UpgradeCard,
     type UpgradeDefinition,
@@ -121,6 +122,8 @@ export class RunSession {
     private readonly upgradeRanks = new Map<string, number>();
     private readonly hybridOfferDeadlines = new Map<string, number>();
     private readonly offeredHybridIds = new Set<string>();
+    private offersPrepared = 0;
+    private lastUnlockedUpgradeNames: readonly string[] = [];
     private devouredEnemies = 0;
     private bottomlessProgress = 0;
     private gluttonyAwakened = false;
@@ -306,6 +309,7 @@ export class RunSession {
             return false;
         }
 
+        const legalBefore = new Set(this.getLegalDefinitions().map((definition) => definition.id));
         this.upgradeRanks.set(upgradeId, (this.upgradeRanks.get(upgradeId) ?? 0) + 1);
         const selectedPath = this.upgradeDefinitions.find((definition) => definition.id === upgradeId)?.path;
         this.refreshTransformations();
@@ -319,6 +323,9 @@ export class RunSession {
         } else if (selectedPath === "hellspawn" && hellspawnPoints >= hellspawnAscendantThreshold) {
             this.tryClaimAscendant(selectedPath);
         }
+        this.lastUnlockedUpgradeNames = this.getLegalDefinitions()
+            .filter((definition) => !legalBefore.has(definition.id))
+            .map((definition) => definition.name);
         this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
         this.currentOffer = [];
         if (this.pendingLevelUps > 0) {
@@ -330,6 +337,10 @@ export class RunSession {
 
     public getUpgradeRank(upgradeId: string): number {
         return this.upgradeRanks.get(upgradeId) ?? 0;
+    }
+
+    public getLastUnlockedUpgradeNames(): readonly string[] {
+        return this.lastUnlockedUpgradeNames;
     }
 
     public getBroodLimit(): number {
@@ -471,19 +482,15 @@ export class RunSession {
     }
 
     private prepareNextOffer(): void {
-        const pathPoints = {
-            gluttony: this.getPathPoints("gluttony"),
-            abyss: this.getPathPoints("abyss"),
-            hellspawn: this.getPathPoints("hellspawn"),
-        } satisfies Record<UpgradePath, number>;
+        const pathPoints = this.getPathPointRecord();
+        const beforeFirstAwakens = !this.gluttonyAwakened && !this.abyssAwakened && !this.hellspawnAwakened;
+        const legalIds = new Set(this.getLegalDefinitions(pathPoints).map((definition) => definition.id));
         for (const definition of this.upgradeDefinitions) {
             if (!isHybridUpgrade(definition) || this.getUpgradeRank(definition.id) > 0
                 || this.offeredHybridIds.has(definition.id) || this.hybridOfferDeadlines.has(definition.id)) {
                 continue;
             }
-            const eligible = Object.entries(definition.requiredPathPoints ?? {}).every(([path, required]) =>
-                pathPoints[path as UpgradePath] >= (required ?? 0));
-            if (eligible) {
+            if (legalIds.has(definition.id)) {
                 this.hybridOfferDeadlines.set(definition.id, 3);
             }
         }
@@ -493,7 +500,11 @@ export class RunSession {
         this.currentOffer = createUpgradeOffer(this.upgradeDefinitions, this.upgradeRanks, this.random, 3, {
             pathPoints,
             guaranteedUpgradeIds,
+            firstOffer: this.offersPrepared === 0 && this.upgradeRanks.size === 0,
+            ...(beforeFirstAwakens ? { leadingPath: this.getLeadingPath(pathPoints) } : {}),
+            protectImmediatelyFunctionalSlot: beforeFirstAwakens,
         });
+        this.offersPrepared += 1;
         const offeredIds = new Set(this.currentOffer.map((card) => card.id));
         for (const [id, remainingOffers] of this.hybridOfferDeadlines) {
             if (offeredIds.has(id)) {
@@ -518,6 +529,26 @@ export class RunSession {
         } else {
             this.phase = this.externallyPaused ? "paused" : "playing";
         }
+    }
+
+    private getPathPointRecord(): Record<UpgradePath, number> {
+        return {
+            gluttony: this.getPathPoints("gluttony"),
+            abyss: this.getPathPoints("abyss"),
+            hellspawn: this.getPathPoints("hellspawn"),
+        };
+    }
+
+    private getLegalDefinitions(
+        pathPoints: Readonly<Record<UpgradePath, number>> = this.getPathPointRecord(),
+    ): UpgradeDefinition[] {
+        return getLegalUpgradeDefinitions(this.upgradeDefinitions, this.upgradeRanks, pathPoints);
+    }
+
+    private getLeadingPath(pathPoints: Readonly<Record<UpgradePath, number>>): UpgradePath | undefined {
+        const paths = ["gluttony", "abyss", "hellspawn"] as const;
+        const highest = Math.max(...paths.map((path) => pathPoints[path]));
+        return highest > 0 ? paths.find((path) => pathPoints[path] === highest) : undefined;
     }
 
     private isEnded(): boolean {

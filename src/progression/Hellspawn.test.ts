@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
     BroodSystem,
     BroodDefeatResolver,
+    getBroodmotherIntervalMs,
+    getBroodWithinChance,
     getInfernalSpinesProfile,
     getInfernalSpinesVfxExtension,
     resolveBroodExplosion,
@@ -19,6 +21,15 @@ const fullRanks: HellspawnRanks = {
 };
 
 describe("ścieżka Hellspawn", () => {
+    it("stosuje wartości P0 wyłącznie dla pierwszych rang źródeł i kolców", () => {
+        expect(getBroodWithinChance(1)).toBe(0.28);
+        expect(getBroodWithinChance(2)).toBe(0.38);
+        expect(getBroodmotherIntervalMs(1)).toBe(6500);
+        expect(getBroodmotherIntervalMs(2)).toBe(5000);
+        expect(getInfernalSpinesProfile(1)).toMatchObject({ damage: 38, range: 145 });
+        expect(getInfernalSpinesProfile(2)).toMatchObject({ damage: 48, range: 165 });
+    });
+
     it("każda z pięciu kart ma trzy stopniowane rangi efektu", () => {
         const system = new BroodSystem({ maxActive: 30 }, 7);
         system.setBuild(fullRanks, false);
@@ -95,7 +106,7 @@ describe("ścieżka Hellspawn", () => {
     it("Broodmother rodzi cyklicznie, a Corruption przyspiesza aktywny pomiot", () => {
         const mother = new BroodSystem({ maxActive: 8 });
         mother.setBuild({ ...fullRanks, broodmother: 1 }, false);
-        mother.advance(6999, { x: 0, y: 0 }, []);
+        mother.advance(6499, { x: 0, y: 0 }, []);
         expect(mother.getActive()).toEqual([]);
         mother.advance(1, { x: 0, y: 0 }, []);
         expect(mother.getActive()).toEqual([expect.objectContaining({ kind: "hellspawn" })]);

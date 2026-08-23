@@ -2,6 +2,12 @@ import { SeededRandom } from "./SeededRandom";
 
 export type UpgradePath = "gluttony" | "abyss" | "hellspawn";
 
+export interface UpgradePrerequisite {
+    readonly upgradeIds: readonly string[];
+    readonly mode: "all" | "any";
+    readonly label: string;
+}
+
 export interface UpgradeDefinition {
     readonly id: string;
     readonly name: string;
@@ -9,6 +15,8 @@ export interface UpgradeDefinition {
     readonly maxRank: number;
     readonly descriptions: readonly string[];
     readonly requiredPathPoints?: Readonly<Partial<Record<UpgradePath, number>>>;
+    readonly prerequisite?: UpgradePrerequisite;
+    readonly core?: boolean;
     readonly effect:
         | "devour"
         | "feast"
@@ -48,6 +56,7 @@ export const gluttonyUpgrades: readonly UpgradeDefinition[] = [
             "Szerszy stożek pożera do 2 zwykłych wrogów.",
             "Wielka paszcza pożera do 3 wrogów częściej.",
         ],
+        core: true,
         effect: "devour",
     },
     {
@@ -60,6 +69,7 @@ export const gluttonyUpgrades: readonly UpgradeDefinition[] = [
             "Silniejsze leczenie płynie z każdej ofiary.",
             "Uczta przywraca znaczną część utraconego HP.",
         ],
+        prerequisite: { upgradeIds: ["devouring-maw"], mode: "all", label: "DEVOURING MAW" },
         effect: "feast",
     },
     {
@@ -72,6 +82,7 @@ export const gluttonyUpgrades: readonly UpgradeDefinition[] = [
             "Progi dają większy przyrost maksymalnego HP.",
             "Największy przyrost zachowuje aktualną proporcję HP.",
         ],
+        prerequisite: { upgradeIds: ["devouring-maw"], mode: "all", label: "DEVOURING MAW" },
         effect: "maxHp",
     },
     {
@@ -84,6 +95,7 @@ export const gluttonyUpgrades: readonly UpgradeDefinition[] = [
             "Eksplozja ma większy promień i obrażenia.",
             "Największy wybuch przygotowuje dużą plamę Corruption.",
         ],
+        prerequisite: { upgradeIds: ["devouring-maw"], mode: "all", label: "DEVOURING MAW" },
         effect: "rupture",
     },
     {
@@ -111,6 +123,7 @@ export const abyssUpgrades: readonly UpgradeDefinition[] = [
             "Macki uderzają mocniej i częściej.",
             "Otchłań odpowiada szybkim, ciężkim ciosem.",
         ],
+        core: true,
         effect: "tentacle",
     },
     {
@@ -123,6 +136,7 @@ export const abyssUpgrades: readonly UpgradeDefinition[] = [
             "Trzy macki rozdzielają się między cele.",
             "Cztery macki oplatają hordę jednocześnie.",
         ],
+        prerequisite: { upgradeIds: ["grasp-of-the-abyss"], mode: "all", label: "GRASP OF THE ABYSS" },
         effect: "tentacleCount",
     },
     {
@@ -135,6 +149,7 @@ export const abyssUpgrades: readonly UpgradeDefinition[] = [
             "Silniejszy chwyt obejmuje więcej ofiar.",
             "Najsilniejszy chwyt wciąga szeroki fragment hordy.",
         ],
+        prerequisite: { upgradeIds: ["grasp-of-the-abyss"], mode: "all", label: "GRASP OF THE ABYSS" },
         effect: "tentaclePull",
     },
     {
@@ -147,6 +162,7 @@ export const abyssUpgrades: readonly UpgradeDefinition[] = [
             "Wyszukują cele przez większą część hordy.",
             "Długie, cienkie macki przecinają pole walki.",
         ],
+        prerequisite: { upgradeIds: ["grasp-of-the-abyss"], mode: "all", label: "GRASP OF THE ABYSS" },
         effect: "tentacleRange",
     },
     {
@@ -159,6 +175,7 @@ export const abyssUpgrades: readonly UpgradeDefinition[] = [
             "Macki szybciej reagują z wielu kierunków.",
             "Rój oczu kieruje każdym ramieniem osobno.",
         ],
+        prerequisite: { upgradeIds: ["grasp-of-the-abyss"], mode: "all", label: "GRASP OF THE ABYSS" },
         effect: "tentacleCoordination",
     },
 ];
@@ -198,6 +215,7 @@ export const hellspawnUpgrades: readonly UpgradeDefinition[] = [
             "Dłuższe kolce trafiają dwa cele.",
             "Korona kolców szybko przebija do czterech celów.",
         ],
+        core: true,
         effect: "infernalSpines",
     },
     {
@@ -210,6 +228,11 @@ export const hellspawnUpgrades: readonly UpgradeDefinition[] = [
             "Eksplozja jest większa, silniejsza i zostawia Corruption.",
             "Rozległe pęknięcie pozostawia dużą plamę Corruption.",
         ],
+        prerequisite: {
+            upgradeIds: ["brood-within", "parasitic-birth", "broodmother", "brood-feast", "tentacled-brood"],
+            mode: "any",
+            label: "ŹRÓDŁA HELLSPAWNÓW",
+        },
         effect: "livingCarcass",
     },
     {
@@ -234,6 +257,11 @@ export const hybridUpgrades: readonly UpgradeDefinition[] = [
         maxRank: 1,
         descriptions: ["Macki podają schwytane zwykłe cele do paszczy i uruchamiają efekty Devour."],
         requiredPathPoints: { gluttony: 3, abyss: 3 },
+        prerequisite: {
+            upgradeIds: ["devouring-maw", "grasp-of-the-abyss"],
+            mode: "all",
+            label: "DEVOURING MAW + GRASP OF THE ABYSS",
+        },
         effect: "feedingTentacles",
     },
     {
@@ -243,6 +271,7 @@ export const hybridUpgrades: readonly UpgradeDefinition[] = [
         maxRank: 1,
         descriptions: ["Pożarta ofiara może dojrzeć w Hellspawna z zachowaniem limitu pomiotu."],
         requiredPathPoints: { gluttony: 3, hellspawn: 3 },
+        prerequisite: { upgradeIds: ["devouring-maw"], mode: "all", label: "DEVOURING MAW" },
         effect: "broodFeast",
     },
     {
@@ -252,6 +281,7 @@ export const hybridUpgrades: readonly UpgradeDefinition[] = [
         maxRank: 1,
         descriptions: ["Macki zakażają trafione cele, które po śmierci rodzą Hellspawna."],
         requiredPathPoints: { abyss: 3, hellspawn: 3 },
+        prerequisite: { upgradeIds: ["grasp-of-the-abyss"], mode: "all", label: "GRASP OF THE ABYSS" },
         effect: "tentacledBrood",
     },
 ];
@@ -267,6 +297,9 @@ export const milestoneThreeUpgrades = gluttonyUpgrades;
 export interface UpgradeOfferOptions {
     readonly pathPoints?: Readonly<Partial<Record<UpgradePath, number>>>;
     readonly guaranteedUpgradeIds?: readonly string[];
+    readonly firstOffer?: boolean;
+    readonly leadingPath?: UpgradePath;
+    readonly protectImmediatelyFunctionalSlot?: boolean;
 }
 
 export function createUpgradeOffer(
@@ -276,17 +309,66 @@ export function createUpgradeOffer(
     count = 3,
     options: UpgradeOfferOptions = {},
 ): UpgradeCard[] {
-    const legal = definitions.filter((definition) => (ranks.get(definition.id) ?? 0) < definition.maxRank
-        && meetsPathRequirements(definition, options.pathPoints));
     const safeCount = Math.max(0, count);
+    const legal = getLegalUpgradeDefinitions(definitions, ranks, options.pathPoints);
+    if (options.firstOffer) {
+        const cores = legal.filter((definition) => definition.core);
+        if (cores.length > 0) {
+            return toCards(random.shuffle(cores).slice(0, safeCount), ranks);
+        }
+    }
     const legalById = new Map(legal.map((definition) => [definition.id, definition]));
-    const guaranteed = [...new Set(options.guaranteedUpgradeIds ?? [])]
-        .flatMap((id) => legalById.get(id) ?? [])
-        .slice(0, safeCount);
-    const guaranteedIds = new Set(guaranteed.map((definition) => definition.id));
-    const selected = [...guaranteed, ...random.shuffle(legal.filter((definition) => !guaranteedIds.has(definition.id)))]
-        .slice(0, safeCount);
-    return selected.map((definition) => {
+    const ordered = random.shuffle(legal);
+    const selected: UpgradeDefinition[] = [];
+    const addFirst = (predicate: (definition: UpgradeDefinition) => boolean): void => {
+        const candidate = ordered.find((definition) => !selected.includes(definition) && predicate(definition));
+        if (candidate !== undefined && selected.length < safeCount) {
+            selected.push(candidate);
+        }
+    };
+
+    if (options.leadingPath !== undefined) {
+        addFirst((definition) => definition.path === options.leadingPath && isImmediatelyFunctionalUpgrade(definition));
+        if (!selected.some((definition) => definition.path === options.leadingPath)) {
+            addFirst((definition) => definition.path === options.leadingPath);
+        }
+    }
+    if (options.protectImmediatelyFunctionalSlot && !selected.some(isImmediatelyFunctionalUpgrade)) {
+        addFirst(isImmediatelyFunctionalUpgrade);
+    }
+    for (const id of [...new Set(options.guaranteedUpgradeIds ?? [])]) {
+        const definition = legalById.get(id);
+        if (definition !== undefined && !selected.includes(definition) && selected.length < safeCount) {
+            selected.push(definition);
+        }
+    }
+    for (const definition of ordered) {
+        if (!selected.includes(definition) && selected.length < safeCount) {
+            selected.push(definition);
+        }
+    }
+    return toCards(selected, ranks);
+}
+
+export function getLegalUpgradeDefinitions(
+    definitions: readonly UpgradeDefinition[],
+    ranks: ReadonlyMap<string, number>,
+    pathPoints: Readonly<Partial<Record<UpgradePath, number>>> = {},
+): UpgradeDefinition[] {
+    return definitions.filter((definition) => (ranks.get(definition.id) ?? 0) < definition.maxRank
+        && meetsPathRequirements(definition, pathPoints)
+        && meetsPrerequisite(definition, ranks));
+}
+
+export function isImmediatelyFunctionalUpgrade(definition: UpgradeDefinition): boolean {
+    return definition.prerequisite === undefined && !isHybridUpgrade(definition);
+}
+
+function toCards(
+    definitions: readonly UpgradeDefinition[],
+    ranks: ReadonlyMap<string, number>,
+): UpgradeCard[] {
+    return definitions.map((definition) => {
         const currentRank = ranks.get(definition.id) ?? 0;
         return {
             ...definition,
@@ -307,4 +389,15 @@ function meetsPathRequirements(
 ): boolean {
     return Object.entries(definition.requiredPathPoints ?? {}).every(([path, required]) =>
         (pathPoints[path as UpgradePath] ?? 0) >= (required ?? 0));
+}
+
+function meetsPrerequisite(definition: UpgradeDefinition, ranks: ReadonlyMap<string, number>): boolean {
+    const prerequisite = definition.prerequisite;
+    if (prerequisite === undefined) {
+        return true;
+    }
+    const hasUpgrade = (id: string): boolean => (ranks.get(id) ?? 0) > 0;
+    return prerequisite.mode === "all"
+        ? prerequisite.upgradeIds.every(hasUpgrade)
+        : prerequisite.upgradeIds.some(hasUpgrade);
 }

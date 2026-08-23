@@ -64,7 +64,14 @@ import {
 } from "../corruption/CorruptionSpecializations";
 import { corruptionChoicePayload } from "../corruption/CorruptionChoices";
 import { getCorruptionTerrainPolicy } from "../presentation/CorruptionArt";
-import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
+import { mergeUpgradeUnlockPayload } from "../presentation/UpgradeCardPresentation";
+import {
+    gameEvents,
+    registryKeys,
+    type GateWarningPayload,
+    type PauseChangedPayload,
+    type UpgradeUnlockedPayload,
+} from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { hasRunEnded, RunSession } from "../run/RunSession";
@@ -288,6 +295,7 @@ export class RunScene extends Phaser.Scene {
     private corruptionSpikesPool!: TimedEffectPool<ActiveCorruptionOffenseEffect>;
     private lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
     private pendingCrimsonDeathHealing = 0;
+    private pendingUpgradeUnlock: UpgradeUnlockedPayload | undefined;
     private tentacleCooldownMs = 0;
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
@@ -560,6 +568,7 @@ export class RunScene extends Phaser.Scene {
         this.skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
         this.lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
         this.pendingCrimsonDeathHealing = 0;
+        this.pendingUpgradeUnlock = undefined;
         this.broodVisuals = [];
         this.infernalSpinesCooldownMs = 0;
         this.infernalSpinesVfxMs = 0;
@@ -2192,8 +2201,15 @@ export class RunScene extends Phaser.Scene {
 
     private readonly handleUpgradeChosen = (upgradeId: string): void => {
         const before = this.session.getSnapshot();
+        const selectedCard = this.session.getUpgradeOffer().find((card) => card.id === upgradeId);
         if (!this.session.chooseUpgrade(upgradeId)) {
             return;
+        }
+        if (selectedCard?.core && selectedCard.currentRank === 0) {
+            this.pendingUpgradeUnlock = mergeUpgradeUnlockPayload(this.pendingUpgradeUnlock, {
+                coreName: selectedCard.name,
+                unlockedNames: this.session.getLastUnlockedUpgradeNames(),
+            });
         }
         const after = this.session.getSnapshot();
         if ((!before.gluttonyAwakened && after.gluttonyAwakened)
@@ -2219,6 +2235,9 @@ export class RunScene extends Phaser.Scene {
             this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
         }
         this.applyPauseState();
+        if (!hasNextChoice) {
+            this.flushPendingUpgradeUnlock();
+        }
     };
 
     private readonly handleCorruptionSpecializationChosen = (specialization: CorruptionSpecialization): void => {
@@ -2234,7 +2253,16 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         this.applyPauseState();
+        this.flushPendingUpgradeUnlock();
     };
+
+    private flushPendingUpgradeUnlock(): void {
+        if (this.pendingUpgradeUnlock === undefined) {
+            return;
+        }
+        this.game.events.emit(gameEvents.upgradeUnlocked, this.pendingUpgradeUnlock);
+        this.pendingUpgradeUnlock = undefined;
+    }
 
     private finishRunIfNeeded(): boolean {
         const result = this.session.getResult();

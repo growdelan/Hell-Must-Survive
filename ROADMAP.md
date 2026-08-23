@@ -24,7 +24,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: migracja RNG nie może zmienić kolejności zdarzeń w replay ani dopuścić bezpośredniego `Math.random` w domenie.
 - Wynik: produkcyjny root seed korzysta z Web Crypto i niezerowego fallbacku, a nazwane strumienie izolują oferty, krucjatę, zdolności, Corruption i pomiot. Ekran wyniku obsługuje nowy run oraz replay bez produkcyjnego parametru URL. Walidacja: 40 plików testowych, 280 testów, TypeScript, build Vite i smoke test obu akcji wyniku.
 
-### Milestone 34 — funkcjonalne oferty i rdzenie buildu (`planned`)
+### Milestone 34 — funkcjonalne oferty i rdzenie buildu (`done`)
 
 - Cel: żadna legalna oferta nie zawiera martwej karty, a pierwszy wybór zawsze uruchamia wyrazisty rdzeń ścieżki.
 - Zakres: dokładne prerekwizyty bazowe i hybrydowe, pięć źródeł Hellspawnów, pierwsza oferta rdzeni, trzy gwarancje slotów, etykiety kart, dwusekundowy komunikat odblokowania oraz startowe wartości sześciu pierwszych rang.
@@ -32,6 +32,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: pierwsza oferta to trzy rdzenie; każdy działa w 7 s; wszystkie trzy sloty są legalne; etykiety rdzenia/zależności/hybrydy są poprawne; wybór rdzenia ogłasza właściwe karty; gwarancja hybrydy nie usuwa funkcjonalnego slotu.
 - Walidacja: pełna macierz prerekwizytów i źródeł Hellspawnów, testy slotów, seeda, etykiet, komunikatu i terminu hybryd, `./scripts/verify.sh`, smoke test desktop/mobile.
 - Ryzyka i zależności: zależy od Milestone'u 33; dodatkowe copy nie może przepełniać kart ani sugerować, że `Infernal Spines` jest źródłem Hellspawnów.
+- Wynik: pierwsza oferta zawiera trzy seedowane rdzenie, a maszynowe prerekwizyty usuwają martwe karty i rozróżniają pięć źródeł Hellspawnów od `Infernal Spines`. Do pierwszego `Awakens` polityka slotów chroni prowadzącą ścieżkę, samodzielnie działającą kartę i termin hybrydy. Karty pokazują etykiety wymagań, a odblokowania kolejnych rdzeni są agregowane i ogłaszane po zamknięciu całej kolejki wyborów; sześć pierwszych rang używa profilu P0. Walidacja: 40 plików, 301 testów, TypeScript, build Vite oraz smoke test 1280×720, mobilnego viewportu 800×450 i skumulowanych level-upów z dwoma rdzeniami bez błędów konsoli.
 
 ### Milestone 35 — bezstratne Souls i krzywa wczesnej progresji (`planned`)
 

@@ -34,7 +34,7 @@ const ruptureProfiles: readonly RuptureProfile[] = [
     { radius: 150, damage: 62, corruptionRadius: 150 },
 ];
 const secondMouthProfiles: readonly SecondMouthProfile[] = [
-    { cooldownMs: 3600, range: 125, maxTargets: 1, damage: 36 },
+    { cooldownMs: 3300, range: 145, maxTargets: 1, damage: 42 },
     { cooldownMs: 2800, range: 155, maxTargets: 1, damage: 48 },
     { cooldownMs: 2100, range: 185, maxTargets: 2, damage: 62 },
 ];

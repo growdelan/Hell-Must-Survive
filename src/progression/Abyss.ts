@@ -53,8 +53,8 @@ export interface AbyssVisualProfile {
     readonly eyeCount: number;
 }
 
-const graspDamage = [34, 48, 64] as const;
-const graspCooldownMs = [1900, 1520, 1220] as const;
+const graspDamage = [38, 48, 64] as const;
+const graspCooldownMs = [1800, 1520, 1220] as const;
 const tentacleBaseRange = 210;
 const reachDistance = [0, 70, 140, 210] as const;
 const pullDistance = [0, 34, 50, 68] as const;

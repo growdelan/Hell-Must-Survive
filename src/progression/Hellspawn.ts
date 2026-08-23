@@ -81,6 +81,14 @@ export interface BroodDefeatResolution {
     readonly spawned: readonly BroodEntitySnapshot[];
 }
 
+export function getBroodWithinChance(rank: number): number {
+    return [0, 0.28, 0.38, 0.55][clampRank(rank)]!;
+}
+
+export function getBroodmotherIntervalMs(rank: number): number | undefined {
+    return [undefined, 6500, 5000, 3400][clampRank(rank)];
+}
+
 interface BroodSlot {
     readonly id: number;
     active: boolean;
@@ -188,7 +196,7 @@ export class BroodSystem {
             return [];
         }
         const spawned: BroodEntitySnapshot[] = [];
-        const broodChance = [0, 0.22, 0.38, 0.55][this.ranks.broodWithin]!;
+        const broodChance = getBroodWithinChance(this.ranks.broodWithin);
         if (this.random.next() < broodChance) {
             pushIfDefined(spawned, this.spawn("larva", origin));
         }
@@ -304,7 +312,7 @@ export class BroodSystem {
             this.broodmotherAccumulatorMs = 0;
             return;
         }
-        const intervalMs = [0, 7000, 5000, 3400][rank]!;
+        const intervalMs = getBroodmotherIntervalMs(rank)!;
         this.broodmotherAccumulatorMs += deltaMs;
         while (this.broodmotherAccumulatorMs >= intervalMs) {
             this.broodmotherAccumulatorMs -= intervalMs;
@@ -364,8 +372,8 @@ export function getInfernalSpinesProfile(rank: number): InfernalSpinesProfile | 
     }
     return {
         cooldownMs: [0, 2300, 1750, 1250][safeRank]!,
-        range: [0, 125, 165, 210][safeRank]!,
-        damage: [0, 34, 48, 64][safeRank]!,
+        range: [0, 145, 165, 210][safeRank]!,
+        damage: [0, 38, 48, 64][safeRank]!,
         targetCount: [0, 1, 2, 4][safeRank]!,
     };
 }

@@ -33,7 +33,7 @@ describe("specjalizacje Corruption przy Blood Soil", () => {
     });
 
     it("Abyssal rozszerza legalny dystans bezpośredniego ataku o 15% i jest tłumiony lokalnie", () => {
-        const target = { id: 1, x: 150, y: 0, hp: 100, targetClass: "regular" as const };
+        const target = { id: 1, x: 170, y: 0, hp: 100, targetClass: "regular" as const };
         expect(resolveDevour({ x: 0, y: 0 }, { x: 1, y: 0 }, [target], 1)).toEqual([]);
         const multiplier = getDirectAttackRangeMultiplier("abyssal-dominion", "active");
         expect(multiplier).toBe(1.15);
@@ -50,8 +50,8 @@ describe("specjalizacje Corruption przy Blood Soil", () => {
             hp: 100,
             targetClass: "regular" as const,
         });
-        expect(resolveSecondMouth({ x: 0, y: 0 }, { x: 1, y: 0 }, [regular(1, -140)], 1)).toEqual([]);
-        expect(resolveSecondMouth({ x: 0, y: 0 }, { x: 1, y: 0 }, [regular(1, -140)], 1, multiplier)).toHaveLength(1);
+        expect(resolveSecondMouth({ x: 0, y: 0 }, { x: 1, y: 0 }, [regular(1, -160)], 1)).toEqual([]);
+        expect(resolveSecondMouth({ x: 0, y: 0 }, { x: 1, y: 0 }, [regular(1, -160)], 1, multiplier)).toHaveLength(1);
         expect(resolveEndlessMaw({ x: 0, y: 0 }, [regular(2, 280)])).toEqual([]);
         expect(resolveEndlessMaw({ x: 0, y: 0 }, [regular(2, 280)], multiplier)).toHaveLength(1);
         const ranks = { grasp: 1, manyArmed: 0, drag: 0, reach: 0, eyes: 0 };
@@ -59,8 +59,8 @@ describe("specjalizacje Corruption przy Blood Soil", () => {
         expect(resolveTentacleAttack({ x: 0, y: 0 }, [regular(3, 230)], ranks, multiplier)).toHaveLength(1);
         expect(resolveBeneathAllThings({ x: 0, y: 0 }, [regular(4, 450)]).hits).toEqual([]);
         expect(resolveBeneathAllThings({ x: 0, y: 0 }, [regular(4, 450)], multiplier).hits).toHaveLength(1);
-        expect(resolveInfernalSpines({ x: 0, y: 0 }, [regular(5, 140)], 1)).toEqual([]);
-        expect(resolveInfernalSpines({ x: 0, y: 0 }, [regular(5, 140)], 1, multiplier)).toHaveLength(1);
+        expect(resolveInfernalSpines({ x: 0, y: 0 }, [regular(5, 160)], 1)).toEqual([]);
+        expect(resolveInfernalSpines({ x: 0, y: 0 }, [regular(5, 160)], 1, multiplier)).toHaveLength(1);
     });
 
     it("Infernal zadaje 6 surowych obrażeń/s wyłącznie legalnym aktywnym celom", () => {

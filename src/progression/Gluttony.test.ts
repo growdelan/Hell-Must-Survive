@@ -44,6 +44,7 @@ describe("efekty Gluttony", () => {
     });
 
     it("Second Mouth atakuje tylny sektor, rośnie i nie wykonuje elit", () => {
+        expect(getSecondMouthProfile(1)).toMatchObject({ damage: 42, cooldownMs: 3300, range: 145 });
         expect(getSecondMouthProfile(3)!.range).toBeGreaterThan(getSecondMouthProfile(1)!.range);
         const hits = resolveSecondMouth({ x: 0, y: 0 }, { x: 1, y: 0 }, [
             { id: 1, x: 100, y: 0, hp: 30, targetClass: "regular" },

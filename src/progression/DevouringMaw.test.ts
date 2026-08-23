@@ -18,6 +18,7 @@ describe("Devouring Maw", () => {
         expect(second.range).toBeLessThan(third.range);
         expect(first.cooldownMs).toBeGreaterThan(second.cooldownMs);
         expect(second.cooldownMs).toBeGreaterThan(third.cooldownMs);
+        expect(first).toMatchObject({ cooldownMs: 4800, range: 155 });
     });
 
     it("wykonuje zwykły cel, ale elicie tylko zadaje ciężkie obrażenia", () => {
