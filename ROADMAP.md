@@ -74,7 +74,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: zależy od Milestone'u 37; zbyt częsty Templar może spłaszczyć późną kompozycję mimo zachowania liczebności.
 - Wynik: wspólna tabela fazowa dla desktop/mobile ogranicza Priestów, Exorcistów, Paladynów, machiny oblężnicze i przydziały punktów ataku Wrót. Rozwiązywanie ról liczy żywe jednostki oraz wcześniejsze requesty całego batcha przed jego podziałem na ticki, zachowuje jeden spawn na request i jego metadane, mapuje Priesta na Longbowmana, a pozostałe role na Templara. Regularne grupy, otwarcia, peaki i eskorty Gabriela przechodzą przez ten sam kontrakt, natomiast jawne scenariusze DEV zachowują żądane role. Walidacja: 43 pliki testowe, 344 testy, TypeScript i build Vite.
 
-### Milestone 39 — rozszczepione zdolności i wartości P0 (`planned`)
+### Milestone 39 — rozszczepione zdolności i wartości P0 (`done`)
 
 - Cel: telegrafowane zdolności pozostają groźne, ale jednostki tej samej roli nie uruchamiają ich synchronicznie.
 - Zakres: seedowany pierwszy cooldown, scheduler minimalnych odstępów oraz startowe wartości Longbowmana, Priest support, Consecration i Exorcism.
@@ -82,6 +82,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: zakresy pierwszych cooldownów i minimalne odstępy odpowiadają specyfikacji; pauza nie zużywa schedulera; ten sam seed i spawn order odtwarza starty; wartości efektów odpowiadają profilowi P0.
 - Walidacja: testy schedulera, remisów, przeskoków czasu i definicji startów, `./scripts/verify.sh`, smoke test czytelności nakładających się telegrafów.
 - Ryzyka i zależności: zależy od Milestone'ów 33 i 38; kolejka nie może głodzić zdolności ani powodować burstu po pauzie.
+- Wynik: pierwszy cooldown pięciu ról korzysta z deterministycznego jitteru strumienia `abilities`, a wspólny scheduler porządkuje gotowe starty przez planowany czas, rolę i ID oraz zachowuje minimalne odstępy bez nadrabiania burstem po skoku czasu. Longbow shot, Priest support, Consecration i Exorcism używają kompletu wartości P0, w tym parametrów leczenia i buffu Priesta. Po review rozdzielono stan buffu Priesta i aury Gabriela, zachowując dotychczasową siłę bossa również przy nakładaniu efektów. Walidacja: 43 pliki testowe, 349 testów, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
 ### Milestone 40 — limity stref i miękkie Exorcism (`planned`)
 

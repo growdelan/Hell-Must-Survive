@@ -12,7 +12,8 @@ export interface EnemyAbilityDefinition {
 
 export type EnemyAbilityEffectDefinition =
     | { readonly kind: "projectile"; readonly speed: number; readonly damage: number }
-    | { readonly kind: "support"; readonly radius: number; readonly durationMs: number }
+    | { readonly kind: "support"; readonly radius: number; readonly durationMs: number; readonly heal: number;
+        readonly speedMultiplier: number; readonly attackCooldownMultiplier: number }
     | { readonly kind: "zone"; readonly radius: number; readonly durationMs: number; readonly tickMs: number;
         readonly damage: number; readonly speedMultiplier: number; readonly suppressesCorruption: boolean;
         readonly suppressesBrood: boolean }
@@ -41,25 +42,28 @@ export interface EnemyAbilityExecution {
 
 export const enemyAbilityDefinitions = {
     longbowman: {
-        role: "longbowman", telegraphMs: 700, cooldownMs: 1_900,
+        role: "longbowman", telegraphMs: 850, cooldownMs: 1_900,
         effect: { kind: "projectile", speed: 600, damage: 18 },
     },
     priestSupport: {
-        role: "priest", telegraphMs: 1_000, cooldownMs: 6_000,
-        effect: { kind: "support", radius: 230, durationMs: 4_000 },
+        role: "priest", telegraphMs: 1_200, cooldownMs: 6_500,
+        effect: {
+            kind: "support", radius: 210, durationMs: 3_200, heal: 20,
+            speedMultiplier: 1.10, attackCooldownMultiplier: 0.88,
+        },
     },
     priestConsecration: {
-        role: "priest", telegraphMs: 1_000, cooldownMs: 6_000,
+        role: "priest", telegraphMs: 1_200, cooldownMs: 6_500,
         effect: {
-            kind: "zone", radius: 160, durationMs: 3_000, tickMs: 750, damage: 12,
-            speedMultiplier: 0.75, suppressesCorruption: false, suppressesBrood: false,
+            kind: "zone", radius: 150, durationMs: 2_600, tickMs: 850, damage: 10,
+            speedMultiplier: 0.82, suppressesCorruption: false, suppressesBrood: false,
         },
     },
     exorcist: {
-        role: "exorcist", telegraphMs: 1_200, cooldownMs: 7_500,
+        role: "exorcist", telegraphMs: 1_400, cooldownMs: 8_000,
         effect: {
-            kind: "zone", radius: 220, durationMs: 4_000, tickMs: 800, damage: 14,
-            speedMultiplier: 0.70, suppressesCorruption: true, suppressesBrood: true,
+            kind: "zone", radius: 190, durationMs: 3_200, tickMs: 900, damage: 11,
+            speedMultiplier: 0.80, suppressesCorruption: true, suppressesBrood: true,
         },
     },
     paladin: {
@@ -74,6 +78,83 @@ export const enemyAbilityDefinitions = {
         effect: { kind: "siege-impact", gateDamage: 78, radius: 180, leviathanDamage: 50 },
     },
 } as const satisfies Readonly<Record<string, EnemyAbilityDefinition>>;
+
+export interface EnemyAbilityScheduleDefinition {
+    readonly firstCooldownMinMs: number;
+    readonly firstCooldownMaxMs: number;
+    readonly minimumStartGapMs: number;
+}
+
+export const enemyAbilityScheduleDefinitions: Readonly<Record<PressureAbilityRole, EnemyAbilityScheduleDefinition>> = {
+    longbowman: { firstCooldownMinMs: 1_200, firstCooldownMaxMs: 2_200, minimumStartGapMs: 700 },
+    priest: { firstCooldownMinMs: 2_400, firstCooldownMaxMs: 4_200, minimumStartGapMs: 1_200 },
+    exorcist: { firstCooldownMinMs: 2_800, firstCooldownMaxMs: 4_800, minimumStartGapMs: 1_800 },
+    paladin: { firstCooldownMinMs: 3_000, firstCooldownMaxMs: 4_500, minimumStartGapMs: 1_200 },
+    "siege-engine": { firstCooldownMinMs: 2_500, firstCooldownMaxMs: 4_000, minimumStartGapMs: 1_500 },
+};
+
+export function resolveFirstEnemyAbilityCooldown(role: PressureAbilityRole, randomValue: number): number {
+    const definition = enemyAbilityScheduleDefinitions[role];
+    const normalized = Number.isFinite(randomValue) ? Math.max(0, Math.min(1, randomValue)) : 0;
+    return definition.firstCooldownMinMs
+        + (definition.firstCooldownMaxMs - definition.firstCooldownMinMs) * normalized;
+}
+
+export interface EnemyAbilityStartCandidate {
+    readonly enemyId: number;
+    readonly role: PressureAbilityRole;
+    readonly plannedAtMs: number;
+}
+
+export interface EnemySupportBuff {
+    readonly remainingMs: number;
+    readonly speedMultiplier: number;
+    readonly attackCooldownMultiplier: number;
+}
+
+export function resolveEnemySupportMultipliers(
+    buffs: readonly EnemySupportBuff[],
+): { readonly speedMultiplier: number; readonly attackCooldownMultiplier: number } {
+    const active = buffs.filter((buff) => buff.remainingMs > 0);
+    return {
+        speedMultiplier: active.reduce((strongest, buff) => Math.max(strongest, buff.speedMultiplier), 1),
+        attackCooldownMultiplier: active.reduce(
+            (strongest, buff) => Math.min(strongest, buff.attackCooldownMultiplier),
+            1,
+        ),
+    };
+}
+
+export class EnemyAbilityScheduler {
+    private readonly lastStartByRole = new Map<PressureAbilityRole, number>();
+
+    public selectStarts(
+        candidates: readonly EnemyAbilityStartCandidate[],
+        activeTimeMs: number,
+    ): ReadonlySet<number> {
+        const now = Math.max(0, Number.isFinite(activeTimeMs) ? activeTimeMs : 0);
+        const starts = new Set<number>();
+        const startedRoles = new Set<PressureAbilityRole>();
+        const ordered = [...candidates].sort((left, right) =>
+            left.plannedAtMs - right.plannedAtMs
+            || (left.role < right.role ? -1 : left.role > right.role ? 1 : 0)
+            || left.enemyId - right.enemyId);
+
+        for (const candidate of ordered) {
+            if (candidate.plannedAtMs > now || startedRoles.has(candidate.role)) {
+                continue;
+            }
+            const lastStart = this.lastStartByRole.get(candidate.role) ?? Number.NEGATIVE_INFINITY;
+            if (now - lastStart < enemyAbilityScheduleDefinitions[candidate.role].minimumStartGapMs) {
+                continue;
+            }
+            starts.add(candidate.enemyId);
+            startedRoles.add(candidate.role);
+            this.lastStartByRole.set(candidate.role, now);
+        }
+        return starts;
+    }
+}
 
 export function getPriestAbility(useCount: number): EnemyAbilityDefinition {
     return Math.max(0, Math.floor(useCount)) % 2 === 0

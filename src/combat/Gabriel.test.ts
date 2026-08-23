@@ -4,6 +4,9 @@ import {
     GabrielBattle,
     GabrielDefeatFinalizer,
     gabrielAuraRadius,
+    gabrielAuraAttackCooldownMultiplier,
+    gabrielAuraBuffDurationMs,
+    gabrielAuraSpeedMultiplier,
     gabrielAuraTelegraphMs,
     gabrielAttackCooldownMs,
     gabrielAttackDamage,
@@ -53,6 +56,11 @@ describe("Sir Gabriel", () => {
             beam: 1_500,
             aura: 1_500,
         });
+        expect({
+            durationMs: gabrielAuraBuffDurationMs,
+            speedMultiplier: gabrielAuraSpeedMultiplier,
+            attackCooldownMultiplier: gabrielAuraAttackCooldownMultiplier,
+        }).toEqual({ durationMs: 5_000, speedMultiplier: 1.18, attackCooldownMultiplier: 0.78 });
     });
 
     it("wybiera deterministyczną czteroosobową eskortę i respektuje wolne miejsca limitu", () => {

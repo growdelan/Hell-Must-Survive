@@ -13,17 +13,22 @@ import {
 } from "../combat/Combat";
 import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "../combat/EnemyDefinitions";
 import {
+    EnemyAbilityScheduler,
     TimedEffectPool,
     beginEnemyAbility,
     enemyAbilityDefinitions,
     executeEnemyAbility,
     getPriestAbility,
     isPointInAbilityRadius,
+    resolveFirstEnemyAbilityCooldown,
+    resolveEnemySupportMultipliers,
     resolveSiegeImpact,
     resolveStrongestSlowMultiplier,
     resolveZoneTick,
     type EnemyAbilityExecution,
+    type EnemyAbilityStartCandidate,
     type EnemyAbilityTelegraph,
+    type PressureAbilityRole,
 } from "../combat/EnemyAbilities";
 import {
     assignGateAttackPoints,
@@ -137,6 +142,9 @@ import {
     gabrielAttackDamage,
     gabrielAttackTelegraphMs,
     gabrielAuraRadius,
+    gabrielAuraAttackCooldownMultiplier,
+    gabrielAuraBuffDurationMs,
+    gabrielAuraSpeedMultiplier,
     gabrielBeamHalfWidth,
     gabrielChargeHalfWidth,
     gabrielCorruptionClearRadius,
@@ -209,11 +217,13 @@ interface EnemyEntity {
     broodInfected: boolean;
     deathProvenance: EnemyDeathProvenance;
     abilityCooldownMs: number;
+    abilityPlannedAtMs: number | undefined;
     abilityTelegraph: EnemyAbilityTelegraph | undefined;
     abilityActiveMs: number;
     abilityTarget: { x: number; y: number } | undefined;
     abilityUseCount: number;
-    supportBuffMs: number;
+    priestSupportBuffMs: number;
+    gabrielAuraBuffMs: number;
 }
 
 interface ActiveAbilityZone {
@@ -334,6 +344,8 @@ export class RunScene extends Phaser.Scene {
     private developmentM10SmokeState: DevelopmentM10SmokeState | undefined;
     private abilityZonePool!: TimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
+    private abilityRandom!: SeededRandom;
+    private abilityScheduler = new EnemyAbilityScheduler();
     private leviathanSlows: Array<{ readonly speedMultiplier: number; readonly endsAtMs: number }> = [];
     private previousGateHp = 0;
     private gabriel: GabrielEntity | undefined;
@@ -611,6 +623,8 @@ export class RunScene extends Phaser.Scene {
         this.broodDefeatResolver = new BroodDefeatResolver();
         this.abilityZonePool = new TimedEffectPool(this.performanceProfile.activeZoneLimit);
         this.enemyProjectilePool = new TimedEffectPool(this.performanceProfile.enemyProjectileLimit);
+        this.abilityRandom = new SeededRandom(this.runSeed.streams.abilities);
+        this.abilityScheduler = new EnemyAbilityScheduler();
         this.leviathanSlows = [];
         this.previousGateHp = this.session.getSnapshot().gateHp;
         this.gabriel = undefined;
@@ -708,6 +722,8 @@ export class RunScene extends Phaser.Scene {
                 : [];
         }), gateBounds, gateAttackerLimit);
 
+        const abilityStarts = this.prepareEnemyAbilityStarts(delta, activeTimeMs, gateAttackers);
+
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
                 const deathPosition = { x: enemy.image.x, y: enemy.image.y };
@@ -717,10 +733,11 @@ export class RunScene extends Phaser.Scene {
             }
 
             enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - delta);
-            enemy.supportBuffMs = Math.max(0, enemy.supportBuffMs - delta);
+            enemy.priestSupportBuffMs = Math.max(0, enemy.priestSupportBuffMs - delta);
+            enemy.gabrielAuraBuffMs = Math.max(0, enemy.gabrielAuraBuffMs - delta);
             enemy.image.setTint(enemy.hitFlashMs > 0
                 ? 0xffffff
-                : enemy.supportBuffMs > 0
+                : enemy.priestSupportBuffMs > 0 || enemy.gabrielAuraBuffMs > 0
                     ? 0xffef8a
                 : enemy.broodInfected
                     ? 0xcf3c68
@@ -732,6 +749,7 @@ export class RunScene extends Phaser.Scene {
                 gateAttackers,
                 activeTimeMs,
                 phaseSpeedMultiplier,
+                abilityStarts,
             ));
         }
 
@@ -1299,16 +1317,30 @@ export class RunScene extends Phaser.Scene {
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
         activeTimeMs: number,
         phaseSpeedMultiplier: number,
+        abilityStarts: ReadonlySet<number>,
     ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
         const corruptionSpeedMultiplier = this.getEnemyCorruptionSpeedMultiplier(enemy, activeTimeMs);
         const effectiveSpeedMultiplier = phaseSpeedMultiplier * corruptionSpeedMultiplier;
+        const supportMultipliers = resolveEnemySupportMultipliers([
+            {
+                remainingMs: enemy.priestSupportBuffMs,
+                speedMultiplier: enemyAbilityDefinitions.priestSupport.effect.speedMultiplier,
+                attackCooldownMultiplier: enemyAbilityDefinitions.priestSupport.effect.attackCooldownMultiplier,
+            },
+            {
+                remainingMs: enemy.gabrielAuraBuffMs,
+                speedMultiplier: gabrielAuraSpeedMultiplier,
+                attackCooldownMultiplier: gabrielAuraAttackCooldownMultiplier,
+            },
+        ]);
         const specialUpdate = this.updateEnemyAbility(
             enemy,
             delta,
             gateAttackers,
             activeTimeMs,
             effectiveSpeedMultiplier,
+            abilityStarts,
         );
         if (specialUpdate.handled) {
             return specialUpdate.attacks;
@@ -1329,7 +1361,7 @@ export class RunScene extends Phaser.Scene {
                 target,
                 minimumRange,
                 definition.attackRange,
-                definition.speed * effectiveSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+                definition.speed * effectiveSpeedMultiplier * supportMultipliers.speedMultiplier,
                 { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
                 definition.collisionRadius,
             );
@@ -1348,7 +1380,7 @@ export class RunScene extends Phaser.Scene {
             const velocity = velocityTowardsTarget(
                 enemy.image,
                 target,
-                definition.speed * effectiveSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+                definition.speed * effectiveSpeedMultiplier * supportMultipliers.speedMultiplier,
             );
             enemy.image.setVelocity(velocity.x, velocity.y);
             return [];
@@ -1364,7 +1396,7 @@ export class RunScene extends Phaser.Scene {
             return [];
         }
 
-        enemy.attackCooldownMs = definition.attackCooldownMs * (enemy.supportBuffMs > 0 ? 0.78 : 1);
+        enemy.attackCooldownMs = definition.attackCooldownMs * supportMultipliers.attackCooldownMultiplier;
         if (objective === "gate") {
             if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, definition.attackRange)) {
                 return [];
@@ -1384,8 +1416,8 @@ export class RunScene extends Phaser.Scene {
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
         activeTimeMs: number,
         phaseSpeedMultiplier: number,
+        abilityStarts: ReadonlySet<number>,
     ): { readonly handled: boolean; readonly attacks: readonly EnemyAttack[] } {
-        enemy.abilityCooldownMs -= delta;
         if (enemy.role === "paladin") {
             if (enemy.abilityActiveMs > 0) {
                 enemy.abilityActiveMs -= delta;
@@ -1411,6 +1443,7 @@ export class RunScene extends Phaser.Scene {
                         });
                     }
                     enemy.abilityCooldownMs = enemyAbilityDefinitions.paladin.cooldownMs;
+                    enemy.abilityPlannedAtMs = undefined;
                     enemy.abilityTarget = undefined;
                     return {
                         handled: true,
@@ -1430,6 +1463,7 @@ export class RunScene extends Phaser.Scene {
             }
             enemy.abilityTelegraph = undefined;
             enemy.abilityCooldownMs = execution.definition.cooldownMs;
+            enemy.abilityPlannedAtMs = undefined;
             return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution, activeTimeMs) };
         }
 
@@ -1466,41 +1500,93 @@ export class RunScene extends Phaser.Scene {
                 }
                 enemy.abilityTelegraph = undefined;
                 enemy.abilityCooldownMs = execution.definition.cooldownMs;
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution, activeTimeMs) };
             }
-            if (enemy.abilityCooldownMs <= 0) {
+            if (enemy.abilityCooldownMs <= 0 && abilityStarts.has(enemy.id)) {
                 enemy.abilityTelegraph = beginEnemyAbility(
                     enemyAbilityDefinitions.siegeEngine, attackPoint, activeTimeMs,
                 );
+                enemy.abilityPlannedAtMs = undefined;
                 this.emitAudioCue("siege");
             }
             return { handled: true, attacks: [] };
         }
 
-        if (enemy.abilityCooldownMs <= 0) {
+        if (enemy.abilityCooldownMs <= 0 && abilityStarts.has(enemy.id)) {
             if (enemy.role === "longbowman"
                 && distanceBetween(enemy.image, this.leviathan) <= enemyDefinitions.longbowman.attackRange) {
                 enemy.abilityTelegraph = beginEnemyAbility(
                     enemyAbilityDefinitions.longbowman, this.leviathan, activeTimeMs,
                 );
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
             if (enemy.role === "priest") {
                 const definition = getPriestAbility(enemy.abilityUseCount++);
                 const target = definition.effect.kind === "support" ? enemy.image : this.leviathan;
                 enemy.abilityTelegraph = beginEnemyAbility(definition, target, activeTimeMs);
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
             if (enemy.role === "exorcist") {
                 enemy.abilityTelegraph = beginEnemyAbility(enemyAbilityDefinitions.exorcist, this.leviathan, activeTimeMs);
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
             if (enemy.role === "paladin" && distanceBetween(enemy.image, this.leviathan) <= 680) {
                 enemy.abilityTelegraph = beginEnemyAbility(enemyAbilityDefinitions.paladin, this.leviathan, activeTimeMs);
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
         }
         return { handled: false, attacks: [] };
+    }
+
+    private prepareEnemyAbilityStarts(
+        delta: number,
+        activeTimeMs: number,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): ReadonlySet<number> {
+        const candidates: EnemyAbilityStartCandidate[] = [];
+        for (const enemy of this.enemies) {
+            if (enemy.hp <= 0) {
+                continue;
+            }
+            enemy.abilityCooldownMs -= delta;
+            if (enemy.abilityCooldownMs > 0 || enemy.abilityTelegraph !== undefined || enemy.abilityActiveMs > 0
+                || !this.canStartEnemyAbility(enemy, gateAttackers)) {
+                continue;
+            }
+            enemy.abilityPlannedAtMs ??= activeTimeMs + Math.min(0, enemy.abilityCooldownMs);
+            candidates.push({
+                enemyId: enemy.id,
+                role: enemy.role as PressureAbilityRole,
+                plannedAtMs: enemy.abilityPlannedAtMs,
+            });
+        }
+        return this.abilityScheduler.selectStarts(candidates, activeTimeMs);
+    }
+
+    private canStartEnemyAbility(
+        enemy: EnemyEntity,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): boolean {
+        if (enemy.role === "longbowman") {
+            return distanceBetween(enemy.image, this.leviathan) <= enemyDefinitions.longbowman.attackRange;
+        }
+        if (enemy.role === "priest" || enemy.role === "exorcist") {
+            return true;
+        }
+        if (enemy.role === "paladin") {
+            return distanceBetween(enemy.image, this.leviathan) <= 680;
+        }
+        if (enemy.role !== "siege-engine") {
+            return false;
+        }
+        const attackPoint = gateAttackers.get(enemy.id) ?? getNearestPointOnGateOutline(enemy.image, gateBounds);
+        return distanceBetween(enemy.image, attackPoint) <= enemyDefinitions[enemy.role].attackRange
+            && isGateAttackInRange(gateAttackers, enemy.id, enemy.image, enemyDefinitions[enemy.role].attackRange);
     }
 
     private renderEnemyAbilityTelegraph(
@@ -1547,7 +1633,7 @@ export class RunScene extends Phaser.Scene {
             return [];
         }
         if (effect.kind === "support") {
-            this.resolvePriestPulse(enemy);
+            this.resolvePriestPulse(enemy, effect);
             return [];
         }
         if (effect.kind === "zone") {
@@ -1791,15 +1877,18 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private resolvePriestPulse(priest: EnemyEntity): void {
-        this.attackGraphics.fillStyle(0xffe78f, 0.22).fillCircle(priest.image.x, priest.image.y, 230);
+    private resolvePriestPulse(
+        priest: EnemyEntity,
+        effect: Extract<EnemyAbilityExecution["effect"], { readonly kind: "support" }>,
+    ): void {
+        this.attackGraphics.fillStyle(0xffe78f, 0.22).fillCircle(priest.image.x, priest.image.y, effect.radius);
         for (const ally of this.enemies) {
-            if (ally.hp <= 0 || distanceBetween(priest.image, ally.image) > 230) {
+            if (ally.hp <= 0 || distanceBetween(priest.image, ally.image) > effect.radius) {
                 continue;
             }
             const definition = enemyDefinitions[ally.role];
-            ally.hp = Math.min(definition.maxHp, ally.hp + 28);
-            ally.supportBuffMs = 4_000;
+            ally.hp = Math.min(definition.maxHp, ally.hp + effect.heal);
+            ally.priestSupportBuffMs = Math.max(ally.priestSupportBuffMs, effect.durationMs);
         }
     }
 
@@ -1987,7 +2076,7 @@ export class RunScene extends Phaser.Scene {
         } else {
             for (const enemy of this.enemies) {
                 if (distanceBetween(enemy.image, gabriel.image) <= gabrielAuraRadius) {
-                    enemy.supportBuffMs = Math.max(enemy.supportBuffMs, 5_000);
+                    enemy.gabrielAuraBuffMs = Math.max(enemy.gabrielAuraBuffMs, gabrielAuraBuffDurationMs);
                 }
             }
             damage = distanceBetween(this.leviathan, gabriel.image) <= gabrielAuraRadius ? gabrielAttackDamage[attack] : 0;
@@ -2087,15 +2176,24 @@ export class RunScene extends Phaser.Scene {
             soulsValue: definition.soulsValue,
             broodInfected: false,
             deathProvenance: "standard",
-            abilityCooldownMs: role === "siege-engine" ? 1_500 : role === "paladin" ? 2_500 : 1_800,
+            abilityCooldownMs: this.isPressureAbilityRole(role)
+                ? resolveFirstEnemyAbilityCooldown(role, this.abilityRandom.next())
+                : Number.POSITIVE_INFINITY,
+            abilityPlannedAtMs: undefined,
             abilityTelegraph: undefined,
             abilityActiveMs: 0,
             abilityTarget: undefined,
             abilityUseCount: 0,
-            supportBuffMs: 0,
+            priestSupportBuffMs: 0,
+            gabrielAuraBuffMs: 0,
         };
         this.enemies.push(enemy);
         return enemy;
+    }
+
+    private isPressureAbilityRole(role: EnemyRole): role is PressureAbilityRole {
+        return role === "longbowman" || role === "priest" || role === "exorcist"
+            || role === "paladin" || role === "siege-engine";
     }
 
     private setEnemyVisualScale(enemy: EnemyEntity, multiplier: number): void {

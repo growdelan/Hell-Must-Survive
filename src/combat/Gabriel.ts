@@ -15,6 +15,9 @@ export const gabrielLaneLengthMultiplier = 1.25;
 export const gabrielWideStrikeRadius = 245;
 export const gabrielAuraRadius = 280;
 export const gabrielAuraTelegraphMs = 1_500;
+export const gabrielAuraBuffDurationMs = 5_000;
+export const gabrielAuraSpeedMultiplier = 1.18;
+export const gabrielAuraAttackCooldownMultiplier = 0.78;
 
 export type GabrielPhase = 1 | 2;
 export type GabrielAttack = "charge" | "wide-strike" | "aura" | "beam";
