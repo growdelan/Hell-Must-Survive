@@ -4,6 +4,7 @@
 
 - Milestone'y 0–32 są ukończone; PRD 001 i PRD 002 przeszły automatyczne walidacje, niezależne review oraz wspólną ręczną bramkę.
 - Wydanie `v0.3.1` zostało opublikowane jako poprawka po `v0.3.0`: ukrywa joystick dotykowy na desktopie i zwiększa bazową szerokość siedmiu ludzkich ról do 56 px bez zmiany hitboxów.
+- Wydanie `v0.4.0` domyka PRD 003 i Milestone'y 33–43 jako kompletny pakiet zmian gameplayowych P0.
 - PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Wszystkie Milestone'y 33–43 są ukończone; żaden milestone nie jest obecnie `in_progress`, `planned` ani `blocked`.
 - P0 obejmuje seed/replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu i zdolności, handoff do Gabriela oraz czytelność decyzji i wyniku.
 - Telemetria, IndexedDB, eksport danych, continuous-run harness, baseline `v0.3.1` i osobne automatyczne lub ręczne bramki danych zostały usunięte z zakresu. Użytkownik sam oceni balans na osobnym branchu.
@@ -35,7 +36,7 @@
 
 ## Następny krok
 
-Użytkownik wykona manualny smoke zwycięstwa i obu porażek, a następnie zdecyduje o formalnym wydaniu `v0.4.0` i dalszym tuningu balansu.
+Użytkownik wykona manualny smoke zwycięstwa i obu porażek, a następnie zdecyduje o dalszym tuningu balansu.
 
 ## Handoff
 
