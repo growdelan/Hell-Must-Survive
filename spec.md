@@ -91,10 +91,6 @@
 | `CorruptionRunSummary` | Specjalizacja, najwyższy etap oraz końcowe i maksymalne pokrycie zapisane w wyniku runu. |
 | `RunSeed` | Produkcyjny seed korzenia, jego źródło i stabilne strumienie domenowe używane przez replay. |
 | `SoulLedger` | Wyprodukowana, zebrana, pozostająca i utracona wartość Souls z zerową utratą przez limit. |
-| `RunTelemetry` | Lokalny akumulator zdarzeń bieżącego runu bez backendu i zewnętrznej wysyłki. |
-| `RunTelemetrySummary` | Niezmienna agregacja do wyniku, diagnozy porażki oraz porównawczej walidacji P0. |
-| `BalanceRunRepository` | IndexedDB z maksymalnie 100 zakończonymi runami oraz eksportem wszystkich rekordów do jednego JSON. |
-| `ContinuousRunScenario` | Seedowany scenariusz ciągłej walki używający produkcyjnych profili i czystych resolverów bez renderera. |
 | `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
 
 Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
@@ -117,7 +113,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Po osiągnięciu limitu pomiotu nowy spawn jest pomijany; aktywna jednostka nie jest usuwana w celu zwolnienia miejsca.
 - Szczegółowe wartości progresji, Wrót, zasięgów, ról, faz, profili i Gabriela określa [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md).
 - Szczegółowe kontrakty pokrycia, specjalizacji, rozrostu i prezentacji Corruption określa [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md).
-- Nadrzędne dla zmienionych przez P0 ofert, Souls, profili faz, zdolności, finału i walidacji są [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz wskazany w nim pakiet źródłowy.
+- Nadrzędne dla zmienionych przez P0 ofert, Souls, profili faz, zdolności i finału są [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz wskazany w nim pakiet źródłowy.
 
 ### Reguły brzegowe
 
@@ -140,7 +136,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug; brak wymaganego rastra w produkcji jest jawnym błędem preloadu.
 - Parametr URL seeda, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV`; produkcyjny przepływ losuje root seed, pokazuje go w wyniku i pozwala powtórzyć go bez URL.
 - Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
-- MVP nie wysyła telemetrii, nie używa backendu, nie zapisuje progresji i nie wymaga sekretów; P0 prowadzi wyłącznie lokalny akumulator danych bieżącego runu oraz kontrolowany eksport do wewnętrznej walidacji.
+- MVP i P0 nie zbierają telemetrii, nie używają backendu, nie zapisują progresji ani danych runów i nie wymagają sekretów.
 
 ## Decyzje techniczne
 
@@ -177,12 +173,12 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Decyzja: od PRD 003 losować produkcyjny root seed i wyprowadzać z niego nazwane strumienie domenowe.
 - Uzasadnienie: zwykłe runy potrzebują różnorodności, a replay i walidacja muszą odtwarzać losowe subsystemy bez przypadkowego sprzęgania ich liczbą wywołań.
 - Konsekwencje: `Nowy run` tworzy seed z Web Crypto i bezpiecznym fallbackiem, `Powtórz ten seed` zachowuje root seed, a parametr URL pozostaje tylko w DEV.
-- Dotyczy PRD / milestone'u: PRD 003; Milestone 35.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 33.
 
 - Decyzja: komunikować zależności bezpośrednio na legalnych kartach i nie dodawać kompendium w P0.
 - Uzasadnienie: każdy z trzech slotów ma pozostać rzeczywistym wyborem, a ukrywanie niespełnionych kart usuwa martwe oferty bez tworzenia osobnego systemu encyklopedii.
 - Konsekwencje: definicja karty ma maszynowy prerekwizyt i etykietę rdzenia/zależności/hybrydy, zablokowane karty nie są renderowane, a pierwszy wybór rdzenia ogłasza właśnie odblokowane karty.
-- Dotyczy PRD / milestone'u: PRD 003; Milestone 36.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 34.
 
 - Decyzja: używać Phaser Arcade Physics, bez ECS, pathfindingu i zewnętrznego silnika fizyki.
 - Uzasadnienie: arena nie zawiera przeszkód, a proste sterowanie do celu wystarcza ośmiu rolom przeciwników.
@@ -222,7 +218,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Decyzja: traktować Souls jako zachowywaną wartość ekonomiczną niezależną od liczby encji prezentacji.
 - Uzasadnienie: limit poola nie może odbierać graczowi progresji dokładnie wtedy, gdy horda osiąga wysoką gęstość.
 - Konsekwencje: Souls używają ledgera i deterministycznej koalescencji; limit może ograniczyć liczbę orbów, ale `lostByObjectLimit` zawsze wynosi zero.
-- Dotyczy PRD / milestone'u: PRD 003; Milestone 37.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 35.
 
 - Decyzja: utrzymywać osobne profile limitów dla desktopu i mobile oraz jawne mnożniki obrażeń runu.
 - Uzasadnienie: reprezentatywna końcówka ma zachować responsywność i apogeum bez ukrytej nietykalności w scenariuszach walidacyjnych.
@@ -233,11 +229,6 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Uzasadnienie: gęstość, skład, progresja i presja muszą być mierzalne bez rozrzucania nowych wartości pomiędzy logiką sceny.
 - Konsekwencje: `RunScene` adaptuje profile do Phaser, a harmonogram, zasięgi, efekty zdolności i metryki progresji mają czyste resolvery oraz testy; zmiana wartości kontraktowych wymaga aktualizacji szczegółowej specyfikacji.
 - Dotyczy PRD / milestone'u: PRD 001; Milestone 15–21.
-
-- Decyzja: walidować P0 na continuous-run harness współdzielącym produkcyjne profile i czyste resolvery.
-- Uzasadnienie: ślady ze sztuczną nagrodą co 10 s i boss startujący z gotowym buildem nie mierzą nakładania ekonomii, hordy i decyzji w pełnym runie.
-- Konsekwencje: harness działa bez renderera, ale nie utrzymuje równoległych formuł balansu; baseline `v0.3.1` powstaje przed zmianami zachowania, a tuning następuje dopiero na kompletnym P0.
-- Dotyczy PRD / milestone'u: PRD 003; Milestone 33–34 i 46.
 
 - Decyzja: używać proceduralnego WebAudio do sygnałów pierwszego MVP.
 - Uzasadnienie: Souls, level-up, transformacje, Wrota, fazy, oblężenie, boss i wynik wymagają czytelnego feedbacku bez rozpoczynania finalnej produkcji audio.
@@ -254,15 +245,10 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: Milestone 12 używa skillu `imagegen`, zapisuje assety w `public/assets` i nie usuwa debugowego fallbacku.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 1–12.
 
-- Decyzja: nie dodawać backendu, zewnętrznej telemetrii, trwałego zapisu progresji ani usług zewnętrznych do pierwszego MVP; PRD 003 dopuszcza lokalną obserwowalność runu.
-- Uzasadnienie: P0 wymaga porównywalnych danych, ale nie wymaga identyfikacji graczy, publicznej kohorty ani warstwy usługowej.
-- Konsekwencje: `RunTelemetry` żyje w bieżącej sesji, a zakończone rekordy trafiają nieblokująco do IndexedDB `hell-must-survive-telemetry`/`balance-runs` z limitem 100; eksport tworzy jeden JSON, dane nie zawierają identyfikatorów ani swobodnego tekstu.
-- Dotyczy PRD / milestone'u: PRD 000 i 003; Milestone 1–13, 33 i 45–48.
-
-- Decyzja: porównywać baseline i P0 parami na tej samej stałej liście 100 seedów, bez flagi odtwarzającej stary balans w aktualnym kodzie.
-- Uzasadnienie: parowanie izoluje wpływ balansu od zestawu losowań, a niezmienny artefakt baseline chroni przed przypadkowym dryfem porównania.
-- Konsekwencje: macierz liczy 2400 runów (`100 × 6 buildów × 2 rewizje × 2 profile`), baseline powstaje raz z osobnej rewizji, a ręczne próby obejmują osobne 30/10 runów dla baseline i P0.
-- Dotyczy PRD / milestone'u: PRD 003; Milestone 34 i 46–48.
+- Decyzja: nie dodawać backendu, telemetrii, trwałego zapisu progresji ani usług zewnętrznych do MVP i P0.
+- Uzasadnienie: użytkownik ocenia wpływ zmian P0 samodzielnie na osobnym branchu i nie potrzebuje porównania danych z `v0.3.1`.
+- Konsekwencje: P0 nie zawiera IndexedDB, eksportu runów, continuous-run harnessu, artefaktu baseline ani osobnych bramek danych.
+- Dotyczy PRD / milestone'u: PRD 000 i 003; Milestone 1–13 i 33–43.
 
 ## Dokumenty szczegółowe
 
@@ -294,9 +280,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Końcowa ręczna bramka PRD 001 obejmuje sześć runów w normalnym tempie i akceptuje dokładnie 3–4 zwycięstwa wraz z potwierdzeniem aktywnego ruchu oraz czytelnej końcówki.
 - PRD 002 wymaga seedowanych śladów pokrycia około 1:00/4:00/8:00/12:00–13:00/15:00, braku biernego przejęcia mapy, trzech specjalizacji, kontroli reakcji łańcuchowych oraz ponownej bramki 3–4 zwycięstw na 6 runów.
 - Ręczna tabela sześciu runów PRD 002 została zaakceptowana; obecny balans jest bardzo trudny, lecz odpowiedni na ten etap.
-- PRD 003 wymaga sparowanej macierzy 2400 runów: te same 100 seedów dla baseline/P0, sześciu buildów i dwóch profili, bez sztucznych nagród i bez izolowanego startu bossa.
-- PRD 003 wymaga osobno dla baseline i P0 po 30 pełnych runów desktop (12 nowych/9 średnich/9 doświadczonych) oraz 10 na fizycznym mobile (4/3/3), a także pomiaru funnelu, burstu 6:00, bilansu Souls i czasu Gabriela.
-- Czyste ścieżki mieszczą się w 15 pp reach/win rate i 60 s mediany przeżycia; hybrydy w 20 pp od mediany czystych i 90 s. Nowi poprawiają przeżycie do 6:00 o minimum 20 pp bez wzrostu ogólnego win rate ponad 15 pp.
+- PRD 003 wymaga zwykłej walidacji repozytoryjnej zmian gameplayowych. Ręczna ocena balansu przez użytkownika nie jest milestone'em ani bramką ukończenia implementacji.
 
 ## Otwarte decyzje i TODO
 
