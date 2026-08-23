@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { collectTickDamage } from "../combat/Combat";
-import { hasRunEnded, RunSession } from "./RunSession";
+import { attachRunSoulSummary, hasRunEnded, RunSession } from "./RunSession";
 import type { UpgradeDefinition } from "../progression/Upgrades";
 import { abyssUpgrades, availableUpgrades, gluttonyUpgrades, hellspawnUpgrades } from "../progression/Upgrades";
 import { getDevourAttackMode } from "../progression/Gluttony";
@@ -161,6 +161,23 @@ describe("RunSession", () => {
         expect(Object.isFrozen(result.build)).toBe(true);
         expect(Object.isFrozen(result.build.upgrades)).toBe(true);
         expect(Object.isFrozen(result.hp.leviathan)).toBe(true);
+    });
+
+    it("dołącza do wyniku niezmienny, bezstratny bilans Souls", () => {
+        const session = new RunSession(undefined, 123);
+        session.defeatBoss();
+
+        const result = attachRunSoulSummary(session.getResult()!, {
+            produced: 120,
+            collected: 95,
+            remaining: 25,
+            lost: 0,
+        });
+
+        expect(result.souls).toEqual({ produced: 120, collected: 95, remaining: 25, lost: 0 });
+        expect(result.souls!.produced).toBe(result.souls!.collected + result.souls!.remaining);
+        expect(Object.isFrozen(result)).toBe(true);
+        expect(Object.isFrozen(result.souls)).toBe(true);
     });
 
     it("nie przyjmuje obrażeń ani zdarzeń po zakończeniu", () => {

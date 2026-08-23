@@ -81,7 +81,7 @@ import {
 } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
-import { hasRunEnded, RunSession } from "../run/RunSession";
+import { attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
 import {
     createRuptureCorruptionRequest,
@@ -2613,10 +2613,17 @@ export class RunScene extends Phaser.Scene {
     }
 
     private finishRunIfNeeded(): boolean {
-        const result = this.session.getResult();
-        if (result === undefined) {
+        const sessionResult = this.session.getResult();
+        if (sessionResult === undefined) {
             return false;
         }
+        const ledger = this.soulLedger.getSnapshot();
+        const result = attachRunSoulSummary(sessionResult, {
+            produced: ledger.soulsProduced,
+            collected: ledger.soulsCollected,
+            remaining: ledger.soulsCurrentlyOnArena,
+            lost: ledger.soulsLost,
+        });
 
         this.ended = true;
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");

@@ -2,7 +2,7 @@ import Phaser from "phaser";
 
 import { registryKeys } from "../gameEvents";
 import type { LossReason, RunResult } from "../run/RunSession";
-import { getRunResultLines } from "../presentation/RunResultPresentation";
+import { getRunResultLines, getRunResultTip, runResultLayout } from "../presentation/RunResultPresentation";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
 
 const lossLabels: Record<LossReason, string> = {
@@ -26,25 +26,33 @@ export class ResultScene extends Phaser.Scene {
     public create(): void {
         this.cameras.main.setBackgroundColor("#10090e");
         const won = this.result.outcome === "won";
-        this.add.text(640, 105, won ? "PIEKŁO OCALAŁO" : "RUN PRZEGRANY", {
+        this.add.text(640, runResultLayout.titleY, won ? "PIEKŁO OCALAŁO" : "RUN PRZEGRANY", {
             color: won ? "#f0b95d" : "#e85d4a",
             fontFamily: "system-ui, sans-serif",
-            fontSize: "54px",
+            fontSize: `${runResultLayout.titleFontSize}px`,
             fontStyle: "bold",
         }).setOrigin(0.5);
         this.add.text(
             640,
-            285,
+            runResultLayout.detailsCenterY,
             `${won ? "SIR GABRIEL ZOSTAŁ POKONANY" : lossLabels[this.result.reason as LossReason]}\n\n${getRunResultLines(this.result).join("\n")}`,
             {
                 align: "center",
                 color: "#eadde7",
                 fontFamily: "system-ui, sans-serif",
-                fontSize: "20px",
-                lineSpacing: 8,
+                fontSize: `${runResultLayout.detailsFontSize}px`,
+                lineSpacing: runResultLayout.detailsLineSpacing,
                 wordWrap: { width: 1080 },
             },
         ).setOrigin(0.5);
+        this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
+            align: "center",
+            color: "#f0b95d",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "18px",
+            fontStyle: "bold",
+            wordWrap: { width: 980 },
+        }).setOrigin(0.5);
 
         const freshButton = this.add.rectangle(450, 600, 330, 76, 0x9f2f37, 1)
             .setStrokeStyle(3, 0xf0b95d)

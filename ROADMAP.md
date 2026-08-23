@@ -114,7 +114,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: tekst nie może przepełnić mobile landscape ani zasłonić różnic między etapami.
 - Wynik: typowany payload każdej specjalizacji zawiera skrócony podgląd progów 20/40/70 zgodny z kontraktami Corruption, a wspólny formatter prezentuje go w istniejących kartach bez zmiany logiki wyboru, źródeł wejścia ani powodów pauzy. Poprawka po review wprowadziła jawne, krótkie linie oraz konserwatywny test wysokości; pomiar systemowej czcionki potwierdził maksymalnie 239 z 260 px. Walidacja: 45 plików testowych, 362 testy, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
-### Milestone 43 — diagnoza wyniku i decyzja o kolejnym runie (`planned`)
+### Milestone 43 — diagnoza wyniku i decyzja o kolejnym runie (`done`)
 
 - Cel: wynik odpowiada, dlaczego run się skończył i co gracz może sprawdzić następnym razem.
 - Zakres: przyczyna końca, podsumowanie buildu i Souls, deterministyczna wskazówka oraz finalne akcje nowego/replay runu, bez trwałego magazynu danych.
@@ -122,6 +122,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: UI poprawnie obsługuje brak danych; wskazówka wynika z testowanego katalogu; wynik raportuje zero utraconych Souls przez limit po Milestone'u 35.
 - Walidacja: testy copy i prezentacji, `./scripts/verify.sh`, smoke test zwycięstwa i obu porażek.
 - Ryzyka i zależności: zależy od Milestone'ów 33 i 35; rozbudowany wynik musi pozostać czytelny na mobile.
+- Wynik: ekran wyniku pokazuje przyczynę końca, seed, build, Corruption, HP i rzeczywisty bilans Souls z istniejącego ledgera, w tym jawne zero utraconej wartości. Starszy lub niepełny payload bez bilansu ma bezpieczny fallback `brak danych`. Mały katalog wybiera deterministycznie wskazówkę dla zwycięstwa, śmierci Lewiatana albo upadku Wrót, a akcje nowego runu i replay pozostają bez zmian. Poprawka po review dzieli pełną listę upgrade'ów na ograniczone linie i dodaje konserwatywną bramkę wysokości dla wszystkich 18 definicji na maksymalnych rangach. Walidacja: 45 plików testowych, 368 testów, TypeScript i build Vite; manualny smoke/E2E zwycięstwa i obu porażek pominięto na prośbę użytkownika.
 
 ## Ukończone milestone'y
 

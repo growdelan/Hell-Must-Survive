@@ -4,13 +4,14 @@
 
 - Milestone'y 0–32 są ukończone; PRD 001 i PRD 002 przeszły automatyczne walidacje, niezależne review oraz wspólną ręczną bramkę.
 - Wydanie `v0.3.1` zostało opublikowane jako poprawka po `v0.3.0`: ukrywa joystick dotykowy na desktopie i zwiększa bazową szerokość siedmiu ludzkich ról do 56 px bez zmiany hitboxów.
-- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone'y 33–42 są ukończone, Milestone 43 ma status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
+- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Wszystkie Milestone'y 33–43 są ukończone; żaden milestone nie jest obecnie `in_progress`, `planned` ani `blocked`.
 - P0 obejmuje seed/replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu i zdolności, handoff do Gabriela oraz czytelność decyzji i wyniku.
 - Telemetria, IndexedDB, eksport danych, continuous-run harness, baseline `v0.3.1` i osobne automatyczne lub ręczne bramki danych zostały usunięte z zakresu. Użytkownik sam oceni balans na osobnym branchu.
 - Poza obecnym zakresem: P1/P2 audytu balansu, nowe role i buildy, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy oraz Steam.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-23: Milestone 43 po dwóch rundach review — oba review `APPROVED`; `./scripts/verify.sh` OK; 45 plików testowych, 368 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły rzeczywisty, niezmienny bilans Souls z zerową utratą, fallback dla brakujących danych, deterministyczny katalog wskazówek dla wszystkich zakończeń oraz konserwatywny budżet wysokości wyniku z kompletem 18 upgrade'ów na maksymalnych rangach. Wynik zachowuje akcje nowego runu i replay. Manualny smoke/E2E zwycięstwa i obu porażek pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 42 po review — `./scripts/verify.sh` OK; 45 plików testowych, 362 testy, TypeScript i produkcyjny build Vite. Testy potwierdziły zgodny ze specyfikacją payload progów 20/40/70 wszystkich trzech specjalizacji, ich kolejność i jawne linie mieszczące się w konserwatywnym budżecie istniejącej karty desktop/mobile landscape. Pomiar systemowej czcionki dał 217–239 z dostępnych 260 px. Logika wyboru, wejścia i powodów pauzy pozostała bez zmian. Manualny smoke/E2E pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 41 — `./scripts/verify.sh` OK; 44 pliki testowe, 359 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły peaki 16/12, 18/14 i 20/16 o 12:30, 13:10 i 13:35 bez fali 13:50, odroczenie wejściowej eskorty Gabriela ponad 60% capu bez usuwania aktywnych przeciwników oraz pełne 1200 ms osobnego telegrafu przed purge fazy drugiej. Manualny smoke/E2E pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 40 po review — `./scripts/verify.sh` OK; 44 pliki testowe, 358 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły brak nowego limitu przed 6:00, deterministyczne przycięcie nadmiaru na wejściu w The Inquisition, dalsze limity Consecration/Exorcism per profil, lokalne tłumienie wzrostu i bonusów Corruption wraz z podwojeniem obrażeń Impa, blokadę narodzin w faktycznych punktach oraz 70% ruchu i tempa ataku istniejących Hellspawnów przy pełnym upływie lifetime. Manualny smoke/E2E pominięto na prośbę użytkownika.
@@ -34,7 +35,7 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 43 — diagnoza wyniku i decyzja o kolejnym runie.
+Użytkownik wykona manualny smoke zwycięstwa i obu porażek, a następnie zdecyduje o formalnym wydaniu `v0.4.0` i dalszym tuningu balansu.
 
 ## Handoff
 
@@ -43,4 +44,5 @@ Rozpocząć Milestone 43 — diagnoza wyniku i decyzja o kolejnym runie.
 - Liczby P0 są profilem startowym; użytkownik może je później dostroić po własnych runach bez formalnej bramki porównawczej.
 - Milestone 41 domknął handoff do Gabriela; ręczna ocena czasu walki i ewentualnego HP sponge pozostaje po stronie użytkownika.
 - Milestone 42 pokazuje pełny plan specjalizacji przy wyborze; użytkownik wykona manualny smoke desktop/mobile, ale jego pominięcie nie blokuje rozpoczęcia Milestone'u 43.
-- Do wznowienia wystarczą `STATUS.md`, aktywna część `ROADMAP.md`, `spec.md`, [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz podlinkowany tam pakiet analityczny.
+- Milestone 43 pokazuje przyczynę końca, rzeczywisty bilans Souls i deterministyczną wskazówkę; manualne sprawdzenie layoutu wyniku pozostaje po stronie użytkownika.
+- Do kolejnego wznowienia wystarczą `STATUS.md`, ukończony plan PRD 003 w `ROADMAP.md`, `spec.md` oraz wynik manualnego smoke użytkownika.

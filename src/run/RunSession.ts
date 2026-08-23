@@ -28,6 +28,13 @@ export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
 export type RunEndReason = LossReason | "gabriel-defeated";
 
+export interface RunSoulSummary {
+    readonly produced: number;
+    readonly collected: number;
+    readonly remaining: number;
+    readonly lost: number;
+}
+
 export interface RunConfig {
     readonly leviathanMaxHp: number;
     readonly gateMaxHp: number;
@@ -84,6 +91,7 @@ export interface RunResult {
         gate: Readonly<{ current: number; max: number }>;
     }>;
     readonly corruption: CorruptionRunSummary;
+    readonly souls?: Readonly<RunSoulSummary>;
 }
 
 export interface DevourReward {
@@ -93,6 +101,10 @@ export interface DevourReward {
 
 export function hasRunEnded(result: RunResult | undefined): result is RunResult {
     return result !== undefined;
+}
+
+export function attachRunSoulSummary(result: RunResult, souls: RunSoulSummary): RunResult {
+    return Object.freeze({ ...result, souls: Object.freeze({ ...souls }) });
 }
 
 const defaultConfig: RunConfig = {

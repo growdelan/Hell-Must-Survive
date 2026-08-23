@@ -76,7 +76,7 @@
 | `RunSession` | Autorytatywny stan, aktywny timer, faza, HP, progresja, pauzy i zakończenie. |
 | `RunPhase` | `playing`, `levelUp`, `paused`, `won` albo `lost`; uruchomienie scen pozostaje poza modelem runu. |
 | `RunSnapshot` | Tylko-do-odczytu dane potrzebne HUD-owi bez referencji do obiektów Phaser. |
-| `RunResult` | Wynik, przyczyna końca, czas, seed, statystyki, upgrade'y i pozostałe HP. |
+| `RunResult` | Wynik, przyczyna końca, czas, seed, statystyki, upgrade'y, bilans Souls i pozostałe HP; prezentacja toleruje brak opcjonalnego bilansu w starszym payloadzie. |
 | `InputVector` | Znormalizowany kierunek `x`, `y` o długości nieprzekraczającej 1 oraz ostatnie aktywne źródło. |
 | `PauseReason` | `manual`, `blur`, `portrait`, `levelUp` albo `corruptionChoice`; run wznawia się dopiero po usunięciu wszystkich powodów. |
 | `EnemyDefinition` | Statystyki, klasa celu, zachowanie, wartość Souls oraz niezależne rozmiary prezentacji i kolizji. |
