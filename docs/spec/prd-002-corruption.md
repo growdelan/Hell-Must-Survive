@@ -1,6 +1,6 @@
 # Kontrakty Corruption — PRD 002
 
-Źródło produktowe: [`../../prd/002-corruption-hell-claims-the-arena.md`](../../prd/002-corruption-hell-claims-the-arena.md).
+Źródło produktowe: [`../../prd/002-corruption-hell-claims-the-arena.md`](../../prd/002-corruption-hell-claims-the-arena.md). Cross-systemowy próg 90% rozszerza [`../../prd/prd-004-gate-fortifications.md`](../../prd/prd-004-gate-fortifications.md).
 
 ## Granice systemu
 
@@ -30,7 +30,7 @@
 - Pokrycie to liczba unikalnych skażonych komórek podzielona przez liczbę komórek całej areny. Nakładanie nie zwiększa licznika.
 - `maximumCoverage` jest monotoniczne; `currentCoverage` może spaść po czyszczeniu Gabriela.
 - Odblokowane etapy nie cofają się po spadku bieżącego pokrycia.
-- Progi wynoszą dokładnie `0,05`, `0,20`, `0,40` i `0,70`; 90% jest metryką pełnego przejęcia bez nowej mocy.
+- Bazowe progi Corruption wynoszą dokładnie `0,05`, `0,20`, `0,40` i `0,70`. PRD 004 dodaje cross-systemowy próg `0,90`: pierwsze osiągnięcie 90% trwale nadaje posiadanym i później rozwijanym Gate Fortifications ich ridery Ascended, bez nowej mocy Corruption ani bezpośredniego bonusu Lewiatana.
 - Docelowe okna kontrolowanego aktywnego runu to około 1:00, 4:00, 8:00, 12:00–13:00 oraz co najmniej 90% około 15:00.
 - Usunięcie komórek nie odtwarza zużytego wyboru ani nie cofa poziomu specjalizacji.
 
@@ -48,6 +48,7 @@
 - Przy pierwszym przekroczeniu 5% `CorruptionProgression` ustawia oczekujący wybór i udostępnia zawsze trzy specjalizacje.
 - Wybór używa osobnego typowanego payloadu i powodu pauzy `corruptionChoice`; nie dodaje kart do zwykłej oferty.
 - Jeśli standardowy wybór jest już widoczny, użytkownik kończy go najpierw. Corruption pojawia się przed następnym zakolejkowanym level-upem.
+- Na granicy fazy oczekujący Gate Draft ma bezwzględne pierwszeństwo; wybór Corruption otwiera się natychmiast po jego animacji i przed prezentacją transformacji oraz kolejnym Soul level-upem. Opening wave czeka na opróżnienie całej kolejki.
 - Wybór obsługuje mysz, dotyk, klawiaturę i gamepad tym samym kontraktem źródła decyzji co karty, ale nie ma skipu, rerolla ani ponownego wyboru.
 - Utrata `corruptionChoice` nie wznawia runu, dopóki pozostaje inny aktywny `PauseReason`.
 - Po stanie końcowym próg ani wybór nie mogą zostać uruchomione.
@@ -99,6 +100,7 @@ Impy są osobnym wariantem prezentacji pomiotu, ale respektują wspólny twardy 
 
 - Exorcism tłumi bonus Lewiatana, wzrost plamy Crimson, leczenie, spowolnienie, ogień, szczeliny, kolce i spawny Impów, jeżeli odpowiedni aktor albo miejsce śmierci znajduje się w strefie.
 - Po `Hell Claims All` efekt jest globalny, ale aktor lub miejsce objęte Exorcism nadal nie korzysta z Corruption.
+- Exorcism nie tłumi Gate Fortifications ani ich riderów Ascended odblokowanych przez 90%; nadal tłumi efekty Corruption wynikające z zabójstwa dokonanego przez fortyfikację.
 - Gabriel pozostaje odporny na spowolnienie, przyciągnięcie i wtórne spawny. Może otrzymywać legalne obrażenia ognia, szczeliny i kolców po zastosowaniu zwykłych reguł bossa.
 - Porażka Lewiatana albo Wrót nadal ma pierwszeństwo przed śmiercią Gabriela, leczeniem Crimson i przejściem progu.
 - Najpierw rozlicza się pojedynczą śmierć i Souls, następnie zwykłą plamę, a na końcu legalny proc specjalizacji. `CorruptionKillProvenance` blokuje wtórny proc, ale nie Souls ani podstawową plamę.

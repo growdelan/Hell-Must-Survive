@@ -2,7 +2,7 @@
 
 **Projekt:** Hell Must Survive  
 **Typ dokumentu:** Product Requirements Document / Systems Design  
-**Wersja dokumentu:** 1.0  
+**Wersja dokumentu:** 1.1
 **Rekomendowana wersja gry:** v0.5.0  
 **Status:** propozycja gotowa do implementacji  
 **Stack:** TypeScript + Phaser 3 + Vite  
@@ -122,9 +122,9 @@ Przykład dla 6:00:
 4. otwiera się Gate Draft;
 5. gracz wybiera kartę;
 6. efekt zostaje zapisany i aktywowany;
-7. overlay znika;
-8. po krótkiej animacji powrotu nowa faza rozpoczyna się normalnie;
-9. dopiero wtedy tworzona jest jej opening wave.
+7. po animacji Gate Draft znika i otwiera się następny oczekujący modal zgodnie z kolejką;
+8. dopiero po całkowitym opróżnieniu kolejki ogłaszana jest nowa faza;
+9. wtedy tworzona jest dokładnie jedna opening wave i wznawiany jest gameplay.
 
 Gate Draft **nie zwiększa czasu runu**. Podczas overlayu zegar runu nie płynie.
 
@@ -193,11 +193,16 @@ Desktop:
 
 Mobile:
 
-- tap;
-- w portrait trzy kompaktowe karty ułożone pionowo;
+- tap w kartę natychmiast dokonuje wyboru, bez osobnego potwierdzenia;
+- Gate Draft pozostaje pełnoekranowym modalem o wysokości `100dvh` także w portrait;
+- w portrait trzy kompaktowe karty są ułożone pionowo jedna pod drugą i wszystkie pozostają jednocześnie widoczne w minimalnym viewportcie `360 × 640 CSS px`;
+- ilustracja Bramy wypełnia tło przez `cover`, jest wyśrodkowana na Bramie i mocno przyciemniona dla czytelności kart;
+- karta portrait pokazuje ikonę po lewej, nazwę, `NEW/UPGRADE`, rangę oraz najważniejszą zmianę liczbową obok albo pod nagłówkiem;
+- wartości liczbowe nie mogą zostać usunięte ani zastąpione ogólnym opisem w celu zmieszczenia layoutu;
 - w landscape trzy karty obok siebie;
 - minimalny obszar interaktywny nie mniejszy niż 48 px;
-- brak hover-only informacji.
+- brak hover-only informacji;
+- layout respektuje `safe-area-inset-top` i `safe-area-inset-bottom` oraz nie używa poziomego ani pionowego scrollowania.
 
 ### 6.4. Animacja wyboru
 
@@ -207,8 +212,8 @@ Po wybraniu:
 2. pozostałe dwie gasną i spalają się od krawędzi;
 3. symbol wybranego ulepszenia zostaje „wbity” w Bramę jako piekielna runa;
 4. następuje krótki impuls światła/ognia odpowiadający ulepszeniu;
-5. overlay znika;
-6. wraca arena i rozpoczyna się nowa faza.
+5. overlay znika i, jeśli istnieje, otwiera się kolejny modal;
+6. arena wraca dopiero po całkowitym opróżnieniu kolejki.
 
 Całość po kliknięciu powinna trwać około **450-650 ms**.
 
@@ -643,7 +648,7 @@ Soul Furnace raportuje healing jako:
 
 `gate_soul_furnace`
 
-Każdy proc musi posiadać ID źródła do telemetrii i ekranu wyniku.
+Każdy proc musi posiadać ID źródła do pipeline'u obrażeń i lokalnych statystyk ekranu wyniku.
 
 ---
 
@@ -743,20 +748,23 @@ Rekomendowane rozdzielenie odpowiedzialności:
 
 # 16. Kolejka modalnych zdarzeń
 
-Na granicy fazy może jednocześnie oczekiwać Soul level-up albo transformacja.
+Na granicy fazy może jednocześnie oczekiwać wybór specjalizacji Corruption, Soul level-up albo transformacja.
 
 Priorytet:
 
 1. **Gate Draft**
-2. Awakens / Ascendant presentation
-3. zwykły Soul level-up
-4. pozostałe powiadomienia
+2. **Corruption selection**
+3. Awakens / Ascendant presentation
+4. zwykły Soul level-up
+5. pozostałe powiadomienia
 
 Jeżeli kilka modali czeka jednocześnie:
 
 - gameplay pozostaje zatrzymany;
 - modale otwierają się kolejno;
-- świat zostaje wznowiony dopiero po opróżnieniu kolejki.
+- wybór Corruption otwiera się natychmiast po animacji Gate Draft, jeżeli oba oczekują;
+- świat zostaje wznowiony dopiero po całkowitym opróżnieniu kolejki;
+- announcement i opening wave nowej fazy powstają dopiero po całkowitym opróżnieniu kolejki.
 
 Nie wolno zgubić rewardu ani zdublować phase opening wave.
 
@@ -787,42 +795,9 @@ Po odpowiedniej próbce analizować:
 
 ---
 
-# 18. Telemetria
+# 18. Lokalne podsumowanie runu
 
-Minimalne eventy:
-
-### `gate_draft_opened`
-
-- run seed;
-- phase;
-- time;
-- offered cards;
-- offered next ranks;
-- current Gate HP;
-- current Corruption%.
-
-### `gate_upgrade_selected`
-
-- selected ID;
-- new rank;
-- draft index;
-- selection latency.
-
-### `gate_upgrade_proc`
-
-- upgrade ID;
-- rank;
-- target type;
-- damage/heal amount;
-- number of targets;
-- ascended yes/no.
-
-### `gate_ascended`
-
-- time;
-- Corruption coverage;
-- owned upgrades;
-- ranks.
+PRD 004 nie dodaje telemetrii, eventów analitycznych, backendu, trwałego zapisu ani eksportu danych. Statystyki istnieją wyłącznie w pamięci bieżącego runu i służą prezentacji `ResultScene`.
 
 ### Result summary
 
@@ -877,11 +852,11 @@ Ekran wyniku powinien zapisywać:
 
 ## 19.5. Mobile
 
-- każda karta jest możliwa do wybrania jednym tapem;
+- tap w kartę natychmiast dokonuje wyboru bez potwierdzenia;
 - tekst nie wymaga hover;
-- overlay nie wychodzi poza safe area;
-- brak konieczności scrollowania poziomego;
-- karta wyraźnie pokazuje next rank i różnicę parametrów.
+- modal ma `100dvh`, a zawartość respektuje górny i dolny safe area;
+- w portrait `360 × 640 CSS px` wszystkie trzy pionowe karty są jednocześnie widoczne bez scrollowania poziomego ani pionowego;
+- karta zachowuje ikonę, nazwę, `NEW/UPGRADE`, next rank i najważniejszą różnicę liczbową.
 
 ---
 
@@ -906,7 +881,7 @@ Minimalny zestaw:
 15. Brand proc cap działa przy masowym AoE kill.
 16. Ascension nie może odpalić drugi raz.
 17. Pause zatrzymuje wszystkie Gate cooldowny.
-18. Phase opener nie odpala przed zamknięciem modal queue.
+18. Phase opener nie odpala przed zamknięciem pełnej kolejki Gate Draft → Corruption → transformacja → Soul level-up → powiadomienia.
 
 ---
 
@@ -958,9 +933,8 @@ Progi 5/20/40/70 pozostają bez zmian.
 5. 9 upgrade runtimes.
 6. damage/heal source tags.
 7. 90% ascension.
-8. telemetry.
-9. ResultScene summary.
-10. testy.
+8. ResultScene summary.
+9. testy.
 
 ### P1 — presentation
 
@@ -970,7 +944,7 @@ Progi 5/20/40/70 pozostają bez zmian.
 4. audio stingers;
 5. animacje wyboru i ascension.
 
-Gameplay nie powinien być blokowany przez brak finalnych assetów — P0 może korzystać z placeholderów, ale parametry i eventy muszą od początku odpowiadać finalnemu kontraktowi.
+Gameplay nie powinien być blokowany przez brak finalnych assetów — P0 może korzystać z placeholderów, ale parametry i kontrakty muszą od początku odpowiadać finalnym wymaganiom.
 
 ---
 
@@ -985,7 +959,7 @@ Gate Fortifications jest gotowe, kiedy:
 - 90% Corruption daje trwałe Ascension;
 - Brama wyraźnie pomaga podczas oblężenia, ale nie wygrywa runu bez aktywnej gry Lewiatanem;
 - system działa tak samo funkcjonalnie na desktopie i mobile;
-- telemetria pozwala osobno zbalansować każde źródło;
+- lokalne podsumowanie wyniku pozwala osobno ocenić każde źródło bez zbierania telemetrii;
 - Gabriel nadal pozostaje finalnym egzaminem runu.
 
 ---

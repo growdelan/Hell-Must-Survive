@@ -6,9 +6,179 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ## Aktualny plan
 
-Brak milestone'ów `planned`, `in_progress` lub `blocked`. Wydanie `v0.4.0` oraz PRD 003 są ukończone.
+Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortifications dla rekomendowanego `v0.5.0` w Milestone'ach 44–60.
 
-Następna decyzja produktowa nastąpi po ręcznym smoke teście zwycięstwa i obu rodzajów porażki oraz ocenie balansu przez użytkownika.
+Źródło: [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md). Kontrakty: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
+
+### Milestone 44 — model progresji Gate Fortifications
+
+- **Status:** `planned`.
+- **Cel:** dostarczyć autorytatywny, resetowalny stan runu i jedną tabelę danych dziewięciu ulepszeń z trzema rangami.
+- **Kryteria akceptacji:** wszystkie identyfikatory i liczby PRD są typowane; wybór przechodzi wyłącznie 0→I→II→III; Rank IV, nieznany identyfikator i piąty draft są odrzucane; snapshot pokazuje rangi, `draftsCompleted` i `ascended`.
+- **Zakres:** `GateUpgradeDefinition`, `GateFortificationState`, integracja snapshotu/restartu i niezmienne dane rang; kontrakt lokalnego podsumowania bez runtime'u walki.
+- **Poza zakresem:** losowanie ofert, modal, efekty bojowe, Ascension i ResultScene.
+- **Walidacja:** testy tabeli, przejść rang, niemutowalności, resetu i zgodności wszystkich wartości z PRD; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** fundament Milestone'ów 45–59; nie wolno duplikować parametrów w `RunScene`.
+
+### Milestone 45 — deterministyczny Gate Draft
+
+- **Status:** `planned`.
+- **Cel:** generować dokładnie trzy legalne karty zgodnie z gwarancjami new/owned/wildcard i niezależnym seedem.
+- **Kryteria akceptacji:** Draft #1 daje trzy nowe karty; #2–#4 gwarantują upgrade i nową kartę, gdy istnieją; nie ma duplikatu ani Rank III; ten sam seed i wybory odtwarzają cztery oferty; Gate RNG nie przesuwa innych domen.
+- **Zakres:** strumień `gate`, `GateDraftPolicy`, payload z current/next rank i różnicą parametrów oraz zastosowanie wyłącznie karty z bieżącej oferty.
+- **Poza zakresem:** moment fazy, HUD i wykonanie efektów kart.
+- **Walidacja:** 1000 ofert bez naruszeń, replay czterech draftów, test izolacji wszystkich nazwanych strumieni i `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od Milestone'u 44; deduplikacja gwarancji musi zawsze uzupełnić trzy sloty.
+
+### Milestone 46 — Gate Draft przed opening wave
+
+- **Status:** `planned`.
+- **Cel:** bezpiecznie zatrzymać cztery granice faz i uwolnić announcement oraz opening wave dopiero po całkowitym opróżnieniu kolejki modali rozpoczętej przez Gate Draft.
+- **Kryteria akceptacji:** drafty powstają dokładnie przy 3/6/9/12 min; aktywny czas i wszystkie schedulery stoją; kolejność to Gate Draft → Corruption → Awakens/Ascendant → Soul level-up → powiadomienia; announcement i dokładnie jedna opening wave powstają dopiero po opróżnieniu całej kolejki.
+- **Zakres:** przygotowanie/zatwierdzenie fazy, `gateDraft` w `PauseReason`, typowana kolejka modali, natychmiastowy handoff Gate Draft → Corruption i wznowienie świata dopiero po ostatnim oczekującym zdarzeniu.
+- **Poza zakresem:** finalny wygląd kart i runtime efektów bojowych.
+- **Walidacja:** testy granic faz z dużym `delta`, nakładającymi się powodami pauzy, pełną pięciostopniową kolejką, oczekującym Corruption i zakończeniem runu; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44–45; handoff nie może uruchomić opening wave po zamknięciu samego Gate Draft, gdy kolejny modal nadal oczekuje.
+
+### Milestone 47 — pełnoekranowy Gate Draft UI
+
+- **Status:** `planned`.
+- **Cel:** umożliwić czytelny, obowiązkowy wybór jednej z trzech kart na desktopie i mobile.
+- **Kryteria akceptacji:** overlay używa dostarczonych rastrów, pokazuje fazę, `NEW/UPGRADE`, następną rangę i porównanie liczb; klik, `1`–`3`, fokus+Enter i gamepad działają, a tap wybiera bez potwierdzenia; animacja trwa 450–650 ms; cele dotykowe mają ≥48 px.
+- **Zakres:** preload assetów, modal `100dvh`, input/focus, rune flash, animacja oraz portrait z trzema pionowymi kartami, tłem `cover` wyśrodkowanym na Bramie, mocnym dimem i `safe-area-inset-top/bottom`.
+- **Poza zakresem:** efekty bojowe, wynik i pełny gameplay portrait poza modalem Gate Draft.
+- **Walidacja:** testy prezentacji oraz smoke desktop, mobile landscape i `360 × 640 CSS px` portrait potwierdzający trzy jednocześnie widoczne karty, komplet liczb i brak scrollowania w obu osiach; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 45–46; gęsty minimalny viewport wymaga kontroli overflow i czytelności bez usuwania danych liczbowych.
+
+### Milestone 48 — Hellfire Moat i pipeline Gate damage
+
+- **Status:** `planned`.
+- **Cel:** dostarczyć pierwszy pionowy efekt fortyfikacji wraz ze wspólnym źródłem obrażeń i legalną śmiercią/Souls.
+- **Kryteria akceptacji:** rangi stosują promienie i DPS z PRD co 500 ms; Rank III burn i Ascended rider odświeżają się bez stackowania; Gabriel otrzymuje damage; Lewiatan i sojusznicy są bezpieczni; kill daje pełny Soul i statystykę `gate_moat`.
+- **Zakres:** `DamageSource.GateUpgrade`, szczegółowe ID, wspólny adapter śmierci/statystyk, VFX fosy i burn liczony aktywnym czasem.
+- **Poza zakresem:** pozostałe osiem kart i aktywacja progu 90%.
+- **Walidacja:** test proporcjonalnego DPS, pauzy, burn refresh, boss damage, Exorcism i post-combat rewards; smoke VFX; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44 i integracji istniejącego pipeline śmierci; nie może tworzyć wtórnych nieskończonych proców Corruption.
+
+### Milestone 49 — Infernal Artillery
+
+- **Status:** `planned`.
+- **Cel:** dodać automatyczny ostrzał priorytetowych celów z czytelnym pociskiem i splashem.
+- **Kryteria akceptacji:** target priority, zasięg, cooldown, direct/splash i promień każdej rangi odpowiadają PRD; splash nie trafia celu podwójnie; pocisk kończy lot w ostatnim punkcie celu; Ascended wystrzeliwuje drugi pocisk za 70% zgodnie z regułą Gabriela.
+- **Zakres:** target resolver, pool pocisków, fireball/impact VFX, damage `gate_artillery` i statystyki.
+- **Poza zakresem:** Hellwatchery i inne źródła dystansowe.
+- **Walidacja:** testy priorytetu, utraty celu, splash dedupe, drugiego celu, Gabriela, pauzy i pooling; smoke VFX; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44 i wspólnego pipeline'u z 48; nowe pociski muszą respektować profile limitów.
+
+### Milestone 50 — Chains of Damnation
+
+- **Status:** `planned`.
+- **Cel:** odzyskiwać przestrzeń przy Wrotach przez deterministyczny multi-target pull.
+- **Kryteria akceptacji:** cooldown, promień, liczba celów, damage i pull każdej rangi odpowiadają PRD; gate attackers mają pierwszeństwo; elity używają osłabienia; Ascended slow nie stackuje się; Gabriel przyjmuje damage bez pull/slow.
+- **Zakres:** wybór celów, łańcuch hook/segment VFX, ograniczenie przemieszczenia do świata i bryły Wrót, `gate_chains` i statystyki kontroli.
+- **Poza zakresem:** globalny system crowd control poza potrzebnym wspólnym resolverem.
+- **Walidacja:** testy priorytetu, maksymalnej liczby celów, dystansu regular/elite, boss immunity, slow i pauzy; smoke VFX; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44 i 48; forced displacement nie może umieścić wroga we Wrotach ani poza areną.
+
+### Milestone 51 — Soul Furnace i Soul Ward
+
+- **Status:** `planned`.
+- **Cel:** zapewnić wyłącznie wybraną, limitowaną regenerację Wrót oraz barierę z overhealu Rank III.
+- **Kryteria akceptacji:** śmierć w promieniu leczy dokładnie według rangi i throttle; nie konsumuje ani nie dubluje Souls; overheal tworzy ward do 8% lub 15% Ascended; ward absorbuje przed HP i zanika po właściwym opóźnieniu tylko w aktywnym czasie.
+- **Zakres:** reakcja na pojedyncze zdarzenie śmierci, heal Wrót, bariera w modelu/snapshotcie, soul wisp/ward VFX, `gate_soul_furnace` i statystyki.
+- **Poza zakresem:** automatyczne leczenie fazowe i inne źródła sustain Wrót.
+- **Walidacja:** testy masowych zgonów, throttle, pełnego HP, capu, absorpcji, decay, pauzy, restartu i bilansu Souls; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44 i 48; modyfikuje krytyczną kolejność gate damage/loss resolution.
+
+### Milestone 52 — Flames of Retaliation
+
+- **Status:** `planned`.
+- **Cel:** karać każdego przeciwnika faktycznie zadającego bezpośrednie obrażenia Wrotom.
+- **Kryteria akceptacji:** per-attacker cooldown 750 ms działa niezależnie; damage, splash i promienie rang odpowiadają PRD; ranged attackers i Gabriel otrzymują damage; Ascended burn tylko się odświeża; splash nie rani sojuszników.
+- **Zakres:** hook do zatwierdzonego gate damage, `gate_retaliation`, burst VFX, burn i statystyki.
+- **Poza zakresem:** reakcja na obrażenia zablokowane lub niekierowane bezpośrednio w Wrota.
+- **Walidacja:** testy wielu napastników, throttle jednego napastnika, ranged hit, splash, burn refresh, Soul Ward interaction i pauzy; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 48 i 51; trigger musi być dokładnie jeden na zatwierdzone uderzenie także przy barierze.
+
+### Milestone 53 — Infernal Pulse
+
+- **Status:** `planned`.
+- **Cel:** okresowo resetować bliskie pole Wrót przez damage i radialne odepchnięcie.
+- **Kryteria akceptacji:** cooldown, promień, damage i dystanse rang odpowiadają PRD; Ascended stosuje ×0,80, +20 i +15; regularni i elity mają właściwe displacement; Gabriel otrzymuje wyłącznie damage.
+- **Zakres:** resolver radialny, pulse ring VFX, `gate_pulse` i statystyki knockback.
+- **Poza zakresem:** stun, przerwanie telegrafów i zmiana celu przeciwnika.
+- **Walidacja:** testy wartości rang/Ascended, środek deterministyczny, granice świata/Wrót, boss immunity, pauza i koniec runu; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44 i 48; współdzieli reguły bezpiecznego displacement z 50.
+
+### Milestone 54 — Demonic Battlements
+
+- **Status:** `planned`.
+- **Cel:** dodać jeden lub dwa niezniszczalne Hellwatchery jako stały, czytelny DPS Wrót.
+- **Kryteria akceptacji:** liczba strażników, zasięg, cadence, damage i pierce rang odpowiadają PRD; Rank III próbuje rozdzielać cele; Ascended splash działa raz; Hellwatchery nie mają HP, nie są Hellspawnami i ignorują Exorcism.
+- **Zakres:** sprite Hellwatchera, bolt pool/VFX, target priority, `gate_battlements` i statystyki.
+- **Poza zakresem:** pathfinding, kolizja i limity/bonusy jednostek sojuszniczych.
+- **Walidacja:** testy rang, target split, pierce 60%, splash, Gabriel, Exorcism, pauza i reset obiektów; smoke; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44, 48 i może współdzielić bezpieczny projectile pool z 49.
+
+### Milestone 55 — Maw Beneath the Gate
+
+- **Status:** `planned`.
+- **Cel:** dodać telegrafowaną egzekucję regularnych przy Wrotach bez omijania immunitetów elit i Gabriela.
+- **Kryteria akceptacji:** telegraph trwa 650 ms i blokuje punkt zamiast śledzić cel; rangi respektują cooldown/zasięg, maks. 1/1/2 regularnych i damage elit; Gabriel nie jest devourowany i otrzymuje 60/80/100; Ascended tar działa 2,5 s z prawidłowymi slow.
+- **Zakres:** wybór obszaru, telegraph/open VFX, devour przez standardowy pipeline śmierci, `gate_maw` i statystyki.
+- **Poza zakresem:** przenoszenie paszczy, devour sojuszników i status Gabriela.
+- **Walidacja:** testy wyjścia celu, drugiego regularnego, elite/boss, tar slow, Souls, pauzy podczas telegrafu i końca runu; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 44 i 48; egzekucja musi dać dokładnie jedną nagrodę i statystykę.
+
+### Milestone 56 — Brand of Ruin
+
+- **Status:** `planned`.
+- **Cel:** utworzyć kill zone wzmacniającą aktywną obronę Lewiatana i legalne źródła Wrót.
+- **Kryteria akceptacji:** promień i modyfikator rang odpowiadają PRD; wzmacniane są wskazane źródła Lewiatana i Gate Upgrades, nie enemy environment; Gabriel jest legalnym celem; Ascended eksplozja 24/60 respektuje globalny cap 300 ms.
+- **Zakres:** jawna klasyfikacja źródeł obrażeń, mark VFX, modyfikator przed zatwierdzeniem damage, `gate_brand_explosion` i statystyki.
+- **Poza zakresem:** globalny debuff poza promieniem i wzmacnianie obrażeń wrogów.
+- **Walidacja:** macierz źródeł dozwolonych/wykluczonych, granica promienia, Gabriel, masowe AoE kill, proc cap, brak rekursji i pauza; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 48 i reprezentatywnych źródeł istniejącej walki; zmiana centralnego damage pipeline wymaga niezależnego review.
+
+### Milestone 57 — Hell Reigns Supreme przy 90%
+
+- **Status:** `planned`.
+- **Cel:** zrealizować trwały cross-system capstone nadający rider Ascended wszystkim fortyfikacjom.
+- **Kryteria akceptacji:** pierwsze `maximumCoverage >= 0,90` odpala raz; istniejące i późniejsze rangi są Ascended; spadek coverage i Exorcism nie cofają stanu; nie ma Rank IV ani bonusu Lewiatana; restart czyści stan.
+- **Zakres:** próg Corruption, ridery wszystkich dziewięciu kart, event, overlay `HELL REIGNS SUPREME`, rune flash i zapis czasu.
+- **Poza zakresem:** zmiana progów 5/20/40/70 i dodatkowe moce Corruption.
+- **Walidacja:** testy każdego ridera, pojedynczego odpalenia, purge Gabriela, późniejszego draftu, Exorcism i resetu; smoke prezentacji; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 48–56; jednoczesna aktywacja wielu riderów nie może tworzyć spike'u ani duplikować runtime'ów.
+
+### Milestone 58 — lokalne Gate Run Summary
+
+- **Status:** `planned`.
+- **Cel:** pokazać w wyniku mierzalny wkład każdego Gate Upgradu bez zbierania telemetrii i bez wpływania na symulację.
+- **Kryteria akceptacji:** wynik zawiera rangi, damage per upgrade, healing, absorpcję, pull/knockback/devour, czas 90% i HP Wrót przy Gabrielu; starszy payload bez Gate danych nadal się renderuje; restart usuwa lokalne akumulatory.
+- **Zakres:** nietrwały akumulator bieżącego runu, `GateRunSummary`, czytelny layout ResultScene i deterministyczne wskazówki.
+- **Poza zakresem:** eventy analityczne, backend, IndexedDB, sekrety, transmisja i eksport danych.
+- **Walidacja:** testy kompletności/deduplikacji statystyk, starszego payloadu, wszystkich zakończeń i budżetu layoutu; `./scripts/verify.sh`.
+- **Ryzyka / zależności:** zależy od 48–57; statystyki muszą pozostać lokalne i nie mogą rozszerzyć się w osobny system zbierania danych.
+
+### Milestone 59 — kompletna prezentacja i gotowość techniczna
+
+- **Status:** `planned`.
+- **Cel:** potwierdzić, że pełny system jest czytelny, wydajny i stabilny na desktopie oraz mobile.
+- **Kryteria akceptacji:** wszystkie 28 nowych assetów mają jawny preload/użycie albo udokumentowane uzasadnienie; każdy Rank I jest zauważalny; draft/Ascension mają VFX i proceduralne audio cues; reprezentatywna końcówka osiąga około 60 FPS desktop i minimum 30 FPS mobile bez błędów preloadu.
+- **Zakres:** przekrojowe smoke trzech zakończeń, czterech draftów, dziewięciu kart, replay, safe area, wejść, restartu, Gabriela i 90%; finalne korekty wyłącznie prezentacji/limitów technicznych.
+- **Poza zakresem:** tuning liczb gameplayowych, finalna muzyka, publiczne demo i nowe zależności.
+- **Walidacja:** `./scripts/verify.sh`, scenariusz wydajności, smoke desktop/mobile oraz niezależne review kompletnego diffu PRD 004.
+- **Ryzyka / zależności:** zależy od 44–58; chunk produkcyjny już przekracza próg ostrzegawczy Vite, a portrait `360 × 640` jest obowiązkową bramką layoutu.
+
+### Milestone 60 — ręczna bramka balansu Gate Fortifications
+
+- **Status:** `planned`.
+- **Cel:** zaakceptować albo świadomie dostroić profil startowy tak, aby Brama pomagała bez zastępowania aktywnej gry Lewiatanem.
+- **Kryteria akceptacji:** wykonano macierz z sekcji 21 PRD, obejmującą Rank III, cztery Rank I, trzy buildy Lewiatana, mobile, niskie HP Wrót, 90% i Gabriela; raport odpowiada na pięć pytań PRD i mierzy udział damage/killów oraz dominację Soul Furnace/Brand.
+- **Zakres:** ręczne runy, zapis wyników, tylko uzasadnione korekty tabel danych i regresyjna walidacja po tuningu.
+- **Poza zakresem:** nowe karty, nowe mechaniki, meta-progresja i publikacja `v0.5.0`.
+- **Walidacja:** kompletna tabela playtestów, cele około 10–25% Gate damage i alarmy sekcji 17, `./scripts/verify.sh` po każdej zmianie oraz zaakceptowane niezależne review.
+- **Ryzyka / zależności:** zależy od 59; wynik może wymagać kolejnej małej iteracji balansu, ale nie rozszerza zakresu funkcjonalnego.
 
 ## Ukończone milestone'y
 

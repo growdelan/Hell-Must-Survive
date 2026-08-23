@@ -2,33 +2,34 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.4.0` jest opublikowane na `main`; domyka PRD 003 i Milestone'y 33–43 jako kompletny pakiet zmian gameplayowych P0.
-- Wszystkie Milestone'y 0–43 są ukończone. Nie ma pozycji `planned`, `in_progress` ani `blocked`.
-- P0 obejmuje seed i replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu i zdolności, handoff do Gabriela oraz czytelność decyzji i wyniku.
-- Telemetria, IndexedDB, eksport danych, continuous-run harness, baseline porównawczy i osobne bramki danych nie należą do zakresu. Użytkownik oceni balans we własnych runach.
-- Poza obecnym zakresem pozostają P1/P2 audytu balansu, nowe role i buildy, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy oraz Steam.
+- Branch `codex/prd-004` planuje Gate Fortifications z [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md) dla rekomendowanego `v0.5.0`.
+- Build bazowy `v0.4.0` na `main` oraz Milestone'y 0–43 pozostają ukończone; PRD 004 jest rozpisane na Milestone'y 44–60 ze statusem `planned`.
+- Zakres obejmuje cztery Gate Drafty przed opening waves, dziewięć ulepszeń Wrót w rangach I–III, osobny stream RNG, runtime'y walki, trwałe Ascension przy 90% Corruption, lokalne podsumowanie wyniku, prezentację oraz ręczną bramkę balansu.
+- 28 przygotowanych assetów PRD 004 znajduje się w `public/assets/{fx/gate,fx/ui,gate,ui/gate-draft,ui/gate-upgrades}`; nie są jeszcze podłączone do preloadu ani kodu.
+- Implementacja kodu aplikacji nie została rozpoczęta.
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-23: po kompakcji kontekstu `git diff --check`, `./scripts/check-context-size.sh` i `./scripts/verify.sh` zakończyły się powodzeniem; 45 plików testowych, 368 testów, TypeScript i produkcyjny build Vite.
-- 2026-08-23: Milestone 43 przeszedł dwie rundy niezależnego review z wynikiem `APPROVED`.
-- `./scripts/verify.sh` — OK: 45 plików testowych, 368 testów, TypeScript i produkcyjny build Vite.
-- Testy obejmują zerową utratę Souls, fallback brakujących danych, deterministyczne wskazówki wszystkich zakończeń i budżet wysokości ekranu wyniku dla kompletu 18 upgrade'ów na maksymalnych rangach.
-- Manualny smoke/E2E zwycięstwa i obu porażek nie został jeszcze wykonany.
+- 2026-08-23: po rozstrzygnięciu portrait, braku telemetrii i kolejki modali plan PRD 004 przeszedł `git diff --check` i `./scripts/check-context-size.sh`; linki dokumentacji i kompletność wymaganych pól Milestone'ów 44–60 sprawdzono lokalnie.
+- Ostatnia pełna walidacja buildu bazowego: `./scripts/verify.sh` — OK, 45 plików testowych, 368 testów, TypeScript i produkcyjny build Vite.
+- Manualny smoke/E2E `v0.4.0` zwycięstwa i obu porażek nadal nie został wykonany.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokerów.
-- Łączne zmiany ofert, ekonomii, presji i zdolności mogą wymagać dalszego strojenia po ręcznych runach.
-- Produkcyjny chunk JavaScript ma około 1,35 MB i przekracza domyślny próg ostrzegawczy Vite 500 kB.
+- Brak blokera dla Milestone'ów 44–45.
+- Brak otwartych decyzji lub blokerów dla rozpoczęcia PRD 004.
+- Kolejka `Gate Draft → Corruption → Awakens/Ascendant → Soul level-up → powiadomienia` wymaga testu pełnego handoffu przed opening wave.
+- Portrait `360 × 640 CSS px` wymaga trzech kompletnych pionowych kart bez scrollowania i bez usuwania wartości liczbowych.
+- PRD 004 nie zbiera telemetrii; lokalny `GateRunSummary` istnieje wyłącznie przez czas bieżącego runu.
+- Integracja 28 rastrów i kolejnych pocisków/VFX może pogłębić istniejące ostrzeżenie chunka Vite około 1,35 MB i wymaga pomiaru końcówki.
 
 ## Następny krok
 
-Użytkownik wykona manualny smoke zwycięstwa, śmierci Lewiatana i zniszczenia Wrót, sprawdzi layout wyniku oraz zdecyduje o dalszym tuningu balansu.
+Rozpocząć Milestone 44: typowany katalog dziewięciu Gate Upgrades i autorytatywny `GateFortificationState`, bez losowania, UI ani runtime'u walki.
 
 ## Handoff
 
-- Corruption pozostaje systemem pomocniczym, nie czwartym buildem ani warunkiem zwycięstwa.
-- Progi Corruption pozostają odblokowane po czyszczeniu Gabriela, a Exorcism lokalnie tłumi wszystkie efekty.
-- Liczby P0 są profilem startowym do ręcznej oceny; szczegóły ukończonych Milestone'ów 33–43 znajdują się w `docs/archive/roadmap/prd-003-milestones-33-43.md`.
-- Do kolejnego wznowienia wystarczą `STATUS.md`, skrócony indeks w `ROADMAP.md`, `spec.md` oraz wynik manualnego smoke użytkownika.
+- Kanoniczne liczby i zachowanie produktu są w PRD 004, a rozstrzygnięte kontrakty techniczne w [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
+- Plan wykonania i zależności znajdują się w aktywnej części [`ROADMAP.md`](ROADMAP.md); nie trzeba czytać `docs/archive/`.
+- Gate Fortifications pozostaje osobnym systemem runowym, nie czwartą ścieżką Lewiatana ani źródłem automatycznego leczenia między fazami.
+- PRD 004 zastępuje dawną regułę „90% bez nowej mocy” cross-systemowym `Hell Reigns Supreme`; progi Corruption 5/20/40/70 nie zmieniają się.
