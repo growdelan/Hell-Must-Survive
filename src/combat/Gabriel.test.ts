@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    advanceGabrielPhaseTwoPurge,
     GabrielBattle,
     GabrielDefeatFinalizer,
     gabrielAuraRadius,
@@ -15,7 +16,9 @@ import {
     gabrielChargeHalfWidth,
     gabrielEscortIntervalMs,
     gabrielEscortRoles,
+    gabrielEntryEscortEnemyRatio,
     gabrielMaxHp,
+    gabrielPhaseTwoPurgeTelegraphMs,
     getGabrielLaneEnd,
     getMinimumEscapeTimeMs,
     getGabrielAttack,
@@ -63,16 +66,34 @@ describe("Sir Gabriel", () => {
         }).toEqual({ durationMs: 5_000, speedMultiplier: 1.18, attackCooldownMultiplier: 0.78 });
     });
 
-    it("wybiera deterministyczną czteroosobową eskortę i respektuje wolne miejsca limitu", () => {
+    it("odracza wejściową eskortę ponad 60% limitu i ponawia ją po opadnięciu populacji", () => {
         expect(gabrielEscortRoles).toEqual(["paladin", "longbowman", "exorcist", "paladin"]);
-        expect(resolveGabrielEscort("entry", 840_000, 92, 96, Number.NEGATIVE_INFINITY)).toMatchObject({
+        expect(gabrielEntryEscortEnemyRatio).toBe(0.6);
+        expect(resolveGabrielEscort("entry", 840_000, 58, 96, Number.NEGATIVE_INFINITY)).toMatchObject({
+            attempted: false,
+            roles: [],
+            lastEscortAtMs: Number.NEGATIVE_INFINITY,
+        });
+        expect(resolveGabrielEscort("entry", 840_000, 57, 96, Number.NEGATIVE_INFINITY)).toMatchObject({
             attempted: true,
             roles: ["paladin", "longbowman", "exorcist", "paladin"],
             lastEscortAtMs: 840_000,
         });
         expect(resolveGabrielEscort("phase-two", 850_000, 94, 96, 840_000).roles)
             .toEqual(["paladin", "longbowman"]);
-        expect(resolveGabrielEscort("entry", 840_000, 96, 96, Number.NEGATIVE_INFINITY).roles).toEqual([]);
+    });
+
+    it("utrzymuje pełny telegraf purge fazy drugiej przez 1200 ms", () => {
+        expect(gabrielPhaseTwoPurgeTelegraphMs).toBe(1_200);
+        const started = advanceGabrielPhaseTwoPurge(undefined, 500);
+        const halfway = advanceGabrielPhaseTwoPurge(started.remainingMs, 600);
+        const almostFinished = advanceGabrielPhaseTwoPurge(halfway.remainingMs, 599);
+
+        expect(started).toEqual({ remainingMs: 1_200, resolve: false });
+        expect(halfway).toEqual({ remainingMs: 600, resolve: false });
+        expect(almostFinished).toEqual({ remainingMs: 1, resolve: false });
+        expect(advanceGabrielPhaseTwoPurge(almostFinished.remainingMs, 1))
+            .toEqual({ remainingMs: 0, resolve: true });
     });
 
     it("przywołuje okresową eskortę najwyżej co 35 sekund i tylko poniżej 40% limitu", () => {

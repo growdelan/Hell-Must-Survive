@@ -94,7 +94,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: zależy od Milestone'u 39; miękkie tłumienie może nadmiernie wzmocnić Hellspawn albo Infernal Brood.
 - Wynik: Consecration i Exorcism używają osobnych limitów 2/2 desktop i 1/1 mobile w The Inquisition oraz 3/3 i 2/2 od 9:00; wejście w fazę i nadmiarowa nowa strefa deterministycznie usuwają najstarszy nadmiar tego samego rodzaju. Exorcism lokalnie blokuje wzrost i bonusy Corruption, w tym podwojenie obrażeń Impa, oraz narodziny w ich faktycznych punktach, ale istniejące jednostki zachowują 70% ruchu i tempa ataku przy niezmienionym upływie lifetime. Walidacja po review: 44 pliki testowe, 358 testów, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
-### Milestone 41 — czytelny handoff do Gabriela (`planned`)
+### Milestone 41 — czytelny handoff do Gabriela (`done`)
 
 - Cel: finał sprawdza ukończony build, a nie niesprzątniętą falę z 13:50.
 - Zakres: peak waves 12:30/13:10/13:35 o rozmiarach P0, usunięcie 13:50, odroczenie eskorty ponad 60% capu i telegraf 1200 ms przed purge fazy drugiej.
@@ -102,6 +102,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: harmonogram i rozmiary peaków odpowiadają specyfikacji; Gabriel wchodzi o 14:00; eskorta czeka ponad 60% limitu; Corruption jest czyszczone dopiero po pełnym telegrafie.
 - Walidacja: testy dyrektora i bossa, scenariusze od 12:00 do końca, `./scripts/verify.sh`, smoke test handoffu i purge.
 - Ryzyka i zależności: zależy od Milestone'ów 37–40; mniejsza presja przed bossem może ujawnić HP sponge podczas ręcznego runu.
+- Wynik: trzy fale szczytowe mają rozmiary 16/12, 18/14 i 20/16 o 12:30, 13:10 i 13:35, bez dawnej fali o 13:50. Gabriel nadal wchodzi o 14:00, a jego wejściowa eskorta czeka bez usuwania przeciwników, dopóki aktywna populacja nie spadnie do najwyżej 60% limitu. Przejście do fazy drugiej pokazuje osobny okrąg purge przez pełne 1200 ms przed wyczyszczeniem Corruption i przywołaniem eskorty. Walidacja: 44 pliki testowe, 359 testów, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
 ### Milestone 42 — podgląd ewolucji Corruption (`planned`)
 

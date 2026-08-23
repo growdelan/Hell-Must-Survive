@@ -222,7 +222,13 @@ export const crusadeProfiles: Readonly<Record<CrusadeProfileId, readonly Crusade
 
 export const crusadePhases = crusadeProfiles.desktop;
 
-export const lastCrusadePeakTimesMs = [750_000, 790_000, 830_000] as const;
+export const lastCrusadePeakWaves = [
+    { scheduledAtMs: 750_000, desktopSize: 16, mobileSize: 12 },
+    { scheduledAtMs: 790_000, desktopSize: 18, mobileSize: 14 },
+    { scheduledAtMs: 815_000, desktopSize: 20, mobileSize: 16 },
+] as const;
+
+export const lastCrusadePeakTimesMs = lastCrusadePeakWaves.map((wave) => wave.scheduledAtMs);
 
 export class CrusadePhasePopulationGate {
     private readonly pendingBatches: PendingSpawnBatch[] = [];
@@ -407,7 +413,8 @@ export class CrusadeDirector {
                 ? Number.POSITIVE_INFINITY
                 : openingPhase.startTimeMs === 0 ? 500 : openingPhase.startTimeMs;
             const regularAtMs = this.nextRegularGroupAtMs ?? Number.POSITIVE_INFINITY;
-            const peakAtMs = lastCrusadePeakTimesMs[this.nextPeakIndex] ?? Number.POSITIVE_INFINITY;
+            const peak = lastCrusadePeakWaves[this.nextPeakIndex];
+            const peakAtMs = peak?.scheduledAtMs ?? Number.POSITIVE_INFINITY;
             const nextEventAtMs = Math.min(openingAtMs, regularAtMs, peakAtMs);
             if (nextEventAtMs > safeActiveTimeMs || nextEventAtMs >= scheduleEndMs) {
                 break;
@@ -429,7 +436,7 @@ export class CrusadeDirector {
                         + (openingPhase!.regularDelayAfterOpeningMs ?? this.selectInterval(openingPhase!));
                 }
             } else if (peakAtMs <= regularAtMs) {
-                spawns.push(...this.createPeakWave(peakAtMs));
+                spawns.push(...this.createPeakWave(peak!));
                 this.nextPeakIndex += 1;
             } else {
                 const regularPhase = getCrusadePhase(regularAtMs, this.profileId);
@@ -445,12 +452,12 @@ export class CrusadeDirector {
         };
     }
 
-    private createPeakWave(scheduledAtMs: number): CrusadeSpawnRequest[] {
+    private createPeakWave(peak: (typeof lastCrusadePeakWaves)[number]): CrusadeSpawnRequest[] {
         const phase = this.phases[this.phases.length - 1]!;
-        const size = this.profileId === "desktop" ? 28 : 20;
+        const size = this.profileId === "desktop" ? peak.desktopSize : peak.mobileSize;
         const firstEdgeIndex = this.selectEdgeIndex(this.peakRandom);
         return Array.from({ length: size }, (_, index) => ({
-            scheduledAtMs,
+            scheduledAtMs: peak.scheduledAtMs,
             phaseId: phase.id,
             role: this.selectRole(phase, this.peakRandom),
             edge: this.edgeAt(firstEdgeIndex + index),

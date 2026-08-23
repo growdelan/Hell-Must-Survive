@@ -6,7 +6,9 @@ export const gabrielRadius = 46;
 export const gabrielEscortCount = 4;
 export const gabrielEscortIntervalMs = 35_000;
 export const gabrielPeriodicEscortEnemyRatio = 0.4;
+export const gabrielEntryEscortEnemyRatio = 0.6;
 export const gabrielCorruptionClearRadius = 360;
+export const gabrielPhaseTwoPurgeTelegraphMs = 1_200;
 export const gabrielDefeatCorruptionRadius = 140;
 export const gabrielSoulsValue = 500;
 export const gabrielChargeHalfWidth = 58;
@@ -62,6 +64,11 @@ export interface GabrielDamageResult {
     readonly enteredPhaseTwo: boolean;
 }
 
+export interface GabrielPhaseTwoPurgeUpdate {
+    readonly remainingMs: number;
+    readonly resolve: boolean;
+}
+
 export class GabrielBattle {
     private hp = gabrielMaxHp;
     private phase: GabrielPhase = 1;
@@ -113,6 +120,9 @@ export function resolveGabrielEscort(
     if (periodic && (!intervalElapsed || !belowPeriodicThreshold)) {
         return { attempted: false, roles: [], lastEscortAtMs };
     }
+    if (trigger === "entry" && activeEnemyCount > enemyLimit * gabrielEntryEscortEnemyRatio) {
+        return { attempted: false, roles: [], lastEscortAtMs };
+    }
 
     const availableSlots = Math.max(0, Math.floor(enemyLimit) - Math.max(0, Math.floor(activeEnemyCount)));
     return {
@@ -120,6 +130,18 @@ export function resolveGabrielEscort(
         roles: gabrielEscortRoles.slice(0, availableSlots),
         lastEscortAtMs: activeTimeMs,
     };
+}
+
+export function advanceGabrielPhaseTwoPurge(
+    remainingMs: number | undefined,
+    deltaMs: number,
+): GabrielPhaseTwoPurgeUpdate {
+    if (remainingMs === undefined) {
+        return { remainingMs: gabrielPhaseTwoPurgeTelegraphMs, resolve: false };
+    }
+    const safeDeltaMs = Number.isFinite(deltaMs) ? Math.max(0, deltaMs) : 0;
+    const nextRemainingMs = Math.max(0, remainingMs - safeDeltaMs);
+    return { remainingMs: nextRemainingMs, resolve: nextRemainingMs === 0 };
 }
 
 export function getGabrielAttack(sequence: number, phase: GabrielPhase): GabrielAttack {

@@ -7,6 +7,7 @@ import {
     crusadePhases,
     crusadeProfiles,
     getCrusadePhase,
+    lastCrusadePeakWaves,
     lastCrusadePeakTimesMs,
     type CrusadeProfileId,
     type CrusadeSpawnRequest,
@@ -209,15 +210,17 @@ describe("CrusadeDirector", () => {
         }
     });
 
-    it("zachowuje dotychczasowe fale szczytowe bez przerwania grup regularnych", () => {
+    it("używa fal szczytowych P0 bez fali nakładającej się na wejście Gabriela", () => {
         for (const profileId of ["desktop", "mobile"] as const) {
             const schedule = collectSchedule(0x51f15e, [840_000], profileId);
             const peaks = schedule.filter((spawn) => spawn.groupKind === "peak-wave");
             const peakGroups = lastCrusadePeakTimesMs.map((time) => peaks.filter((spawn) => spawn.scheduledAtMs === time));
 
             expect(peakGroups.map((group) => group.length)).toEqual(
-                lastCrusadePeakTimesMs.map(() => profileId === "desktop" ? 28 : 20),
+                lastCrusadePeakWaves.map((wave) => profileId === "desktop" ? wave.desktopSize : wave.mobileSize),
             );
+            expect(lastCrusadePeakTimesMs).toEqual([750_000, 790_000, 815_000]);
+            expect(peaks.some((spawn) => spawn.scheduledAtMs === 830_000)).toBe(false);
             const regularTimes = [...new Set(schedule.filter(
                 (spawn) => spawn.groupKind === "regular" && spawn.phaseId === "last-crusade",
             ).map((spawn) => spawn.scheduledAtMs))];

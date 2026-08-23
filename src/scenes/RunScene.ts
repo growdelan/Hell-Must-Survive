@@ -138,6 +138,7 @@ import {
 } from "../crusade/CrusadeRoleLimits";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
+    advanceGabrielPhaseTwoPurge,
     GabrielBattle,
     GabrielDefeatFinalizer,
     gabrielAttackCooldownMs,
@@ -287,7 +288,14 @@ interface GabrielEntity {
     attack: GabrielAttack | undefined;
     target: { x: number; y: number };
     phaseTwoHandled: boolean;
+    phaseTwoPurgeMs: number | undefined;
+    entryEscortPending: boolean;
     lastEscortAtMs: number;
+}
+
+interface GabrielEscortSpawnResult {
+    readonly attempted: boolean;
+    readonly spawnedCount: number;
 }
 
 export class RunScene extends Phaser.Scene {
@@ -1994,9 +2002,11 @@ export class RunScene extends Phaser.Scene {
             attack: undefined,
             target: { x: this.leviathan.x, y: this.leviathan.y },
             phaseTwoHandled: false,
+            phaseTwoPurgeMs: undefined,
+            entryEscortPending: true,
             lastEscortAtMs: Number.NEGATIVE_INFINITY,
         };
-        this.summonGabrielEscort("entry");
+        this.retryGabrielEntryEscort();
         if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
             console.info("[M11_SMOKE]", JSON.stringify({ event: "gabriel-spawned", activeTimeMs: this.session.getSnapshot().activeTimeMs }));
         }
@@ -2016,17 +2026,23 @@ export class RunScene extends Phaser.Scene {
             gabriel.image.setVelocity(0, 0).setTint(0x5d4a3c).setAlpha(0.45);
             return 0;
         }
+        this.retryGabrielEntryEscort();
         if (snapshot.phase === 2 && !gabriel.phaseTwoHandled) {
-            gabriel.phaseTwoHandled = true;
-            this.clearCorruption(gabriel.image, gabrielCorruptionClearRadius);
-            const escortCount = this.summonGabrielEscort("phase-two");
-            this.cameras.main.flash(500, 255, 242, 170, false);
-            if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
-                console.info("[M11_SMOKE]", JSON.stringify({
-                    event: "phase-two",
-                    escortCount,
-                    corruptionCellsRemaining: this.corruptionGrid.size,
-                }));
+            this.renderGabrielPhaseTwoPurgeTelegraph(gabriel);
+            const purge = advanceGabrielPhaseTwoPurge(gabriel.phaseTwoPurgeMs, delta);
+            gabriel.phaseTwoPurgeMs = purge.remainingMs;
+            if (purge.resolve) {
+                gabriel.phaseTwoHandled = true;
+                this.clearCorruption(gabriel.image, gabrielCorruptionClearRadius);
+                const escortCount = this.summonGabrielEscort("phase-two").spawnedCount;
+                this.cameras.main.flash(500, 255, 242, 170, false);
+                if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
+                    console.info("[M11_SMOKE]", JSON.stringify({
+                        event: "phase-two",
+                        escortCount,
+                        corruptionCellsRemaining: this.corruptionGrid.size,
+                    }));
+                }
             }
         }
         this.summonGabrielEscort("periodic");
@@ -2072,6 +2088,22 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
+    private renderGabrielPhaseTwoPurgeTelegraph(gabriel: GabrielEntity): void {
+        this.attackGraphics.fillStyle(0xfff3b0, 0.12)
+            .fillCircle(gabriel.image.x, gabriel.image.y, gabrielCorruptionClearRadius);
+        this.attackGraphics.lineStyle(8, 0xfff3b0, 0.82)
+            .strokeCircle(gabriel.image.x, gabriel.image.y, gabrielCorruptionClearRadius);
+    }
+
+    private retryGabrielEntryEscort(): void {
+        const gabriel = this.gabriel;
+        if (gabriel === undefined || !gabriel.entryEscortPending) {
+            return;
+        }
+        const result = this.summonGabrielEscort("entry");
+        gabriel.entryEscortPending = !result.attempted;
+    }
+
     private resolveGabrielAttack(gabriel: GabrielEntity): number {
         const attack = gabriel.attack!;
         let damage = 0;
@@ -2098,10 +2130,10 @@ export class RunScene extends Phaser.Scene {
         return damage;
     }
 
-    private summonGabrielEscort(trigger: GabrielEscortTrigger): number {
+    private summonGabrielEscort(trigger: GabrielEscortTrigger): GabrielEscortSpawnResult {
         const gabriel = this.gabriel;
         if (gabriel === undefined) {
-            return 0;
+            return { attempted: false, spawnedCount: 0 };
         }
         const resolution = resolveGabrielEscort(
             trigger,
@@ -2122,7 +2154,7 @@ export class RunScene extends Phaser.Scene {
             const angle = index * Math.PI * 2 / resolution.roles.length;
             this.spawnEnemy(role, gabriel.image.x + Math.cos(angle) * 150, gabriel.image.y + Math.sin(angle) * 150);
         }
-        return resolvedRoles.length;
+        return { attempted: resolution.attempted, spawnedCount: resolvedRoles.length };
     }
 
     private damageGabriel(
@@ -2715,7 +2747,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         console.info("[M29_PERF]", JSON.stringify({
-            methodology: "30 sekund aktywnych klatek po fali 13:50, z aktywnym Gabrielem i pokryciem >=90%; pauzy pominięte",
+            methodology: "30 sekund aktywnych klatek po fali 13:35, z aktywnym Gabrielem i pokryciem >=90%; pauzy pominięte",
             profile: this.performanceProfile,
             report,
             activeObjects,
