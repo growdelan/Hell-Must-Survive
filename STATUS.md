@@ -4,13 +4,14 @@
 
 - Milestone'y 0–32 są ukończone; PRD 001 i PRD 002 przeszły automatyczne walidacje, niezależne review oraz wspólną ręczną bramkę.
 - Wydanie `v0.3.1` zostało opublikowane jako poprawka po `v0.3.0`: ukrywa joystick dotykowy na desktopie i zwiększa bazową szerokość siedmiu ludzkich ról do 56 px bez zmiany hitboxów.
-- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone'y 33–39 są ukończone, Milestone'y 40–43 mają status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
+- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone'y 33–40 są ukończone, Milestone'y 41–43 mają status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
 - P0 obejmuje seed/replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu i zdolności, handoff do Gabriela oraz czytelność decyzji i wyniku.
 - Telemetria, IndexedDB, eksport danych, continuous-run harness, baseline `v0.3.1` i osobne automatyczne lub ręczne bramki danych zostały usunięte z zakresu. Użytkownik sam oceni balans na osobnym branchu.
 - Poza obecnym zakresem: P1/P2 audytu balansu, nowe role i buildy, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy oraz Steam.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-23: Milestone 40 po review — `./scripts/verify.sh` OK; 44 pliki testowe, 358 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły brak nowego limitu przed 6:00, deterministyczne przycięcie nadmiaru na wejściu w The Inquisition, dalsze limity Consecration/Exorcism per profil, lokalne tłumienie wzrostu i bonusów Corruption wraz z podwojeniem obrażeń Impa, blokadę narodzin w faktycznych punktach oraz 70% ruchu i tempa ataku istniejących Hellspawnów przy pełnym upływie lifetime. Manualny smoke/E2E pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 39 po review — `./scripts/verify.sh` OK; 43 pliki testowe, 349 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły komplet zakresów pierwszego cooldownu i minimalnych odstępów P0, deterministyczną sekwencję startów ze strumienia `abilities`, rozstrzyganie remisów przez planowany czas/rolę/ID, brak zużycia schedulera bez postępu aktywnego czasu, brak burstu po dużym skoku oraz komplet wartości Longbow shot, Priest support, Consecration i Exorcism. Poprawka po review rozdziela buff Priesta od aury Gabriela i zachowuje silniejsze parametry aury `1,18/0,78` przy nakładaniu obu efektów. Manualny smoke/E2E pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 38 po review — `./scripts/verify.sh` OK; 43 pliki testowe, 344 testy, TypeScript i produkcyjny build Vite. Testy potwierdziły pełne tabele limitów ról i atakujących Wrota na każdej granicy desktop/mobile, mapowanie Priest→Longbowman i pozostałych limitowanych ról→Templar, jednorazowe rozstrzygnięcie całego batcha przed jego podziałem na ticki, zachowanie liczebności i metadanych regularnych/otwierających/peak waves, ograniczenie eskort Gabriela, własne statystyki/Souls zastępców oraz jawny bypass scenariuszy DEV.
 - 2026-08-23: Milestone 37 po review — `./scripts/verify.sh` OK; 42 pliki testowe, 334 testy, TypeScript i produkcyjny build Vite. Seedowane testy obu profili potwierdziły pełne tabele P0, osobny przedział 6:00–6:30, dokładną produkcyjną przerwę 3,5 s od końca faktycznie wypuszczonego otwarcia, brak drugiego otwarcia o 6:30, deterministyczność przy przeskokach czasu oraz limity 13/11 i 18/15 dla 100 seedów na profil. Poprawki po review dodają batchowy gate maksymalnego wzrostu aktywnej populacji o 30% na wszystkich nazwanych granicach faz, osobne okna po skoku przez wiele faz, warstwowe opróżnianie bez utraty requestów przy capie, niepustą asercję pierwszej grupy i bezpośredni test pauzy. Manualny smoke/E2E pominięto na prośbę użytkownika.
@@ -31,12 +32,12 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 40 — limity stref i miękkie Exorcism. Nie wdrażać zmian prezentacji decyzji z Milestone'u 41.
+Rozpocząć Milestone 41 — czytelny handoff do Gabriela. Nie wdrażać podglądu ewolucji Corruption z Milestone'u 42.
 
 ## Handoff
 
 - Corruption pozostaje systemem pomocniczym, nie czwartym buildem ani warunkiem zwycięstwa.
 - Progi Corruption pozostają odblokowane po czyszczeniu Gabriela, a Exorcism lokalnie tłumi wszystkie efekty.
 - Liczby P0 są profilem startowym; użytkownik może je później dostroić po własnych runach bez formalnej bramki porównawczej.
-- Wszystkie decyzje implementacyjne P0 są zamknięte; nic nie blokuje rozpoczęcia Milestone'u 40.
+- Milestone 40 domknął limity stref i miękkie Exorcism; nic nie blokuje rozpoczęcia Milestone'u 41.
 - Do wznowienia wystarczą `STATUS.md`, aktywna część `ROADMAP.md`, `spec.md`, [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz podlinkowany tam pakiet analityczny.

@@ -84,7 +84,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: zależy od Milestone'ów 33 i 38; kolejka nie może głodzić zdolności ani powodować burstu po pauzie.
 - Wynik: pierwszy cooldown pięciu ról korzysta z deterministycznego jitteru strumienia `abilities`, a wspólny scheduler porządkuje gotowe starty przez planowany czas, rolę i ID oraz zachowuje minimalne odstępy bez nadrabiania burstem po skoku czasu. Longbow shot, Priest support, Consecration i Exorcism używają kompletu wartości P0, w tym parametrów leczenia i buffu Priesta. Po review rozdzielono stan buffu Priesta i aury Gabriela, zachowując dotychczasową siłę bossa również przy nakładaniu efektów. Walidacja: 43 pliki testowe, 349 testów, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
-### Milestone 40 — limity stref i miękkie Exorcism (`planned`)
+### Milestone 40 — limity stref i miękkie Exorcism (`done`)
 
 - Cel: kontrola pola wymusza zmianę pozycji bez nieczytelnego stosu stref i całkowitego wyłączenia istniejącego roju.
 - Zakres: limity Consecration/Exorcism per faza i profil, odświeżenie lub zastąpienie najstarszej strefy, 70% działania istniejących Hellspawnów oraz blokada nowych narodzin i lokalne tłumienie Corruption.
@@ -92,6 +92,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: aktywne strefy nie przekraczają 2+2/1+1 w The Inquisition ani 3+3/2+2 od 9:00; przekroczenie ma deterministyczny efekt; Hellspawny zachowują 70% ruchu i ataku, a lifetime płynie.
 - Walidacja: testy poola per rodzaj, zastępowania, tłumienia i lifetime, scenariusz Hellspawn/Corruption pod Exorcism, `./scripts/verify.sh`, smoke test czytelności.
 - Ryzyka i zależności: zależy od Milestone'u 39; miękkie tłumienie może nadmiernie wzmocnić Hellspawn albo Infernal Brood.
+- Wynik: Consecration i Exorcism używają osobnych limitów 2/2 desktop i 1/1 mobile w The Inquisition oraz 3/3 i 2/2 od 9:00; wejście w fazę i nadmiarowa nowa strefa deterministycznie usuwają najstarszy nadmiar tego samego rodzaju. Exorcism lokalnie blokuje wzrost i bonusy Corruption, w tym podwojenie obrażeń Impa, oraz narodziny w ich faktycznych punktach, ale istniejące jednostki zachowują 70% ruchu i tempa ataku przy niezmienionym upływie lifetime. Walidacja po review: 44 pliki testowe, 358 testów, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
 ### Milestone 41 — czytelny handoff do Gabriela (`planned`)
 

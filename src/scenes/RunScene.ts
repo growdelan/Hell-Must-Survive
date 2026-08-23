@@ -13,11 +13,13 @@ import {
 } from "../combat/Combat";
 import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "../combat/EnemyDefinitions";
 import {
+    CategorizedTimedEffectPool,
     EnemyAbilityScheduler,
     TimedEffectPool,
     beginEnemyAbility,
     enemyAbilityDefinitions,
     executeEnemyAbility,
+    getAbilityZoneLimit,
     getPriestAbility,
     isPointInAbilityRadius,
     resolveFirstEnemyAbilityCooldown,
@@ -342,7 +344,7 @@ export class RunScene extends Phaser.Scene {
     private broodDefeatResolver!: BroodDefeatResolver;
     private developmentM9SmokeState: DevelopmentM9SmokeState | undefined;
     private developmentM10SmokeState: DevelopmentM10SmokeState | undefined;
-    private abilityZonePool!: TimedEffectPool<ActiveAbilityZone>;
+    private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
     private abilityScheduler = new EnemyAbilityScheduler();
@@ -621,7 +623,7 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = 0;
         this.infernalSpinesVfxTargets = [];
         this.broodDefeatResolver = new BroodDefeatResolver();
-        this.abilityZonePool = new TimedEffectPool(this.performanceProfile.activeZoneLimit);
+        this.abilityZonePool = new CategorizedTimedEffectPool(this.performanceProfile.activeZoneLimit);
         this.enemyProjectilePool = new TimedEffectPool(this.performanceProfile.enemyProjectileLimit);
         this.abilityRandom = new SeededRandom(this.runSeed.streams.abilities);
         this.abilityScheduler = new EnemyAbilityScheduler();
@@ -799,7 +801,7 @@ export class RunScene extends Phaser.Scene {
                     infected: enemy.broodInfected,
                     provenance: enemy.deathProvenance,
                     distanceFromLeviathan: Math.hypot(position.x - this.leviathan.x, position.y - this.leviathan.y),
-                }, this.broodSystem);
+                }, this.broodSystem, (point) => this.isBroodSuppressedAt(point, activeTimeMs));
                 if (resolution === undefined) {
                     return;
                 }
@@ -1220,7 +1222,11 @@ export class RunScene extends Phaser.Scene {
         this.performRupture();
         if (this.session.getUpgradeRank("brood-feast") > 0) {
             this.syncBroodBuild();
-            this.broodSystem.spawnFromDevour(this.leviathan);
+            const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+            this.broodSystem.spawnFromDevour(
+                this.leviathan,
+                this.isBroodSuppressedAt(this.leviathan, activeTimeMs),
+            );
         }
     }
 
@@ -1650,7 +1656,8 @@ export class RunScene extends Phaser.Scene {
                 suppressesCorruption: effect.suppressesCorruption,
                 suppressesBrood: effect.suppressesBrood,
                 nextTickAtMs: execution.executedAtMs + effect.tickMs,
-            }, execution.executedAtMs);
+            }, execution.executedAtMs, getAbilityZoneLimit(execution.executedAtMs, this.performanceProfile.id)
+                ?? this.performanceProfile.activeZoneLimit);
             return [];
         }
         if (effect.kind === "charge-impact") {
@@ -1713,6 +1720,11 @@ export class RunScene extends Phaser.Scene {
 
     private updateAbilityZones(activeTimeMs: number): readonly EnemyAttack[] {
         const attacks: EnemyAttack[] = [];
+        const categoryLimit = getAbilityZoneLimit(activeTimeMs, this.performanceProfile.id);
+        if (categoryLimit !== undefined) {
+            this.abilityZonePool.enforceCategoryLimit("consecration", activeTimeMs, categoryLimit);
+            this.abilityZonePool.enforceCategoryLimit("exorcism", activeTimeMs, categoryLimit);
+        }
         for (const zone of this.abilityZonePool.active(activeTimeMs)) {
             const color = zone.kind === "exorcism" ? 0x8e42b5 : 0xe5c85c;
             this.attackGraphics.fillStyle(color, 0.18).fillCircle(zone.x, zone.y, zone.radius);
@@ -2863,7 +2875,7 @@ export class RunScene extends Phaser.Scene {
             this.lastCrimsonDeathHealingAtMs = activeTimeMs;
         }
 
-        if (shouldSpawnInfernalImp(
+        if (!suppressed && shouldSpawnInfernalImp(
             this.corruptionProcRandom.next(),
             after.specialization,
             after.stage,

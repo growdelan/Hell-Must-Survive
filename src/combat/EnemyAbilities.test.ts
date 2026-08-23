@@ -3,12 +3,14 @@ import { describe, expect, it } from "vitest";
 import { SeededRandom, createRunSeed } from "../progression/SeededRandom";
 
 import {
+    CategorizedTimedEffectPool,
     EnemyAbilityScheduler,
     TimedEffectPool,
     beginEnemyAbility,
     enemyAbilityDefinitions,
     enemyAbilityScheduleDefinitions,
     executeEnemyAbility,
+    getAbilityZoneLimit,
     getPriestAbility,
     resolveFirstEnemyAbilityCooldown,
     resolveEnemySupportMultipliers,
@@ -168,6 +170,60 @@ describe("nakładające się buffy wsparcia", () => {
 });
 
 describe("resolvery efektów", () => {
+    it("stosuje fazowe limity każdego rodzaju strefy dla desktopu i mobile", () => {
+        expect(getAbilityZoneLimit(359_999, "desktop")).toBeUndefined();
+        expect(getAbilityZoneLimit(360_000, "desktop")).toBe(2);
+        expect(getAbilityZoneLimit(539_999, "desktop")).toBe(2);
+        expect(getAbilityZoneLimit(540_000, "desktop")).toBe(3);
+        expect(getAbilityZoneLimit(360_000, "mobile")).toBe(1);
+        expect(getAbilityZoneLimit(539_999, "mobile")).toBe(1);
+        expect(getAbilityZoneLimit(540_000, "mobile")).toBe(2);
+    });
+
+    it("na wejściu w The Inquisition usuwa deterministycznie najstarszy nadmiar z wcześniejszej fazy", () => {
+        type Zone = { readonly id: number; readonly kind: "consecration" | "exorcism";
+            readonly startsAtMs: number; readonly endsAtMs: number };
+        const pool = new CategorizedTimedEffectPool<Zone>(6);
+        pool.acquire({ id: 1, kind: "consecration", startsAtMs: 357_000, endsAtMs: 361_000 }, 357_000, 6);
+        pool.acquire({ id: 2, kind: "consecration", startsAtMs: 358_000, endsAtMs: 361_000 }, 358_000, 6);
+        pool.acquire({ id: 3, kind: "consecration", startsAtMs: 359_000, endsAtMs: 361_000 }, 359_000, 6);
+        pool.acquire({ id: 4, kind: "exorcism", startsAtMs: 358_000, endsAtMs: 361_000 }, 359_000, 6);
+
+        pool.enforceCategoryLimit("consecration", 360_000, getAbilityZoneLimit(360_000, "desktop")!);
+        pool.enforceCategoryLimit("exorcism", 360_000, getAbilityZoneLimit(360_000, "desktop")!);
+
+        expect(pool.active(360_000).map((zone) => zone.id)).toEqual([2, 3, 4]);
+    });
+
+    it("zastępuje deterministycznie najstarszą strefę tylko tego samego rodzaju", () => {
+        type Zone = { readonly id: number; readonly kind: "consecration" | "exorcism";
+            readonly startsAtMs: number; readonly endsAtMs: number };
+        const pool = new CategorizedTimedEffectPool<Zone>(6);
+        expect(pool.acquire({ id: 1, kind: "consecration", startsAtMs: 100, endsAtMs: 1_000 }, 100, 2))
+            .toBe("acquired");
+        expect(pool.acquire({ id: 2, kind: "consecration", startsAtMs: 200, endsAtMs: 1_000 }, 200, 2))
+            .toBe("acquired");
+        expect(pool.acquire({ id: 3, kind: "exorcism", startsAtMs: 100, endsAtMs: 1_000 }, 200, 2))
+            .toBe("acquired");
+        expect(pool.acquire({ id: 4, kind: "consecration", startsAtMs: 300, endsAtMs: 1_000 }, 300, 2))
+            .toBe("replaced");
+
+        expect(pool.active(300).map((zone) => zone.id)).toEqual([4, 2, 3]);
+        expect(pool.active(300).filter((zone) => zone.kind === "consecration")).toHaveLength(2);
+        expect(pool.active(300).filter((zone) => zone.kind === "exorcism")).toHaveLength(1);
+    });
+
+    it("rozstrzyga równy czas startu kolejnością slotów i odzyskuje wygasłe miejsce", () => {
+        type Effect = { readonly id: number; readonly kind: "zone"; readonly startsAtMs: number; readonly endsAtMs: number };
+        const pool = new CategorizedTimedEffectPool<Effect>(2);
+        pool.acquire({ id: 1, kind: "zone", startsAtMs: 0, endsAtMs: 100 }, 0, 2);
+        pool.acquire({ id: 2, kind: "zone", startsAtMs: 0, endsAtMs: 200 }, 0, 2);
+        expect(pool.acquire({ id: 3, kind: "zone", startsAtMs: 50, endsAtMs: 300 }, 50, 2)).toBe("replaced");
+        expect(pool.active(50).map((effect) => effect.id)).toEqual([3, 2]);
+        expect(pool.acquire({ id: 4, kind: "zone", startsAtMs: 200, endsAtMs: 400 }, 200, 2)).toBe("acquired");
+        expect(pool.active(200).map((effect) => effect.id)).toEqual([3, 4]);
+    });
+
     it("stosuje tylko najsilniejsze aktywne spowolnienie i ogranicza je do 30%", () => {
         expect(resolveStrongestSlowMultiplier([
             { speedMultiplier: 0.75, endsAtMs: 2_000 },

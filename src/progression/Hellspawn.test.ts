@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     BroodSystem,
     BroodDefeatResolver,
+    exorcismBroodActivityMultiplier,
     getBroodmotherIntervalMs,
     getBroodWithinChance,
     getInfernalSpinesProfile,
@@ -93,6 +94,20 @@ describe("ścieżka Hellspawn", () => {
         expect(system.advance(1, { x: 0, y: 0 }, target, () => false, () => false, 2).hits[0]?.damage).toBe(48);
     });
 
+    it("Exorcism lokalnie tłumi podwojenie obrażeń Impa z Infernal Brood", () => {
+        const system = new BroodSystem({ maxActive: 2, impLimit: 1 });
+        system.spawn("imp", { x: 0, y: 0 });
+
+        expect(system.advance(
+            1,
+            { x: 0, y: 0 },
+            [{ id: 5, x: 0, y: 0, hp: 200 }],
+            () => false,
+            () => true,
+            2,
+        ).hits[0]?.damage).toBe(24);
+    });
+
     it("recykling zwraca slot do puli, a nowy system po restarcie jest pusty", () => {
         const system = new BroodSystem({ maxActive: 4 });
         const parasite = system.spawn("parasite", { x: 0, y: 0 })!;
@@ -122,17 +137,64 @@ describe("ścieżka Hellspawn", () => {
         expect(corrupted.getActive()[0]!.x).toBeGreaterThan(normal.getActive()[0]!.x);
     });
 
-    it("egzorcyzm zamraża tylko pomiot znajdujący się w aktywnym obszarze", () => {
+    it("egzorcyzm zachowuje 70% ruchu i pełny upływ lifetime istniejącego pomiotu", () => {
         const system = new BroodSystem({ maxActive: 8 });
         system.spawn("hellspawn", { x: 0, y: 0 });
         system.spawn("hellspawn", { x: 500, y: 0 });
         const before = system.getActive();
 
-        system.advance(1_000, { x: 0, y: 0 }, [{ id: 1, x: 1_000, y: 0, hp: 100 }], () => true, (point) => point.x < 100);
+        system.advance(1_000, { x: 0, y: 0 }, [{ id: 1, x: 1_000, y: 0, hp: 100 }], () => false, (point) => point.x < 100);
         const after = system.getActive();
 
-        expect(after[0]).toEqual(before[0]);
-        expect(after[1]!.x).toBeGreaterThan(before[1]!.x);
+        expect(after[0]!.x - before[0]!.x).toBeCloseTo(145 * exorcismBroodActivityMultiplier);
+        expect(after[1]!.x - before[1]!.x).toBeCloseTo(145);
+        expect(after[0]!.remainingMs).toBe(before[0]!.remainingMs - 1_000);
+        expect(after[1]!.remainingMs).toBe(before[1]!.remainingMs - 1_000);
+    });
+
+    it("egzorcyzm zachowuje 70% szybkości ataku i nie przedłuża lifetime", () => {
+        const system = new BroodSystem({ maxActive: 4 });
+        system.spawn("hellspawn", { x: 0, y: 0 });
+        const target = [{ id: 1, x: 0, y: 0, hp: 1_000 }];
+        const suppressed = () => true;
+
+        expect(system.advance(1, { x: 0, y: 0 }, target, () => false, suppressed).hits).toHaveLength(1);
+        expect(system.advance(999, { x: 0, y: 0 }, target, () => false, suppressed).hits).toEqual([]);
+        expect(system.advance(1, { x: 0, y: 0 }, target, () => false, suppressed).hits).toHaveLength(1);
+        system.advance(9_999, { x: 0, y: 0 }, [], () => false, suppressed);
+        expect(system.getActive()).toEqual([]);
+    });
+
+    it("blokuje nowe narodziny w Exorcism bez pomijania rozliczenia pokonanego wroga", () => {
+        const system = new BroodSystem({ maxActive: 12 }, 13);
+        system.setBuild(fullRanks, true);
+        const resolver = new BroodDefeatResolver();
+        const resolution = resolver.resolve({
+            enemyId: 77,
+            x: 20,
+            y: 30,
+            soulsValue: 25,
+            infected: true,
+            provenance: "standard",
+            distanceFromLeviathan: 10,
+        }, system, () => true);
+
+        expect(resolution).toEqual({ soulsValue: 25, spawned: [] });
+        expect(system.getActive()).toEqual([]);
+        expect(system.spawnFromDevour({ x: 0, y: 0 }, true)).toBeUndefined();
+    });
+
+    it("sprawdza blokadę narodzin w rzeczywistym punkcie każdego przesuniętego spawnu", () => {
+        const system = new BroodSystem({ maxActive: 20 }, 13);
+        system.setBuild(fullRanks, true);
+        const isSuppressed = (point: { readonly x: number; readonly y: number }) => Math.hypot(point.x, point.y) <= 190;
+
+        const fromOutside = system.handleEnemyDeath({ x: 195, y: 0 }, 10, "standard", isSuppressed);
+        const fromInside = system.handleEnemyDeath({ x: 188, y: 0 }, 10, "standard", isSuppressed);
+
+        expect(fromOutside.length).toBeGreaterThan(0);
+        expect(fromInside.length).toBeGreaterThan(0);
+        expect([...fromOutside, ...fromInside].every((entity) => !isSuppressed(entity))).toBe(true);
     });
 
     it("Living Carcass eksploduje raz, dodaje Corruption i blokuje rekurencyjny spawn", () => {

@@ -2,6 +2,19 @@ import type { WorldPoint } from "./Combat";
 
 export type PressureAbilityRole = "longbowman" | "priest" | "exorcist" | "paladin" | "siege-engine";
 export type EnemyAbilityPhase = "telegraph" | "active";
+export type AbilityZoneKind = "consecration" | "exorcism";
+export type AbilityZoneProfileId = "desktop" | "mobile";
+
+export function getAbilityZoneLimit(activeTimeMs: number, profileId: AbilityZoneProfileId): number | undefined {
+    const safeTimeMs = Number.isFinite(activeTimeMs) ? Math.max(0, activeTimeMs) : 0;
+    if (safeTimeMs < 360_000) {
+        return undefined;
+    }
+    if (profileId === "mobile") {
+        return safeTimeMs >= 540_000 ? 2 : 1;
+    }
+    return safeTimeMs >= 540_000 ? 3 : 2;
+}
 
 export interface EnemyAbilityDefinition {
     readonly role: PressureAbilityRole;
@@ -266,6 +279,73 @@ export function resolveZoneTick(
 
 export interface PooledTimedEffect {
     readonly endsAtMs: number;
+}
+
+export interface CategorizedTimedEffect extends PooledTimedEffect {
+    readonly kind: string;
+    readonly startsAtMs: number;
+}
+
+export class CategorizedTimedEffectPool<T extends CategorizedTimedEffect> {
+    private readonly slots: Array<T | undefined>;
+
+    public constructor(capacity: number) {
+        this.slots = Array.from({ length: Math.max(0, Math.floor(capacity)) });
+    }
+
+    public acquire(effect: T, activeTimeMs: number, categoryLimit: number): "acquired" | "replaced" | "rejected" {
+        const safeLimit = Math.max(0, Math.floor(Number.isFinite(categoryLimit) ? categoryLimit : 0));
+        if (safeLimit === 0) {
+            return "rejected";
+        }
+        this.releaseExpired(activeTimeMs);
+        const sameCategorySlots = this.slots.flatMap((candidate, index) =>
+            candidate?.kind === effect.kind ? [{ effect: candidate, index }] : []);
+        if (sameCategorySlots.length >= safeLimit) {
+            const oldest = sameCategorySlots.reduce((current, candidate) =>
+                candidate.effect.startsAtMs < current.effect.startsAtMs
+                || (candidate.effect.startsAtMs === current.effect.startsAtMs && candidate.index < current.index)
+                    ? candidate
+                    : current);
+            this.slots[oldest.index] = effect;
+            return "replaced";
+        }
+        const freeSlot = this.slots.findIndex((candidate) => candidate === undefined);
+        if (freeSlot < 0) {
+            return "rejected";
+        }
+        this.slots[freeSlot] = effect;
+        return "acquired";
+    }
+
+    public active(activeTimeMs: number): T[] {
+        this.releaseExpired(activeTimeMs);
+        return this.slots.filter((effect): effect is T => effect !== undefined);
+    }
+
+    public enforceCategoryLimit(kind: T["kind"], activeTimeMs: number, categoryLimit: number): void {
+        const safeLimit = Math.max(0, Math.floor(Number.isFinite(categoryLimit) ? categoryLimit : 0));
+        this.releaseExpired(activeTimeMs);
+        const sameCategorySlots = this.slots.flatMap((candidate, index) =>
+            candidate?.kind === kind ? [{ effect: candidate, index }] : []);
+        sameCategorySlots.sort((left, right) =>
+            left.effect.startsAtMs - right.effect.startsAtMs || left.index - right.index);
+        for (const candidate of sameCategorySlots.slice(0, Math.max(0, sameCategorySlots.length - safeLimit))) {
+            this.slots[candidate.index] = undefined;
+        }
+    }
+
+    public clear(): void {
+        this.slots.fill(undefined);
+    }
+
+    private releaseExpired(activeTimeMs: number): void {
+        for (let index = 0; index < this.slots.length; index += 1) {
+            if (this.slots[index] !== undefined && this.slots[index]!.endsAtMs <= activeTimeMs) {
+                this.slots[index] = undefined;
+            }
+        }
+    }
 }
 
 export class TimedEffectPool<T extends PooledTimedEffect> {

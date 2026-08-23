@@ -5,6 +5,7 @@ import { corruptionBalanceProfile } from "../corruption/CorruptionBalance";
 export const hellspawnAwakeningThreshold = 4;
 export const hellspawnAscendantThreshold = 10;
 export const parasiticBirthRange = 165;
+export const exorcismBroodActivityMultiplier = 0.7;
 
 export type BroodKind = "larva" | "parasite" | "hellspawn" | "imp";
 export type BroodLifecycle = "maturing" | "seeking" | "hunting";
@@ -191,6 +192,7 @@ export class BroodSystem {
         origin: WorldPoint,
         distanceFromLeviathan: number,
         provenance: EnemyDeathProvenance,
+        isBirthSuppressed: (point: WorldPoint) => boolean = () => false,
     ): readonly BroodEntitySnapshot[] {
         if (provenance === "broodExplosion") {
             return [];
@@ -198,24 +200,28 @@ export class BroodSystem {
         const spawned: BroodEntitySnapshot[] = [];
         const broodChance = getBroodWithinChance(this.ranks.broodWithin);
         if (this.random.next() < broodChance) {
-            pushIfDefined(spawned, this.spawn("larva", origin));
+            pushIfDefined(spawned, this.spawnUnlessSuppressed("larva", origin, isBirthSuppressed));
         }
         if (distanceFromLeviathan <= parasiticBirthRange && this.ranks.parasiticBirth > 0) {
             const parasiteCount = this.ranks.parasiticBirth;
             for (let index = 0; index < parasiteCount; index += 1) {
-                pushIfDefined(spawned, this.spawn("parasite", offsetOrigin(origin, index)));
+                pushIfDefined(spawned, this.spawnUnlessSuppressed(
+                    "parasite",
+                    offsetOrigin(origin, index),
+                    isBirthSuppressed,
+                ));
             }
         }
         if (this.ascendant) {
-            pushIfDefined(spawned, this.spawn("larva", offsetOrigin(origin, 3)));
-            pushIfDefined(spawned, this.spawn("parasite", offsetOrigin(origin, 4)));
-            pushIfDefined(spawned, this.spawn("hellspawn", offsetOrigin(origin, 5)));
+            pushIfDefined(spawned, this.spawnUnlessSuppressed("larva", offsetOrigin(origin, 3), isBirthSuppressed));
+            pushIfDefined(spawned, this.spawnUnlessSuppressed("parasite", offsetOrigin(origin, 4), isBirthSuppressed));
+            pushIfDefined(spawned, this.spawnUnlessSuppressed("hellspawn", offsetOrigin(origin, 5), isBirthSuppressed));
         }
         return spawned;
     }
 
-    public spawnFromDevour(origin: WorldPoint): BroodEntitySnapshot | undefined {
-        if (this.random.next() >= 0.5) {
+    public spawnFromDevour(origin: WorldPoint, birthsSuppressed = false): BroodEntitySnapshot | undefined {
+        if (birthsSuppressed || this.random.next() >= 0.5) {
             return undefined;
         }
         return this.spawn("larva", origin);
@@ -244,11 +250,10 @@ export class BroodSystem {
             if (!slot.active) {
                 continue;
             }
-            if (isSuppressed(slot)) {
-                continue;
-            }
+            const activityMultiplier = isSuppressed(slot) ? exorcismBroodActivityMultiplier : 1;
             slot.remainingMs -= deltaMs;
-            slot.attackCooldownMs -= deltaMs;
+            const nextAttackCooldownMs = slot.attackCooldownMs - deltaMs * activityMultiplier;
+            slot.attackCooldownMs = nextAttackCooldownMs <= Number.EPSILON * 1_000 ? 0 : nextAttackCooldownMs;
             if (slot.kind === "larva") {
                 if (slot.remainingMs <= 0) {
                     activateSlot(slot, "hellspawn", slot);
@@ -260,7 +265,12 @@ export class BroodSystem {
             const target = nearestTarget(slot, targets);
             if (target !== undefined) {
                 const corruptedMultiplier = isCorrupted(slot) ? 1.35 : 1;
-                moveTowards(slot, target, deltaMs, (slot.kind === "parasite" ? 245 : 145) * corruptedMultiplier);
+                moveTowards(
+                    slot,
+                    target,
+                    deltaMs,
+                    (slot.kind === "parasite" ? 245 : 145) * corruptedMultiplier * activityMultiplier,
+                );
                 const distance = Math.hypot(target.x - slot.x, target.y - slot.y);
                 if (distance <= (slot.kind === "parasite" ? 30 : 42) && slot.attackCooldownMs <= 0) {
                     const infectChance = [0, 0.35, 0.6, 0.85][this.ranks.parasiticBirth]!;
@@ -269,7 +279,9 @@ export class BroodSystem {
                         targetId: target.id,
                         damage: slot.kind === "parasite" ? 12 + this.ranks.parasiticBirth * 7
                             : slot.kind === "imp"
-                                ? corruptionBalanceProfile.impDamage * finiteMultiplier(impDamageMultiplier)
+                                ? corruptionBalanceProfile.impDamage * finiteMultiplier(
+                                    isSuppressed(slot) ? 1 : impDamageMultiplier,
+                                )
                                 : 20,
                         provenance: slot.kind === "imp" ? "corruptionImp" : "hellspawnAttack",
                         infects: slot.kind === "parasite" && this.random.next() < infectChance,
@@ -347,18 +359,35 @@ export class BroodSystem {
     private snapshot(slot: BroodSlot): BroodEntitySnapshot {
         return { id: slot.id, kind: slot.kind, lifecycle: slot.lifecycle, x: slot.x, y: slot.y, remainingMs: slot.remainingMs };
     }
+
+    private spawnUnlessSuppressed(
+        kind: BroodKind,
+        origin: WorldPoint,
+        isBirthSuppressed: (point: WorldPoint) => boolean,
+    ): BroodEntitySnapshot | undefined {
+        return isBirthSuppressed(origin) ? undefined : this.spawn(kind, origin);
+    }
 }
 
 export class BroodDefeatResolver {
     private readonly resolvedEnemyIds = new Set<number>();
 
-    public resolve(defeat: BroodDefeatInput, broodSystem: BroodSystem): BroodDefeatResolution | undefined {
+    public resolve(
+        defeat: BroodDefeatInput,
+        broodSystem: BroodSystem,
+        isBirthSuppressed: (point: WorldPoint) => boolean = () => false,
+    ): BroodDefeatResolution | undefined {
         if (this.resolvedEnemyIds.has(defeat.enemyId)) {
             return undefined;
         }
         this.resolvedEnemyIds.add(defeat.enemyId);
-        const spawned = [...broodSystem.handleEnemyDeath(defeat, defeat.distanceFromLeviathan, defeat.provenance)];
-        if (defeat.infected) {
+        const spawned = [...broodSystem.handleEnemyDeath(
+            defeat,
+            defeat.distanceFromLeviathan,
+            defeat.provenance,
+            isBirthSuppressed,
+        )];
+        if (defeat.infected && !isBirthSuppressed(defeat)) {
             pushIfDefined(spawned, broodSystem.spawn("hellspawn", defeat));
         }
         return { soulsValue: defeat.soulsValue, spawned };
