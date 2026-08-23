@@ -17,20 +17,20 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Tuning jest d
 ### Milestone 33 — lokalna obserwowalność runu (`planned`)
 
 - Cel: każdy run tworzy wiarygodne, typowane podsumowanie danych potrzebnych do diagnozy i porównania balansu bez zmiany zachowania `v0.3.1`.
-- Zakres: `RunTelemetry`, agregacja obrażeń według źródła i celu, populacja i czas przy capie, ledger Souls, czasy ofert/transformacji, strefy, HP Wrót, przyczyna końca oraz kontrolowany lokalny eksport.
-- Poza zakresem: continuous-run harness, nowe UI wyniku, zmiany seeda i jakikolwiek tuning balansu.
-- Kryteria akceptacji: podsumowanie jest niezmienne, resetuje się między runami, nie wysyła danych i odtwarza oczekiwane agregaty dla kontrolowanej sekwencji zdarzeń; `lostSoulsByObjectLimit` jest mierzone niezależnie od pozostałego ledgera.
-- Walidacja: testy jednostkowe akumulatora i integracji z `RunResult`, `./scripts/verify.sh`, kontrola braku zmian wartości profili oraz krótki smoke test zakończenia runu.
-- Ryzyka i zależności: przed implementacją rozstrzygnąć `TODO-003-DATA-01`; instrumentacja nie może stać się równoległym źródłem prawdy ani dodać backendu.
+- Zakres: `RunTelemetry`, próbki co 5 s aktywnego czasu, dokładne zdarzenia, IndexedDB `hell-must-survive-telemetry`/`balance-runs` z limitem 100, fallback pamięciowy, JSON oraz akcje `EKSPORTUJ DANE` i `WYCZYŚĆ DANE LOKALNE`.
+- Poza zakresem: continuous-run harness, diagnoza i wskazówki pełnego wyniku, zmiany seeda, backend oraz tuning balansu.
+- Kryteria akceptacji: rekord `schemaVersion: 1` zawiera `balanceRevision` i wymagane agregaty, nie zawiera danych identyfikujących; zapis jest nieblokujący, najstarszy rekord znika po limicie, awaria IndexedDB nie wpływa na run, a eksport obejmuje wszystkie dostępne rekordy.
+- Walidacja: testy akumulatora, próbkowania, repozytorium, retencji, fallbacku, sanitacji i eksportu, `./scripts/verify.sh`, kontrola braku zmian profili oraz smoke test zakończenia/eksportu/czyszczenia.
+- Ryzyka i zależności: instrumentacja nie może stać się równoległym źródłem prawdy, blokować kolejnego runu ani zapisywać pełnego user agenta, konta, IP lub swobodnego tekstu.
 
 ### Milestone 34 — continuous-run harness i baseline v0.3.1 (`planned`)
 
 - Cel: zamrozić porównywalny baseline przed pierwszą zmianą zachowania P0.
-- Zakres: harness bez renderera współdzielący produkcyjne profile i czyste resolvery, trzy czyste i trzy hybrydowe strategie, minimum 100 seedów na build, raport baseline oraz ręczna próbka baseline zgodna z `TODO-003-DATA-02`.
+- Zakres: harness bez renderera, stała lista 100 seedów, sześć strategii, oba profile, niezmienny artefakt baseline z osobnej rewizji oraz ręczne baseline 30 desktop (12/9/9) i 10 mobile (4/3/3).
 - Poza zakresem: implementacja wartości P0, sztuczne Souls co stały interwał, start bossa z gotowym buildem oraz dostrajanie `v0.3.1`.
 - Kryteria akceptacji: symulacja obejmuje ciągłe spawny, DPS, śmierci, Souls, oferty, Wrota i Gabriela; ten sam seed/strategia daje ten sam raport; raport zapisuje funnel, okna zgonów, burst 6:00, bilans Souls, czasy transformacji i bossa.
-- Walidacja: testy determinizmu i regresji harnessu, macierz 600 runów baseline, `./scripts/verify.sh`, review zgodności modelu ze sceną oraz zapis metodologii i ograniczeń raportu.
-- Ryzyka i zależności: zależy od Milestone'u 33 i decyzji o podziale próbki; uproszczony model ruchu lub celu może produkować pozornie precyzyjne, ale niewiarygodne wyniki.
+- Walidacja: testy determinizmu i regresji harnessu, macierz 1200 runów baseline, `./scripts/verify.sh`, review zgodności modelu ze sceną oraz zapis metodologii, ograniczeń i ręcznych danych baseline.
+- Ryzyka i zależności: zależy od Milestone'u 33; baseline musi pochodzić z osobnego, niezmiennego kodu `v0.3.1`, a uproszczony model ruchu lub celu może produkować pozornie precyzyjne wyniki.
 
 ### Milestone 35 — losowy i powtarzalny seed (`planned`)
 
@@ -44,29 +44,29 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Tuning jest d
 ### Milestone 36 — funkcjonalne oferty i rdzenie buildu (`planned`)
 
 - Cel: żadna legalna oferta nie zawiera martwej karty, a pierwszy wybór zawsze uruchamia wyrazisty rdzeń ścieżki.
-- Zakres: prerekwizyty kart, pierwsza oferta trzech rdzeni, slot prowadzącej ścieżki, slot natychmiastowego efektu, wildcard, zachowanie gwarancji hybryd, opisy wymagań oraz startowe wartości sześciu pierwszych rang.
-- Poza zakresem: rangi 2–3, reroll/skip/banish, nowe karty i szeroki tuning ścieżek.
-- Kryteria akceptacji: pierwsza oferta to dokładnie trzy rdzenie w losowej kolejności; każdy działa w najwyżej 7 s; karty zależne są ukryte do spełnienia wymagania; legalna kontynuacja i funkcjonalny slot przetrwają wymuszoną hybrydę.
-- Walidacja: macierz testów stanów buildu i seeda, regresja terminu hybryd, testy resolverów pierwszych rang, `./scripts/verify.sh`, smoke test czytelności oferty.
-- Ryzyka i zależności: zależy od Milestone'u 35 i `TODO-003-UX-01`; aktualny build nie ma kompendium, więc sposób prezentacji wymagania nie może zostać zgadnięty w implementacji.
+- Zakres: dokładne prerekwizyty bazowe i hybrydowe, pięć źródeł Hellspawnów, pierwsza oferta rdzeni, trzy gwarancje slotów, etykiety kart, dwusekundowy komunikat odblokowania oraz startowe wartości sześciu pierwszych rang.
+- Poza zakresem: kompendium, wyszarzone karty, rangi 2–3, reroll/skip/banish, nowe karty i szeroki tuning ścieżek.
+- Kryteria akceptacji: pierwsza oferta to trzy rdzenie; każdy działa w 7 s; wszystkie trzy sloty są legalne; etykiety rdzenia/zależności/hybrydy są poprawne; wybór rdzenia ogłasza właściwe karty; gwarancja hybrydy nie usuwa funkcjonalnego slotu.
+- Walidacja: pełna macierz prerekwizytów i źródeł Hellspawnów, testy slotów, seeda, etykiet, komunikatu i terminu hybryd, `./scripts/verify.sh`, smoke test desktop/mobile.
+- Ryzyka i zależności: zależy od Milestone'u 35; dodatkowe copy nie może przepełniać kart ani sugerować, że `Infernal Spines` jest źródłem Hellspawnów.
 
 ### Milestone 37 — bezstratne Souls i krzywa wczesnej progresji (`planned`)
 
 - Cel: limit encji nie usuwa progresji, a pierwsze wybory przychodzą wcześniej bez przyspieszenia pełnego buildu.
-- Zakres: ledger Souls, koalescencja od 80% limitu, zachowanie wartości przy pełnym poolu, pickup 48, magnet 230, szybkość 420 oraz startowy profil progów 35/31.
+- Zakres: ledger Souls, koalescencja przy spawnie od progów 116/77 w promieniu 120 px, globalny fallback przy capie, `soulFallbackCredit`, skale 1,00/1,15/1,35/1,55, pickup 48, magnet 230, szybkość 420 i progi 35/31.
 - Poza zakresem: zmiana mnożnika nagród `0,65`, nowe rodzaje waluty, auto-pickup całej mapy i tuning późnych rang.
-- Kryteria akceptacji: `produced = collected + remaining` w kontrolowanym runie i `lostByObjectLimit = 0`; liczba encji nie przekracza profilu; kumulacyjne koszty odpowiadają profilowi P0, a pełny build nie wypada przed 13:00.
-- Walidacja: testy koalescencji, remisów, pełnego poola, wielokrotnych level-upów i skalowania nagrody dokładnie raz, macierz harnessu, `./scripts/verify.sh`, smoke test zbierania gęstej grupy orbów.
-- Ryzyka i zależności: zależy od Milestone'u 34 i `TODO-003-SOUL-01`; scalenie nie może pogorszyć wydajności ani stworzyć niezbieralnej wartości.
+- Kryteria akceptacji: `soulsProduced = soulsCollected + soulsOnArena` i `soulsLost = 0`; remis wybiera najniższe ID, scalenie nie przesuwa orba, skala nie zmienia zasięgu zbierania, a liczba encji nie przekracza limitu.
+- Walidacja: testy obu progów, promienia, remisów, globalnego merge, pustego poola, ledgeru, prezentacji, wielokrotnych level-upów i pojedynczego skalowania, harness, `./scripts/verify.sh`, smoke gęstych orbów.
+- Ryzyka i zależności: zależy od Milestone'u 34; wyszukiwanie wykonuje się tylko przy spawnie, a scalenie nie może stworzyć niezbieralnej wartości ani ułatwić mechanicznie dużego orba.
 
 ### Milestone 38 — recovery transformacji (`planned`)
 
 - Cel: `Awakens` i `Ascendant` tworzą krótki, czytelny moment odzyskania przestrzeni bez trwałego obniżenia trudności.
 - Zakres: leczenie Lewiatana, usunięcie slow, ochrona, bezobrażeniowe odepchnięcie zwykłych i elit oraz odporność Gabriela.
 - Poza zakresem: leczenie Wrót, obrażenia transformacji, zmiana progów 4/10 i nowe animacje finalnej jakości.
-- Kryteria akceptacji: `Awakens` stosuje 12% HP, 900 ms ochrony i profil odepchnięcia; `Ascendant` 10% HP, 1200 ms i zatwierdzony większy profil; efekty uruchamiają się raz, nie leczą Wrót i nie przesuwają Gabriela.
-- Walidacja: testy kolejności transformacji, ochrony, slow, elit, bossa i końca runu, `./scripts/verify.sh`, smoke test czytelności momentu recovery.
-- Ryzyka i zależności: przed implementacją rozstrzygnąć `TODO-003-TRANSFORM-01`; efekt nie może umożliwiać bezkarnego campingu ani ukrywać zaniedbania Wrót.
+- Kryteria akceptacji: `Awakens` ma 200/80/20 px, 12% HP i 900 ms; `Ascendant` 280/140/50 px, 10% HP i 1200 ms; efekt startuje po zamknięciu całego łańcucha wyborów, nie leczy ani nie chroni Wrót i nie przesuwa Gabriela.
+- Walidacja: testy klasyfikacji ról, radialnego kierunku, `enemy.id` w centrum, granic świata/Wrót, kolejki pauz, ochrony, slow, telegrafów, stref, cooldownów i bossa, `./scripts/verify.sh`, smoke recovery.
+- Ryzyka i zależności: efekt nie może uruchomić się podczas pauzy, przerywać zachowań przeciwnika, umożliwiać campingu ani ukrywać zaniedbania Wrót.
 
 ### Milestone 39 — przejście The Inquisition i profile naporu P0 (`planned`)
 
@@ -80,11 +80,11 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Tuning jest d
 ### Milestone 40 — limity ról i fazowa presja na Wrota (`planned`)
 
 - Cel: zachować liczebność i ekonomię fal bez nieczytelnych stosów ról kontrolnych lub stałych ośmiu napastników Wrót od początku.
-- Zakres: fazowe limity Priest/Exorcist/Paladin/Siege dla desktop/mobile, deterministyczne zastępstwo fodderem oraz fazowe limity atakujących Wrota.
+- Zakres: fazowe limity Priest/Exorcist/Paladin/Siege, mapowanie Priest→Longbowman i pozostałe role→Templar, liczenie żywych i wcześniejszych requestów grupy, własne statystyki/Souls zastępcy, telemetry requested/spawned oraz limity atakujących Wrota.
 - Poza zakresem: zmiany HP Wrót, obrażeń, miejsc na obwodzie i parametrów zdolności ról.
-- Kryteria akceptacji: aktywne role i atakujący nigdy nie przekraczają tabel P0; zastępstwo zachowuje rozmiar grupy i Souls; ten sam seed i stan populacji daje ten sam skład.
-- Walidacja: testy każdej granicy fazy i obu profili, scenariusze pełnego limitu, regresja przypisania punktów ataku, `./scripts/verify.sh`.
-- Ryzyka i zależności: zależy od Milestone'u 39 i `TODO-003-CRUSADE-01`; zbyt monotonne zastępstwo może spłaszczyć późną kompozycję.
+- Kryteria akceptacji: limity nie są przekraczane także wewnątrz jednej fali; jeden request daje jednego przeciwnika; zastępca nie dziedziczy nagrody żądanej roli; reguła obejmuje regularne/otwarcia/peaki/eskorty, a jawny DEV scenario może ją ominąć.
+- Walidacja: testy mapowania, każdej granicy fazy, wielu requestów w grupie, własnych statystyk/Souls, wszystkich typów fal, DEV bypass, telemetrii i punktów ataku, `./scripts/verify.sh`.
+- Ryzyka i zależności: zależy od Milestone'u 39; zbyt częsty Templar może spłaszczyć późną kompozycję mimo zachowania liczebności.
 
 ### Milestone 41 — rozszczepione zdolności i wartości P0 (`planned`)
 
@@ -134,29 +134,29 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Tuning jest d
 ### Milestone 46 — zintegrowana techniczna bramka P0 (`planned`)
 
 - Cel: złożyć jeden niezmienny kandydat P0, dostroić wyłącznie wartości startowe na podstawie danych i potwierdzić automatyczne kryteria PRD.
-- Zakres: pełna macierz 100 seedów × 6 buildów, oba profile tam, gdzie wpływają na kryterium, funnel automatyczny, czasy progresji i bossa, burst faz, ledger Souls, okna zgonów, balans ścieżek, wydajność i review całego diffu P0.
+- Zakres: sparowana macierz 2400 runów na stałych 100 seedach (`6 buildów × 2 rewizje × 2 profile`), funnel, progresja i boss, burst faz, Souls, okna zgonów, balans buildów, wydajność oraz review całego diffu P0.
 - Poza zakresem: ręczna akceptacja desktop/mobile, P1/P2, nowe funkcje oraz tuning bez zapisanego dowodu.
-- Kryteria akceptacji: AC-01–AC-12 i automatyczna część AC-15–AC-16 PRD 003 przechodzą; czyste ścieżki różnią się o najwyżej 15 pp przy przyjętej próbce; żadne okno 30 s nie skupia ponad 25% zgonów, a 5:45–6:30 mniej niż 20%.
-- Walidacja: raport porównawczy baseline/P0, `./scripts/verify.sh`, smoke test desktop/mobile, reprezentatywny pomiar końcówki i niezależne review diffu.
-- Ryzyka i zależności: zależy od Milestone'ów 35–45 i rozstrzygniętych TODO specyfikacji; jeżeli kryteria wymagają zmiany strukturalnej, wrócić do właściwego milestone'u zamiast stroić poza zakresem.
+- Kryteria akceptacji: czyste ścieżki mieszczą się w 15 pp reach/win i 60 s mediany przeżycia; hybrydy w 20 pp od mediany czystych i 90 s; AC-01–AC-12 oraz automatyczne AC-15–AC-16 przechodzą, 5:45–6:30 skupia mniej niż 20% zgonów.
+- Walidacja: porównanie parami każdego seeda z niezmiennym artefaktem baseline, `./scripts/verify.sh`, smoke desktop/mobile, pomiar końcówki i niezależne review diffu oraz raportu 2400 runów.
+- Ryzyka i zależności: zależy od Milestone'ów 35–45; P0 nie może rekonstruować baseline flagą, a wymaganie zmiany strukturalnej wraca do właściwego milestone'u zamiast strojenia poza zakresem.
 
 ### Milestone 47 — ręczna bramka danych desktop P0 (`planned`)
 
 - Cel: potwierdzić na rzeczywistych pełnych runach, że P0 usuwa nieuczciwą ścianę bez utraty wymagającej końcówki.
-- Zakres: niezmienny kandydat z Milestone'u 46, co najmniej 30 pełnych runów desktop w uzgodnionych segmentach, porównanie z baseline, funnel, przyczyny zgonów, ścieżki, czas Gabriela i jakościowa czytelność porażki.
+- Zakres: niezmienny kandydat z Milestone'u 46, dokładnie zdefiniowana minimalna próba P0 30 desktop (12 nowych/9 średnich/9 doświadczonych) oraz porównanie z analogicznymi 30 runami baseline.
 - Poza zakresem: tuning pomiędzy runami, fizyczne mobile, P1/P2 i publikacja.
-- Kryteria akceptacji: funnel nowych i doświadczonych mieści się w przedziałach PRD; nowi regularnie przekraczają 6:00; różnica ścieżek nie przekracza 15 pp przy przyjętej próbce; mediana Gabriela wynosi 45–80 s; testerzy potrafią wskazać przyczynę porażki.
+- Kryteria akceptacji: nowi poprawiają przeżycie do 6:00 o minimum 20 pp, okno 5:45–6:30 daje mniej niż 20% porażek, wzrost ogólnego win rate nie przekracza 15 pp i pozostaje w funnelu 5–15% nowych/25–40% doświadczonych; mediana Gabriela wynosi 45–80 s.
 - Walidacja: kompletna tabela runów i raport porównawczy z seedami, segmentem, buildem, wynikiem oraz zdarzeniami diagnostycznymi; review kompletności danych.
-- Ryzyka i zależności: zależy od Milestone'u 46 i `TODO-003-DATA-02`; dostępność odpowiedniej liczby testerów może stać się blokerem ręcznej akceptacji.
+- Ryzyka i zależności: zależy od Milestone'u 46 oraz kompletnego baseline z Milestone'u 34; dostępność 12 nowych, 9 średnich i 9 doświadczonych prób może stać się blokerem.
 
 ### Milestone 48 — fizyczna bramka mobile P0 (`planned`)
 
 - Cel: potwierdzić na fizycznym telefonie grywalność, czytelność i wynik profilu mobile wobec desktopu.
-- Zakres: co najmniej 10 pełnych runów na fizycznym telefonie, dotyk, landscape, telegrafy i strefy, aktywny ruch, wydajność końcówki, funnel oraz różnica względem porównywalnego segmentu desktop.
+- Zakres: 10 runów P0 na fizycznym telefonie (4 nowe/3 średnie/3 doświadczone), porównanie z analogicznymi 10 baseline, dotyk, landscape, telegrafy/strefy, ruch, wydajność i funnel.
 - Poza zakresem: szeroka macierz urządzeń publicznego dema, portrait gameplay, natywny wrapper i tuning między runami.
-- Kryteria akceptacji: mobile pozostaje w 10 pp od desktopu dla porównywalnego segmentu, sterowanie umożliwia wymagany ruch, strefy i telegrafy są czytelne, a reprezentatywna końcówka utrzymuje minimum 30 FPS.
+- Kryteria akceptacji: mobile pozostaje w 10 pp od desktopu dla każdego porównywalnego segmentu, sterowanie umożliwia wymagany ruch, strefy i telegrafy są czytelne, a reprezentatywna końcówka utrzymuje minimum 30 FPS.
 - Walidacja: tabela 10 runów z urządzeniem/systemem/przeglądarką, seedem, buildem, wynikiem, FPS i obserwacjami; ręczny smoke wszystkich wejść i niezależne review bramki.
-- Ryzyka i zależności: zależy od Milestone'u 46; brak fizycznego urządzenia lub porównywalnej próbki blokuje ukończenie PRD 003, ale nie rozszerza zakresu do pełnej macierzy publicznego QA.
+- Ryzyka i zależności: zależy od Milestone'u 46 i kompletnego baseline mobile z Milestone'u 34; brak urządzenia lub próbki 4/3/3 blokuje PRD 003, ale nie rozszerza zakresu do publicznej macierzy QA.
 
 ## Ukończone milestone'y
 

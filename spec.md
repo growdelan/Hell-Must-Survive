@@ -93,6 +93,7 @@
 | `SoulLedger` | Wyprodukowana, zebrana, pozostająca i utracona wartość Souls z zerową utratą przez limit. |
 | `RunTelemetry` | Lokalny akumulator zdarzeń bieżącego runu bez backendu i zewnętrznej wysyłki. |
 | `RunTelemetrySummary` | Niezmienna agregacja do wyniku, diagnozy porażki oraz porównawczej walidacji P0. |
+| `BalanceRunRepository` | IndexedDB z maksymalnie 100 zakończonymi runami oraz eksportem wszystkich rekordów do jednego JSON. |
 | `ContinuousRunScenario` | Seedowany scenariusz ciągłej walki używający produkcyjnych profili i czystych resolverów bez renderera. |
 | `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
 
@@ -178,6 +179,11 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: `Nowy run` tworzy seed z Web Crypto i bezpiecznym fallbackiem, `Powtórz ten seed` zachowuje root seed, a parametr URL pozostaje tylko w DEV.
 - Dotyczy PRD / milestone'u: PRD 003; Milestone 35.
 
+- Decyzja: komunikować zależności bezpośrednio na legalnych kartach i nie dodawać kompendium w P0.
+- Uzasadnienie: każdy z trzech slotów ma pozostać rzeczywistym wyborem, a ukrywanie niespełnionych kart usuwa martwe oferty bez tworzenia osobnego systemu encyklopedii.
+- Konsekwencje: definicja karty ma maszynowy prerekwizyt i etykietę rdzenia/zależności/hybrydy, zablokowane karty nie są renderowane, a pierwszy wybór rdzenia ogłasza właśnie odblokowane karty.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 36.
+
 - Decyzja: używać Phaser Arcade Physics, bez ECS, pathfindingu i zewnętrznego silnika fizyki.
 - Uzasadnienie: arena nie zawiera przeszkód, a proste sterowanie do celu wystarcza ośmiu rolom przeciwników.
 - Konsekwencje: separacja i unikanie nakładania muszą pozostać lekkie; złożona nawigacja wymagałaby osobnej decyzji.
@@ -250,8 +256,13 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 
 - Decyzja: nie dodawać backendu, zewnętrznej telemetrii, trwałego zapisu progresji ani usług zewnętrznych do pierwszego MVP; PRD 003 dopuszcza lokalną obserwowalność runu.
 - Uzasadnienie: P0 wymaga porównywalnych danych, ale nie wymaga identyfikacji graczy, publicznej kohorty ani warstwy usługowej.
-- Konsekwencje: `RunTelemetry` żyje w bieżącej sesji, tworzy niezmienne podsumowanie wyniku i może zostać kontrolowanie wyeksportowane do wewnętrznej analizy bez sieci.
+- Konsekwencje: `RunTelemetry` żyje w bieżącej sesji, a zakończone rekordy trafiają nieblokująco do IndexedDB `hell-must-survive-telemetry`/`balance-runs` z limitem 100; eksport tworzy jeden JSON, dane nie zawierają identyfikatorów ani swobodnego tekstu.
 - Dotyczy PRD / milestone'u: PRD 000 i 003; Milestone 1–13, 33 i 45–48.
+
+- Decyzja: porównywać baseline i P0 parami na tej samej stałej liście 100 seedów, bez flagi odtwarzającej stary balans w aktualnym kodzie.
+- Uzasadnienie: parowanie izoluje wpływ balansu od zestawu losowań, a niezmienny artefakt baseline chroni przed przypadkowym dryfem porównania.
+- Konsekwencje: macierz liczy 2400 runów (`100 × 6 buildów × 2 rewizje × 2 profile`), baseline powstaje raz z osobnej rewizji, a ręczne próby obejmują osobne 30/10 runów dla baseline i P0.
+- Dotyczy PRD / milestone'u: PRD 003; Milestone 34 i 46–48.
 
 ## Dokumenty szczegółowe
 
@@ -283,14 +294,13 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Końcowa ręczna bramka PRD 001 obejmuje sześć runów w normalnym tempie i akceptuje dokładnie 3–4 zwycięstwa wraz z potwierdzeniem aktywnego ruchu oraz czytelnej końcówki.
 - PRD 002 wymaga seedowanych śladów pokrycia około 1:00/4:00/8:00/12:00–13:00/15:00, braku biernego przejęcia mapy, trzech specjalizacji, kontroli reakcji łańcuchowych oraz ponownej bramki 3–4 zwycięstw na 6 runów.
 - Ręczna tabela sześciu runów PRD 002 została zaakceptowana; obecny balans jest bardzo trudny, lecz odpowiedni na ten etap.
-- PRD 003 wymaga automatycznej macierzy co najmniej 100 seedów dla trzech czystych i trzech hybrydowych buildów, bez sztucznych nagród i bez izolowanego startu bossa.
-- PRD 003 wymaga najpierw baseline `v0.3.1`, następnie jednego spójnego buildu P0, minimum 30 pełnych runów desktop i 10 pełnych runów na fizycznym telefonie oraz pomiaru funnelu, burstu 6:00, bilansu Souls i czasu Gabriela.
+- PRD 003 wymaga sparowanej macierzy 2400 runów: te same 100 seedów dla baseline/P0, sześciu buildów i dwóch profili, bez sztucznych nagród i bez izolowanego startu bossa.
+- PRD 003 wymaga osobno dla baseline i P0 po 30 pełnych runów desktop (12 nowych/9 średnich/9 doświadczonych) oraz 10 na fizycznym mobile (4/3/3), a także pomiaru funnelu, burstu 6:00, bilansu Souls i czasu Gabriela.
+- Czyste ścieżki mieszczą się w 15 pp reach/win rate i 60 s mediany przeżycia; hybrydy w 20 pp od mediany czystych i 90 s. Nowi poprawiają przeżycie do 6:00 o minimum 20 pp bez wzrostu ogólnego win rate ponad 15 pp.
 
 ## Otwarte decyzje i TODO
 
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
-- TODO PRD 003: wskazać minimalny przepływ prezentacji wymagań kart, ponieważ aktualny build nie ma kompendium wymaganego przez PRD.
-- TODO PRD 003: ustalić promień i fallback koalescencji Souls, dokładne odepchnięcie `Ascendant`, mapowanie zastępstw limitowanych ról, lokalny eksport danych oraz podział ręcznej próby baseline/P0.
 - Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
 - Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.
 - TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
@@ -305,5 +315,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-22.
+- Ostatnia aktualizacja: 2026-08-23.
 - Aktualny zakres obowiązywania: kompletny build PRD 000, zaakceptowany rebalans PRD 001 w Milestone'ach 15–22, ukończone Corruption PRD 002 w Milestone'ach 23–31 oraz zaplanowany pakiet P0 PRD 003 dla `v0.4.0`.

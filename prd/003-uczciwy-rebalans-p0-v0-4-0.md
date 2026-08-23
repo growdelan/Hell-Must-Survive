@@ -102,22 +102,22 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 - **FR-01:** Każdy zwykły run otrzymuje losowy seed; seed jest widoczny w wyniku i może zostać użyty do powtórzenia runu.
 - **FR-02:** Ten sam jawny seed odtwarza wszystkie objęte nim decyzje losowe. Mechanizm losujący ma bezpieczny fallback, gdy preferowane źródło losowości jest niedostępne.
 - **FR-03:** Pierwsza oferta składa się dokładnie z `Devouring Maw`, `Grasp of the Abyss` i `Infernal Spines`, w losowej kolejności.
-- **FR-04:** Karta zależna nie pojawia się w ofercie przed zdobyciem działającego rdzenia. Kompendium komunikuje wymaganie karty.
+- **FR-04:** Karta zależna nie pojawia się przed zdobyciem działającego rdzenia. Legalne karty komunikują spełnione wymagania bezpośrednio etykietą; P0 nie dodaje kompendium ani wyszarzonych slotów.
 - **FR-05:** Do pierwszego `Awakens` oferta gwarantuje legalną kontynuację prowadzącej ścieżki, kartę działającą natychmiast i wildcard, jeśli odpowiednie legalne karty istnieją.
 - **FR-06:** Obecna gwarancja odblokowanej hybrydy w trzech kolejnych level-upach zostaje zachowana i nie zastępuje gwarantowanej karty funkcjonalnej.
 - **FR-07:** Pierwsze rangi i krzywa kosztów level-upu startują od wartości P0 z sekcji 7.2, 7.3 i 10 pakietu źródłowego. Tuning nie może przywrócić martwych wyborów ani przyspieszyć pełnego buildu przed docelowe okno.
 
 ### Souls i transformacje
 
-- **FR-08:** Wartość Souls nigdy nie jest tracona wskutek osiągnięcia limitu orbów. System koalescencji zachowuje sumę wartości przy jednoczesnym respektowaniu budżetu obiektów.
+- **FR-08:** Wartość Souls nigdy nie jest tracona wskutek limitu. Koalescencja odbywa się przy próbie spawnu od `ceil(limit × 0,8)`, używa promienia 120 px i globalnego fallbacku przy pełnym limicie oraz zachowuje sumę wartości.
 - **FR-09:** Zasięg zbierania, magnet, szybkość magnesu oraz koszty level-upu startują od wartości P0 z pakietu źródłowego.
-- **FR-10:** Pierwsze `Awakens` i `Ascendant` usuwają spowolnienie, częściowo leczą Lewiatana, zapewniają krótką ochronę i bezobrażeniowe odepchnięcie zgodnie z wartościami startowymi P0.
+- **FR-10:** Pierwsze `Awakens` i `Ascendant` usuwają spowolnienie, leczą odpowiednio 12%/10% maksymalnego HP, chronią przez 900/1200 ms i odpychają bez obrażeń profilem 200/80/20 oraz 280/140/50 px po zamknięciu całego łańcucha wyborów.
 - **FR-11:** Transformacje nie leczą Wrót, nie zadają obrażeń i nie odpychają Gabriela.
 
 ### Dyrektor naporu i presja na Wrota
 
 - **FR-12:** Profile desktop i mobile używają osobnych tabel P0 z sekcji 8 pakietu źródłowego, w tym przejścia 6:00–6:30, opóźnienia pierwszej regularnej grupy i fazowych limitów ról.
-- **FR-13:** Osiągnięcie limitu roli powoduje zastąpienie jej odpowiednią jednostką bazową, a nie usunięcie całego spawnu. Liczebność grupy i ekonomia pozostają stabilne.
+- **FR-13:** Osiągnięcie limitu roli zastępuje Priest przez Longbowmana, a Exorcist/Paladin/Siege przez Templara. Limit uwzględnia żywe jednostki i wcześniejsze requesty tej samej grupy; zastępca używa własnych statystyk i Souls.
 - **FR-14:** Limit jednoczesnych atakujących Wrota rośnie fazowo i ma osobne wartości desktop/mobile zgodne z tabelą P0.
 - **FR-15:** Późne fale szczytowe używają harmonogramu P0. Peak z 13:50 zostaje usunięty, a ostatni peak odbywa się o 13:35.
 
@@ -135,8 +135,8 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 - **FR-22:** Purge drugiej fazy Gabriela otrzymuje telegraf 1,2 s przed wyczyszczeniem Corruption w dotychczasowym promieniu.
 - **FR-23:** Ekran wyniku pokazuje seed, przyczynę końca, główne źródło obrażeń Lewiatana, głównego agresora Wrót, obrażenia według źródła buildu, maksymalną populację wrogów, czas przy capie, bilans Souls oraz momenty `Awakens` i `Ascendant`.
 - **FR-24:** Ekran wyniku pokazuje jedną kontekstową wskazówkę wynikającą z danych runu oraz osobne akcje `Nowy run` i `Powtórz ten seed`.
-- **FR-25:** Telemetria rejestruje co najmniej seed, oferty, wybory, czasy level-upów, źródła obrażeń, liczbę i role aktywnych wrogów, osiągnięcia limitów, bilans Souls, HP Wrót, strefy oraz przyczynę końca. P0 nie wymaga zewnętrznego backendu ani prawdziwych sekretów.
-- **FR-26:** Walidacja zawiera continuous-run harness używający rzeczywistego dyrektora, spawnów, modelu obrażeń i śmierci bez sztucznych nagród co stały interwał.
+- **FR-25:** Telemetria rejestruje dokładne zdarzenia i próbkę areny co 5 s, zapisuje do 100 zakończonych runów w IndexedDB, eksportuje jeden JSON i nie zawiera danych identyfikujących; awaria zapisu nie wpływa na rozgrywkę.
+- **FR-26:** Continuous-run harness używa stałej listy 100 seedów oraz rzeczywistego dyrektora, spawnów, obrażeń i śmierci bez sztucznych nagród; porównuje osobny artefakt baseline z P0 dla sześciu buildów i dwóch profili.
 
 ## Kryteria akceptacji
 
@@ -146,15 +146,15 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 - **AC-04:** Mediana pierwszego level-upu mieści się w 0:35–0:50, a pierwszego `Awakens` w 4:30–5:20. Reprezentatywny run ma co najmniej dwa niezależne źródła obrażeń o 5:30, zaś pełny czysty build nie powstaje przed 13:00.
 - **AC-05:** Między 5:55 a 6:05 pojawia się najwyżej 18 nowych jednostek desktop i 15 mobile; w pierwszych pięciu sekundach The Inquisition odpowiednio najwyżej 13 i 11.
 - **AC-06:** Żadna granica fazy nie zwiększa liczby aktywnych wrogów o więcej niż 30% w ciągu pięciu sekund.
-- **AC-07:** Dla każdego kontrolowanego runu zachodzi bilans: wyprodukowana wartość Souls równa się wartości zebranej i pozostającej na arenie. Utrata wskutek limitu wynosi zero.
+- **AC-07:** W każdym punkcie zachodzi `soulsProduced = soulsCollected + soulsOnArena`, a `soulsLost = 0`; remisy merge rozstrzyga najniższy identyfikator, scalenie nie przesuwa orba ani nie zmienia zasięgu zebrania.
 - **AC-08:** Okno 5:45–6:30 odpowiada za mniej niż 20% wszystkich zgonów, a żadne trzydziestosekundowe okno za więcej niż 25%.
 - **AC-09:** Mediana ciągłych walk z Gabrielem mieści się w 45–80 sekundach. Zmiana jego HP nie należy do P0 i wymaga osobnej decyzji opartej na warunku opisanym w pakiecie źródłowym.
-- **AC-10:** Różnica dotarcia do Gabriela i win rate między trzema czystymi ścieżkami nie przekracza 15 punktów procentowych po uzyskaniu uzgodnionej minimalnej próbki.
-- **AC-11:** Funnel przeżycia desktop spełnia docelowe przedziały z sekcji „Oczekiwany rezultat produktu”, a mobile pozostaje w granicy 10 punktów procentowych dla porównywalnych segmentów.
-- **AC-12:** Symulacja obejmuje co najmniej 100 seedów dla każdego z trzech czystych buildów i trzech hybryd, używa ciągłej walki i nie wstrzykuje sztucznych nagród co stały interwał.
-- **AC-13:** Porównanie ręczne obejmuje najpierw baseline `v0.3.1`, a następnie jeden niezmieniany pomiędzy runami build P0: co najmniej 30 pełnych runów desktop w segmentach początkującym, średniozaawansowanym i eksperckim oraz co najmniej 10 pełnych runów na fizycznym telefonie.
+- **AC-10:** Między najlepszą i najgorszą czystą ścieżką różnica reach/win rate nie przekracza 15 pp, a mediany przeżycia 60 s; hybryda pozostaje w 20 pp i 90 s od mediany czystych buildów.
+- **AC-11:** Funnel desktop spełnia docelowe przedziały, mobile pozostaje w 10 pp, a nowi poprawiają przeżycie do 6:00 o minimum 20 pp względem baseline bez wzrostu ogólnego win rate ponad 15 pp.
+- **AC-12:** Symulacja obejmuje 2400 sparowanych runów: 100 tych samych seedów × 6 buildów × baseline/P0 × desktop/mobile, bez sztucznych nagród i bez rekonstruowania baseline flagą w kodzie P0.
+- **AC-13:** Ręcznie baseline i P0 otrzymują osobno po 30 runów desktop (12 nowych/9 średnich/9 doświadczonych) i 10 mobile (4/3/3); kandydat P0 nie zmienia się między runami.
 - **AC-14:** Ręczne mobile QA potwierdza czytelność telegrafów i nakładających się stref oraz wykonalność aktywnego ruchu przy docelowej presji.
-- **AC-15:** Wynik runu pozwala odtworzyć seed, wskazuje główne przyczyny porażki i raportuje zerową utratę Souls wskutek limitu.
+- **AC-15:** Wynik pozwala odtworzyć seed, wskazuje przyczyny porażki, raportuje `soulsLost = 0` oraz eksportuje wszystkie lokalne rekordy do JSON i pozwala je wyczyścić.
 - **AC-16:** P0 przechodzi repozytoryjną walidację automatyczną, kontrolowany smoke test desktop/mobile i pełną bramkę danych bez prawdziwych sekretów ani niestabilnych usług zewnętrznych.
 
 ## Ograniczenia
@@ -189,16 +189,10 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 - Mobile wymaga osobnego profilu dostępności i czytelności, nie tylko mniejszego budżetu obiektów.
 - `v0.3.1` jest baseline'em porównawczym dla danych P0.
 
-## Otwarte pytania do etapu planowania
+## Rozstrzygnięcia etapu planowania
 
-- Ustalić minimalną próbkę wymaganą do wiążącej oceny różnicy 15 punktów procentowych między ścieżkami oraz funnelu obu segmentów graczy.
-- Ustalić sposób lokalnego zapisu lub eksportu telemetrii P0 bez wprowadzania backendu i sekretów.
-- Zdefiniować katalog zdarzeń losowych objętych powtórzeniem seeda oraz jednoznaczne granice odtwarzalności runu przy różnych decyzjach gracza.
-- Ustalić mapowanie ról limitowanych na jednostki bazowe oraz zachowanie schedulera przy wielu zdolnościach oczekujących na minimalny odstęp.
-- Doprecyzować regułę wyboru orby do scalenia i progi koalescencji tak, aby zachować wartość, wydajność i czytelność.
-- Ustalić algorytm wyznaczania głównej przyczyny porażki i zestaw kontekstowych wskazówek na ekranie wyniku.
-- Określić techniczny model continuous-run harness, aby mierzył rzeczywistą walkę wystarczająco wiernie bez wymagania pełnego renderowania sceny.
+Wszystkie pytania potrzebne do implementacji P0 zostały rozstrzygnięte. Kanoniczne decyzje dotyczące prezentacji zależności kart, koalescencji Souls, recovery `Ascendant`, zastępstw limitowanych ról, lokalnej telemetrii oraz sparowanych prób baseline/P0 znajdują się w [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](../docs/spec/prd-003-rebalans-p0-v0-4-0.md). Ten dokument pozostaje źródłem celu i kryteriów produktu, natomiast specyfikacja szczegółowa jest źródłem kontraktów implementacyjnych.
 
 ## Następny krok
 
-Opcjonalnie użyć `$codex-flow-plan-from-prd` na tym PRD oraz podlinkowanym pakiecie źródłowym, aby zaktualizować `spec.md`, utworzyć mierzalne milestone'y w `ROADMAP.md`, rozwiązać pytania planistyczne i przypisać każdemu milestone'owi odpowiednie kryteria P0. Ten PRD nie tworzy milestone'ów samodzielnie.
+Rozpocząć od Milestone'u 33 z `ROADMAP.md`: wdrożyć lokalną obserwowalność runu bez zmiany zachowania baseline `v0.3.1`, a następnie zamrozić baseline w Milestone 34 przed implementacją zmian balansu.

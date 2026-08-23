@@ -26,6 +26,7 @@ PRD jest nadrzędne dla celu, granic i kryteriów efektu. Tabele w tym dokumenci
 | `EnemyAbilitySchedule` | Seedowany pierwszy cooldown i minimalny odstęp między startami zdolności tej samej roli. |
 | `RunTelemetry` | Akumulator zdarzeń bieżącego runu bez backendu, zewnętrznej wysyłki ani trwałej progresji. |
 | `RunTelemetrySummary` | Niezmienny wynik agregacji do `RunResult`, diagnozy porażki i walidacji porównawczej. |
+| `BalanceRunRepository` | Nieblokujący zapis maksymalnie 100 zakończonych runów w IndexedDB i eksport wszystkich rekordów do JSON. |
 | `ContinuousRunScenario` | Seed, profil urządzenia, build, strategia ruchu/celu i rzeczywista symulacja ciągłego runu bez sztucznych nagród. |
 
 ## Seed normalnego runu i odtwarzalność
@@ -42,11 +43,16 @@ PRD jest nadrzędne dla celu, granic i kryteriów efektu. Tabele w tym dokumenci
 - Pierwsza oferta zawiera dokładnie `Devouring Maw`, `Grasp of the Abyss` i `Infernal Spines`; zmienia się tylko ich kolejność.
 - `Feast of Flesh`, `Bottomless Stomach` i `Ruptured Belly` wymagają co najmniej pierwszej rangi `Devouring Maw`.
 - `Many-Armed Horror`, `Drag Them Below`, `Abyssal Reach` i `Eyes of the Deep` wymagają co najmniej pierwszej rangi `Grasp of the Abyss`.
-- `Living Carcass` wymaga aktywnego źródła Hellspawnów. Legalnymi źródłami są co najmniej `Brood Within`, `Broodmother` oraz odblokowany efekt hybrydowy tworzący Hellspawny.
+- `Living Carcass` wymaga co najmniej jednego źródła Hellspawnów: `Brood Within`, `Parasitic Birth`, `Broodmother`, `Brood Feast` albo `Tentacled Brood`. `Infernal Spines` jest aktywnym rdzeniem startowym, ale nie jest źródłem Hellspawnów.
+- `Feeding Tentacles` wymaga pierwszej rangi `Devouring Maw` i `Grasp of the Abyss` oraz dotychczasowych 3+3 punktów ścieżek.
+- `Brood Feast` wymaga pierwszej rangi `Devouring Maw` oraz dotychczasowych 3+3 punktów Gluttony/Hellspawn.
+- `Tentacled Brood` wymaga pierwszej rangi `Grasp of the Abyss` oraz dotychczasowych 3+3 punktów Abyss/Hellspawn.
 - Do pierwszego `Awakens` trzy miejsca oferty realizują: legalną kartę prowadzącej ścieżki, legalną kartę działającą natychmiast oraz wildcard. Jedna karta może spełnić kilka warunków, ale po deduplikacji polityka uzupełnia ofertę innymi legalnymi kartami do trzech.
 - Odblokowana hybryda nadal musi pojawić się w trzech kolejnych level-upach. Gwarancja może zająć wildcard, ale nie usuwa ostatniej dostępnej karty natychmiast funkcjonalnej.
 - Oferta nadal nie zawiera duplikatów ani kart z maksymalną rangą. Przy mniej niż trzech legalnych kartach pokazuje wszystkie.
-- `UpgradeDefinition` przechowuje maszynowo sprawdzalny warunek oraz krótki opis wymagania. Sposób wejścia do kompendium pozostaje decyzją `TODO-003-UX-01`; implementacja nie może tworzyć nieuzgodnionego dużego systemu encyklopedii.
+- `UpgradeDefinition` przechowuje maszynowo sprawdzalny warunek oraz krótki opis wymagania. P0 nie dodaje kompendium ani wyszarzonych kart; wszystkie trzy miejsca oferty pozostają legalnymi wyborami.
+- Karta rdzeniowa pokazuje etykietę `RDZEŃ • ODBLOKOWUJE N KART`, karta zależna `WYMAGA: <RDZEŃ> ✓`, zależność alternatywna `WYMAGA: ŹRÓDŁA HELLSPAWNÓW ✓`, a hybryda `HYBRYDA • WYMAGA: 3 <ŚCIEŻKA> + 3 <ŚCIEŻKA>`.
+- Po pierwszym wyborze rdzenia HUD wyświetla przez około 2 s komunikat `ODBLOKOWANO: ...` z nazwami właśnie zalegalizowanych kart. Komunikat nie zatrzymuje aktywnego czasu.
 
 ### Startowe wartości pierwszych rang
 
@@ -65,21 +71,25 @@ Rangi 2–3 pozostają bez zmian w P0.
 
 - Pierwszy próg level-upu wynosi startowo 35 Souls, a liniowy przyrost 31. Mnożnik nagród pozostaje `0,65` i jest stosowany dokładnie raz.
 - Zasięg zebrania wynosi startowo 48, zasięg magnesu 230, a szybkość magnesu 420.
-- Po osiągnięciu 80% limitu orbów system próbuje deterministycznie scalać bliskie orby. Przy pełnym limicie nowa dodatnia wartość zwiększa wartość legalnej istniejącej orby albo skondensowanego reprezentanta; nie może zniknąć.
-- Ledger spełnia w każdym punkcie kontrolnym: `produced = collected + remaining + lostByNonLimitRule`; `lostByObjectLimit = 0`.
-- Skalowanie nagrody odbywa się przed zapisem `produced`. Scalenie zmienia liczbę encji, lecz nigdy sumę wartości.
-- Reguła wyboru najbliższej orby, maksymalnego promienia scalenia i fallbacku skondensowanego reprezentanta pozostaje `TODO-003-SOUL-01`; wynik musi być stabilny przy remisie przez identyfikator encji.
+- Koalescencja odbywa się wyłącznie podczas próby utworzenia nowego Soul. Miękki próg wynosi `ceil(soulLimit × 0,8)`: 116 orbów desktop i 77 mobile; promień lokalny wynosi 120 px.
+- Po obliczeniu finalnej wartości przez mnożnik nagrody, poniżej miękkiego progu powstaje zwykły Soul. Od progu wartość jest dopisywana do najbliższego istniejącego Soul w promieniu 120 px; gdy brak kandydata i limit nie jest pełny, powstaje nowa encja.
+- Przy pełnym limicie wartość trafia do najbliższego Soul na całej arenie niezależnie od dystansu. Remis rozstrzyga najniższy identyfikator. Scalenie nie przesuwa istniejącej encji i nie ma limitu skondensowanej wartości.
+- Jeżeli pool nie zwróci obiektu i nie istnieje żaden Soul, wartość jest księgowana bezpośrednio w sesji jako zebraną, a telemetria zapisuje `soulFallbackCredit`.
+- Ledger spełnia w każdym punkcie kontrolnym `soulsProduced = soulsCollected + soulsCurrentlyOnArena`; `soulsLost` zawsze wynosi 0. Telemetria prowadzi `soulsProduced`, `soulsCollected`, `soulsOnArena`, `soulMergeCount` i `soulsLost`.
+- Skondensowany Soul zachowuje zwykły zasięg zebrania. Skala wizualna wynosi 1,00 poniżej 40, 1,15 dla 40–99, 1,35 dla 100–249 oraz 1,55 z mocniejszym pulsem od 250.
 
 | Efekt | Pierwsze `Awakens` | `Ascendant` |
 | --- | --- | --- |
 | Leczenie Lewiatana | 12% maks. HP | 10% maks. HP |
 | Ochrona | 900 ms | 1200 ms |
 | Status | usuwa slow | usuwa slow |
-| Odepchnięcie | zwykli: promień 200 i dystans 80; elity: dystans 20 | większy promień i dystans według startowego profilu ustalonego przed implementacją |
+| Odepchnięcie | promień 200; zwykli 80; elity 20 | promień 280; zwykli 140; elity 50 |
 | Obrażenia | 0 | 0 |
-| Wrota | bez leczenia | bez leczenia |
+| Wrota | bez leczenia i ochrony | bez leczenia i ochrony |
 
-Gabriel jest odporny na odepchnięcie. `TODO-003-TRANSFORM-01`: przed Milestone'em 38 utrwalić dokładny promień i dystanse `Ascendant`, których pakiet P0 nie podaje liczbowo.
+Zwykli przeciwnicy to Penitent, Crusader, Longbowman, Priest i Exorcist. Elity to Templar, Paladin i Apostolic Siege Engine. Gabriel jest odporny na odepchnięcie.
+
+Odepchnięcie jest radialne od środka Lewiatana, ograniczone do granic świata i bryły Wrót. Dla przeciwnika dokładnie w środku kierunek wynika deterministycznie z `enemy.id`. Fala nie zwiększa maksymalnego HP, nie ogłusza, nie przerywa telegrafów, nie usuwa stref, nie resetuje cooldownów, nie zabija i nie zmienia celu. Efekt jest kolejkowany po wyborze karty i uruchamia się dopiero w pierwszej aktywnej klatce po zamknięciu wszystkich kolejnych okien level-upów i Corruption; leczenie, VFX i ochrona nie rozpoczynają się podczas pauzy, a czas ochrony liczy wyłącznie aktywny czas gry.
 
 ## Profile naporu P0
 
@@ -121,7 +131,13 @@ Gabriel jest odporny na odepchnięcie. `TODO-003-TRANSFORM-01`: przed Milestone'
 | 9–12 min | 3 / 3 / 3 / 1 | 2 / 2 / 2 / 1 | 7 / 6 |
 | 12–14 min | 4 / 4 / 4 / 2 | 3 / 3 / 3 / 2 | 8 / 7 |
 
-Przekroczenie limitu roli nie usuwa spawnu. Dyrektor zastępuje ją deterministycznie jednostką bazową legalną w danej fazie. `TODO-003-CRUSADE-01`: przed Milestone'em 40 utrwalić dokładne mapowanie rola → zastępstwo.
+Przekroczenie limitu roli nie usuwa spawnu. Obowiązuje mapowanie Priest → Longbowman oraz Exorcist/Paladin/Apostolic Siege Engine → Templar.
+
+- Limit liczy aktualnie żywe jednostki i jednostki utworzone wcześniej w tej samej przetwarzanej grupie.
+- Zastępca używa własnych HP, obrażeń, zachowania i wartości Souls; nie dziedziczy nagrody ani statystyk roli żądanej.
+- Każdy request nadal tworzy jednego przeciwnika. Telemetria zapisuje `requestedRole` i `spawnedRole`.
+- Reguła obejmuje regularne grupy, fale otwierające, peaki i eskorty Gabriela. Jawnie skonfigurowany scenariusz DEV może ją ominąć.
+- Limit atakujących Wrota pozostaje niezależnym mechanizmem.
 
 ## Zdolności i kontrola pola
 
@@ -162,28 +178,29 @@ Jitter korzysta ze strumienia zdolności wyprowadzonego z root seeda. Scheduler 
 
 ## Telemetria lokalna i wynik
 
-- `RunTelemetry` istnieje wyłącznie w pamięci bieżącego runu. Nie wysyła danych, nie identyfikuje gracza i nie stanowi trwałej progresji.
-- Rejestruje seed, profil, oferty i wybory, czasy level-upów i transformacji, obrażenia według źródła i celu, role/populację, czas przy limitach, bilans Souls, HP Wrót, strefy oraz przyczynę końca.
+- `RunTelemetry` akumuluje dane bieżącego runu w pamięci. Po końcu `BalanceRunRepository` zapisuje rekord asynchronicznie do bazy IndexedDB `hell-must-survive-telemetry`, object store `balance-runs`, `schemaVersion: 1`.
+- Repozytorium przechowuje maksymalnie 100 zakończonych runów i po przekroczeniu limitu usuwa najstarszy. Awaria zapisu nie blokuje wyniku ani następnego runu; gdy IndexedDB jest niedostępne, bieżący rekord pozostaje w pamięci i nadal może zostać wyeksportowany.
+- Próbka stanu areny powstaje co 5 s aktywnego czasu. Oferty, wybory, transformacje, wejścia faz, obrażenia, koalescencje i koniec są dokładnymi zdarzeniami; pozycje wszystkich jednostek nie są zapisywane co klatkę.
+- Rekord zawiera co najmniej `balanceRevision`, seed, profil, tryb sterowania, outcome, przyczynę końca, czas, milestone'y runu, oferty, wybory, finalny build, obrażenia według źródła/roli, ledger Souls, maksymalną populację i role, czas przy capie, statystyki stref oraz timeline.
+- `balanceRevision` rozróżnia co najmniej `baseline-v0.3.1` i `p0-v0.4.0`; `gameVersion` opisuje faktyczną wersję uruchomionego buildu.
+- Telemetria nie zapisuje nazwiska, adresu IP, pełnego user agenta, identyfikatora konta ani tekstu użytkownika. Dane nie są wysyłane i nie stanowią trwałej progresji.
 - `RunTelemetrySummary` trafia do niezmiennego `RunResult`. Największa suma obrażeń Lewiatana jest głównym źródłem obrażeń, a największa suma obrażeń Wrót — głównym agresorem Wrót; remisy rozstrzyga stabilny identyfikator źródła.
 - Wskazówka kontekstowa korzysta z małego, deterministycznego i testowanego katalogu reguł. Nie generuje tekstu przez usługę zewnętrzną.
-- Wynik pokazuje statystyki wymagane przez PRD, seed oraz osobne działania `Nowy run` i `Powtórz ten seed`.
-- `TODO-003-DATA-01`: przed Milestone'em 33 wybrać lokalny sposób eksportu wielu podsumowań do analizy bez backendu i bez trwałej progresji produktu.
+- Wynik pokazuje statystyki wymagane przez PRD, seed oraz działania `Nowy run`, `Powtórz ten seed`, `EKSPORTUJ DANE` i mniejsze `WYCZYŚĆ DANE LOKALNE`.
+- Eksport tworzy jeden JSON ze `schemaVersion`, `exportedAt`, `gameVersion` i wszystkimi lokalnymi rekordami. Nazwa używa UTC, np. `hell-must-survive-balance-2026-08-22T17-30-00Z.json`.
 
 ## Continuous-run harness i bramki danych
 
 - Harness działa bez renderera, ale używa produkcyjnych definicji balansu, dyrektora, seedowanych strumieni i tych samych czystych resolverów walki co scena.
 - Symuluje spawny, ruch lub strategię pozycji, wybór celów, DPS, śmierci, Souls, oferty, transformacje, Wrota, strefy i Gabriela. Nie wstrzykuje nagrody co stały interwał i nie zaczyna bossa od gotowego maksymalnego buildu.
-- Automatyczna macierz obejmuje co najmniej 100 seedów dla każdego z trzech czystych buildów i trzech hybryd, osobno dla potrzebnych profili urządzenia.
-- Najpierw utrwala się baseline zachowania `v0.3.1`, następnie mierzy jeden spójny build P0. Tuning pojedynczych subsystemów poza zintegrowanym buildem nie stanowi danych akceptacyjnych.
-- Automatyczna bramka sprawdza czasy progresji, burst faz, bilans Souls, rozkład zgonów, czas bossa oraz różnicę dotarcia i zwycięstw między buildami.
-- Ręczna bramka obejmuje co najmniej 30 pełnych runów desktop w uzgodnionych segmentach oraz co najmniej 10 pełnych runów na fizycznym telefonie. `TODO-003-DATA-02`: przed bramką ustalić podział próby między baseline i P0 oraz minimalną próbkę dla wiążącej oceny różnicy 15 pp.
-- Mobile ma pozostać w granicy 10 pp od desktopu dla porównywalnego segmentu oraz przejść ręczną kontrolę sterowania i czytelności stref.
+- Repozytorium zawiera stałą, uporządkowaną listę 100 seedów. Dla każdego seeda uruchamia baseline i P0, sześć kanonicznych buildów oraz profile desktop/mobile: łącznie 2400 symulowanych runów.
+- Baseline `v0.3.1` jest generowany raz z osobnego, niezmiennego kodu rewizji i zachowany jako artefakt. P0 nie rekonstruuje baseline przez flagę warunkową w aktualnym kodzie.
+- Dla trzech czystych ścieżek po 100 runach różnica najlepszego i najgorszego `reach rate` oraz win rate wynosi najwyżej 15 pp, a mediany przeżycia najwyżej 60 s.
+- Dla hybryd odchylenie reach/win rate od mediany czystych buildów wynosi najwyżej 20 pp, a mediany przeżycia najwyżej 90 s.
+- Ręczny baseline obejmuje 30 runów desktop (12 nowych, 9 średniozaawansowanych, 9 doświadczonych) i 10 mobile (4/3/3). P0 powtarza osobne 30 desktop i 10 mobile w takim samym podziale.
+- W ręcznej próbce nowych graczy przeżywalność do 6:00 rośnie o co najmniej 20 pp względem baseline, okno 5:45–6:30 obejmuje mniej niż 20% porażek, a ogólny wzrost win rate nie przekracza 15 pp i pozostaje w funnelu 5–15% nowych oraz 25–40% doświadczonych.
+- Mobile pozostaje w granicy 10 pp od desktopu dla tego samego segmentu i przechodzi ręczną kontrolę sterowania oraz czytelności stref.
 
-## Otwarte decyzje
+## Status decyzji planistycznych
 
-- `TODO-003-UX-01`: zdefiniować minimalny przepływ kompendium albo inną istniejącą powierzchnię prezentacji wymagań kart.
-- `TODO-003-SOUL-01`: ustalić promień, wybór celu i fallback koalescencji Souls.
-- `TODO-003-TRANSFORM-01`: podać dokładny promień i dystanse odepchnięcia `Ascendant`.
-- `TODO-003-CRUSADE-01`: ustalić mapowanie każdej limitowanej roli na bazowe zastępstwo.
-- `TODO-003-DATA-01`: wybrać lokalny format i przepływ eksportu telemetrii.
-- `TODO-003-DATA-02`: ustalić podział ręcznej próby baseline/P0 i próg próby dla porównania buildów.
+Wszystkie decyzje implementacyjne PRD 003 potrzebne do rozpoczęcia Milestone'u 33 są rozstrzygnięte. Nie ma otwartych decyzji P0; późniejszy tuning wartości startowych wymaga danych i odbywa się wyłącznie w Milestone 46.
