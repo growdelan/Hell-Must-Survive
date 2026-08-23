@@ -64,7 +64,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: zmiana definicji przedziałów nie może podwójnie uruchamiać otwarcia ani przesuwać harmonogramu podczas pauzy.
 - Wynik: profile desktop/mobile używają pełnych tabel P0 oraz osobnego przedziału 6:00–6:30 bez ponownego otwarcia o 6:30. Otwarcie The Inquisition ma 8/7 jednostek, lokalne okno przejściowe odracza regularne grupy tuż przed granicą, a pierwsza grupa po otwarciu czeka dokładnie 3,5 s od faktycznego wypuszczenia całej fali otwierającej. Gate populacyjny zachowuje batchowe granice grup i otwarć, odracza nadmiar requestów przez osobne 5 s na każdej nazwanej granicy fazy i utrzymuje aktywną populację na poziomie najwyżej 130% stanu wejściowego; historyczne otwarcia wykryte po dużym lub wielofazowym skoku uruchamiają własne okna od chwili dojścia do czoła kolejki, a backlog jest opróżniany najwyżej jedną maksymalną grupą na minimalny interwał i tylko do capu profilu. Testy 100 seedów na profil potwierdzają limity 13/11 i 18/15, deterministyczność przy przeskokach czasu oraz brak przesunięcia podczas pauzy. Po review dodano testy niepustej pierwszej grupy, pauzy, wszystkich granic, dużych i wielofazowych skoków, produkcyjnej przerwy 3,5 s, warstwowego opróżniania i zachowania requestów przy capie. Walidacja: 42 pliki, 334 testy, TypeScript i build Vite; manualny smoke pominięto na prośbę użytkownika.
 
-### Milestone 38 — limity ról i fazowa presja na Wrota (`planned`)
+### Milestone 38 — limity ról i fazowa presja na Wrota (`done`)
 
 - Cel: zachować liczebność i ekonomię fal bez nieczytelnych stosów ról kontrolnych lub stałych ośmiu napastników Wrót od początku.
 - Zakres: fazowe limity Priest/Exorcist/Paladin/Siege, mapowanie Priest→Longbowman i pozostałe role→Templar, liczenie żywych i wcześniejszych requestów grupy, własne statystyki/Souls zastępcy oraz limity atakujących Wrota.
@@ -72,6 +72,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: limity nie są przekraczane także wewnątrz jednej fali; jeden request daje jednego przeciwnika; zastępca nie dziedziczy nagrody żądanej roli; reguła obejmuje regularne/otwarcia/peaki/eskorty, a jawny DEV scenario może ją ominąć.
 - Walidacja: testy mapowania, każdej granicy fazy, wielu requestów w grupie, własnych statystyk/Souls, wszystkich typów fal, DEV bypass i punktów ataku, `./scripts/verify.sh`.
 - Ryzyka i zależności: zależy od Milestone'u 37; zbyt częsty Templar może spłaszczyć późną kompozycję mimo zachowania liczebności.
+- Wynik: wspólna tabela fazowa dla desktop/mobile ogranicza Priestów, Exorcistów, Paladynów, machiny oblężnicze i przydziały punktów ataku Wrót. Rozwiązywanie ról liczy żywe jednostki oraz wcześniejsze requesty całego batcha przed jego podziałem na ticki, zachowuje jeden spawn na request i jego metadane, mapuje Priesta na Longbowmana, a pozostałe role na Templara. Regularne grupy, otwarcia, peaki i eskorty Gabriela przechodzą przez ten sam kontrakt, natomiast jawne scenariusze DEV zachowują żądane role. Walidacja: 43 pliki testowe, 344 testy, TypeScript i build Vite.
 
 ### Milestone 39 — rozszczepione zdolności i wartości P0 (`planned`)
 

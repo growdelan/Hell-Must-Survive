@@ -124,6 +124,11 @@ import {
     getCrusadePhase,
     type CrusadeSpawnRequest,
 } from "../crusade/CrusadeDirector";
+import {
+    getCrusadePressureLimits,
+    resolveLimitedSpawnRequests,
+    resolveLimitedSpawnRoles,
+} from "../crusade/CrusadeRoleLimits";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
     GabrielBattle,
@@ -685,6 +690,10 @@ export class RunScene extends Phaser.Scene {
         this.updateCorruptionOffense(delta, activeTimeMs);
         this.renderCorruptionOffense(activeTimeMs);
 
+        const gateAttackerLimit = getCrusadePressureLimits(
+            activeTimeMs,
+            this.performanceProfile.id,
+        ).gateAttackers;
         const gateAttackers = assignGateAttackPoints(this.enemies.flatMap((enemy) => {
             if (enemy.hp <= 0) {
                 return [];
@@ -697,7 +706,7 @@ export class RunScene extends Phaser.Scene {
             return objective === "gate"
                 ? [{ id: enemy.id, role: enemy.role, position: { x: enemy.image.x, y: enemy.image.y } }]
                 : [];
-        }), gateBounds);
+        }), gateBounds, gateAttackerLimit);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -1822,11 +1831,23 @@ export class RunScene extends Phaser.Scene {
             this.game.events.emit(gameEvents.crusadePhaseAnnounced, { name: update.announcement });
             this.emitAudioCue("phase-change");
         }
+        const rolesAtBatchStart = this.enemies.filter((enemy) => enemy.hp > 0).map((enemy) => enemy.role);
         const releasedSpawns = this.crusadePopulationGate.release(
             activeTimeMs,
             this.enemies.length,
             this.performanceProfile.enemyLimit,
             update.spawns,
+            (batch) => {
+                const resolved = resolveLimitedSpawnRequests(
+                    batch,
+                    rolesAtBatchStart,
+                    activeTimeMs,
+                    this.performanceProfile.id,
+                    this.developmentScenario !== undefined,
+                );
+                rolesAtBatchStart.push(...resolved.map((spawn) => spawn.role));
+                return resolved;
+            },
         );
         for (const spawn of releasedSpawns) {
             if (this.enemies.length >= this.performanceProfile.enemyLimit) {
@@ -1989,11 +2010,18 @@ export class RunScene extends Phaser.Scene {
             gabriel.lastEscortAtMs,
         );
         gabriel.lastEscortAtMs = resolution.lastEscortAtMs;
-        for (const [index, role] of resolution.roles.entries()) {
+        const resolvedRoles = resolveLimitedSpawnRoles(
+            resolution.roles,
+            this.enemies.filter((enemy) => enemy.hp > 0).map((enemy) => enemy.role),
+            this.session.getSnapshot().activeTimeMs,
+            this.performanceProfile.id,
+            this.developmentScenario !== undefined,
+        );
+        for (const [index, role] of resolvedRoles.entries()) {
             const angle = index * Math.PI * 2 / resolution.roles.length;
             this.spawnEnemy(role, gabriel.image.x + Math.cos(angle) * 150, gabriel.image.y + Math.sin(angle) * 150);
         }
-        return resolution.roles.length;
+        return resolvedRoles.length;
     }
 
     private damageGabriel(

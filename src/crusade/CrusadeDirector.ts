@@ -48,7 +48,12 @@ interface PendingSpawnBatch {
     readonly scheduledAtMs: number;
     readonly spawns: CrusadeSpawnRequest[];
     populationWindowStarted: boolean;
+    rolesResolved: boolean;
 }
+
+export type CrusadeSpawnBatchResolver = (
+    spawns: readonly CrusadeSpawnRequest[],
+) => readonly CrusadeSpawnRequest[];
 
 export interface RandomSource {
     next(): number;
@@ -233,6 +238,7 @@ export class CrusadePhasePopulationGate {
         activeEnemyCount: number,
         enemyLimit: number,
         spawns: readonly CrusadeSpawnRequest[],
+        resolveBatch: CrusadeSpawnBatchResolver = (batch) => batch,
     ): readonly CrusadeSpawnRequest[] {
         const safeActiveTimeMs = Number.isFinite(activeTimeMs) ? Math.max(0, activeTimeMs) : 0;
         const safeActiveEnemyCount = Number.isFinite(activeEnemyCount) ? Math.max(0, Math.floor(activeEnemyCount)) : 0;
@@ -242,7 +248,7 @@ export class CrusadePhasePopulationGate {
             this.drainingBacklog = true;
         }
         if (!this.drainingBacklog) {
-            return this.takeAllPending();
+            return this.takeAllPending(resolveBatch);
         }
 
         const batch = this.pendingBatches[0];
@@ -266,6 +272,7 @@ export class CrusadePhasePopulationGate {
             && safeActiveTimeMs < this.inquisitionRegularBlockedUntilMs) {
             return [];
         }
+        this.resolveBatchRoles(batch, resolveBatch);
 
         if (this.window !== undefined && safeActiveTimeMs <= this.window.endsAtMs) {
             const maximumActiveEnemies = Math.min(this.window.maximumActiveEnemies, safeEnemyLimit);
@@ -301,6 +308,7 @@ export class CrusadePhasePopulationGate {
                 scheduledAtMs: spawn.scheduledAtMs,
                 spawns: [spawn],
                 populationWindowStarted: false,
+                rolesResolved: false,
             });
         }
     }
@@ -325,8 +333,19 @@ export class CrusadePhasePopulationGate {
         return released;
     }
 
-    private takeAllPending(): readonly CrusadeSpawnRequest[] {
-        return this.pendingBatches.splice(0).flatMap((batch) => batch.spawns);
+    private takeAllPending(resolveBatch: CrusadeSpawnBatchResolver): readonly CrusadeSpawnRequest[] {
+        return this.pendingBatches.splice(0).flatMap((batch) => {
+            this.resolveBatchRoles(batch, resolveBatch);
+            return batch.spawns;
+        });
+    }
+
+    private resolveBatchRoles(batch: PendingSpawnBatch, resolveBatch: CrusadeSpawnBatchResolver): void {
+        if (batch.rolesResolved) {
+            return;
+        }
+        batch.rolesResolved = true;
+        batch.spawns.splice(0, batch.spawns.length, ...resolveBatch(batch.spawns));
     }
 
     private resetDrain(): void {
