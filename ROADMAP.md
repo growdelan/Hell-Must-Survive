@@ -219,4 +219,4 @@ Pełne kryteria, zakresy, zależności i walidacje znajdują się w archiwach:
 Źródło: [`prd/003-uczciwy-rebalans-p0-v0-4-0.md`](prd/003-uczciwy-rebalans-p0-v0-4-0.md). Kontrakty: [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md).
 
 - Milestone 33–43 (`done`) — seed i replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu, limity ról i stref, rozszczepione zdolności, handoff do Gabriela, podgląd Corruption oraz diagnoza wyniku.
-- Walidacja końcowa: dwa review `APPROVED`; `./scripts/verify.sh` OK — 45 plików testowych, 368 testów, TypeScript i produkcyjny build Vite. Manualny smoke zwycięstwa i obu porażek pozostaje następnym krokiem użytkownika.
+- Walidacja końcowa: dwa review `APPROVED`; `./scripts/verify.sh` OK — 45 plików testowych, 368 testów, TypeScript i produkcyjny build Vite; manualny smoke/E2E zwycięstwa oraz obu warunków porażki wykonany pomyślnie. `v0.4.0` jest w pełni zweryfikowane i ukończone.

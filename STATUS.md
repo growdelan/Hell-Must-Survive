@@ -12,7 +12,7 @@
 
 - 2026-08-23: po rozstrzygnięciu portrait, braku telemetrii i kolejki modali plan PRD 004 przeszedł `git diff --check` i `./scripts/check-context-size.sh`; linki dokumentacji i kompletność wymaganych pól Milestone'ów 44–60 sprawdzono lokalnie.
 - Ostatnia pełna walidacja buildu bazowego: `./scripts/verify.sh` — OK, 45 plików testowych, 368 testów, TypeScript i produkcyjny build Vite.
-- Manualny smoke/E2E `v0.4.0` zwycięstwa i obu porażek nadal nie został wykonany.
+- Manualny smoke/E2E `v0.4.0` obejmujący zwycięstwo oraz oba warunki porażki został wykonany pomyślnie; wydanie jest w pełni zweryfikowane i ukończone.
 
 ## Aktywne ryzyka i blokery
 
