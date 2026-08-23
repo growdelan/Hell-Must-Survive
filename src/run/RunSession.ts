@@ -135,11 +135,12 @@ export class RunSession {
         private readonly config: RunConfig = defaultConfig,
         public readonly seed = 1,
         private readonly upgradeDefinitions: readonly UpgradeDefinition[] = availableUpgrades,
+        offerSeed = seed,
     ) {
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
-        this.random = new SeededRandom(this.seed);
+        this.random = new SeededRandom(offerSeed);
         for (const [upgradeId, requestedRank] of Object.entries(config.initialUpgradeRanks ?? {})) {
             const definition = this.upgradeDefinitions.find((candidate) => candidate.id === upgradeId);
             if (definition === undefined || !Number.isFinite(requestedRank) || requestedRank <= 0) {

@@ -4,13 +4,14 @@
 
 - Milestone'y 0–32 są ukończone; PRD 001 i PRD 002 przeszły automatyczne walidacje, niezależne review oraz wspólną ręczną bramkę.
 - Wydanie `v0.3.1` zostało opublikowane jako poprawka po `v0.3.0`: ukrywa joystick dotykowy na desktopie i zwiększa bazową szerokość siedmiu ludzkich ról do 56 px bez zmiany hitboxów.
-- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Wszystkie mają status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
+- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone 33 jest ukończony, Milestone'y 34–43 mają status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
 - P0 obejmuje seed/replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu i zdolności, handoff do Gabriela oraz czytelność decyzji i wyniku.
 - Telemetria, IndexedDB, eksport danych, continuous-run harness, baseline `v0.3.1` i osobne automatyczne lub ręczne bramki danych zostały usunięte z zakresu. Użytkownik sam oceni balans na osobnym branchu.
 - Poza obecnym zakresem: P1/P2 audytu balansu, nowe role i buildy, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy oraz Steam.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-23: Milestone 33 — `./scripts/verify.sh` OK; 40 plików testowych, 280 testów, TypeScript i produkcyjny build Vite. Smoke test wyniku potwierdził, że `Powtórz ten seed` zachowuje `424242`, a `Nowy run` zmienił seed z `2275225122` na `3273923201`; brak błędów konsoli.
 - 2026-08-23: wycofano nieukończoną implementację telemetrii M33 i usunięto z PRD 003, pakietu źródłowego, specyfikacji oraz roadmapy telemetrię, baseline, harness i osobne bramki danych. Kod aplikacji wrócił do stanu sprzed M33; `git diff --check` i kontrola rozmiaru kontekstu przeszły poprawnie.
 - 2026-08-22: `./scripts/verify.sh` dla Milestone'u 32 — OK; 39 plików testowych, 275 testów, TypeScript i produkcyjny build Vite.
 - 2026-08-22: smoke test w przeglądarce — brak joysticka w zwykłym i wąskim viewportcie desktopowym, większe sylwetki ludzi oraz brak błędów konsoli. Detekcja Android/iPhone/iPadOS przeszła testy automatyczne; użytkownik zaakceptował ręcznie sterowanie oraz skalę i czytelność postaci w grze.
@@ -24,12 +25,12 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 33 — losowy i powtarzalny seed. Nie wdrażać telemetrii, baseline'u, harnessu ani osobnych bramek danych.
+Rozpocząć Milestone 34 — funkcjonalne oferty i rdzenie buildu. Nie wdrażać telemetrii, baseline'u, harnessu ani osobnych bramek danych.
 
 ## Handoff
 
 - Corruption pozostaje systemem pomocniczym, nie czwartym buildem ani warunkiem zwycięstwa.
 - Progi Corruption pozostają odblokowane po czyszczeniu Gabriela, a Exorcism lokalnie tłumi wszystkie efekty.
 - Liczby P0 są profilem startowym; użytkownik może je później dostroić po własnych runach bez formalnej bramki porównawczej.
-- Wszystkie decyzje implementacyjne P0 są zamknięte; nic nie blokuje rozpoczęcia Milestone'u 33.
+- Wszystkie decyzje implementacyjne P0 są zamknięte; nic nie blokuje rozpoczęcia Milestone'u 34.
 - Do wznowienia wystarczą `STATUS.md`, aktywna część `ROADMAP.md`, `spec.md`, [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz podlinkowany tam pakiet analityczny.

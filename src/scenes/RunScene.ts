@@ -80,7 +80,7 @@ import {
     resolveRadialDamage,
     resolveSecondMouth,
 } from "../progression/Gluttony";
-import { resolveRunSeed } from "../progression/SeededRandom";
+import { deriveSeed, resolveRunSeed, type RunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
 import {
     characterTextureKeys,
@@ -253,6 +253,8 @@ interface GabrielEntity {
 }
 
 export class RunScene extends Phaser.Scene {
+    private replaySeed: number | undefined;
+    private runSeed!: RunSeed;
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Image;
     private gate!: Phaser.Physics.Arcade.Image;
@@ -323,6 +325,10 @@ export class RunScene extends Phaser.Scene {
 
     public constructor() {
         super("RunScene");
+    }
+
+    public init(data: { readonly seed?: number } = {}): void {
+        this.replaySeed = data.seed;
     }
 
     public create(): void {
@@ -458,6 +464,7 @@ export class RunScene extends Phaser.Scene {
 
     private resetRunState(): void {
         this.pauseReasons = new PauseReasons();
+        this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
         this.developmentRunPolicy = resolveDevelopmentRunPolicy(import.meta.env.DEV, window.location.search);
@@ -486,13 +493,12 @@ export class RunScene extends Phaser.Scene {
                 : measuresCorruptionPerformance
                     ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                     : {}),
-        }, resolveRunSeed(import.meta.env.DEV, window.location.search), scenarioUpgradeDefinitions);
+        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers);
         this.enemies = [];
         this.souls = [];
         this.nextEnemyId = 1;
-        const runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search);
         this.crusadeDirector = new CrusadeDirector(
-            new SeededRandom(runSeed ^ 0x43525553),
+            new SeededRandom(this.runSeed.streams.crusade),
             this.performanceProfile.id,
         );
         this.developmentM9SmokeState = undefined;
@@ -544,9 +550,11 @@ export class RunScene extends Phaser.Scene {
         this.broodSystem = new BroodSystem({
             maxActive: this.session.getBroodLimit(),
             impLimit: this.performanceProfile.corruptionImpLimit,
-        }, runSeed ^ 0x51f15e);
-        this.corruptionProcRandom = new SeededRandom(runSeed ^ 0xc077a11);
-        this.corruptionOffense = new CorruptionOffense(new SeededRandom(runSeed ^ 0xa17e55));
+        }, this.runSeed.streams.spawn);
+        this.corruptionProcRandom = new SeededRandom(deriveSeed(this.runSeed.streams.corruption, "proc"));
+        this.corruptionOffense = new CorruptionOffense(
+            new SeededRandom(deriveSeed(this.runSeed.streams.corruption, "offense")),
+        );
         this.corruptionRiftPool = new TimedEffectPool(this.performanceProfile.corruptionRiftLimit);
         this.corruptionSpikesPool = new TimedEffectPool(this.performanceProfile.corruptionSpikesLimit);
         this.skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
@@ -2427,7 +2435,7 @@ export class RunScene extends Phaser.Scene {
         this.corruptionGrid = new CorruptionGrid({ worldWidth, worldHeight, cellSize: corruptionCellSize });
         this.corruptionGrowth = new CorruptionGrowth(
             this.corruptionGrid,
-            resolveRunSeed(import.meta.env.DEV, window.location.search) ^ 0x6a09e667,
+            deriveSeed(this.runSeed.streams.corruption, "growth"),
         );
         if (this.proceduralArt) {
             this.corruptionTexture = this.add.renderTexture(0, 0, worldWidth, worldHeight)

@@ -14,7 +14,7 @@ PRD 003 planuje jeden spójny pakiet zmian gameplayowych P0 dla `v0.4.0`. Źród
 
 P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze strojenie użytkownik wykonuje samodzielnie na osobnym branchu; nie wymaga ono telemetrii, artefaktu baseline, macierzy symulacji ani osobnych bramek testowych. `v0.4.0` obejmuje Milestone'y 33–43.
 
-### Milestone 33 — losowy i powtarzalny seed (`planned`)
+### Milestone 33 — losowy i powtarzalny seed (`done`)
 
 - Cel: zwykłe runy są różnorodne, a konkretny run można świadomie powtórzyć.
 - Zakres: produkcyjny root seed z Web Crypto i fallbackiem, nazwane strumienie domenowe, seed w wyniku, `Nowy run`, `Powtórz ten seed` oraz DEV-only parametr URL.
@@ -22,6 +22,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: co najmniej 18 z 20 nowych runów ma różne seedy; replay odtwarza strumienie ofert, krucjaty, zdolności, Corruption i pomiotu dla tych samych decyzji; produkcyjny URL nie nadpisuje seeda.
 - Walidacja: testy generatora, derivacji strumieni i restartu, `./scripts/verify.sh`, smoke test obu przycisków wyniku.
 - Ryzyka i zależności: migracja RNG nie może zmienić kolejności zdarzeń w replay ani dopuścić bezpośredniego `Math.random` w domenie.
+- Wynik: produkcyjny root seed korzysta z Web Crypto i niezerowego fallbacku, a nazwane strumienie izolują oferty, krucjatę, zdolności, Corruption i pomiot. Ekran wyniku obsługuje nowy run oraz replay bez produkcyjnego parametru URL. Walidacja: 40 plików testowych, 280 testów, TypeScript, build Vite i smoke test obu akcji wyniku.
 
 ### Milestone 34 — funkcjonalne oferty i rdzenie buildu (`planned`)
 

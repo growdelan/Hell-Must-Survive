@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import { registryKeys } from "../gameEvents";
 import type { LossReason, RunResult } from "../run/RunSession";
 import { getRunResultLines } from "../presentation/RunResultPresentation";
+import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
 
 const lossLabels: Record<LossReason, string> = {
     "leviathan-destroyed": "LEWIATAN ZOSTAŁ POKONANY",
@@ -12,6 +13,7 @@ const lossLabels: Record<LossReason, string> = {
 export class ResultScene extends Phaser.Scene {
     private result!: RunResult;
     private gamepadConfirmWasDown = false;
+    private gamepadReplayWasDown = false;
 
     public constructor() {
         super("ResultScene");
@@ -44,34 +46,60 @@ export class ResultScene extends Phaser.Scene {
             },
         ).setOrigin(0.5);
 
-        const button = this.add.rectangle(640, 600, 300, 76, 0x9f2f37, 1)
+        const freshButton = this.add.rectangle(450, 600, 330, 76, 0x9f2f37, 1)
             .setStrokeStyle(3, 0xf0b95d)
             .setInteractive({ useHandCursor: true });
-        this.add.text(640, 600, "RUN AGAIN", {
+        this.add.text(450, 600, "NOWY RUN", {
             color: "#ffffff",
             fontFamily: "system-ui, sans-serif",
-            fontSize: "28px",
+            fontSize: "26px",
+            fontStyle: "bold",
+        }).setOrigin(0.5);
+        const replayButton = this.add.rectangle(830, 600, 330, 76, 0x4b294d, 1)
+            .setStrokeStyle(3, 0xf0b95d)
+            .setInteractive({ useHandCursor: true });
+        this.add.text(830, 600, "POWTÓRZ TEN SEED", {
+            color: "#ffffff",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "22px",
             fontStyle: "bold",
         }).setOrigin(0.5);
 
-        button.on(Phaser.Input.Events.POINTER_DOWN, this.startFreshRun, this);
+        freshButton.on(Phaser.Input.Events.POINTER_DOWN, this.startFreshRun, this);
+        replayButton.on(Phaser.Input.Events.POINTER_DOWN, this.replayRun, this);
         this.input.keyboard?.once("keydown-ENTER", this.startFreshRun, this);
         this.input.keyboard?.once("keydown-SPACE", this.startFreshRun, this);
+        this.input.keyboard?.once("keydown-R", this.replayRun, this);
     }
 
     public update(): void {
-        const confirmDown = this.input.gamepad?.getPad(0)?.A ?? false;
+        const gamepad = this.input.gamepad?.getPad(0);
+        const confirmDown = gamepad?.A ?? false;
         if (confirmDown && !this.gamepadConfirmWasDown) {
             this.startFreshRun();
         }
+        const replayDown = gamepad?.X ?? false;
+        if (replayDown && !this.gamepadReplayWasDown) {
+            this.replayRun();
+        }
         this.gamepadConfirmWasDown = confirmDown;
+        this.gamepadReplayWasDown = replayDown;
     }
 
     private startFreshRun(): void {
+        this.startRun("fresh");
+    }
+
+    private replayRun(): void {
+        this.startRun("replay");
+    }
+
+    private startRun(action: RunRestartAction): void {
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.runSnapshot);
         this.registry.remove(registryKeys.upgradeOffer);
-        this.scene.start("RunScene");
+        this.registry.remove(registryKeys.corruptionChoice);
+        this.scene.start("RunScene", getRunStartData(action, this.result.seed));
         this.scene.launch("HudScene");
     }
 
