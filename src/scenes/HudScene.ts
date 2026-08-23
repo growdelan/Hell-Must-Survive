@@ -1,6 +1,10 @@
 import Phaser from "phaser";
 
-import { getUpgradePathLabel } from "../presentation/UpgradeCardPresentation";
+import {
+    getUpgradePathLabel,
+    getUpgradeRequirementLabel,
+    getUpgradeUnlockMessage,
+} from "../presentation/UpgradeCardPresentation";
 import {
     awakeningTextureKeys,
     characterTextureKeys,
@@ -14,6 +18,7 @@ import { availableUpgrades } from "../progression/Upgrades";
 import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
 import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "../presentation/ChoiceModalPolicy";
 import { corruptionChoiceLayout } from "../presentation/CorruptionArt";
+import { getCorruptionChoiceText } from "../presentation/CorruptionChoicePresentation";
 
 import {
     gameEvents,
@@ -24,6 +29,7 @@ import {
     type PauseChangedPayload,
     type RunSnapshotPayload,
     type UpgradeOfferPayload,
+    type UpgradeUnlockedPayload,
     type CorruptionChoicePayload,
 } from "../gameEvents";
 import type { PauseReason } from "../run/PauseReasons";
@@ -78,6 +84,8 @@ export class HudScene extends Phaser.Scene {
     private gateThresholdWarnings = new GateThresholdWarningQueue();
     private transformationText!: Phaser.GameObjects.Text;
     private transformationRemainingMs = 0;
+    private upgradeUnlockText!: Phaser.GameObjects.Text;
+    private upgradeUnlockRemainingMs = 0;
     private lastTransformation = "";
     private soulsBar!: Phaser.GameObjects.Rectangle;
     private soulsText!: Phaser.GameObjects.Text;
@@ -164,6 +172,16 @@ export class HudScene extends Phaser.Scene {
             fontStyle: "bold",
             padding: { x: 28, y: 16 },
         }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(12).setVisible(false);
+        this.upgradeUnlockText = this.add.text(640, 178, "", {
+            align: "center",
+            backgroundColor: "#25152d",
+            color: "#ffe098",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "22px",
+            fontStyle: "bold",
+            padding: { x: 18, y: 10 },
+            wordWrap: { width: 900 },
+        }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(14).setVisible(false);
         this.phaseAnnouncementText = this.add.text(640, 285, "", {
             align: "center",
             color: "#fff0bd",
@@ -212,6 +230,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.on(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.on(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.on(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.on(gameEvents.upgradeUnlocked, this.handleUpgradeUnlocked, this);
         this.game.events.on(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
         this.game.events.on(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
@@ -262,6 +281,10 @@ export class HudScene extends Phaser.Scene {
         this.transformationRemainingMs = Math.max(0, this.transformationRemainingMs - delta);
         if (this.transformationRemainingMs === 0) {
             this.transformationText.setVisible(false);
+        }
+        this.upgradeUnlockRemainingMs = Math.max(0, this.upgradeUnlockRemainingMs - delta);
+        if (this.upgradeUnlockRemainingMs === 0) {
+            this.upgradeUnlockText.setVisible(false);
         }
         this.phaseAnnouncementRemainingMs = Math.max(0, this.phaseAnnouncementRemainingMs - delta);
         if (this.phaseAnnouncementRemainingMs === 0) {
@@ -554,11 +577,12 @@ export class HudScene extends Phaser.Scene {
                     .setDisplaySize(88, 88).setScrollFactor(0).setDepth(31)
                 : this.add.rectangle(x, 250, 0, 0, 0x000000, 0).setVisible(false);
             const textY = cardTextureKey !== undefined ? 303 : 225;
-            const text = this.add.text(x, textY, `${index + 1}  •  ${card.name}\n\n${pathLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
+            const requirementLabel = getUpgradeRequirementLabel(card);
+            const text = this.add.text(x, textY, `${index + 1}  •  ${card.name}\n\n${pathLabel}\n${requirementLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
                 align: "center",
                 color: "#f7edf4",
                 fontFamily: "system-ui, sans-serif",
-                fontSize: "21px",
+                fontSize: "18px",
                 fontStyle: "bold",
                 lineSpacing: 8,
                 wordWrap: { width: 300 },
@@ -566,6 +590,13 @@ export class HudScene extends Phaser.Scene {
             this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
+    }
+
+    private handleUpgradeUnlocked(payload: UpgradeUnlockedPayload): void {
+        this.upgradeUnlockText
+            .setText(getUpgradeUnlockMessage(payload.coreName, payload.unlockedNames))
+            .setVisible(true);
+        this.upgradeUnlockRemainingMs = 2_000;
     }
 
     private handleCorruptionChoiceChanged(payload: CorruptionChoicePayload): void {
@@ -618,14 +649,14 @@ export class HudScene extends Phaser.Scene {
             const text = this.add.text(
                 x,
                 textureKey === undefined ? 245 : corruptionChoiceLayout.textY,
-                `${index + 1}  •  ${option.name}\n\n${option.description}`,
+                getCorruptionChoiceText(index, option),
                 {
                 align: "center",
                 color: "#f7edf4",
                 fontFamily: "system-ui, sans-serif",
-                fontSize: "20px",
+                fontSize: `${corruptionChoiceLayout.choiceFontSize}px`,
                 fontStyle: "bold",
-                lineSpacing: 7,
+                lineSpacing: corruptionChoiceLayout.choiceLineSpacing,
                 wordWrap: { width: 300 },
                 },
             ).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
@@ -778,6 +809,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.off(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
+        this.game.events.off(gameEvents.upgradeUnlocked, this.handleUpgradeUnlocked, this);
         this.game.events.off(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
         this.game.events.off(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         for (const key of this.choiceKeys) {

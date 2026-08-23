@@ -47,7 +47,7 @@ W dokumencie rozdzielono obserwacje potwierdzone w kodzie od wniosków systemowy
 11. [Trzy ścieżki oraz Corruption](#11-trzy-ścieżki-oraz-corruption)
 12. [Finał runu i Gabriel](#12-finał-runu-i-gabriel)
 13. [Satysfakcja, czytelność porażki i powrót do gry](#13-satysfakcja-czytelność-porażki-i-powrót-do-gry)
-14. [Telemetria, playtest i kryteria akceptacji](#14-telemetria-playtest-i-kryteria-akceptacji)
+14. [Kryteria funkcjonalne i ręczna ocena](#14-kryteria-funkcjonalne-i-ręczna-ocena)
 15. [Kolejność wdrożenia i mapa plików](#15-kolejność-wdrożenia-i-mapa-plików)
 16. [Załączniki: macierz zmian i źródła](#16-załączniki)
 
@@ -524,24 +524,15 @@ Przycisk ponownego runu już istnieje, ale satysfakcję z powrotu zwiększy konk
 
 Po ustabilizowaniu standardowego runu można dodać jawny profil „Torment” oraz ustawienia dostępności modyfikujące HP, obrażenia i prędkość wrogów. Nie powinny one wpływać na podstawową tabelę wyników. To bezpieczniejsza droga do szerokiej grupy graczy niż jeden profil próbujący jednocześnie obsłużyć początkujących i ekspertów.
 
-## 14. Telemetria, playtest i kryteria akceptacji
+## 14. Kryteria funkcjonalne i ręczna ocena
 
-### 14.1. Docelowy funnel przeżycia
-
-| **Segment**                                       | **3 min** | **6 min** | **9 min** | **12 min** | **Gabriel** | **Wygrana** |
-|---------------------------------------------------|-----------|-----------|-----------|------------|-------------|-------------|
-| **Nowy / obeznany z gatunkiem, pierwsze 5 runów** | ≥95%    | ≥80%    | 45-60%    | 25-40%     | 15-25%      | 5-15%       |
-| **Doświadczony po około 10 runach**               | ≥99%    | ≥95%    | ≥75%    | 55-70%     | 40-55%      | 25-40%      |
-
-Mobile powinno mieścić się w 10 punktach procentowych od desktopu dla tych samych segmentów. Nie jest celem, aby każdy pierwszy run kończył się zwycięstwem; celem jest, aby większość graczy zobaczyła środkową część gry i mogła nauczyć się na porażce.
-
-### 14.2. Twarde kryteria P0
+### 14.1. Twarde kryteria P0
 
 - Każdy z trzech rdzeni pierwszej oferty daje widoczny efekt w ciągu ≤7 s.
 
 - W ofercie nie pojawia się karta, której efekt jest zerowy przy aktualnym stanie buildu.
 
-- Pierwszy level-up: mediana 35-50 s; pierwsze Awakens: mediana 4:30-5:20.
+- Pierwszy level-up powinien przypadać około 35-50 s, a pierwsze Awakens około 4:30-5:20 w reprezentatywnym runie.
 
 - O 5:30 reprezentatywny run ma co najmniej dwa niezależne źródła obrażeń.
 
@@ -551,21 +542,12 @@ Mobile powinno mieścić się w 10 punktach procentowych od desktopu dla tych sa
 
 - Wartość Souls wyprodukowana = zebrana + pozostająca na arenie; utrata wskutek limitu wynosi 0.
 
-- Okno 5:45-6:30 odpowiada za mniej niż 20% wszystkich zgonów, a żadne 30-sekundowe okno za więcej niż 25%.
 
-- Boss fight ma medianę 45-80 s w pełnych runach dochodzących do 14:00.
+- Wynik pozwala rozpocząć nowy run albo powtórzyć ten sam seed i pokazuje przyczynę końca oraz podsumowanie buildu i Souls.
 
-- Różnica reach rate do Gabriela i win rate między trzema czystymi ścieżkami nie przekracza 15 pp po odpowiedniej próbce.
+### 14.2. Ocena balansu
 
-### 14.3. Minimalny plan danych
-
-| **Warstwa**            | **Zakres**                                                                                                                        |
-|------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| **Symulacja**          | 100 seedów × 3 czyste buildy + 3 hybrydy; rzeczywisty dyrektor, spawny, DPS i śmierć, bez sztucznych nagród co 10 s.              |
-| **Ręczny desktop**     | Min. 30 pełnych runów: początkujący, średniozaawansowani i eksperci.                                                              |
-| **Ręczny mobile**      | Fizyczny telefon; min. 10 pełnych runów i weryfikacja telegrafów przy strefach.                                                   |
-| **Telemetria zdarzeń** | seed, oferta, wybór, czas level-upu, źródła obrażeń, liczba/role aktywnych wrogów, capy, Souls, HP Wrót, strefy, przyczyna końca. |
-| **Porównanie**         | Najpierw baseline v0.3.1, potem jeden spójny build P0. Nie mieszać zmian pomiędzy pojedynczymi runami.                            |
+Telemetria, baseline `v0.3.1`, continuous-run harness, minimalna liczba runów oraz osobne bramki desktop/mobile nie należą do P0. Użytkownik ocenia wpływ zmian samodzielnie na osobnym branchu.
 
 > **Kiedy uznać P0 za sukces**
 >
@@ -589,8 +571,6 @@ Mobile powinno mieścić się w 10 punktach procentowych od desktopu dla tych sa
 
 7. Zmiana peaków i telegraph purge Gabriela.
 
-8. Telemetria oraz prawdziwy continuous-run harness.
-
 ### 15.2. Mapa implementacji
 
 | **Zmiana**                    | **Główne pliki**                                                                      |
@@ -603,13 +583,13 @@ Mobile powinno mieścić się w 10 punktach procentowych od desktopu dla tych sa
 | **Wrota**                     | src/combat/LateEnemyBehaviors.ts; integracja RunScene                                 |
 | **Hellspawn pod Exorcism**    | src/progression/Hellspawn.ts; src/scenes/RunScene.ts                                  |
 | **Boss i finał**              | src/combat/Gabriel.ts; src/crusade/CrusadeDirector.ts; src/scenes/RunScene.ts         |
-| **Walidacja**                 | src/playtest/ProgressionTrace.ts; PlaytestScenarios.ts; nowy continuous-run simulator |
+| **Walidacja**                 | istniejące testy czystej logiki, scenariusze DEV i `./scripts/verify.sh`               |
 
 ### 15.3. P1 i P2 dopiero po danych
 
 | **Priorytet** | **Zakres**                                                                    | **Warunek wejścia**                                            |
 |---------------|-------------------------------------------------------------------------------|----------------------------------------------------------------|
-| **P1**        | Dostrojenie rang 2-3, wag ról, HP Gabriela i specjalizacji Corruption.        | Co najmniej 30 runów P0 i stabilna telemetria.                 |
+| **P1**        | Dostrojenie rang 2-3, wag ról, HP Gabriela i specjalizacji Corruption.        | Osobna decyzja użytkownika po własnych runach P0.              |
 | **P1**        | Lepsze wskazówki celu priorytetowego oraz czytelność nakładających się stref. | Mobile QA wykaże problemy z odczytem, nie tylko z liczbami.    |
 | **P2**        | Standard/Torment, suwaki dostępności, challenge seedy.                        | Standardowy run spełnia funnel i nie ma dominującego buildu.   |
 | **P2**        | Meta-progresja wyłącznie kosmetyczna lub horyzontalna.                        | Pętla pojedynczego runu jest już satysfakcjonująca bez grindu. |

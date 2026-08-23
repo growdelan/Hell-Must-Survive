@@ -21,7 +21,10 @@ export const corruptionChoiceLayout = Object.freeze({
     cardHeight: 390,
     illustrationY: 263,
     illustrationSize: 120,
-    textY: 330,
+    textY: 325,
+    choiceFontSize: 16,
+    choiceLineSpacing: 3,
+    choiceCharactersPerLine: 34,
 });
 
 const stageRanks: Readonly<Record<CorruptionStage, number>> = Object.freeze({

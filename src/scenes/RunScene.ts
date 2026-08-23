@@ -13,17 +13,24 @@ import {
 } from "../combat/Combat";
 import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "../combat/EnemyDefinitions";
 import {
+    CategorizedTimedEffectPool,
+    EnemyAbilityScheduler,
     TimedEffectPool,
     beginEnemyAbility,
     enemyAbilityDefinitions,
     executeEnemyAbility,
+    getAbilityZoneLimit,
     getPriestAbility,
     isPointInAbilityRadius,
+    resolveFirstEnemyAbilityCooldown,
+    resolveEnemySupportMultipliers,
     resolveSiegeImpact,
     resolveStrongestSlowMultiplier,
     resolveZoneTick,
     type EnemyAbilityExecution,
+    type EnemyAbilityStartCandidate,
     type EnemyAbilityTelegraph,
+    type PressureAbilityRole,
 } from "../combat/EnemyAbilities";
 import {
     assignGateAttackPoints,
@@ -64,10 +71,17 @@ import {
 } from "../corruption/CorruptionSpecializations";
 import { corruptionChoicePayload } from "../corruption/CorruptionChoices";
 import { getCorruptionTerrainPolicy } from "../presentation/CorruptionArt";
-import { gameEvents, registryKeys, type GateWarningPayload, type PauseChangedPayload } from "../gameEvents";
+import { mergeUpgradeUnlockPayload } from "../presentation/UpgradeCardPresentation";
+import {
+    gameEvents,
+    registryKeys,
+    type GateWarningPayload,
+    type PauseChangedPayload,
+    type UpgradeUnlockedPayload,
+} from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
-import { hasRunEnded, RunSession } from "../run/RunSession";
+import { attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
 import {
     createRuptureCorruptionRequest,
@@ -80,7 +94,7 @@ import {
     resolveRadialDamage,
     resolveSecondMouth,
 } from "../progression/Gluttony";
-import { resolveRunSeed } from "../progression/SeededRandom";
+import { deriveSeed, resolveRunSeed, type RunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
 import {
     characterTextureKeys,
@@ -111,15 +125,29 @@ import {
     type HellspawnRanks,
 } from "../progression/Hellspawn";
 import { resolveHybridTentacleHit } from "../progression/Hybrids";
-import { CrusadeDirector, getCrusadePhase, type CrusadeSpawnRequest } from "../crusade/CrusadeDirector";
+import {
+    CrusadeDirector,
+    CrusadePhasePopulationGate,
+    getCrusadePhase,
+    type CrusadeSpawnRequest,
+} from "../crusade/CrusadeDirector";
+import {
+    getCrusadePressureLimits,
+    resolveLimitedSpawnRequests,
+    resolveLimitedSpawnRoles,
+} from "../crusade/CrusadeRoleLimits";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
+    advanceGabrielPhaseTwoPurge,
     GabrielBattle,
     GabrielDefeatFinalizer,
     gabrielAttackCooldownMs,
     gabrielAttackDamage,
     gabrielAttackTelegraphMs,
     gabrielAuraRadius,
+    gabrielAuraAttackCooldownMultiplier,
+    gabrielAuraBuffDurationMs,
+    gabrielAuraSpeedMultiplier,
     gabrielBeamHalfWidth,
     gabrielChargeHalfWidth,
     gabrielCorruptionClearRadius,
@@ -160,6 +188,13 @@ import {
 } from "../playtest/PlaytestScenarios";
 import { availableUpgrades } from "../progression/Upgrades";
 import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
+import { decideSoulSpawn, getSoulPresentation, SoulLedger } from "../progression/Souls";
+import {
+    isTransformationDamageProtected,
+    resolveTransformationLeviathanDamage,
+    resolveTransformationRecoveryBatch,
+    TransformationRecoveryQueue,
+} from "../progression/TransformationRecovery";
 import { shouldPauseForPortrait } from "../playtest/MobileOrientation";
 
 const worldWidth = 2400;
@@ -185,11 +220,13 @@ interface EnemyEntity {
     broodInfected: boolean;
     deathProvenance: EnemyDeathProvenance;
     abilityCooldownMs: number;
+    abilityPlannedAtMs: number | undefined;
     abilityTelegraph: EnemyAbilityTelegraph | undefined;
     abilityActiveMs: number;
     abilityTarget: { x: number; y: number } | undefined;
     abilityUseCount: number;
-    supportBuffMs: number;
+    priestSupportBuffMs: number;
+    gabrielAuraBuffMs: number;
 }
 
 interface ActiveAbilityZone {
@@ -222,8 +259,10 @@ interface ActiveCorruptionOffenseEffect extends CorruptionOffenseEffect {
 }
 
 interface SoulEntity {
+    readonly id: number;
     readonly image: Phaser.Physics.Arcade.Image;
-    readonly value: number;
+    readonly baseScale: number;
+    value: number;
 }
 
 interface DevelopmentM9SmokeState {
@@ -249,10 +288,19 @@ interface GabrielEntity {
     attack: GabrielAttack | undefined;
     target: { x: number; y: number };
     phaseTwoHandled: boolean;
+    phaseTwoPurgeMs: number | undefined;
+    entryEscortPending: boolean;
     lastEscortAtMs: number;
 }
 
+interface GabrielEscortSpawnResult {
+    readonly attempted: boolean;
+    readonly spawnedCount: number;
+}
+
 export class RunScene extends Phaser.Scene {
+    private replaySeed: number | undefined;
+    private runSeed!: RunSeed;
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Image;
     private gate!: Phaser.Physics.Arcade.Image;
@@ -261,13 +309,20 @@ export class RunScene extends Phaser.Scene {
     private session!: RunSession;
     private enemies: EnemyEntity[] = [];
     private souls: SoulEntity[] = [];
+    private soulLedger = new SoulLedger();
     private soulPool!: Phaser.Physics.Arcade.Group;
     private enemyPool!: Phaser.Physics.Arcade.Group;
     private attackGraphics!: Phaser.GameObjects.Graphics;
     private nextEnemyId = 1;
+    private nextSoulId = 1;
     private crusadeDirector!: CrusadeDirector;
+    private crusadePopulationGate!: CrusadePhasePopulationGate;
     private attackCooldownMs = 0;
     private leviathanProtectionMs = 0;
+    private transformationProtectionUntilMs = 0;
+    private transformationRecoveryVfxUntilMs = 0;
+    private transformationRecoveryVfxRadius = 0;
+    private transformationRecoveryQueue = new TransformationRecoveryQueue();
     private ended = false;
     private devourCooldownMs = 0;
     private facing = { x: 0, y: -1 };
@@ -286,6 +341,7 @@ export class RunScene extends Phaser.Scene {
     private corruptionSpikesPool!: TimedEffectPool<ActiveCorruptionOffenseEffect>;
     private lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
     private pendingCrimsonDeathHealing = 0;
+    private pendingUpgradeUnlock: UpgradeUnlockedPayload | undefined;
     private tentacleCooldownMs = 0;
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
@@ -296,8 +352,10 @@ export class RunScene extends Phaser.Scene {
     private broodDefeatResolver!: BroodDefeatResolver;
     private developmentM9SmokeState: DevelopmentM9SmokeState | undefined;
     private developmentM10SmokeState: DevelopmentM10SmokeState | undefined;
-    private abilityZonePool!: TimedEffectPool<ActiveAbilityZone>;
+    private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
+    private abilityRandom!: SeededRandom;
+    private abilityScheduler = new EnemyAbilityScheduler();
     private leviathanSlows: Array<{ readonly speedMultiplier: number; readonly endsAtMs: number }> = [];
     private previousGateHp = 0;
     private gabriel: GabrielEntity | undefined;
@@ -323,6 +381,10 @@ export class RunScene extends Phaser.Scene {
 
     public constructor() {
         super("RunScene");
+    }
+
+    public init(data: { readonly seed?: number } = {}): void {
+        this.replaySeed = data.seed;
     }
 
     public create(): void {
@@ -376,6 +438,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM9Smoke();
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
+        this.installDevelopmentM35Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -401,6 +464,7 @@ export class RunScene extends Phaser.Scene {
 
         this.measurePerformance(delta);
 
+        this.applyPendingTransformationRecovery();
         this.session.advance(delta);
         const movementLocked = this.developmentScenarioMode?.kind === "anti-camping";
         if (!movementLocked && (input.x !== 0 || input.y !== 0)) {
@@ -458,6 +522,7 @@ export class RunScene extends Phaser.Scene {
 
     private resetRunState(): void {
         this.pauseReasons = new PauseReasons();
+        this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
         this.developmentRunPolicy = resolveDevelopmentRunPolicy(import.meta.env.DEV, window.location.search);
@@ -486,15 +551,17 @@ export class RunScene extends Phaser.Scene {
                 : measuresCorruptionPerformance
                     ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                     : {}),
-        }, resolveRunSeed(import.meta.env.DEV, window.location.search), scenarioUpgradeDefinitions);
+        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers);
         this.enemies = [];
         this.souls = [];
+        this.soulLedger = new SoulLedger();
         this.nextEnemyId = 1;
-        const runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search);
+        this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
-            new SeededRandom(runSeed ^ 0x43525553),
+            new SeededRandom(this.runSeed.streams.crusade),
             this.performanceProfile.id,
         );
+        this.crusadePopulationGate = new CrusadePhasePopulationGate(this.performanceProfile.id);
         this.developmentM9SmokeState = undefined;
         this.developmentM10SmokeState = undefined;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
@@ -533,6 +600,10 @@ export class RunScene extends Phaser.Scene {
         }
         this.attackCooldownMs = 0;
         this.leviathanProtectionMs = 0;
+        this.transformationProtectionUntilMs = 0;
+        this.transformationRecoveryVfxUntilMs = 0;
+        this.transformationRecoveryVfxRadius = 0;
+        this.transformationRecoveryQueue = new TransformationRecoveryQueue();
         this.ended = false;
         this.devourCooldownMs = 0;
         this.facing = { x: 0, y: -1 };
@@ -544,21 +615,26 @@ export class RunScene extends Phaser.Scene {
         this.broodSystem = new BroodSystem({
             maxActive: this.session.getBroodLimit(),
             impLimit: this.performanceProfile.corruptionImpLimit,
-        }, runSeed ^ 0x51f15e);
-        this.corruptionProcRandom = new SeededRandom(runSeed ^ 0xc077a11);
-        this.corruptionOffense = new CorruptionOffense(new SeededRandom(runSeed ^ 0xa17e55));
+        }, this.runSeed.streams.spawn);
+        this.corruptionProcRandom = new SeededRandom(deriveSeed(this.runSeed.streams.corruption, "proc"));
+        this.corruptionOffense = new CorruptionOffense(
+            new SeededRandom(deriveSeed(this.runSeed.streams.corruption, "offense")),
+        );
         this.corruptionRiftPool = new TimedEffectPool(this.performanceProfile.corruptionRiftLimit);
         this.corruptionSpikesPool = new TimedEffectPool(this.performanceProfile.corruptionSpikesLimit);
         this.skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
         this.lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
         this.pendingCrimsonDeathHealing = 0;
+        this.pendingUpgradeUnlock = undefined;
         this.broodVisuals = [];
         this.infernalSpinesCooldownMs = 0;
         this.infernalSpinesVfxMs = 0;
         this.infernalSpinesVfxTargets = [];
         this.broodDefeatResolver = new BroodDefeatResolver();
-        this.abilityZonePool = new TimedEffectPool(this.performanceProfile.activeZoneLimit);
+        this.abilityZonePool = new CategorizedTimedEffectPool(this.performanceProfile.activeZoneLimit);
         this.enemyProjectilePool = new TimedEffectPool(this.performanceProfile.enemyProjectileLimit);
+        this.abilityRandom = new SeededRandom(this.runSeed.streams.abilities);
+        this.abilityScheduler = new EnemyAbilityScheduler();
         this.leviathanSlows = [];
         this.previousGateHp = this.session.getSnapshot().gateHp;
         this.gabriel = undefined;
@@ -620,6 +696,7 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        this.renderTransformationRecovery(activeTimeMs);
         const corruptionGrew = this.advanceCorruptionGrowth(delta, activeTimeMs);
         const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
         enemyAttacks.push(...this.updateEnemyProjectiles(delta, activeTimeMs));
@@ -637,6 +714,10 @@ export class RunScene extends Phaser.Scene {
         this.updateCorruptionOffense(delta, activeTimeMs);
         this.renderCorruptionOffense(activeTimeMs);
 
+        const gateAttackerLimit = getCrusadePressureLimits(
+            activeTimeMs,
+            this.performanceProfile.id,
+        ).gateAttackers;
         const gateAttackers = assignGateAttackPoints(this.enemies.flatMap((enemy) => {
             if (enemy.hp <= 0) {
                 return [];
@@ -649,7 +730,9 @@ export class RunScene extends Phaser.Scene {
             return objective === "gate"
                 ? [{ id: enemy.id, role: enemy.role, position: { x: enemy.image.x, y: enemy.image.y } }]
                 : [];
-        }), gateBounds);
+        }), gateBounds, gateAttackerLimit);
+
+        const abilityStarts = this.prepareEnemyAbilityStarts(delta, activeTimeMs, gateAttackers);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -660,10 +743,11 @@ export class RunScene extends Phaser.Scene {
             }
 
             enemy.hitFlashMs = Math.max(0, enemy.hitFlashMs - delta);
-            enemy.supportBuffMs = Math.max(0, enemy.supportBuffMs - delta);
+            enemy.priestSupportBuffMs = Math.max(0, enemy.priestSupportBuffMs - delta);
+            enemy.gabrielAuraBuffMs = Math.max(0, enemy.gabrielAuraBuffMs - delta);
             enemy.image.setTint(enemy.hitFlashMs > 0
                 ? 0xffffff
-                : enemy.supportBuffMs > 0
+                : enemy.priestSupportBuffMs > 0 || enemy.gabrielAuraBuffMs > 0
                     ? 0xffef8a
                 : enemy.broodInfected
                     ? 0xcf3c68
@@ -675,6 +759,7 @@ export class RunScene extends Phaser.Scene {
                 gateAttackers,
                 activeTimeMs,
                 phaseSpeedMultiplier,
+                abilityStarts,
             ));
         }
 
@@ -686,7 +771,12 @@ export class RunScene extends Phaser.Scene {
             this.emitAudioCue("gate-damage");
         }
         const balancedLeviathanDamage = scaleIncomingDamage(
-            tickDamage.leviathan + gabrielDamage,
+            resolveTransformationLeviathanDamage(
+                tickDamage.leviathan,
+                gabrielDamage,
+                activeTimeMs,
+                this.transformationProtectionUntilMs,
+            ),
             playtestBalanceProfile.incomingLeviathanDamageMultiplier,
         );
         const balancedGateDamage = scaleIncomingDamage(
@@ -719,7 +809,7 @@ export class RunScene extends Phaser.Scene {
                     infected: enemy.broodInfected,
                     provenance: enemy.deathProvenance,
                     distanceFromLeviathan: Math.hypot(position.x - this.leviathan.x, position.y - this.leviathan.y),
-                }, this.broodSystem);
+                }, this.broodSystem, (point) => this.isBroodSuppressedAt(point, activeTimeMs));
                 if (resolution === undefined) {
                     return;
                 }
@@ -1140,7 +1230,11 @@ export class RunScene extends Phaser.Scene {
         this.performRupture();
         if (this.session.getUpgradeRank("brood-feast") > 0) {
             this.syncBroodBuild();
-            this.broodSystem.spawnFromDevour(this.leviathan);
+            const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+            this.broodSystem.spawnFromDevour(
+                this.leviathan,
+                this.isBroodSuppressedAt(this.leviathan, activeTimeMs),
+            );
         }
     }
 
@@ -1237,16 +1331,30 @@ export class RunScene extends Phaser.Scene {
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
         activeTimeMs: number,
         phaseSpeedMultiplier: number,
+        abilityStarts: ReadonlySet<number>,
     ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
         const corruptionSpeedMultiplier = this.getEnemyCorruptionSpeedMultiplier(enemy, activeTimeMs);
         const effectiveSpeedMultiplier = phaseSpeedMultiplier * corruptionSpeedMultiplier;
+        const supportMultipliers = resolveEnemySupportMultipliers([
+            {
+                remainingMs: enemy.priestSupportBuffMs,
+                speedMultiplier: enemyAbilityDefinitions.priestSupport.effect.speedMultiplier,
+                attackCooldownMultiplier: enemyAbilityDefinitions.priestSupport.effect.attackCooldownMultiplier,
+            },
+            {
+                remainingMs: enemy.gabrielAuraBuffMs,
+                speedMultiplier: gabrielAuraSpeedMultiplier,
+                attackCooldownMultiplier: gabrielAuraAttackCooldownMultiplier,
+            },
+        ]);
         const specialUpdate = this.updateEnemyAbility(
             enemy,
             delta,
             gateAttackers,
             activeTimeMs,
             effectiveSpeedMultiplier,
+            abilityStarts,
         );
         if (specialUpdate.handled) {
             return specialUpdate.attacks;
@@ -1267,7 +1375,7 @@ export class RunScene extends Phaser.Scene {
                 target,
                 minimumRange,
                 definition.attackRange,
-                definition.speed * effectiveSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+                definition.speed * effectiveSpeedMultiplier * supportMultipliers.speedMultiplier,
                 { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
                 definition.collisionRadius,
             );
@@ -1286,7 +1394,7 @@ export class RunScene extends Phaser.Scene {
             const velocity = velocityTowardsTarget(
                 enemy.image,
                 target,
-                definition.speed * effectiveSpeedMultiplier * (enemy.supportBuffMs > 0 ? 1.18 : 1),
+                definition.speed * effectiveSpeedMultiplier * supportMultipliers.speedMultiplier,
             );
             enemy.image.setVelocity(velocity.x, velocity.y);
             return [];
@@ -1302,13 +1410,13 @@ export class RunScene extends Phaser.Scene {
             return [];
         }
 
-        enemy.attackCooldownMs = definition.attackCooldownMs * (enemy.supportBuffMs > 0 ? 0.78 : 1);
+        enemy.attackCooldownMs = definition.attackCooldownMs * supportMultipliers.attackCooldownMultiplier;
         if (objective === "gate") {
             if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, definition.attackRange)) {
                 return [];
             }
             return [{ target: "gate", damage: definition.gateDamage }];
-        } else if (this.leviathanProtectionMs <= 0) {
+        } else if (!this.isLeviathanProtected(activeTimeMs)) {
             this.leviathanProtectionMs = 280;
             return [{ target: "leviathan", damage: definition.leviathanDamage }];
         }
@@ -1322,8 +1430,8 @@ export class RunScene extends Phaser.Scene {
         gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
         activeTimeMs: number,
         phaseSpeedMultiplier: number,
+        abilityStarts: ReadonlySet<number>,
     ): { readonly handled: boolean; readonly attacks: readonly EnemyAttack[] } {
-        enemy.abilityCooldownMs -= delta;
         if (enemy.role === "paladin") {
             if (enemy.abilityActiveMs > 0) {
                 enemy.abilityActiveMs -= delta;
@@ -1340,7 +1448,7 @@ export class RunScene extends Phaser.Scene {
                     enemy.image.setVelocity(0, 0);
                     const effect = enemyAbilityDefinitions.paladin.effect;
                     const hits = isPointInAbilityRadius(enemy.image, this.leviathan, effect.radius)
-                        && this.leviathanProtectionMs <= 0;
+                        && !this.isLeviathanProtected(activeTimeMs);
                     if (hits) {
                         this.leviathanProtectionMs = 280;
                         this.leviathanSlows.push({
@@ -1349,6 +1457,7 @@ export class RunScene extends Phaser.Scene {
                         });
                     }
                     enemy.abilityCooldownMs = enemyAbilityDefinitions.paladin.cooldownMs;
+                    enemy.abilityPlannedAtMs = undefined;
                     enemy.abilityTarget = undefined;
                     return {
                         handled: true,
@@ -1368,7 +1477,8 @@ export class RunScene extends Phaser.Scene {
             }
             enemy.abilityTelegraph = undefined;
             enemy.abilityCooldownMs = execution.definition.cooldownMs;
-            return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution) };
+            enemy.abilityPlannedAtMs = undefined;
+            return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution, activeTimeMs) };
         }
 
         if (enemy.role === "siege-engine") {
@@ -1404,41 +1514,93 @@ export class RunScene extends Phaser.Scene {
                 }
                 enemy.abilityTelegraph = undefined;
                 enemy.abilityCooldownMs = execution.definition.cooldownMs;
-                return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution) };
+                enemy.abilityPlannedAtMs = undefined;
+                return { handled: true, attacks: this.resolveEnemyAbilityExecution(enemy, execution, activeTimeMs) };
             }
-            if (enemy.abilityCooldownMs <= 0) {
+            if (enemy.abilityCooldownMs <= 0 && abilityStarts.has(enemy.id)) {
                 enemy.abilityTelegraph = beginEnemyAbility(
                     enemyAbilityDefinitions.siegeEngine, attackPoint, activeTimeMs,
                 );
+                enemy.abilityPlannedAtMs = undefined;
                 this.emitAudioCue("siege");
             }
             return { handled: true, attacks: [] };
         }
 
-        if (enemy.abilityCooldownMs <= 0) {
+        if (enemy.abilityCooldownMs <= 0 && abilityStarts.has(enemy.id)) {
             if (enemy.role === "longbowman"
                 && distanceBetween(enemy.image, this.leviathan) <= enemyDefinitions.longbowman.attackRange) {
                 enemy.abilityTelegraph = beginEnemyAbility(
                     enemyAbilityDefinitions.longbowman, this.leviathan, activeTimeMs,
                 );
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
             if (enemy.role === "priest") {
                 const definition = getPriestAbility(enemy.abilityUseCount++);
                 const target = definition.effect.kind === "support" ? enemy.image : this.leviathan;
                 enemy.abilityTelegraph = beginEnemyAbility(definition, target, activeTimeMs);
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
             if (enemy.role === "exorcist") {
                 enemy.abilityTelegraph = beginEnemyAbility(enemyAbilityDefinitions.exorcist, this.leviathan, activeTimeMs);
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
             if (enemy.role === "paladin" && distanceBetween(enemy.image, this.leviathan) <= 680) {
                 enemy.abilityTelegraph = beginEnemyAbility(enemyAbilityDefinitions.paladin, this.leviathan, activeTimeMs);
+                enemy.abilityPlannedAtMs = undefined;
                 return { handled: true, attacks: [] };
             }
         }
         return { handled: false, attacks: [] };
+    }
+
+    private prepareEnemyAbilityStarts(
+        delta: number,
+        activeTimeMs: number,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): ReadonlySet<number> {
+        const candidates: EnemyAbilityStartCandidate[] = [];
+        for (const enemy of this.enemies) {
+            if (enemy.hp <= 0) {
+                continue;
+            }
+            enemy.abilityCooldownMs -= delta;
+            if (enemy.abilityCooldownMs > 0 || enemy.abilityTelegraph !== undefined || enemy.abilityActiveMs > 0
+                || !this.canStartEnemyAbility(enemy, gateAttackers)) {
+                continue;
+            }
+            enemy.abilityPlannedAtMs ??= activeTimeMs + Math.min(0, enemy.abilityCooldownMs);
+            candidates.push({
+                enemyId: enemy.id,
+                role: enemy.role as PressureAbilityRole,
+                plannedAtMs: enemy.abilityPlannedAtMs,
+            });
+        }
+        return this.abilityScheduler.selectStarts(candidates, activeTimeMs);
+    }
+
+    private canStartEnemyAbility(
+        enemy: EnemyEntity,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): boolean {
+        if (enemy.role === "longbowman") {
+            return distanceBetween(enemy.image, this.leviathan) <= enemyDefinitions.longbowman.attackRange;
+        }
+        if (enemy.role === "priest" || enemy.role === "exorcist") {
+            return true;
+        }
+        if (enemy.role === "paladin") {
+            return distanceBetween(enemy.image, this.leviathan) <= 680;
+        }
+        if (enemy.role !== "siege-engine") {
+            return false;
+        }
+        const attackPoint = gateAttackers.get(enemy.id) ?? getNearestPointOnGateOutline(enemy.image, gateBounds);
+        return distanceBetween(enemy.image, attackPoint) <= enemyDefinitions[enemy.role].attackRange
+            && isGateAttackInRange(gateAttackers, enemy.id, enemy.image, enemyDefinitions[enemy.role].attackRange);
     }
 
     private renderEnemyAbilityTelegraph(
@@ -1477,6 +1639,7 @@ export class RunScene extends Phaser.Scene {
     private resolveEnemyAbilityExecution(
         enemy: EnemyEntity,
         execution: EnemyAbilityExecution,
+        activeTimeMs: number,
     ): readonly EnemyAttack[] {
         const effect = execution.effect;
         if (effect.kind === "projectile") {
@@ -1484,7 +1647,7 @@ export class RunScene extends Phaser.Scene {
             return [];
         }
         if (effect.kind === "support") {
-            this.resolvePriestPulse(enemy);
+            this.resolvePriestPulse(enemy, effect);
             return [];
         }
         if (effect.kind === "zone") {
@@ -1501,7 +1664,8 @@ export class RunScene extends Phaser.Scene {
                 suppressesCorruption: effect.suppressesCorruption,
                 suppressesBrood: effect.suppressesBrood,
                 nextTickAtMs: execution.executedAtMs + effect.tickMs,
-            }, execution.executedAtMs);
+            }, execution.executedAtMs, getAbilityZoneLimit(execution.executedAtMs, this.performanceProfile.id)
+                ?? this.performanceProfile.activeZoneLimit);
             return [];
         }
         if (effect.kind === "charge-impact") {
@@ -1511,7 +1675,7 @@ export class RunScene extends Phaser.Scene {
         }
         const impact = resolveSiegeImpact(execution.target, this.leviathan);
         this.attackGraphics.fillStyle(0xff7b38, 0.32).fillCircle(execution.target.x, execution.target.y, effect.radius);
-        const hitsLeviathan = impact.leviathanDamage > 0 && this.leviathanProtectionMs <= 0;
+        const hitsLeviathan = impact.leviathanDamage > 0 && !this.isLeviathanProtected(activeTimeMs);
         if (hitsLeviathan) {
             this.leviathanProtectionMs = 280;
         }
@@ -1551,7 +1715,8 @@ export class RunScene extends Phaser.Scene {
             projectile.x += projectile.velocityX * delta / 1_000;
             projectile.y += projectile.velocityY * delta / 1_000;
             this.attackGraphics.fillStyle(0xf7d36b, 0.95).fillCircle(projectile.x, projectile.y, 7);
-            if (isPointInAbilityRadius(projectile, this.leviathan, 46) && this.leviathanProtectionMs <= 0) {
+            if (isPointInAbilityRadius(projectile, this.leviathan, 46)
+                && !this.isLeviathanProtected(activeTimeMs)) {
                 projectile.hit = true;
                 projectile.endsAtMs = activeTimeMs;
                 this.leviathanProtectionMs = 280;
@@ -1563,6 +1728,11 @@ export class RunScene extends Phaser.Scene {
 
     private updateAbilityZones(activeTimeMs: number): readonly EnemyAttack[] {
         const attacks: EnemyAttack[] = [];
+        const categoryLimit = getAbilityZoneLimit(activeTimeMs, this.performanceProfile.id);
+        if (categoryLimit !== undefined) {
+            this.abilityZonePool.enforceCategoryLimit("consecration", activeTimeMs, categoryLimit);
+            this.abilityZonePool.enforceCategoryLimit("exorcism", activeTimeMs, categoryLimit);
+        }
         for (const zone of this.abilityZonePool.active(activeTimeMs)) {
             const color = zone.kind === "exorcism" ? 0x8e42b5 : 0xe5c85c;
             this.attackGraphics.fillStyle(color, 0.18).fillCircle(zone.x, zone.y, zone.radius);
@@ -1572,7 +1742,7 @@ export class RunScene extends Phaser.Scene {
                 zone.tickMs,
                 activeTimeMs,
                 isPointInAbilityRadius(zone, this.leviathan, zone.radius),
-                this.leviathanProtectionMs,
+                this.getLeviathanProtectionMs(activeTimeMs),
             );
             zone.nextTickAtMs = tick.nextTickAtMs;
             if (tick.appliesDamage) {
@@ -1727,15 +1897,18 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private resolvePriestPulse(priest: EnemyEntity): void {
-        this.attackGraphics.fillStyle(0xffe78f, 0.22).fillCircle(priest.image.x, priest.image.y, 230);
+    private resolvePriestPulse(
+        priest: EnemyEntity,
+        effect: Extract<EnemyAbilityExecution["effect"], { readonly kind: "support" }>,
+    ): void {
+        this.attackGraphics.fillStyle(0xffe78f, 0.22).fillCircle(priest.image.x, priest.image.y, effect.radius);
         for (const ally of this.enemies) {
-            if (ally.hp <= 0 || distanceBetween(priest.image, ally.image) > 230) {
+            if (ally.hp <= 0 || distanceBetween(priest.image, ally.image) > effect.radius) {
                 continue;
             }
             const definition = enemyDefinitions[ally.role];
-            ally.hp = Math.min(definition.maxHp, ally.hp + 28);
-            ally.supportBuffMs = 4_000;
+            ally.hp = Math.min(definition.maxHp, ally.hp + effect.heal);
+            ally.priestSupportBuffMs = Math.max(ally.priestSupportBuffMs, effect.durationMs);
         }
     }
 
@@ -1761,12 +1934,31 @@ export class RunScene extends Phaser.Scene {
     }
 
     private updateSpawns(): void {
-        const update = this.crusadeDirector.advance(this.session.getSnapshot().activeTimeMs);
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const update = this.crusadeDirector.advance(activeTimeMs);
         if (update.announcement !== undefined) {
             this.game.events.emit(gameEvents.crusadePhaseAnnounced, { name: update.announcement });
             this.emitAudioCue("phase-change");
         }
-        for (const spawn of update.spawns) {
+        const rolesAtBatchStart = this.enemies.filter((enemy) => enemy.hp > 0).map((enemy) => enemy.role);
+        const releasedSpawns = this.crusadePopulationGate.release(
+            activeTimeMs,
+            this.enemies.length,
+            this.performanceProfile.enemyLimit,
+            update.spawns,
+            (batch) => {
+                const resolved = resolveLimitedSpawnRequests(
+                    batch,
+                    rolesAtBatchStart,
+                    activeTimeMs,
+                    this.performanceProfile.id,
+                    this.developmentScenario !== undefined,
+                );
+                rolesAtBatchStart.push(...resolved.map((spawn) => spawn.role));
+                return resolved;
+            },
+        );
+        for (const spawn of releasedSpawns) {
             if (this.enemies.length >= this.performanceProfile.enemyLimit) {
                 continue;
             }
@@ -1810,9 +2002,11 @@ export class RunScene extends Phaser.Scene {
             attack: undefined,
             target: { x: this.leviathan.x, y: this.leviathan.y },
             phaseTwoHandled: false,
+            phaseTwoPurgeMs: undefined,
+            entryEscortPending: true,
             lastEscortAtMs: Number.NEGATIVE_INFINITY,
         };
-        this.summonGabrielEscort("entry");
+        this.retryGabrielEntryEscort();
         if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
             console.info("[M11_SMOKE]", JSON.stringify({ event: "gabriel-spawned", activeTimeMs: this.session.getSnapshot().activeTimeMs }));
         }
@@ -1832,17 +2026,23 @@ export class RunScene extends Phaser.Scene {
             gabriel.image.setVelocity(0, 0).setTint(0x5d4a3c).setAlpha(0.45);
             return 0;
         }
+        this.retryGabrielEntryEscort();
         if (snapshot.phase === 2 && !gabriel.phaseTwoHandled) {
-            gabriel.phaseTwoHandled = true;
-            this.clearCorruption(gabriel.image, gabrielCorruptionClearRadius);
-            const escortCount = this.summonGabrielEscort("phase-two");
-            this.cameras.main.flash(500, 255, 242, 170, false);
-            if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
-                console.info("[M11_SMOKE]", JSON.stringify({
-                    event: "phase-two",
-                    escortCount,
-                    corruptionCellsRemaining: this.corruptionGrid.size,
-                }));
+            this.renderGabrielPhaseTwoPurgeTelegraph(gabriel);
+            const purge = advanceGabrielPhaseTwoPurge(gabriel.phaseTwoPurgeMs, delta);
+            gabriel.phaseTwoPurgeMs = purge.remainingMs;
+            if (purge.resolve) {
+                gabriel.phaseTwoHandled = true;
+                this.clearCorruption(gabriel.image, gabrielCorruptionClearRadius);
+                const escortCount = this.summonGabrielEscort("phase-two").spawnedCount;
+                this.cameras.main.flash(500, 255, 242, 170, false);
+                if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
+                    console.info("[M11_SMOKE]", JSON.stringify({
+                        event: "phase-two",
+                        escortCount,
+                        corruptionCellsRemaining: this.corruptionGrid.size,
+                    }));
+                }
             }
         }
         this.summonGabrielEscort("periodic");
@@ -1888,6 +2088,22 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
+    private renderGabrielPhaseTwoPurgeTelegraph(gabriel: GabrielEntity): void {
+        this.attackGraphics.fillStyle(0xfff3b0, 0.12)
+            .fillCircle(gabriel.image.x, gabriel.image.y, gabrielCorruptionClearRadius);
+        this.attackGraphics.lineStyle(8, 0xfff3b0, 0.82)
+            .strokeCircle(gabriel.image.x, gabriel.image.y, gabrielCorruptionClearRadius);
+    }
+
+    private retryGabrielEntryEscort(): void {
+        const gabriel = this.gabriel;
+        if (gabriel === undefined || !gabriel.entryEscortPending) {
+            return;
+        }
+        const result = this.summonGabrielEscort("entry");
+        gabriel.entryEscortPending = !result.attempted;
+    }
+
     private resolveGabrielAttack(gabriel: GabrielEntity): number {
         const attack = gabriel.attack!;
         let damage = 0;
@@ -1904,7 +2120,7 @@ export class RunScene extends Phaser.Scene {
         } else {
             for (const enemy of this.enemies) {
                 if (distanceBetween(enemy.image, gabriel.image) <= gabrielAuraRadius) {
-                    enemy.supportBuffMs = Math.max(enemy.supportBuffMs, 5_000);
+                    enemy.gabrielAuraBuffMs = Math.max(enemy.gabrielAuraBuffMs, gabrielAuraBuffDurationMs);
                 }
             }
             damage = distanceBetween(this.leviathan, gabriel.image) <= gabrielAuraRadius ? gabrielAttackDamage[attack] : 0;
@@ -1914,10 +2130,10 @@ export class RunScene extends Phaser.Scene {
         return damage;
     }
 
-    private summonGabrielEscort(trigger: GabrielEscortTrigger): number {
+    private summonGabrielEscort(trigger: GabrielEscortTrigger): GabrielEscortSpawnResult {
         const gabriel = this.gabriel;
         if (gabriel === undefined) {
-            return 0;
+            return { attempted: false, spawnedCount: 0 };
         }
         const resolution = resolveGabrielEscort(
             trigger,
@@ -1927,11 +2143,18 @@ export class RunScene extends Phaser.Scene {
             gabriel.lastEscortAtMs,
         );
         gabriel.lastEscortAtMs = resolution.lastEscortAtMs;
-        for (const [index, role] of resolution.roles.entries()) {
+        const resolvedRoles = resolveLimitedSpawnRoles(
+            resolution.roles,
+            this.enemies.filter((enemy) => enemy.hp > 0).map((enemy) => enemy.role),
+            this.session.getSnapshot().activeTimeMs,
+            this.performanceProfile.id,
+            this.developmentScenario !== undefined,
+        );
+        for (const [index, role] of resolvedRoles.entries()) {
             const angle = index * Math.PI * 2 / resolution.roles.length;
             this.spawnEnemy(role, gabriel.image.x + Math.cos(angle) * 150, gabriel.image.y + Math.sin(angle) * 150);
         }
-        return resolution.roles.length;
+        return { attempted: resolution.attempted, spawnedCount: resolvedRoles.length };
     }
 
     private damageGabriel(
@@ -1997,15 +2220,24 @@ export class RunScene extends Phaser.Scene {
             soulsValue: definition.soulsValue,
             broodInfected: false,
             deathProvenance: "standard",
-            abilityCooldownMs: role === "siege-engine" ? 1_500 : role === "paladin" ? 2_500 : 1_800,
+            abilityCooldownMs: this.isPressureAbilityRole(role)
+                ? resolveFirstEnemyAbilityCooldown(role, this.abilityRandom.next())
+                : Number.POSITIVE_INFINITY,
+            abilityPlannedAtMs: undefined,
             abilityTelegraph: undefined,
             abilityActiveMs: 0,
             abilityTarget: undefined,
             abilityUseCount: 0,
-            supportBuffMs: 0,
+            priestSupportBuffMs: 0,
+            gabrielAuraBuffMs: 0,
         };
         this.enemies.push(enemy);
         return enemy;
+    }
+
+    private isPressureAbilityRole(role: EnemyRole): role is PressureAbilityRole {
+        return role === "longbowman" || role === "priest" || role === "exorcist"
+            || role === "paladin" || role === "siege-engine";
     }
 
     private setEnemyVisualScale(enemy: EnemyEntity, multiplier: number): void {
@@ -2118,42 +2350,73 @@ export class RunScene extends Phaser.Scene {
     }
 
     private spawnSoul(x: number, y: number, baseValue: number): void {
-        if (this.souls.length >= this.performanceProfile.soulLimit) {
-            return;
-        }
         const value = scaleSoulsReward(baseValue, playtestBalanceProfile.soulsRewardMultiplier);
         if (value <= 0) {
+            return;
+        }
+        this.soulLedger.recordProduced(value);
+        const decision = decideSoulSpawn(
+            x,
+            y,
+            this.souls.map((soul) => ({ id: soul.id, x: soul.image.x, y: soul.image.y })),
+            this.performanceProfile.soulLimit,
+            120,
+        );
+        if (decision.kind === "merge") {
+            const target = this.souls.find((soul) => soul.id === decision.targetId)!;
+            target.value += value;
+            this.applySoulPresentation(target);
+            return;
+        }
+        if (decision.kind === "collect-directly") {
+            this.collectSoulValue(value);
             return;
         }
         const texture = this.proceduralArt ? "soul-placeholder" : worldTextureKeys.soul;
         const image = this.soulPool.get(x, y, texture) as Phaser.Physics.Arcade.Image | null;
         if (image === null) {
+            const target = decideSoulSpawn(x, y, this.souls.map((soul) => ({
+                id: soul.id,
+                x: soul.image.x,
+                y: soul.image.y,
+            })), 0, 120);
+            if (target.kind === "merge") {
+                const soul = this.souls.find((candidate) => candidate.id === target.targetId)!;
+                soul.value += value;
+                this.applySoulPresentation(soul);
+            } else {
+                this.collectSoulValue(value);
+            }
             return;
         }
         image.enableBody(true, x, y, true, true).setDepth(2);
         if (this.proceduralArt) {
+            image.setScale(1);
             image.setCircle(10);
         } else {
             this.setRasterCircle(image, 30, 10);
         }
-        this.souls.push({ image, value });
+        const soul = { id: this.nextSoulId++, image, baseScale: image.scaleX, value };
+        this.souls.push(soul);
+        this.applySoulPresentation(soul);
     }
 
     private updateSouls(_delta: number): void {
         const remaining: SoulEntity[] = [];
         for (const soul of this.souls) {
             const distance = distanceBetween(soul.image, this.leviathan);
-            if (distance <= 42) {
+            if (distance <= 48) {
+                this.tweens.killTweensOf(soul.image);
                 soul.image.disableBody(true, true);
                 const previousLevel = this.session.getSnapshot().level;
-                this.session.collectSouls(soul.value);
+                this.collectSoulValue(soul.value);
                 this.emitAudioCue("souls");
                 if (this.session.getSnapshot().level > previousLevel) {
                     this.emitAudioCue("level-up");
                 }
             } else {
-                if (distance <= 190) {
-                    const velocity = velocityTowardsTarget(soul.image, this.leviathan, 340);
+                if (distance <= 230) {
+                    const velocity = velocityTowardsTarget(soul.image, this.leviathan, 420);
                     soul.image.setVelocity(velocity.x, velocity.y);
                 } else {
                     soul.image.setVelocity(0, 0);
@@ -2162,6 +2425,25 @@ export class RunScene extends Phaser.Scene {
             }
         }
         this.souls = remaining;
+    }
+
+    private collectSoulValue(value: number): void {
+        this.soulLedger.recordCollected(value);
+        this.session.collectSouls(value);
+    }
+
+    private applySoulPresentation(soul: SoulEntity): void {
+        const presentation = getSoulPresentation(soul.value);
+        this.tweens.killTweensOf(soul.image);
+        const displayScale = soul.baseScale * presentation.scale;
+        soul.image.setScale(displayScale);
+        this.tweens.add({
+            targets: soul.image,
+            scale: displayScale * (1 + presentation.pulseStrength),
+            duration: presentation.pulseStrength > 0.06 ? 420 : 650,
+            yoyo: true,
+            repeat: -1,
+        });
     }
 
     private openUpgradeChoice(): void {
@@ -2184,10 +2466,28 @@ export class RunScene extends Phaser.Scene {
 
     private readonly handleUpgradeChosen = (upgradeId: string): void => {
         const before = this.session.getSnapshot();
+        const selectedCard = this.session.getUpgradeOffer().find((card) => card.id === upgradeId);
         if (!this.session.chooseUpgrade(upgradeId)) {
             return;
         }
+        if (selectedCard?.core && selectedCard.currentRank === 0) {
+            this.pendingUpgradeUnlock = mergeUpgradeUnlockPayload(this.pendingUpgradeUnlock, {
+                coreName: selectedCard.name,
+                unlockedNames: this.session.getLastUnlockedUpgradeNames(),
+            });
+        }
         const after = this.session.getSnapshot();
+        this.transformationRecoveryQueue.observe({
+            gluttonyAwakened: before.gluttonyAwakened,
+            abyssAwakened: before.abyssAwakened,
+            hellspawnAwakened: before.hellspawnAwakened,
+            ascendant: before.ascendantPath !== undefined,
+        }, {
+            gluttonyAwakened: after.gluttonyAwakened,
+            abyssAwakened: after.abyssAwakened,
+            hellspawnAwakened: after.hellspawnAwakened,
+            ascendant: after.ascendantPath !== undefined,
+        });
         if ((!before.gluttonyAwakened && after.gluttonyAwakened)
             || (!before.abyssAwakened && after.abyssAwakened)
             || (!before.hellspawnAwakened && after.hellspawnAwakened)) {
@@ -2211,6 +2511,9 @@ export class RunScene extends Phaser.Scene {
             this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
         }
         this.applyPauseState();
+        if (!hasNextChoice) {
+            this.flushPendingUpgradeUnlock();
+        }
     };
 
     private readonly handleCorruptionSpecializationChosen = (specialization: CorruptionSpecialization): void => {
@@ -2226,13 +2529,101 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         this.applyPauseState();
+        this.flushPendingUpgradeUnlock();
     };
 
+    private flushPendingUpgradeUnlock(): void {
+        if (this.pendingUpgradeUnlock === undefined) {
+            return;
+        }
+        this.game.events.emit(gameEvents.upgradeUnlocked, this.pendingUpgradeUnlock);
+        this.pendingUpgradeUnlock = undefined;
+    }
+
+    private applyPendingTransformationRecovery(): void {
+        const recoveries = this.transformationRecoveryQueue.consume(!this.pauseReasons.isPaused);
+        if (recoveries.length === 0) {
+            return;
+        }
+
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const batch = resolveTransformationRecoveryBatch(
+            recoveries,
+            activeTimeMs,
+            this.session.getSnapshot().leviathanMaxHp,
+            this.leviathan,
+            this.enemies.map((enemy) => ({
+                id: enemy.id,
+                role: enemy.role,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                collisionRadius: enemyDefinitions[enemy.role].collisionRadius,
+            })),
+            { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
+            gateBounds,
+        );
+        if (batch === undefined) {
+            return;
+        }
+
+        if (batch.clearsTemporarySlows) {
+            this.leviathanSlows = [];
+        }
+        this.session.healLeviathan(batch.healingAmount);
+        this.transformationProtectionUntilMs = Math.max(
+            this.transformationProtectionUntilMs,
+            batch.protectionUntilMs,
+        );
+        this.transformationRecoveryVfxUntilMs = Math.max(
+            this.transformationRecoveryVfxUntilMs,
+            batch.vfxUntilMs,
+        );
+        this.transformationRecoveryVfxRadius = Math.max(this.transformationRecoveryVfxRadius, batch.vfxRadius);
+        const enemiesById = new Map(this.enemies.map((enemy) => [enemy.id, enemy]));
+        for (const position of batch.enemyPositions) {
+            enemiesById.get(position.id)?.image.setPosition(position.x, position.y);
+        }
+    }
+
+    private renderTransformationRecovery(activeTimeMs: number): void {
+        if (activeTimeMs >= this.transformationRecoveryVfxUntilMs) {
+            return;
+        }
+        const remaining = Math.min(1, (this.transformationRecoveryVfxUntilMs - activeTimeMs) / 900);
+        this.attackGraphics.fillStyle(0xff6b42, 0.05 + remaining * 0.08)
+            .fillCircle(this.leviathan.x, this.leviathan.y, this.transformationRecoveryVfxRadius);
+        this.attackGraphics.lineStyle(5, 0xffc36b, 0.3 + remaining * 0.45)
+            .strokeCircle(this.leviathan.x, this.leviathan.y, this.transformationRecoveryVfxRadius);
+    }
+
+    private isTransformationProtected(activeTimeMs: number): boolean {
+        return isTransformationDamageProtected(
+            "leviathan",
+            activeTimeMs,
+            this.transformationProtectionUntilMs,
+        );
+    }
+
+    private isLeviathanProtected(activeTimeMs: number): boolean {
+        return this.leviathanProtectionMs > 0 || this.isTransformationProtected(activeTimeMs);
+    }
+
+    private getLeviathanProtectionMs(activeTimeMs: number): number {
+        return Math.max(this.leviathanProtectionMs, this.transformationProtectionUntilMs - activeTimeMs);
+    }
+
     private finishRunIfNeeded(): boolean {
-        const result = this.session.getResult();
-        if (result === undefined) {
+        const sessionResult = this.session.getResult();
+        if (sessionResult === undefined) {
             return false;
         }
+        const ledger = this.soulLedger.getSnapshot();
+        const result = attachRunSoulSummary(sessionResult, {
+            produced: ledger.soulsProduced,
+            collected: ledger.soulsCollected,
+            remaining: ledger.soulsCurrentlyOnArena,
+            lost: ledger.soulsLost,
+        });
 
         this.ended = true;
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
@@ -2363,7 +2754,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         console.info("[M29_PERF]", JSON.stringify({
-            methodology: "30 sekund aktywnych klatek po fali 13:50, z aktywnym Gabrielem i pokryciem >=90%; pauzy pominięte",
+            methodology: "30 sekund aktywnych klatek po fali 13:35, z aktywnym Gabrielem i pokryciem >=90%; pauzy pominięte",
             profile: this.performanceProfile,
             report,
             activeObjects,
@@ -2427,7 +2818,7 @@ export class RunScene extends Phaser.Scene {
         this.corruptionGrid = new CorruptionGrid({ worldWidth, worldHeight, cellSize: corruptionCellSize });
         this.corruptionGrowth = new CorruptionGrowth(
             this.corruptionGrid,
-            resolveRunSeed(import.meta.env.DEV, window.location.search) ^ 0x6a09e667,
+            deriveSeed(this.runSeed.streams.corruption, "growth"),
         );
         if (this.proceduralArt) {
             this.corruptionTexture = this.add.renderTexture(0, 0, worldWidth, worldHeight)
@@ -2523,7 +2914,7 @@ export class RunScene extends Phaser.Scene {
             this.lastCrimsonDeathHealingAtMs = activeTimeMs;
         }
 
-        if (shouldSpawnInfernalImp(
+        if (!suppressed && shouldSpawnInfernalImp(
             this.corruptionProcRandom.next(),
             after.specialization,
             after.stage,
@@ -2730,6 +3121,28 @@ export class RunScene extends Phaser.Scene {
             this.damageGabriel(1_250, true, { x: 400, y: 400 }, "debug");
         });
         this.developmentKeys = [leviathanLossKey, gateLossKey, offscreenGateKey, levelUpKey, bossDamageKey];
+    }
+
+    private installDevelopmentM35Smoke(): void {
+        if (!import.meta.env.DEV || new URLSearchParams(window.location.search).get("m35Smoke") !== "1") {
+            return;
+        }
+        const origin = { x: 800, y: 600 };
+        for (let index = 0; index < 116; index += 1) {
+            this.spawnSoul(origin.x + index % 12 * 18, origin.y + Math.floor(index / 12) * 18, 20);
+        }
+        for (let index = 116; index < 200; index += 1) {
+            this.spawnSoul(origin.x, origin.y, 20);
+        }
+        const largestSoulValue = Math.max(...this.souls.map((soul) => soul.value));
+        console.info("[M35_SMOKE]", JSON.stringify({
+            spawnedDrops: 200,
+            activeEntities: this.souls.length,
+            soulLimit: this.performanceProfile.soulLimit,
+            largestSoulValue,
+            largestSoulScale: getSoulPresentation(largestSoulValue).scale,
+            ledger: this.soulLedger.getSnapshot(),
+        }));
     }
 
     private cleanup(): void {

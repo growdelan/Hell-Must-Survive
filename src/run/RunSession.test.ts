@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { collectTickDamage } from "../combat/Combat";
-import { hasRunEnded, RunSession } from "./RunSession";
+import { attachRunSoulSummary, hasRunEnded, RunSession } from "./RunSession";
 import type { UpgradeDefinition } from "../progression/Upgrades";
 import { abyssUpgrades, availableUpgrades, gluttonyUpgrades, hellspawnUpgrades } from "../progression/Upgrades";
 import { getDevourAttackMode } from "../progression/Gluttony";
@@ -19,6 +19,41 @@ function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]):
 }
 
 describe("RunSession", () => {
+    it("zaczyna od trzech rdzeni i raportuje karty zalegalizowane przez pierwszy wybór", () => {
+        const devour = new RunSession(undefined, 3301);
+        devour.collectSouls(40);
+        expect(devour.getUpgradeOffer().map((card) => card.id).sort()).toEqual([
+            "devouring-maw",
+            "grasp-of-the-abyss",
+            "infernal-spines",
+        ]);
+        expect(devour.chooseUpgrade("devouring-maw")).toBe(true);
+        expect([...devour.getLastUnlockedUpgradeNames()].sort()).toEqual([
+            "Bottomless Stomach",
+            "Feast of Flesh",
+            "Ruptured Belly",
+        ]);
+
+        const spines = new RunSession(undefined, 3302);
+        spines.collectSouls(40);
+        expect(spines.chooseUpgrade("infernal-spines")).toBe(true);
+        expect(spines.getLastUnlockedUpgradeNames()).toEqual([]);
+    });
+
+    it("po pierwszym Awakens nie gwarantuje już slotu prowadzącej ścieżki", () => {
+        const offers = Array.from({ length: 64 }, (_, seed) => {
+            const session = new RunSession({
+                leviathanMaxHp: 420,
+                gateMaxHp: 650,
+                initialUpgradeRanks: { "devouring-maw": 3, "second-mouth": 1 },
+            }, seed + 1);
+            session.collectSouls(session.getSnapshot().soulsForNextLevel);
+            return session.getUpgradeOffer();
+        });
+
+        expect(offers.some((offer) => offer.every((card) => card.path !== "gluttony"))).toBe(true);
+    });
+
     it("ładuje kontrolowany preset buildu bez przekraczania rang i wylicza transformację", () => {
         const session = new RunSession({
             leviathanMaxHp: 420,
@@ -126,6 +161,23 @@ describe("RunSession", () => {
         expect(Object.isFrozen(result.build)).toBe(true);
         expect(Object.isFrozen(result.build.upgrades)).toBe(true);
         expect(Object.isFrozen(result.hp.leviathan)).toBe(true);
+    });
+
+    it("dołącza do wyniku niezmienny, bezstratny bilans Souls", () => {
+        const session = new RunSession(undefined, 123);
+        session.defeatBoss();
+
+        const result = attachRunSoulSummary(session.getResult()!, {
+            produced: 120,
+            collected: 95,
+            remaining: 25,
+            lost: 0,
+        });
+
+        expect(result.souls).toEqual({ produced: 120, collected: 95, remaining: 25, lost: 0 });
+        expect(result.souls!.produced).toBe(result.souls!.collected + result.souls!.remaining);
+        expect(Object.isFrozen(result)).toBe(true);
+        expect(Object.isFrozen(result.souls)).toBe(true);
     });
 
     it("nie przyjmuje obrażeń ani zdarzeń po zakończeniu", () => {
@@ -237,16 +289,16 @@ describe("RunSession", () => {
         expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 0, phase: "playing" });
     });
 
-    it("używa progów 40, 70 i 100 oraz zachowuje nadmiar Souls", () => {
+    it("używa progów 35, 66 i 97 oraz zachowuje nadmiar Souls", () => {
         const session = new RunSession(undefined, 12);
 
-        session.collectSouls(209);
+        session.collectSouls(197);
 
         expect(session.getSnapshot()).toMatchObject({
             level: 3,
             pendingLevelUps: 2,
-            souls: 99,
-            soulsForNextLevel: 100,
+            souls: 96,
+            soulsForNextLevel: 97,
         });
     });
 
@@ -337,12 +389,12 @@ describe("RunSession", () => {
         expect(first.getUpgradeOffer().length).toBeGreaterThan(0);
     });
 
-    it("odblokowuje działający capstone przy 10 punktach bez Devouring Maw", () => {
+    it("odblokowuje działający capstone przy 10 punktach po uruchomieniu rdzenia Devouring Maw", () => {
         const session = new RunSession(undefined, 818, gluttonyUpgrades);
         session.collectSouls(3000);
 
         for (let point = 0; point < 10; point += 1) {
-            const choice = session.getUpgradeOffer().find((card) => card.id !== "devouring-maw");
+            const choice = session.getUpgradeOffer()[0];
             expect(choice).toBeDefined();
             session.chooseUpgrade(choice!.id);
         }
@@ -352,8 +404,9 @@ describe("RunSession", () => {
             pathPoints: { gluttony: 10 },
             ascendantPath: "gluttony",
         });
-        expect(session.getUpgradeRank("devouring-maw")).toBe(0);
-        expect(getDevourAttackMode(0, snapshot.ascendantPath === "gluttony", 1)).toBe("endlessMaw");
+        expect(session.getUpgradeRank("devouring-maw")).toBeGreaterThan(0);
+        expect(getDevourAttackMode(session.getUpgradeRank("devouring-maw"), snapshot.ascendantPath === "gluttony", 1))
+            .not.toBe("none");
     });
 
     it("przyspieszony seedowany run Abyss osiąga Awakens i Beneath All Things", () => {

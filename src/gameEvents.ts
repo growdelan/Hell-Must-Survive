@@ -13,6 +13,7 @@ export const gameEvents = {
     gateWarning: "gate-warning",
     upgradeOfferChanged: "upgrade-offer-changed",
     upgradeChosen: "upgrade-chosen",
+    upgradeUnlocked: "upgrade-unlocked",
     corruptionChoiceChanged: "corruption-choice-changed",
     corruptionSpecializationChosen: "corruption-specialization-chosen",
     crusadePhaseAnnounced: "crusade-phase-announced",
@@ -53,9 +54,20 @@ export interface UpgradeOfferPayload {
     readonly cards: readonly UpgradeCard[];
 }
 
+export interface UpgradeUnlockedPayload {
+    readonly coreName: string;
+    readonly unlockedNames: readonly string[];
+}
+
 export interface CorruptionChoiceOption {
     readonly id: CorruptionSpecialization;
     readonly name: string;
+    readonly description: string;
+    readonly evolution: readonly CorruptionEvolutionPreview[];
+}
+
+export interface CorruptionEvolutionPreview {
+    readonly threshold: 20 | 40 | 70;
     readonly description: string;
 }
 

@@ -21,6 +21,7 @@ describe("ścieżka Abyss", () => {
         expect(evolved.tentacleCount).toBe(4);
         expect(evolved.independentTargetCount).toBe(4);
         expect(evolved.pullTargetCount).toBe(4);
+        expect(base).toMatchObject({ damage: 38, cooldownMs: 1800 });
     });
 
     it("rozdziela macki między cele i nie marnuje uderzeń na słaby cel", () => {

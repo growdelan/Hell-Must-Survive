@@ -2,7 +2,7 @@
 
 Źródła: [`prd/003-uczciwy-rebalans-p0-v0-4-0.md`](../../prd/003-uczciwy-rebalans-p0-v0-4-0.md) oraz pakiet analityczny [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](../product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md).
 
-PRD jest nadrzędne dla celu, granic i kryteriów efektu. Tabele w tym dokumencie utrwalają pierwszy kompletny profil P0. Są wartościami startowymi, które wolno dostroić dopiero na zintegrowanym buildzie P0 i na podstawie zapisanych danych. Reguły strukturalne, zachowanie bezstratne oraz kryteria akceptacji nie podlegają osłabieniu przez tuning.
+PRD jest nadrzędne dla celu, granic i kryteriów efektu. Tabele w tym dokumencie utrwalają pierwszy kompletny profil P0. Są wartościami startowymi, które użytkownik może później ocenić i dostroić we własnych runach na osobnym branchu. Reguły strukturalne i zachowanie bezstratne nie podlegają osłabieniu przez tuning.
 
 ## Granice przyrostu
 
@@ -24,10 +24,6 @@ PRD jest nadrzędne dla celu, granic i kryteriów efektu. Tabele w tym dokumenci
 | `TransformationRecovery` | Leczenie Lewiatana, ochrona, zdjęcie slow i bezobrażeniowe odepchnięcie dla `Awakens` i `Ascendant`. |
 | `CrusadeRoleCaps` | Faza, profil urządzenia, limity ról specjalnych oraz deterministyczna rola zastępcza. |
 | `EnemyAbilitySchedule` | Seedowany pierwszy cooldown i minimalny odstęp między startami zdolności tej samej roli. |
-| `RunTelemetry` | Akumulator zdarzeń bieżącego runu bez backendu, zewnętrznej wysyłki ani trwałej progresji. |
-| `RunTelemetrySummary` | Niezmienny wynik agregacji do `RunResult`, diagnozy porażki i walidacji porównawczej. |
-| `BalanceRunRepository` | Nieblokujący zapis maksymalnie 100 zakończonych runów w IndexedDB i eksport wszystkich rekordów do JSON. |
-| `ContinuousRunScenario` | Seed, profil urządzenia, build, strategia ruchu/celu i rzeczywista symulacja ciągłego runu bez sztucznych nagród. |
 
 ## Seed normalnego runu i odtwarzalność
 
@@ -74,8 +70,8 @@ Rangi 2–3 pozostają bez zmian w P0.
 - Koalescencja odbywa się wyłącznie podczas próby utworzenia nowego Soul. Miękki próg wynosi `ceil(soulLimit × 0,8)`: 116 orbów desktop i 77 mobile; promień lokalny wynosi 120 px.
 - Po obliczeniu finalnej wartości przez mnożnik nagrody, poniżej miękkiego progu powstaje zwykły Soul. Od progu wartość jest dopisywana do najbliższego istniejącego Soul w promieniu 120 px; gdy brak kandydata i limit nie jest pełny, powstaje nowa encja.
 - Przy pełnym limicie wartość trafia do najbliższego Soul na całej arenie niezależnie od dystansu. Remis rozstrzyga najniższy identyfikator. Scalenie nie przesuwa istniejącej encji i nie ma limitu skondensowanej wartości.
-- Jeżeli pool nie zwróci obiektu i nie istnieje żaden Soul, wartość jest księgowana bezpośrednio w sesji jako zebraną, a telemetria zapisuje `soulFallbackCredit`.
-- Ledger spełnia w każdym punkcie kontrolnym `soulsProduced = soulsCollected + soulsCurrentlyOnArena`; `soulsLost` zawsze wynosi 0. Telemetria prowadzi `soulsProduced`, `soulsCollected`, `soulsOnArena`, `soulMergeCount` i `soulsLost`.
+- Jeżeli pool nie zwróci obiektu i nie istnieje żaden Soul, wartość jest księgowana bezpośrednio w sesji jako zebraną.
+- Bilans spełnia w każdym punkcie kontrolnym `soulsProduced = soulsCollected + soulsCurrentlyOnArena`; `soulsLost` zawsze wynosi 0.
 - Skondensowany Soul zachowuje zwykły zasięg zebrania. Skala wizualna wynosi 1,00 poniżej 40, 1,15 dla 40–99, 1,35 dla 100–249 oraz 1,55 z mocniejszym pulsem od 250.
 
 | Efekt | Pierwsze `Awakens` | `Ascendant` |
@@ -135,7 +131,7 @@ Przekroczenie limitu roli nie usuwa spawnu. Obowiązuje mapowanie Priest → Lon
 
 - Limit liczy aktualnie żywe jednostki i jednostki utworzone wcześniej w tej samej przetwarzanej grupie.
 - Zastępca używa własnych HP, obrażeń, zachowania i wartości Souls; nie dziedziczy nagrody ani statystyk roli żądanej.
-- Każdy request nadal tworzy jednego przeciwnika. Telemetria zapisuje `requestedRole` i `spawnedRole`.
+- Każdy request nadal tworzy jednego przeciwnika.
 - Reguła obejmuje regularne grupy, fale otwierające, peaki i eskorty Gabriela. Jawnie skonfigurowany scenariusz DEV może ją ominąć.
 - Limit atakujących Wrota pozostaje niezależnym mechanizmem.
 
@@ -174,33 +170,15 @@ Jitter korzysta ze strumienia zdolności wyprowadzonego z root seeda. Scheduler 
 - Przy wejściu bossa dyrektor dąży do aktywnej populacji nieprzekraczającej 60% limitu. Jeżeli jest wyższa, eskorta czeka i jest ponownie oceniana bez usuwania aktywnych wrogów.
 - HP 3000, obrażenia, promień purge 360 i pozostały repertuar ataków nie zmieniają się w P0.
 - Purge przy wejściu w fazę drugą ma osobny telegraf 1200 ms przed usunięciem Corruption.
-- Docelowa mediana walki w ciągłych runach dochodzących do bossa wynosi 45–80 s.
+- Czas walki z bossem podlega ręcznej ocenie użytkownika bez automatycznej bramki statystycznej.
 
-## Telemetria lokalna i wynik
+## Wynik i ręczna ocena
 
-- `RunTelemetry` akumuluje dane bieżącego runu w pamięci. Po końcu `BalanceRunRepository` zapisuje rekord asynchronicznie do bazy IndexedDB `hell-must-survive-telemetry`, object store `balance-runs`, `schemaVersion: 1`.
-- Repozytorium przechowuje maksymalnie 100 zakończonych runów i po przekroczeniu limitu usuwa najstarszy. Awaria zapisu nie blokuje wyniku ani następnego runu; gdy IndexedDB jest niedostępne, bieżący rekord pozostaje w pamięci i nadal może zostać wyeksportowany.
-- Próbka stanu areny powstaje co 5 s aktywnego czasu. Oferty, wybory, transformacje, wejścia faz, obrażenia, koalescencje i koniec są dokładnymi zdarzeniami; pozycje wszystkich jednostek nie są zapisywane co klatkę.
-- Rekord zawiera co najmniej `balanceRevision`, seed, profil, tryb sterowania, outcome, przyczynę końca, czas, milestone'y runu, oferty, wybory, finalny build, obrażenia według źródła/roli, ledger Souls, maksymalną populację i role, czas przy capie, statystyki stref oraz timeline.
-- `balanceRevision` rozróżnia co najmniej `baseline-v0.3.1` i `p0-v0.4.0`; `gameVersion` opisuje faktyczną wersję uruchomionego buildu.
-- Telemetria nie zapisuje nazwiska, adresu IP, pełnego user agenta, identyfikatora konta ani tekstu użytkownika. Dane nie są wysyłane i nie stanowią trwałej progresji.
-- `RunTelemetrySummary` trafia do niezmiennego `RunResult`. Największa suma obrażeń Lewiatana jest głównym źródłem obrażeń, a największa suma obrażeń Wrót — głównym agresorem Wrót; remisy rozstrzyga stabilny identyfikator źródła.
+- Wynik pokazuje seed, przyczynę końca, podsumowanie buildu i Souls oraz działania `Nowy run` i `Powtórz ten seed`.
 - Wskazówka kontekstowa korzysta z małego, deterministycznego i testowanego katalogu reguł. Nie generuje tekstu przez usługę zewnętrzną.
-- Wynik pokazuje statystyki wymagane przez PRD, seed oraz działania `Nowy run`, `Powtórz ten seed`, `EKSPORTUJ DANE` i mniejsze `WYCZYŚĆ DANE LOKALNE`.
-- Eksport tworzy jeden JSON ze `schemaVersion`, `exportedAt`, `gameVersion` i wszystkimi lokalnymi rekordami. Nazwa używa UTC, np. `hell-must-survive-balance-2026-08-22T17-30-00Z.json`.
-
-## Continuous-run harness i bramki danych
-
-- Harness działa bez renderera, ale używa produkcyjnych definicji balansu, dyrektora, seedowanych strumieni i tych samych czystych resolverów walki co scena.
-- Symuluje spawny, ruch lub strategię pozycji, wybór celów, DPS, śmierci, Souls, oferty, transformacje, Wrota, strefy i Gabriela. Nie wstrzykuje nagrody co stały interwał i nie zaczyna bossa od gotowego maksymalnego buildu.
-- Repozytorium zawiera stałą, uporządkowaną listę 100 seedów. Dla każdego seeda uruchamia baseline i P0, sześć kanonicznych buildów oraz profile desktop/mobile: łącznie 2400 symulowanych runów.
-- Baseline `v0.3.1` jest generowany raz z osobnego, niezmiennego kodu rewizji i zachowany jako artefakt. P0 nie rekonstruuje baseline przez flagę warunkową w aktualnym kodzie.
-- Dla trzech czystych ścieżek po 100 runach różnica najlepszego i najgorszego `reach rate` oraz win rate wynosi najwyżej 15 pp, a mediany przeżycia najwyżej 60 s.
-- Dla hybryd odchylenie reach/win rate od mediany czystych buildów wynosi najwyżej 20 pp, a mediany przeżycia najwyżej 90 s.
-- Ręczny baseline obejmuje 30 runów desktop (12 nowych, 9 średniozaawansowanych, 9 doświadczonych) i 10 mobile (4/3/3). P0 powtarza osobne 30 desktop i 10 mobile w takim samym podziale.
-- W ręcznej próbce nowych graczy przeżywalność do 6:00 rośnie o co najmniej 20 pp względem baseline, okno 5:45–6:30 obejmuje mniej niż 20% porażek, a ogólny wzrost win rate nie przekracza 15 pp i pozostaje w funnelu 5–15% nowych oraz 25–40% doświadczonych.
-- Mobile pozostaje w granicy 10 pp od desktopu dla tego samego segmentu i przechodzi ręczną kontrolę sterowania oraz czytelności stref.
+- P0 nie dodaje telemetrii, IndexedDB, eksportu danych, continuous-run harnessu ani artefaktu baseline `v0.3.1`.
+- Balans i skuteczność zmian użytkownik ocenia samodzielnie w zwykłych runach na osobnym branchu. Nie jest to milestone ani bramka ukończenia implementacji.
 
 ## Status decyzji planistycznych
 
-Wszystkie decyzje implementacyjne PRD 003 potrzebne do rozpoczęcia Milestone'u 33 są rozstrzygnięte. Nie ma otwartych decyzji P0; późniejszy tuning wartości startowych wymaga danych i odbywa się wyłącznie w Milestone 46.
+Wszystkie decyzje implementacyjne PRD 003 potrzebne do rozpoczęcia Milestone'u 33 są rozstrzygnięte. Nie ma otwartych decyzji P0; późniejszy tuning wartości startowych pozostaje samodzielną decyzją użytkownika.

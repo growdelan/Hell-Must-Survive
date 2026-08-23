@@ -3,19 +3,19 @@
 ## Status dokumentu
 
 - Typ: przyrostowy PRD istniejącego MVP.
-- Zakres produktu: jeden spójny pakiet P0 poprawiający uczciwość ofert, rytm faz, ekonomię Souls, kontrgrę, finał runu oraz możliwość wiarygodnej walidacji balansu.
+- Zakres produktu: jeden spójny pakiet P0 poprawiający uczciwość ofert, rytm faz, ekonomię Souls, kontrgrę i finał runu.
 - Poprzedzające dokumenty: [`000-initial-prd.md`](000-initial-prd.md), [`001-rebalans-presji-i-progresji.md`](001-rebalans-presji-i-progresji.md) oraz [`002-corruption-hell-claims-the-arena.md`](002-corruption-hell-claims-the-arena.md).
 - Docelowe wydanie: `v0.4.0`.
 
 ## Pakiet źródłowy i zasady interpretacji
 
-Podstawą tego PRD jest pakiet analityczny [`Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](../docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md). Podczas późniejszego tworzenia specyfikacji i milestone'ów należy czytać ten PRD razem z pakietem źródłowym. Pakiet dostarcza diagnozę, dowody z repozytorium, komplet tabel wartości P0, oczekiwane doświadczenie w kolejnych przedziałach runu, plan danych oraz mapę obszarów implementacji.
+Podstawą tego PRD jest pakiet analityczny [`Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](../docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md). Podczas implementacji należy czytać ten PRD razem z pakietem źródłowym. Pakiet dostarcza diagnozę, dowody z repozytorium, komplet tabel wartości P0 i mapę obszarów implementacji. Opisane w nim telemetria, baseline i bramki danych nie należą do aktualnego zakresu.
 
 Obowiązuje następująca hierarchia:
 
 - Ten PRD określa wiążący cel produktu, granice P0, reguły strukturalne i kryteria akceptacji.
 - Wszystkie elementy oznaczone w pakiecie jako P0 należą do zakresu `v0.4.0` i mają zostać dostarczone jako jeden spójny przyrost.
-- Szczegółowe liczby balansowe z pakietu są wartościami startowymi do pierwszego kompletnego buildu P0. Mogą być dostrajane na podstawie symulacji i playtestów, o ile nie narusza to reguł strukturalnych ani wiążących kryteriów efektu z tego PRD.
+- Szczegółowe liczby balansowe z pakietu są wartościami startowymi do pierwszego kompletnego buildu P0. Użytkownik ocenia i ewentualnie dostraja je samodzielnie na osobnym branchu, bez obowiązkowego porównania z `v0.3.1`.
 - P1, P2 i warunkowy dalszy tuning nie należą do tego PRD.
 - Późniejsze milestone'y nie mogą użyć pakietu źródłowego do rozszerzenia zakresu poza P0 bez osobnej decyzji produktowej.
 
@@ -29,7 +29,6 @@ Obecny build ma kompletną piętnastominutową pętlę, trzy główne ścieżki,
 - wartość Souls może zostać utracona po osiągnięciu limitu obiektów, co pogłębia run, który już traci tempo;
 - Exorcism potrafi zbyt mocno wyłączyć inwestycję Hellspawn, a nakładające się strefy pogarszają czytelność kontrgry;
 - fala z 13:50 nakłada się na wejście Gabriela, przez co boss może sprawdzać niesprzątnięty cap zamiast ukończonego buildu;
-- obecne ślady progresji i scenariusze bossa nie symulują ciągłego runu, więc zielone testy nie dowodzą grywalności pełnej pętli.
 
 Skutkiem jest ściana około 6:00, w której porażka może wynikać z martwego wyboru, seeda, spiętrzenia ról i utraconej ekonomii. Gracz nie zawsze rozumie, co zrobił źle, ani nie ma okazji zbudować wyrazistego potwora przed przegraną.
 
@@ -38,7 +37,6 @@ Skutkiem jest ściana około 6:00, w której porażka może wynikać z martwego 
 - Nowi gracze obeznani z gatunkiem survivors-like, którzy powinni poznać środkową część runu i uczyć się na czytelnych porażkach.
 - Gracze doświadczeni po około dziesięciu runach, dla których aktywny ruch, priorytetyzacja celów i obrona Wrót mają pozostać wymagające.
 - Gracze desktopowi i mobilni; profil mobile ma kompensować mniejszą precyzję sterowania i viewport, a nie być wyłącznie limitem wydajnościowym.
-- Zespół projektowy i testujący, który potrzebuje odtwarzalnych runów, ciągłej symulacji oraz danych pozwalających stroić balans bez zgadywania.
 
 ## Cele
 
@@ -49,13 +47,12 @@ Skutkiem jest ściana około 6:00, w której porażka może wynikać z martwego 
 - Uczynić kontrgrę na zdolności obszarowe czytelną i ograniczyć sytuacje, w których jeden obszar całkowicie zeruje inwestycję buildu.
 - Oddzielić apogeum hordy od wejścia Gabriela, aby boss sprawdzał ukończonego potwora i pozycjonowanie.
 - Wyjaśniać przyczynę porażki i umożliwiać zarówno nowy losowy run, jak i powtórzenie znanego seeda.
-- Zbudować wiarygodną podstawę danych: rzeczywistą symulację ciągłego runu, telemetrię zdarzeń oraz porównywalne playtesty baseline `v0.3.1` i P0.
 
 ## Oczekiwany rezultat produktu
 
 Pierwszy sensowny build powstaje przed The Inquisition, a większość nowych graczy regularnie przekracza 6:00. Porażka wygląda jak konsekwencja decyzji, pozycjonowania, priorytetu celów albo zaniedbania Wrót, nie jak skutek przegranego losowania lub ukrytej utraty zasobów. Ekspert nadal musi aktywnie poruszać się, odczytywać telegrafy i bronić Wrót aż do Gabriela.
 
-Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu runach wynosi co najmniej 95% przy 3:00, co najmniej 80% przy 6:00, 45–60% przy 9:00, 25–40% przy 12:00, 15–25% dotarcia do Gabriela oraz 5–15% zwycięstw. Dla doświadczonych graczy po około dziesięciu runach wynosi odpowiednio co najmniej 99%, co najmniej 95%, co najmniej 75%, 55–70%, 40–55% i 25–40%. Wyniki mobile mają pozostawać w granicy 10 punktów procentowych od desktopu dla porównywalnych segmentów.
+Ostateczna ocena trudności i skuteczności zmian należy do użytkownika wykonującego własne runy na osobnym branchu. PRD nie wymaga statystycznej próby, baseline'u ani porównania z `v0.3.1`.
 
 ## Poza zakresem
 
@@ -80,7 +77,7 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 5. `Awakens` daje czytelny moment transformacji i krótkiego odzyskania przestrzeni, ale nie zadaje obrażeń ani nie leczy Wrót.
 6. The Inquisition wchodzi przez fazę przejściową. Role wsparcia i strefy pozostają groźne, lecz ich liczba, pierwsze cooldowny i nakładanie są kontrolowane.
 7. Późne fale eskalują do apogeum kończącego się przed 14:00, po czym Gabriel wchodzi bez nakładania ostatniego peaku z 13:50.
-8. Wynik wyjaśnia główne źródła obrażeń i presji, pokazuje rozwój buildu oraz seed.
+8. Wynik pokazuje przyczynę końca, rozwój buildu oraz seed.
 
 ### Powtórzenie seeda
 
@@ -93,7 +90,7 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 1. Pokonani przeciwnicy nadal produkują pełną należną wartość Souls.
 2. Gdy liczba orbów zbliża się do limitu, pobliskie orby są koalescowane.
 3. Gdy limit został osiągnięty, nowa wartość jest scalana z legalną orbą lub reprezentowana przez skondensowany Soul zamiast usunięcia.
-4. Bilans po runie pozwala potwierdzić, że żadna wartość nie zniknęła wskutek limitu obiektów.
+4. Bilans runu zachowuje całą wartość mimo limitu obiektów.
 
 ## Wiążące wymagania funkcjonalne
 
@@ -129,14 +126,12 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 - **FR-19:** Exorcism nadal zatrzymuje lokalny wzrost i bonusy Corruption oraz blokuje nowe narodziny pomiotu, ale istniejące Hellspawny zachowują 70% prędkości ruchu i ataku, a ich czas życia nadal płynie.
 - **FR-20:** Wybór specjalizacji Corruption pokazuje krótki podgląd jej ewolucji na progach 20/40/70. Progi, specjalizacje i rola Corruption nie zmieniają się.
 
-### Gabriel, wynik i dane
+### Gabriel i wynik
 
 - **FR-21:** Gabriel zachowuje początkowo 3000 HP i obecne obrażenia. Jego wejście dąży do aktywnej populacji nieprzekraczającej 60% limitu, a eskorta może zostać krótko odroczona, gdy populacja jest wyższa.
 - **FR-22:** Purge drugiej fazy Gabriela otrzymuje telegraf 1,2 s przed wyczyszczeniem Corruption w dotychczasowym promieniu.
-- **FR-23:** Ekran wyniku pokazuje seed, przyczynę końca, główne źródło obrażeń Lewiatana, głównego agresora Wrót, obrażenia według źródła buildu, maksymalną populację wrogów, czas przy capie, bilans Souls oraz momenty `Awakens` i `Ascendant`.
-- **FR-24:** Ekran wyniku pokazuje jedną kontekstową wskazówkę wynikającą z danych runu oraz osobne akcje `Nowy run` i `Powtórz ten seed`.
-- **FR-25:** Telemetria rejestruje dokładne zdarzenia i próbkę areny co 5 s, zapisuje do 100 zakończonych runów w IndexedDB, eksportuje jeden JSON i nie zawiera danych identyfikujących; awaria zapisu nie wpływa na rozgrywkę.
-- **FR-26:** Continuous-run harness używa stałej listy 100 seedów oraz rzeczywistego dyrektora, spawnów, obrażeń i śmierci bez sztucznych nagród; porównuje osobny artefakt baseline z P0 dla sześciu buildów i dwóch profili.
+- **FR-23:** Ekran wyniku pokazuje seed, przyczynę końca, podsumowanie buildu i Souls.
+- **FR-24:** Ekran wyniku pokazuje jedną kontekstową wskazówkę wynikającą z wyniku runu oraz osobne akcje `Nowy run` i `Powtórz ten seed`.
 
 ## Kryteria akceptacji
 
@@ -147,52 +142,40 @@ Docelowy funnel dla nowych graczy obeznanych z gatunkiem w pierwszych pięciu ru
 - **AC-05:** Między 5:55 a 6:05 pojawia się najwyżej 18 nowych jednostek desktop i 15 mobile; w pierwszych pięciu sekundach The Inquisition odpowiednio najwyżej 13 i 11.
 - **AC-06:** Żadna granica fazy nie zwiększa liczby aktywnych wrogów o więcej niż 30% w ciągu pięciu sekund.
 - **AC-07:** W każdym punkcie zachodzi `soulsProduced = soulsCollected + soulsOnArena`, a `soulsLost = 0`; remisy merge rozstrzyga najniższy identyfikator, scalenie nie przesuwa orba ani nie zmienia zasięgu zebrania.
-- **AC-08:** Okno 5:45–6:30 odpowiada za mniej niż 20% wszystkich zgonów, a żadne trzydziestosekundowe okno za więcej niż 25%.
-- **AC-09:** Mediana ciągłych walk z Gabrielem mieści się w 45–80 sekundach. Zmiana jego HP nie należy do P0 i wymaga osobnej decyzji opartej na warunku opisanym w pakiecie źródłowym.
-- **AC-10:** Między najlepszą i najgorszą czystą ścieżką różnica reach/win rate nie przekracza 15 pp, a mediany przeżycia 60 s; hybryda pozostaje w 20 pp i 90 s od mediany czystych buildów.
-- **AC-11:** Funnel desktop spełnia docelowe przedziały, mobile pozostaje w 10 pp, a nowi poprawiają przeżycie do 6:00 o minimum 20 pp względem baseline bez wzrostu ogólnego win rate ponad 15 pp.
-- **AC-12:** Symulacja obejmuje 2400 sparowanych runów: 100 tych samych seedów × 6 buildów × baseline/P0 × desktop/mobile, bez sztucznych nagród i bez rekonstruowania baseline flagą w kodzie P0.
-- **AC-13:** Ręcznie baseline i P0 otrzymują osobno po 30 runów desktop (12 nowych/9 średnich/9 doświadczonych) i 10 mobile (4/3/3); kandydat P0 nie zmienia się między runami.
-- **AC-14:** Ręczne mobile QA potwierdza czytelność telegrafów i nakładających się stref oraz wykonalność aktywnego ruchu przy docelowej presji.
-- **AC-15:** Wynik pozwala odtworzyć seed, wskazuje przyczyny porażki, raportuje `soulsLost = 0` oraz eksportuje wszystkie lokalne rekordy do JSON i pozwala je wyczyścić.
-- **AC-16:** P0 przechodzi repozytoryjną walidację automatyczną, kontrolowany smoke test desktop/mobile i pełną bramkę danych bez prawdziwych sekretów ani niestabilnych usług zewnętrznych.
+- **AC-08:** Wynik pozwala odtworzyć seed, wskazuje przyczynę końca i raportuje `soulsLost = 0`.
+- **AC-09:** Zmiany przechodzą zwykłą repozytoryjną walidację automatyczną; ocena balansu pozostaje osobnym, ręcznym działaniem użytkownika.
 
 ## Ograniczenia
 
 - TypeScript, Phaser 3, Vite i npm pozostają obowiązującym stosem.
-- P0 ma zostać zwalidowane jako jeden spójny build. Nie wolno mieszać pojedynczych zmian pomiędzy runami należącymi do tej samej próby porównawczej.
 - Seedowana losowość musi być odtwarzalna i testowalna bez zależności od renderera.
 - Limity obiektów i stref pozostają jawne oraz osobne dla profili desktop/mobile tam, gdzie określa to pakiet źródłowy.
-- Testy i telemetria nie mogą wymagać backendu, prawdziwych sekretów ani niestabilnych usług zewnętrznych.
+- Testy nie mogą wymagać backendu, prawdziwych sekretów ani niestabilnych usług zewnętrznych.
 - Corruption pozostaje systemem pomocniczym, Exorcism pozostaje kontrą, a zwycięstwo nadal wymaga zabicia Gabriela.
 - Trudność ma wynikać z ruchu, priorytetyzacji celów, odczytywania telegrafów, decyzji buildowych i obrony Wrót.
 - Szczegółowa architektura, podział modułów i milestone'y zostaną ustalone dopiero w osobnym planowaniu na podstawie tego PRD i pakietu źródłowego.
 
 ## Ryzyka
 
-- Jednoczesna zmiana ofert, ekonomii i dyrektora może przesunąć balans mocniej, niż przewiduje audyt, dlatego niezbędne są baseline i ciągła symulacja.
+- Jednoczesna zmiana ofert, ekonomii i dyrektora może przesunąć balans mocniej, niż przewiduje audyt; użytkownik oceni ten efekt we własnych runach.
 - Gwarancje ofert mogą zmniejszyć różnorodność, jeżeli wildcard i gwarancja hybrydy nie zachowają realnych alternatyw.
 - Po usunięciu martwych kart Abyss może dominować dzięki naturalnemu skalowaniu wielocelowości, a Gluttony może stać się najbezpieczniejszą ścieżką.
 - Łagodniejsze Exorcism może nadmiernie wzmocnić Hellspawn lub Corruption w końcówce.
 - Koalescencja Souls może zachować ekonomię, ale stworzyć nowe problemy wydajnościowe, zbierania lub czytelności.
 - Limity ról i stref mogą przypadkowo spłaszczyć późną eskalację albo powodować monotonne zastępstwa jednostek.
-- Funnel i różnice między buildami wymagają odpowiedniej liczby graczy; minimalne runy ręczne mogą nie wystarczyć do mocnych wniosków statystycznych.
-- Rozbudowany ekran wyniku i telemetria mogą rozszerzyć koszt P0, jeśli zakres danych nie zostanie ograniczony do decyzji balansowych z tego PRD.
-- Fizyczne mobile QA może ujawnić problemy wejścia, wydajności lub czytelności niewidoczne w emulacji.
 
 ## Założenia
 
-- Diagnoza kodu i modelu systemowego z pakietu źródłowego jest wystarczającą podstawą do zdefiniowania pierwszego buildu P0, ale nie zastępuje baseline ani playtestu wykonawczego.
-- Reguły strukturalne i kryteria efektu są wiążące; wartości balansowe oznaczone jako startowe mogą być dostrojone wyłącznie na podstawie danych.
+- Diagnoza kodu i modelu systemowego z pakietu źródłowego jest wystarczającą podstawą do zdefiniowania pierwszego buildu P0.
+- Reguły strukturalne są wiążące; wartości balansowe oznaczone jako startowe użytkownik może później dostroić na podstawie własnej oceny.
 - P0 jest naprawą uczciwości i czytelności istniejącej pętli, a nie obniżeniem docelowej trudności do pasywnego power fantasy.
 - Wszystkie trzy czyste ścieżki i hybrydy mają pozostać wykonalne, ale nie muszą mieć identycznego profilu trudności.
 - Mobile wymaga osobnego profilu dostępności i czytelności, nie tylko mniejszego budżetu obiektów.
-- `v0.3.1` jest baseline'em porównawczym dla danych P0.
 
 ## Rozstrzygnięcia etapu planowania
 
-Wszystkie pytania potrzebne do implementacji P0 zostały rozstrzygnięte. Kanoniczne decyzje dotyczące prezentacji zależności kart, koalescencji Souls, recovery `Ascendant`, zastępstw limitowanych ról, lokalnej telemetrii oraz sparowanych prób baseline/P0 znajdują się w [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](../docs/spec/prd-003-rebalans-p0-v0-4-0.md). Ten dokument pozostaje źródłem celu i kryteriów produktu, natomiast specyfikacja szczegółowa jest źródłem kontraktów implementacyjnych.
+Wszystkie pytania potrzebne do implementacji P0 zostały rozstrzygnięte. Kanoniczne decyzje dotyczące prezentacji zależności kart, koalescencji Souls, recovery `Ascendant` i zastępstw limitowanych ról znajdują się w [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](../docs/spec/prd-003-rebalans-p0-v0-4-0.md). Ten dokument pozostaje źródłem celu i kryteriów produktu, natomiast specyfikacja szczegółowa jest źródłem kontraktów implementacyjnych.
 
 ## Następny krok
 
-Rozpocząć od Milestone'u 33 z `ROADMAP.md`: wdrożyć lokalną obserwowalność runu bez zmiany zachowania baseline `v0.3.1`, a następnie zamrozić baseline w Milestone 34 przed implementacją zmian balansu.
+Rozpocząć od Milestone'u 33 z `ROADMAP.md`: wdrożyć losowy i powtarzalny seed.

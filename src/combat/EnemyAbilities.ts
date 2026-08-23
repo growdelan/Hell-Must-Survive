@@ -2,6 +2,19 @@ import type { WorldPoint } from "./Combat";
 
 export type PressureAbilityRole = "longbowman" | "priest" | "exorcist" | "paladin" | "siege-engine";
 export type EnemyAbilityPhase = "telegraph" | "active";
+export type AbilityZoneKind = "consecration" | "exorcism";
+export type AbilityZoneProfileId = "desktop" | "mobile";
+
+export function getAbilityZoneLimit(activeTimeMs: number, profileId: AbilityZoneProfileId): number | undefined {
+    const safeTimeMs = Number.isFinite(activeTimeMs) ? Math.max(0, activeTimeMs) : 0;
+    if (safeTimeMs < 360_000) {
+        return undefined;
+    }
+    if (profileId === "mobile") {
+        return safeTimeMs >= 540_000 ? 2 : 1;
+    }
+    return safeTimeMs >= 540_000 ? 3 : 2;
+}
 
 export interface EnemyAbilityDefinition {
     readonly role: PressureAbilityRole;
@@ -12,7 +25,8 @@ export interface EnemyAbilityDefinition {
 
 export type EnemyAbilityEffectDefinition =
     | { readonly kind: "projectile"; readonly speed: number; readonly damage: number }
-    | { readonly kind: "support"; readonly radius: number; readonly durationMs: number }
+    | { readonly kind: "support"; readonly radius: number; readonly durationMs: number; readonly heal: number;
+        readonly speedMultiplier: number; readonly attackCooldownMultiplier: number }
     | { readonly kind: "zone"; readonly radius: number; readonly durationMs: number; readonly tickMs: number;
         readonly damage: number; readonly speedMultiplier: number; readonly suppressesCorruption: boolean;
         readonly suppressesBrood: boolean }
@@ -41,25 +55,28 @@ export interface EnemyAbilityExecution {
 
 export const enemyAbilityDefinitions = {
     longbowman: {
-        role: "longbowman", telegraphMs: 700, cooldownMs: 1_900,
+        role: "longbowman", telegraphMs: 850, cooldownMs: 1_900,
         effect: { kind: "projectile", speed: 600, damage: 18 },
     },
     priestSupport: {
-        role: "priest", telegraphMs: 1_000, cooldownMs: 6_000,
-        effect: { kind: "support", radius: 230, durationMs: 4_000 },
+        role: "priest", telegraphMs: 1_200, cooldownMs: 6_500,
+        effect: {
+            kind: "support", radius: 210, durationMs: 3_200, heal: 20,
+            speedMultiplier: 1.10, attackCooldownMultiplier: 0.88,
+        },
     },
     priestConsecration: {
-        role: "priest", telegraphMs: 1_000, cooldownMs: 6_000,
+        role: "priest", telegraphMs: 1_200, cooldownMs: 6_500,
         effect: {
-            kind: "zone", radius: 160, durationMs: 3_000, tickMs: 750, damage: 12,
-            speedMultiplier: 0.75, suppressesCorruption: false, suppressesBrood: false,
+            kind: "zone", radius: 150, durationMs: 2_600, tickMs: 850, damage: 10,
+            speedMultiplier: 0.82, suppressesCorruption: false, suppressesBrood: false,
         },
     },
     exorcist: {
-        role: "exorcist", telegraphMs: 1_200, cooldownMs: 7_500,
+        role: "exorcist", telegraphMs: 1_400, cooldownMs: 8_000,
         effect: {
-            kind: "zone", radius: 220, durationMs: 4_000, tickMs: 800, damage: 14,
-            speedMultiplier: 0.70, suppressesCorruption: true, suppressesBrood: true,
+            kind: "zone", radius: 190, durationMs: 3_200, tickMs: 900, damage: 11,
+            speedMultiplier: 0.80, suppressesCorruption: true, suppressesBrood: true,
         },
     },
     paladin: {
@@ -74,6 +91,83 @@ export const enemyAbilityDefinitions = {
         effect: { kind: "siege-impact", gateDamage: 78, radius: 180, leviathanDamage: 50 },
     },
 } as const satisfies Readonly<Record<string, EnemyAbilityDefinition>>;
+
+export interface EnemyAbilityScheduleDefinition {
+    readonly firstCooldownMinMs: number;
+    readonly firstCooldownMaxMs: number;
+    readonly minimumStartGapMs: number;
+}
+
+export const enemyAbilityScheduleDefinitions: Readonly<Record<PressureAbilityRole, EnemyAbilityScheduleDefinition>> = {
+    longbowman: { firstCooldownMinMs: 1_200, firstCooldownMaxMs: 2_200, minimumStartGapMs: 700 },
+    priest: { firstCooldownMinMs: 2_400, firstCooldownMaxMs: 4_200, minimumStartGapMs: 1_200 },
+    exorcist: { firstCooldownMinMs: 2_800, firstCooldownMaxMs: 4_800, minimumStartGapMs: 1_800 },
+    paladin: { firstCooldownMinMs: 3_000, firstCooldownMaxMs: 4_500, minimumStartGapMs: 1_200 },
+    "siege-engine": { firstCooldownMinMs: 2_500, firstCooldownMaxMs: 4_000, minimumStartGapMs: 1_500 },
+};
+
+export function resolveFirstEnemyAbilityCooldown(role: PressureAbilityRole, randomValue: number): number {
+    const definition = enemyAbilityScheduleDefinitions[role];
+    const normalized = Number.isFinite(randomValue) ? Math.max(0, Math.min(1, randomValue)) : 0;
+    return definition.firstCooldownMinMs
+        + (definition.firstCooldownMaxMs - definition.firstCooldownMinMs) * normalized;
+}
+
+export interface EnemyAbilityStartCandidate {
+    readonly enemyId: number;
+    readonly role: PressureAbilityRole;
+    readonly plannedAtMs: number;
+}
+
+export interface EnemySupportBuff {
+    readonly remainingMs: number;
+    readonly speedMultiplier: number;
+    readonly attackCooldownMultiplier: number;
+}
+
+export function resolveEnemySupportMultipliers(
+    buffs: readonly EnemySupportBuff[],
+): { readonly speedMultiplier: number; readonly attackCooldownMultiplier: number } {
+    const active = buffs.filter((buff) => buff.remainingMs > 0);
+    return {
+        speedMultiplier: active.reduce((strongest, buff) => Math.max(strongest, buff.speedMultiplier), 1),
+        attackCooldownMultiplier: active.reduce(
+            (strongest, buff) => Math.min(strongest, buff.attackCooldownMultiplier),
+            1,
+        ),
+    };
+}
+
+export class EnemyAbilityScheduler {
+    private readonly lastStartByRole = new Map<PressureAbilityRole, number>();
+
+    public selectStarts(
+        candidates: readonly EnemyAbilityStartCandidate[],
+        activeTimeMs: number,
+    ): ReadonlySet<number> {
+        const now = Math.max(0, Number.isFinite(activeTimeMs) ? activeTimeMs : 0);
+        const starts = new Set<number>();
+        const startedRoles = new Set<PressureAbilityRole>();
+        const ordered = [...candidates].sort((left, right) =>
+            left.plannedAtMs - right.plannedAtMs
+            || (left.role < right.role ? -1 : left.role > right.role ? 1 : 0)
+            || left.enemyId - right.enemyId);
+
+        for (const candidate of ordered) {
+            if (candidate.plannedAtMs > now || startedRoles.has(candidate.role)) {
+                continue;
+            }
+            const lastStart = this.lastStartByRole.get(candidate.role) ?? Number.NEGATIVE_INFINITY;
+            if (now - lastStart < enemyAbilityScheduleDefinitions[candidate.role].minimumStartGapMs) {
+                continue;
+            }
+            starts.add(candidate.enemyId);
+            startedRoles.add(candidate.role);
+            this.lastStartByRole.set(candidate.role, now);
+        }
+        return starts;
+    }
+}
 
 export function getPriestAbility(useCount: number): EnemyAbilityDefinition {
     return Math.max(0, Math.floor(useCount)) % 2 === 0
@@ -185,6 +279,73 @@ export function resolveZoneTick(
 
 export interface PooledTimedEffect {
     readonly endsAtMs: number;
+}
+
+export interface CategorizedTimedEffect extends PooledTimedEffect {
+    readonly kind: string;
+    readonly startsAtMs: number;
+}
+
+export class CategorizedTimedEffectPool<T extends CategorizedTimedEffect> {
+    private readonly slots: Array<T | undefined>;
+
+    public constructor(capacity: number) {
+        this.slots = Array.from({ length: Math.max(0, Math.floor(capacity)) });
+    }
+
+    public acquire(effect: T, activeTimeMs: number, categoryLimit: number): "acquired" | "replaced" | "rejected" {
+        const safeLimit = Math.max(0, Math.floor(Number.isFinite(categoryLimit) ? categoryLimit : 0));
+        if (safeLimit === 0) {
+            return "rejected";
+        }
+        this.releaseExpired(activeTimeMs);
+        const sameCategorySlots = this.slots.flatMap((candidate, index) =>
+            candidate?.kind === effect.kind ? [{ effect: candidate, index }] : []);
+        if (sameCategorySlots.length >= safeLimit) {
+            const oldest = sameCategorySlots.reduce((current, candidate) =>
+                candidate.effect.startsAtMs < current.effect.startsAtMs
+                || (candidate.effect.startsAtMs === current.effect.startsAtMs && candidate.index < current.index)
+                    ? candidate
+                    : current);
+            this.slots[oldest.index] = effect;
+            return "replaced";
+        }
+        const freeSlot = this.slots.findIndex((candidate) => candidate === undefined);
+        if (freeSlot < 0) {
+            return "rejected";
+        }
+        this.slots[freeSlot] = effect;
+        return "acquired";
+    }
+
+    public active(activeTimeMs: number): T[] {
+        this.releaseExpired(activeTimeMs);
+        return this.slots.filter((effect): effect is T => effect !== undefined);
+    }
+
+    public enforceCategoryLimit(kind: T["kind"], activeTimeMs: number, categoryLimit: number): void {
+        const safeLimit = Math.max(0, Math.floor(Number.isFinite(categoryLimit) ? categoryLimit : 0));
+        this.releaseExpired(activeTimeMs);
+        const sameCategorySlots = this.slots.flatMap((candidate, index) =>
+            candidate?.kind === kind ? [{ effect: candidate, index }] : []);
+        sameCategorySlots.sort((left, right) =>
+            left.effect.startsAtMs - right.effect.startsAtMs || left.index - right.index);
+        for (const candidate of sameCategorySlots.slice(0, Math.max(0, sameCategorySlots.length - safeLimit))) {
+            this.slots[candidate.index] = undefined;
+        }
+    }
+
+    public clear(): void {
+        this.slots.fill(undefined);
+    }
+
+    private releaseExpired(activeTimeMs: number): void {
+        for (let index = 0; index < this.slots.length; index += 1) {
+            if (this.slots[index] !== undefined && this.slots[index]!.endsAtMs <= activeTimeMs) {
+                this.slots[index] = undefined;
+            }
+        }
+    }
 }
 
 export class TimedEffectPool<T extends PooledTimedEffect> {

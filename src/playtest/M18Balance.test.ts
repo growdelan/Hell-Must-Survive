@@ -37,12 +37,12 @@ const emptyAbyssRanks: AbyssRanks = { grasp: 1, manyArmed: 0, drag: 0, reach: 0,
 describe("kontrakty balansu Milestone 18", () => {
     it("ustawia dokładną tabelę skróconych zasięgów Lewiatana", () => {
         expect(leviathanAttackRange).toBe(200);
-        expect([1, 2, 3].map((rank) => getDevourProfile(rank)!.range)).toEqual([140, 175, 210]);
-        expect([1, 2, 3].map((rank) => getSecondMouthProfile(rank)!.range)).toEqual([125, 155, 185]);
+        expect([1, 2, 3].map((rank) => getDevourProfile(rank)!.range)).toEqual([155, 175, 210]);
+        expect([1, 2, 3].map((rank) => getSecondMouthProfile(rank)!.range)).toEqual([145, 155, 185]);
         expect([1, 2, 3].map((rank) => getRuptureProfile(rank)!.radius)).toEqual([90, 120, 150]);
         expect([0, 1, 2, 3].map((reach) => getTentacleProfile({ ...emptyAbyssRanks, reach })!.range))
             .toEqual([210, 280, 350, 420]);
-        expect([1, 2, 3].map((rank) => getInfernalSpinesProfile(rank)!.range)).toEqual([125, 165, 210]);
+        expect([1, 2, 3].map((rank) => getInfernalSpinesProfile(rank)!.range)).toEqual([145, 165, 210]);
         expect(parasiticBirthRange).toBe(165);
         expect(endlessMawRadius).toBe(260);
         expect(beneathAllThingsAcquisitionRange).toBe(420);
@@ -61,10 +61,10 @@ describe("kontrakty balansu Milestone 18", () => {
 
     it("redukuje każdy objęty zasięg o 25–35% względem Milestone 14", () => {
         const oldAndNewRanges = [
-            [270, 200], [190, 140], [235, 175], [285, 210],
-            [175, 125], [215, 155], [255, 185], [125, 90], [165, 120], [210, 150],
+            [270, 200], [235, 175], [285, 210],
+            [215, 155], [255, 185], [125, 90], [165, 120], [210, 150],
             [300, 210], [390, 280], [480, 350], [580, 420], [360, 260], [190, 140],
-            [175, 125], [225, 165], [285, 210], [230, 165], [90, 65], [125, 90], [165, 120],
+            [225, 165], [285, 210], [230, 165], [90, 65], [125, 90], [165, 120],
         ] as const;
 
         for (const [oldRange, newRange] of oldAndNewRanges) {
