@@ -118,7 +118,12 @@ import {
     type HellspawnRanks,
 } from "../progression/Hellspawn";
 import { resolveHybridTentacleHit } from "../progression/Hybrids";
-import { CrusadeDirector, getCrusadePhase, type CrusadeSpawnRequest } from "../crusade/CrusadeDirector";
+import {
+    CrusadeDirector,
+    CrusadePhasePopulationGate,
+    getCrusadePhase,
+    type CrusadeSpawnRequest,
+} from "../crusade/CrusadeDirector";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
     GabrielBattle,
@@ -286,6 +291,7 @@ export class RunScene extends Phaser.Scene {
     private nextEnemyId = 1;
     private nextSoulId = 1;
     private crusadeDirector!: CrusadeDirector;
+    private crusadePopulationGate!: CrusadePhasePopulationGate;
     private attackCooldownMs = 0;
     private leviathanProtectionMs = 0;
     private transformationProtectionUntilMs = 0;
@@ -528,6 +534,7 @@ export class RunScene extends Phaser.Scene {
             new SeededRandom(this.runSeed.streams.crusade),
             this.performanceProfile.id,
         );
+        this.crusadePopulationGate = new CrusadePhasePopulationGate(this.performanceProfile.id);
         this.developmentM9SmokeState = undefined;
         this.developmentM10SmokeState = undefined;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
@@ -1809,12 +1816,19 @@ export class RunScene extends Phaser.Scene {
     }
 
     private updateSpawns(): void {
-        const update = this.crusadeDirector.advance(this.session.getSnapshot().activeTimeMs);
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const update = this.crusadeDirector.advance(activeTimeMs);
         if (update.announcement !== undefined) {
             this.game.events.emit(gameEvents.crusadePhaseAnnounced, { name: update.announcement });
             this.emitAudioCue("phase-change");
         }
-        for (const spawn of update.spawns) {
+        const releasedSpawns = this.crusadePopulationGate.release(
+            activeTimeMs,
+            this.enemies.length,
+            this.performanceProfile.enemyLimit,
+            update.spawns,
+        );
+        for (const spawn of releasedSpawns) {
             if (this.enemies.length >= this.performanceProfile.enemyLimit) {
                 continue;
             }

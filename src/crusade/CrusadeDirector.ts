@@ -13,6 +13,7 @@ export interface CrusadePhaseDefinition {
     readonly spawnIntervalMs: Readonly<{ minimum: number; maximum: number }>;
     readonly regularGroupSize: Readonly<{ minimum: number; maximum: number }>;
     readonly openingWaveSize: number;
+    readonly regularDelayAfterOpeningMs?: number;
     readonly speedMultiplier: number;
     readonly spawns: readonly CrusadeSpawnWeight[];
     readonly announcement: string;
@@ -36,6 +37,19 @@ export interface CrusadeDirectorUpdate {
     readonly announcement?: string;
 }
 
+interface PopulationGateWindow {
+    readonly endsAtMs: number;
+    readonly maximumActiveEnemies: number;
+}
+
+interface PendingSpawnBatch {
+    readonly phaseId: CrusadePhaseDefinition["id"];
+    readonly groupKind: CrusadeSpawnRequest["groupKind"];
+    readonly scheduledAtMs: number;
+    readonly spawns: CrusadeSpawnRequest[];
+    populationWindowStarted: boolean;
+}
+
 export interface RandomSource {
     next(): number;
 }
@@ -45,7 +59,8 @@ export type CrusadeProfileId = "desktop" | "mobile";
 const phaseTimes = [
     { id: "first-crusade", name: "The First Crusade", startTimeMs: 0, endTimeMs: 180_000, announcement: "THE FIRST CRUSADE" },
     { id: "consecrated-host", name: "The Consecrated Host", startTimeMs: 180_000, endTimeMs: 360_000, announcement: "THE CONSECRATED HOST" },
-    { id: "inquisition", name: "The Inquisition", startTimeMs: 360_000, endTimeMs: 540_000, announcement: "THE INQUISITION" },
+    { id: "inquisition", name: "The Inquisition", startTimeMs: 360_000, endTimeMs: 390_000, announcement: "THE INQUISITION" },
+    { id: "inquisition", name: "The Inquisition", startTimeMs: 390_000, endTimeMs: 540_000, announcement: "THE INQUISITION" },
     { id: "holy-war-machine", name: "The Holy War Machine", startTimeMs: 540_000, endTimeMs: 720_000, announcement: "THE HOLY WAR MACHINE" },
     { id: "last-crusade", name: "The Last Crusade", startTimeMs: 720_000, endTimeMs: 840_000, announcement: "THE LAST CRUSADE" },
 ] as const;
@@ -64,10 +79,10 @@ const desktopPhases: readonly CrusadePhaseDefinition[] = [
     },
     {
         ...phaseTimes[1],
-        spawnIntervalMs: { minimum: 1_750, maximum: 2_050 },
+        spawnIntervalMs: { minimum: 1_850, maximum: 2_150 },
         regularGroupSize: { minimum: 4, maximum: 5 },
-        openingWaveSize: 10,
-        speedMultiplier: 1.03,
+        openingWaveSize: 8,
+        speedMultiplier: 1.02,
         spawns: [
             { role: "penitent", weight: 3 },
             { role: "crusader", weight: 2 },
@@ -77,47 +92,63 @@ const desktopPhases: readonly CrusadePhaseDefinition[] = [
     },
     {
         ...phaseTimes[2],
-        spawnIntervalMs: { minimum: 1_450, maximum: 1_750 },
+        spawnIntervalMs: { minimum: 1_900, maximum: 2_200 },
+        regularGroupSize: { minimum: 4, maximum: 5 },
+        openingWaveSize: 8,
+        regularDelayAfterOpeningMs: 3_500,
+        speedMultiplier: 1.04,
+        spawns: [
+            { role: "penitent", weight: 3 },
+            { role: "crusader", weight: 2 },
+            { role: "longbowman", weight: 3 },
+            { role: "templar", weight: 1 },
+            { role: "priest", weight: 1 },
+            { role: "exorcist", weight: 1 },
+        ],
+    },
+    {
+        ...phaseTimes[3],
+        spawnIntervalMs: { minimum: 1_600, maximum: 1_900 },
         regularGroupSize: { minimum: 5, maximum: 6 },
-        openingWaveSize: 14,
-        speedMultiplier: 1.06,
+        openingWaveSize: 0,
+        speedMultiplier: 1.04,
         spawns: [
             { role: "penitent", weight: 2 },
             { role: "crusader", weight: 2 },
             { role: "longbowman", weight: 3 },
             { role: "templar", weight: 1 },
-            { role: "priest", weight: 2 },
+            { role: "priest", weight: 1 },
             { role: "exorcist", weight: 2 },
-        ],
-    },
-    {
-        ...phaseTimes[3],
-        spawnIntervalMs: { minimum: 1_150, maximum: 1_400 },
-        regularGroupSize: { minimum: 6, maximum: 8 },
-        openingWaveSize: 20,
-        speedMultiplier: 1.09,
-        spawns: [
-            { role: "crusader", weight: 1 },
-            { role: "longbowman", weight: 3 },
-            { role: "templar", weight: 2 },
-            { role: "priest", weight: 2 },
-            { role: "exorcist", weight: 2 },
-            { role: "paladin", weight: 3 },
-            { role: "siege-engine", weight: 1 },
         ],
     },
     {
         ...phaseTimes[4],
-        spawnIntervalMs: { minimum: 900, maximum: 1_100 },
-        regularGroupSize: { minimum: 8, maximum: 10 },
-        openingWaveSize: 28,
-        speedMultiplier: 1.12,
+        spawnIntervalMs: { minimum: 1_300, maximum: 1_550 },
+        regularGroupSize: { minimum: 6, maximum: 7 },
+        openingWaveSize: 14,
+        speedMultiplier: 1.07,
         spawns: [
             { role: "crusader", weight: 1 },
             { role: "longbowman", weight: 3 },
             { role: "templar", weight: 2 },
-            { role: "priest", weight: 2 },
-            { role: "exorcist", weight: 3 },
+            { role: "priest", weight: 1 },
+            { role: "exorcist", weight: 2 },
+            { role: "paladin", weight: 2 },
+            { role: "siege-engine", weight: 1 },
+        ],
+    },
+    {
+        ...phaseTimes[5],
+        spawnIntervalMs: { minimum: 1_050, maximum: 1_300 },
+        regularGroupSize: { minimum: 7, maximum: 9 },
+        openingWaveSize: 20,
+        speedMultiplier: 1.10,
+        spawns: [
+            { role: "crusader", weight: 1 },
+            { role: "longbowman", weight: 3 },
+            { role: "templar", weight: 2 },
+            { role: "priest", weight: 1 },
+            { role: "exorcist", weight: 2 },
             { role: "paladin", weight: 3 },
             { role: "siege-engine", weight: 2 },
         ],
@@ -126,45 +157,55 @@ const desktopPhases: readonly CrusadePhaseDefinition[] = [
 
 const mobilePhases: readonly CrusadePhaseDefinition[] = [
     {
-        ...phaseTimes[0], spawnIntervalMs: { minimum: 2_000, maximum: 2_400 },
+        ...phaseTimes[0], spawnIntervalMs: { minimum: 2_100, maximum: 2_500 },
         regularGroupSize: { minimum: 2, maximum: 3 }, openingWaveSize: 6, speedMultiplier: 1,
         spawns: [{ role: "penitent", weight: 3 }, { role: "crusader", weight: 1 }],
     },
     {
-        ...phaseTimes[1], spawnIntervalMs: { minimum: 1_800, maximum: 2_100 },
-        regularGroupSize: { minimum: 3, maximum: 4 }, openingWaveSize: 8, speedMultiplier: 1.03,
+        ...phaseTimes[1], spawnIntervalMs: { minimum: 1_950, maximum: 2_250 },
+        regularGroupSize: { minimum: 3, maximum: 4 }, openingWaveSize: 7, speedMultiplier: 1.02,
         spawns: [
             { role: "penitent", weight: 2 }, { role: "crusader", weight: 2 },
-            { role: "longbowman", weight: 3 }, { role: "templar", weight: 2 },
+            { role: "longbowman", weight: 3 }, { role: "templar", weight: 1 },
         ],
     },
     {
-        ...phaseTimes[2], spawnIntervalMs: { minimum: 1_550, maximum: 1_850 },
-        regularGroupSize: { minimum: 4, maximum: 5 }, openingWaveSize: 10, speedMultiplier: 1.06,
+        ...phaseTimes[2], spawnIntervalMs: { minimum: 2_000, maximum: 2_300 },
+        regularGroupSize: { minimum: 3, maximum: 4 }, openingWaveSize: 7,
+        regularDelayAfterOpeningMs: 3_500, speedMultiplier: 1.04,
+        spawns: [
+            { role: "penitent", weight: 2 }, { role: "crusader", weight: 2 },
+            { role: "longbowman", weight: 3 }, { role: "templar", weight: 1 },
+            { role: "priest", weight: 1 }, { role: "exorcist", weight: 1 },
+        ],
+    },
+    {
+        ...phaseTimes[3], spawnIntervalMs: { minimum: 1_750, maximum: 2_050 },
+        regularGroupSize: { minimum: 4, maximum: 5 }, openingWaveSize: 0, speedMultiplier: 1.04,
         spawns: [
             { role: "penitent", weight: 1 }, { role: "crusader", weight: 1 },
-            { role: "longbowman", weight: 3 }, { role: "templar", weight: 2 },
-            { role: "priest", weight: 3 }, { role: "exorcist", weight: 2 },
+            { role: "longbowman", weight: 3 }, { role: "templar", weight: 1 },
+            { role: "priest", weight: 2 }, { role: "exorcist", weight: 1 },
         ],
     },
     {
-        ...phaseTimes[3], spawnIntervalMs: { minimum: 1_300, maximum: 1_550 },
-        regularGroupSize: { minimum: 5, maximum: 6 }, openingWaveSize: 14, speedMultiplier: 1.09,
+        ...phaseTimes[4], spawnIntervalMs: { minimum: 1_450, maximum: 1_750 },
+        regularGroupSize: { minimum: 5, maximum: 6 }, openingWaveSize: 11, speedMultiplier: 1.07,
         spawns: [
             { role: "crusader", weight: 1 }, { role: "longbowman", weight: 3 },
-            { role: "templar", weight: 2 }, { role: "priest", weight: 2 },
-            { role: "exorcist", weight: 3 }, { role: "paladin", weight: 3 },
+            { role: "templar", weight: 2 }, { role: "priest", weight: 1 },
+            { role: "exorcist", weight: 2 }, { role: "paladin", weight: 2 },
+            { role: "siege-engine", weight: 1 },
+        ],
+    },
+    {
+        ...phaseTimes[5], spawnIntervalMs: { minimum: 1_200, maximum: 1_450 },
+        regularGroupSize: { minimum: 6, maximum: 7 }, openingWaveSize: 15, speedMultiplier: 1.10,
+        spawns: [
+            { role: "crusader", weight: 1 }, { role: "longbowman", weight: 3 },
+            { role: "templar", weight: 2 }, { role: "priest", weight: 1 },
+            { role: "exorcist", weight: 2 }, { role: "paladin", weight: 3 },
             { role: "siege-engine", weight: 2 },
-        ],
-    },
-    {
-        ...phaseTimes[4], spawnIntervalMs: { minimum: 1_050, maximum: 1_250 },
-        regularGroupSize: { minimum: 6, maximum: 7 }, openingWaveSize: 20, speedMultiplier: 1.12,
-        spawns: [
-            { role: "crusader", weight: 1 }, { role: "longbowman", weight: 3 },
-            { role: "templar", weight: 2 }, { role: "priest", weight: 2 },
-            { role: "exorcist", weight: 3 }, { role: "paladin", weight: 4 },
-            { role: "siege-engine", weight: 3 },
         ],
     },
 ] as const;
@@ -177,6 +218,131 @@ export const crusadeProfiles: Readonly<Record<CrusadeProfileId, readonly Crusade
 export const crusadePhases = crusadeProfiles.desktop;
 
 export const lastCrusadePeakTimesMs = [750_000, 790_000, 830_000] as const;
+
+export class CrusadePhasePopulationGate {
+    private readonly pendingBatches: PendingSpawnBatch[] = [];
+    private window: PopulationGateWindow | undefined;
+    private drainingBacklog = false;
+    private nextBacklogReleaseAtMs: number | undefined;
+    private inquisitionRegularBlockedUntilMs = 0;
+
+    public constructor(private readonly profileId: CrusadeProfileId = "desktop") {}
+
+    public release(
+        activeTimeMs: number,
+        activeEnemyCount: number,
+        enemyLimit: number,
+        spawns: readonly CrusadeSpawnRequest[],
+    ): readonly CrusadeSpawnRequest[] {
+        const safeActiveTimeMs = Number.isFinite(activeTimeMs) ? Math.max(0, activeTimeMs) : 0;
+        const safeActiveEnemyCount = Number.isFinite(activeEnemyCount) ? Math.max(0, Math.floor(activeEnemyCount)) : 0;
+        const safeEnemyLimit = Number.isFinite(enemyLimit) ? Math.max(0, Math.floor(enemyLimit)) : 0;
+        this.enqueue(spawns);
+        if (!this.drainingBacklog && this.pendingBatches.some((batch) => this.isNamedOpening(batch))) {
+            this.drainingBacklog = true;
+        }
+        if (!this.drainingBacklog) {
+            return this.takeAllPending();
+        }
+
+        const batch = this.pendingBatches[0];
+        if (batch === undefined) {
+            if (this.window !== undefined && safeActiveTimeMs <= this.window.endsAtMs) {
+                return [];
+            }
+            this.resetDrain();
+            return [];
+        }
+        if (this.isNamedOpening(batch) && !batch.populationWindowStarted) {
+            batch.populationWindowStarted = true;
+            this.window = {
+                endsAtMs: safeActiveTimeMs + 5_000,
+                maximumActiveEnemies: Math.floor(safeActiveEnemyCount * 1.3),
+            };
+            this.nextBacklogReleaseAtMs = undefined;
+        }
+        if (batch.groupKind === "regular"
+            && batch.phaseId === "inquisition"
+            && safeActiveTimeMs < this.inquisitionRegularBlockedUntilMs) {
+            return [];
+        }
+
+        if (this.window !== undefined && safeActiveTimeMs <= this.window.endsAtMs) {
+            const maximumActiveEnemies = Math.min(this.window.maximumActiveEnemies, safeEnemyLimit);
+            const availableSlots = Math.max(0, maximumActiveEnemies - safeActiveEnemyCount);
+            return this.releaseFromBatch(batch, availableSlots, safeActiveTimeMs);
+        }
+
+        this.window = undefined;
+        if (this.nextBacklogReleaseAtMs !== undefined && safeActiveTimeMs < this.nextBacklogReleaseAtMs) {
+            return [];
+        }
+
+        const phase = getCrusadePhase(safeActiveTimeMs, this.profileId);
+        const availableSlots = Math.max(0, safeEnemyLimit - safeActiveEnemyCount);
+        const releaseCount = Math.min(availableSlots, phase.regularGroupSize.maximum);
+        this.nextBacklogReleaseAtMs = safeActiveTimeMs + phase.spawnIntervalMs.minimum;
+        return this.releaseFromBatch(batch, releaseCount, safeActiveTimeMs);
+    }
+
+    private enqueue(spawns: readonly CrusadeSpawnRequest[]): void {
+        for (const spawn of spawns) {
+            const previous = this.pendingBatches[this.pendingBatches.length - 1];
+            if (previous !== undefined
+                && previous.scheduledAtMs === spawn.scheduledAtMs
+                && previous.phaseId === spawn.phaseId
+                && previous.groupKind === spawn.groupKind) {
+                previous.spawns.push(spawn);
+                continue;
+            }
+            this.pendingBatches.push({
+                phaseId: spawn.phaseId,
+                groupKind: spawn.groupKind,
+                scheduledAtMs: spawn.scheduledAtMs,
+                spawns: [spawn],
+                populationWindowStarted: false,
+            });
+        }
+    }
+
+    private releaseFromBatch(
+        batch: PendingSpawnBatch,
+        limit: number,
+        activeTimeMs: number,
+    ): readonly CrusadeSpawnRequest[] {
+        const released = batch.spawns.splice(0, Math.max(0, limit));
+        if (batch.spawns.length > 0) {
+            return released;
+        }
+        this.pendingBatches.shift();
+        if (this.isInquisitionOpening(batch)) {
+            this.inquisitionRegularBlockedUntilMs = activeTimeMs + 3_500;
+        }
+        if (this.pendingBatches.length === 0
+            && (this.window === undefined || activeTimeMs > this.window.endsAtMs)) {
+            this.resetDrain();
+        }
+        return released;
+    }
+
+    private takeAllPending(): readonly CrusadeSpawnRequest[] {
+        return this.pendingBatches.splice(0).flatMap((batch) => batch.spawns);
+    }
+
+    private resetDrain(): void {
+        this.drainingBacklog = false;
+        this.window = undefined;
+        this.nextBacklogReleaseAtMs = undefined;
+    }
+
+    private isNamedOpening(batch: PendingSpawnBatch): boolean {
+        return batch.groupKind === "opening-wave" && batch.scheduledAtMs > 500;
+    }
+
+    private isInquisitionOpening(batch: PendingSpawnBatch): boolean {
+        return this.isNamedOpening(batch) && batch.phaseId === "inquisition";
+    }
+}
 
 export function getCrusadePhase(
     activeTimeMs: number,
@@ -228,10 +394,21 @@ export class CrusadeDirector {
                 break;
             }
 
+            const openingTransitionWindowMs = openingPhase?.regularDelayAfterOpeningMs ?? 0;
+            if (regularAtMs < openingAtMs && regularAtMs > openingAtMs - openingTransitionWindowMs) {
+                this.nextRegularGroupAtMs = openingAtMs;
+                continue;
+            }
+
             if (openingAtMs <= regularAtMs) {
-                spawns.push(...this.createOpeningWave(openingPhase!, openingAtMs));
+                if (openingPhase!.openingWaveSize > 0) {
+                    spawns.push(...this.createOpeningWave(openingPhase!, openingAtMs));
+                }
                 this.nextOpeningPhaseIndex += 1;
-                this.nextRegularGroupAtMs = openingAtMs + this.selectInterval(openingPhase!);
+                if (openingPhase!.openingWaveSize > 0) {
+                    this.nextRegularGroupAtMs = openingAtMs
+                        + (openingPhase!.regularDelayAfterOpeningMs ?? this.selectInterval(openingPhase!));
+                }
             } else if (peakAtMs <= regularAtMs) {
                 spawns.push(...this.createPeakWave(peakAtMs));
                 this.nextPeakIndex += 1;

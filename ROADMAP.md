@@ -54,7 +54,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: efekt nie może uruchomić się podczas pauzy, przerywać zachowań przeciwnika, umożliwiać campingu ani ukrywać zaniedbania Wrót.
 - Wynik: pierwsze `Awakens` i `Ascendant` kolejkują profile recovery uruchamiane dopiero po zamknięciu całego łańcucha wyborów. Recovery leczy wyłącznie Lewiatana, usuwa czasowe slow, daje ochronę liczoną aktywnym czasem i deterministycznie odpycha zwykłych oraz elity bez naruszania granic świata i Wrót; Gabriel pozostaje nieruchomy, a zachowania, telegrafy, strefy i cooldowny nie są resetowane. Po review domknięto ruch do, od i stycznie względem wszystkich boków i narożników Wrót, testowalny plan integracji recovery oraz agregację obrażeń Gabriela pod ochroną. Walidacja: 42 pliki, 326 testów, TypeScript, build Vite oraz smoke `Gluttony Awakens` z leczeniem 418→420, niezmienionym HP Wrót 590, widoczną falą recovery i bez błędów konsoli.
 
-### Milestone 37 — przejście The Inquisition i profile naporu P0 (`planned`)
+### Milestone 37 — przejście The Inquisition i profile naporu P0 (`done`)
 
 - Cel: granica 6:00 wprowadza nowy problem warstwowo zamiast tworzyć skumulowaną ścianę.
 - Zakres: pełne tabele grup, interwałów, otwarć, szybkości i wag desktop/mobile, osobny przedział 6:00–6:30 oraz przerwa 3,5 s po otwarciu The Inquisition.
@@ -62,6 +62,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: w pierwszych 5 s fazy powstaje najwyżej 13/11 jednostek, w 5:55–6:05 najwyżej 18/15, a żadna granica fazy nie zwiększa aktywnej populacji o ponad 30% w 5 s.
 - Walidacja: seedowane testy harmonogramu obu profili, granic faz i przeskoków czasu oraz `./scripts/verify.sh`.
 - Ryzyka i zależności: zmiana definicji przedziałów nie może podwójnie uruchamiać otwarcia ani przesuwać harmonogramu podczas pauzy.
+- Wynik: profile desktop/mobile używają pełnych tabel P0 oraz osobnego przedziału 6:00–6:30 bez ponownego otwarcia o 6:30. Otwarcie The Inquisition ma 8/7 jednostek, lokalne okno przejściowe odracza regularne grupy tuż przed granicą, a pierwsza grupa po otwarciu czeka dokładnie 3,5 s od faktycznego wypuszczenia całej fali otwierającej. Gate populacyjny zachowuje batchowe granice grup i otwarć, odracza nadmiar requestów przez osobne 5 s na każdej nazwanej granicy fazy i utrzymuje aktywną populację na poziomie najwyżej 130% stanu wejściowego; historyczne otwarcia wykryte po dużym lub wielofazowym skoku uruchamiają własne okna od chwili dojścia do czoła kolejki, a backlog jest opróżniany najwyżej jedną maksymalną grupą na minimalny interwał i tylko do capu profilu. Testy 100 seedów na profil potwierdzają limity 13/11 i 18/15, deterministyczność przy przeskokach czasu oraz brak przesunięcia podczas pauzy. Po review dodano testy niepustej pierwszej grupy, pauzy, wszystkich granic, dużych i wielofazowych skoków, produkcyjnej przerwy 3,5 s, warstwowego opróżniania i zachowania requestów przy capie. Walidacja: 42 pliki, 334 testy, TypeScript i build Vite; manualny smoke pominięto na prośbę użytkownika.
 
 ### Milestone 38 — limity ról i fazowa presja na Wrota (`planned`)
 
