@@ -19,6 +19,34 @@ function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]):
 }
 
 describe("RunSession", () => {
+    it("udostępnia stan Gate Fortifications w snapshotcie i resetuje go w nowym runie", () => {
+        const session = new RunSession();
+
+        expect(session.applyGateUpgrade("hellfire_moat")).toBe(true);
+        expect(session.applyGateUpgrade("hellfire_moat")).toBe(true);
+        expect(session.ascendGateFortifications()).toBe(true);
+        expect(session.getSnapshot().gateFortifications).toEqual({
+            upgrades: { hellfire_moat: 2 },
+            draftsCompleted: 2,
+            ascended: true,
+        });
+
+        const restarted = new RunSession();
+        expect(restarted.getSnapshot().gateFortifications).toEqual({
+            upgrades: {},
+            draftsCompleted: 0,
+            ascended: false,
+        });
+    });
+
+    it("blokuje zmiany Gate Fortifications po zakończeniu runu", () => {
+        const session = new RunSession();
+        session.defeatBoss();
+
+        expect(session.applyGateUpgrade("brand_of_ruin")).toBe(false);
+        expect(session.ascendGateFortifications()).toBe(false);
+    });
+
     it("zaczyna od trzech rdzeni i raportuje karty zalegalizowane przez pierwszy wybór", () => {
         const devour = new RunSession(undefined, 3301);
         devour.collectSouls(40);

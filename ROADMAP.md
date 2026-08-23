@@ -12,12 +12,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 44 — model progresji Gate Fortifications
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dostarczyć autorytatywny, resetowalny stan runu i jedną tabelę danych dziewięciu ulepszeń z trzema rangami.
 - **Kryteria akceptacji:** wszystkie identyfikatory i liczby PRD są typowane; wybór przechodzi wyłącznie 0→I→II→III; Rank IV, nieznany identyfikator i piąty draft są odrzucane; snapshot pokazuje rangi, `draftsCompleted` i `ascended`.
 - **Zakres:** `GateUpgradeDefinition`, `GateFortificationState`, integracja snapshotu/restartu i niezmienne dane rang; kontrakt lokalnego podsumowania bez runtime'u walki.
 - **Poza zakresem:** losowanie ofert, modal, efekty bojowe, Ascension i ResultScene.
-- **Walidacja:** testy tabeli, przejść rang, niemutowalności, resetu i zgodności wszystkich wartości z PRD; `./scripts/verify.sh`.
+- **Walidacja:** testy tabeli, przejść rang, niemutowalności, resetu i zgodności wszystkich wartości z PRD; `./scripts/verify.sh` — OK, 47 plików testowych i 378 testów.
 - **Ryzyka / zależności:** fundament Milestone'ów 45–59; nie wolno duplikować parametrów w `RunScene`.
 
 ### Milestone 45 — deterministyczny Gate Draft

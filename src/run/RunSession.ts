@@ -23,6 +23,7 @@ import {
     type CorruptionSpecialization,
 } from "../corruption/CorruptionProgression";
 import { getCrimsonLeviathanDamageMultiplier, getCrimsonRegeneration } from "../corruption/CorruptionSpecializations";
+import { GateFortificationState, type GateFortificationSnapshot } from "./GateFortificationState";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -67,6 +68,7 @@ export interface RunSnapshot {
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
     readonly corruption: CorruptionSnapshot;
+    readonly gateFortifications: GateFortificationSnapshot;
     readonly lossReason?: LossReason;
 }
 
@@ -144,6 +146,7 @@ export class RunSession {
     private ascendantPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
     private readonly corruption = new CorruptionProgression();
+    private readonly gateFortifications = new GateFortificationState();
     public readonly runId = nextRunId++;
 
     public constructor(
@@ -368,6 +371,20 @@ export class RunSession {
         this.corruption.updateBonusState(bonusState);
     }
 
+    public applyGateUpgrade(upgradeId: string): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        return this.gateFortifications.applyUpgrade(upgradeId);
+    }
+
+    public ascendGateFortifications(): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        return this.gateFortifications.ascend();
+    }
+
     public chooseCorruptionSpecialization(specialization: CorruptionSpecialization): boolean {
         if (this.isEnded()) {
             return false;
@@ -421,6 +438,7 @@ export class RunSession {
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
             corruption: this.corruption.getSnapshot(),
+            gateFortifications: this.gateFortifications.getSnapshot(),
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),
         };
     }
