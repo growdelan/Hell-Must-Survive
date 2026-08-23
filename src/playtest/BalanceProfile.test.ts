@@ -20,8 +20,8 @@ describe("profil balansu wewnętrznego playtestu", () => {
     it("skaluje dodatnią nagrodę Souls dokładnie przez profil i zachowuje minimum jeden", () => {
         expect(playtestBalanceProfile).toMatchObject({
             soulsRewardMultiplier: 0.65,
-            firstLevelSouls: 40,
-            levelSoulGrowth: 30,
+            firstLevelSouls: 35,
+            levelSoulGrowth: 31,
         });
         expect(scaleSoulsReward(20, playtestBalanceProfile.soulsRewardMultiplier)).toBe(13);
         expect(scaleSoulsReward(1, playtestBalanceProfile.soulsRewardMultiplier)).toBe(1);

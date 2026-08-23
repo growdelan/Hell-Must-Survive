@@ -272,16 +272,16 @@ describe("RunSession", () => {
         expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 0, phase: "playing" });
     });
 
-    it("używa progów 40, 70 i 100 oraz zachowuje nadmiar Souls", () => {
+    it("używa progów 35, 66 i 97 oraz zachowuje nadmiar Souls", () => {
         const session = new RunSession(undefined, 12);
 
-        session.collectSouls(209);
+        session.collectSouls(197);
 
         expect(session.getSnapshot()).toMatchObject({
             level: 3,
             pendingLevelUps: 2,
-            souls: 99,
-            soulsForNextLevel: 100,
+            souls: 96,
+            soulsForNextLevel: 97,
         });
     });
 

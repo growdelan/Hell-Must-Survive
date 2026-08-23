@@ -34,7 +34,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: zależy od Milestone'u 33; dodatkowe copy nie może przepełniać kart ani sugerować, że `Infernal Spines` jest źródłem Hellspawnów.
 - Wynik: pierwsza oferta zawiera trzy seedowane rdzenie, a maszynowe prerekwizyty usuwają martwe karty i rozróżniają pięć źródeł Hellspawnów od `Infernal Spines`. Do pierwszego `Awakens` polityka slotów chroni prowadzącą ścieżkę, samodzielnie działającą kartę i termin hybrydy. Karty pokazują etykiety wymagań, a odblokowania kolejnych rdzeni są agregowane i ogłaszane po zamknięciu całej kolejki wyborów; sześć pierwszych rang używa profilu P0. Walidacja: 40 plików, 301 testów, TypeScript, build Vite oraz smoke test 1280×720, mobilnego viewportu 800×450 i skumulowanych level-upów z dwoma rdzeniami bez błędów konsoli.
 
-### Milestone 35 — bezstratne Souls i krzywa wczesnej progresji (`planned`)
+### Milestone 35 — bezstratne Souls i krzywa wczesnej progresji (`done`)
 
 - Cel: limit encji nie usuwa progresji, a pierwsze wybory przychodzą wcześniej bez przyspieszenia pełnego buildu.
 - Zakres: bilans Souls w obrębie runu, koalescencja przy spawnie od progów 116/77 w promieniu 120 px, globalny fallback przy capie, bezpośrednie zaliczenie wartości przy braku orba, skale 1,00/1,15/1,35/1,55, pickup 48, magnet 230, szybkość 420 i progi 35/31.
@@ -42,6 +42,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: `soulsProduced = soulsCollected + soulsOnArena` i `soulsLost = 0`; remis wybiera najniższe ID, scalenie nie przesuwa orba, skala nie zmienia zasięgu zbierania, a liczba encji nie przekracza limitu.
 - Walidacja: testy obu progów, promienia, remisów, globalnego merge, pustego poola, bilansu, prezentacji, wielokrotnych level-upów i pojedynczego skalowania, `./scripts/verify.sh`, smoke gęstych orbów.
 - Ryzyka i zależności: wyszukiwanie wykonuje się tylko przy spawnie, a scalenie nie może stworzyć niezbieralnej wartości ani ułatwić mechanicznie dużego orba.
+- Wynik: deterministyczna koalescencja zachowuje pełną wartość przy miękkim i twardym limicie, ledger utrzymuje zerową stratę, a skondensowane orby zmieniają wyłącznie prezentację. Profil używa progów 35/31 oraz zasięgów 48/230 i szybkości 420. Walidacja: 41 plików, 312 testów, TypeScript, build Vite oraz smoke 200 dropów z 116 encjami, bilansem 2600/0/2600/0 i bez błędów konsoli.
 
 ### Milestone 36 — recovery transformacji (`planned`)
 

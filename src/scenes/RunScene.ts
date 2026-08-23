@@ -167,6 +167,7 @@ import {
 } from "../playtest/PlaytestScenarios";
 import { availableUpgrades } from "../progression/Upgrades";
 import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
+import { decideSoulSpawn, getSoulPresentation, SoulLedger } from "../progression/Souls";
 import { shouldPauseForPortrait } from "../playtest/MobileOrientation";
 
 const worldWidth = 2400;
@@ -229,8 +230,10 @@ interface ActiveCorruptionOffenseEffect extends CorruptionOffenseEffect {
 }
 
 interface SoulEntity {
+    readonly id: number;
     readonly image: Phaser.Physics.Arcade.Image;
-    readonly value: number;
+    readonly baseScale: number;
+    value: number;
 }
 
 interface DevelopmentM9SmokeState {
@@ -270,10 +273,12 @@ export class RunScene extends Phaser.Scene {
     private session!: RunSession;
     private enemies: EnemyEntity[] = [];
     private souls: SoulEntity[] = [];
+    private soulLedger = new SoulLedger();
     private soulPool!: Phaser.Physics.Arcade.Group;
     private enemyPool!: Phaser.Physics.Arcade.Group;
     private attackGraphics!: Phaser.GameObjects.Graphics;
     private nextEnemyId = 1;
+    private nextSoulId = 1;
     private crusadeDirector!: CrusadeDirector;
     private attackCooldownMs = 0;
     private leviathanProtectionMs = 0;
@@ -390,6 +395,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM9Smoke();
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
+        this.installDevelopmentM35Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -504,7 +510,9 @@ export class RunScene extends Phaser.Scene {
         }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers);
         this.enemies = [];
         this.souls = [];
+        this.soulLedger = new SoulLedger();
         this.nextEnemyId = 1;
+        this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
             new SeededRandom(this.runSeed.streams.crusade),
             this.performanceProfile.id,
@@ -2135,42 +2143,73 @@ export class RunScene extends Phaser.Scene {
     }
 
     private spawnSoul(x: number, y: number, baseValue: number): void {
-        if (this.souls.length >= this.performanceProfile.soulLimit) {
-            return;
-        }
         const value = scaleSoulsReward(baseValue, playtestBalanceProfile.soulsRewardMultiplier);
         if (value <= 0) {
+            return;
+        }
+        this.soulLedger.recordProduced(value);
+        const decision = decideSoulSpawn(
+            x,
+            y,
+            this.souls.map((soul) => ({ id: soul.id, x: soul.image.x, y: soul.image.y })),
+            this.performanceProfile.soulLimit,
+            120,
+        );
+        if (decision.kind === "merge") {
+            const target = this.souls.find((soul) => soul.id === decision.targetId)!;
+            target.value += value;
+            this.applySoulPresentation(target);
+            return;
+        }
+        if (decision.kind === "collect-directly") {
+            this.collectSoulValue(value);
             return;
         }
         const texture = this.proceduralArt ? "soul-placeholder" : worldTextureKeys.soul;
         const image = this.soulPool.get(x, y, texture) as Phaser.Physics.Arcade.Image | null;
         if (image === null) {
+            const target = decideSoulSpawn(x, y, this.souls.map((soul) => ({
+                id: soul.id,
+                x: soul.image.x,
+                y: soul.image.y,
+            })), 0, 120);
+            if (target.kind === "merge") {
+                const soul = this.souls.find((candidate) => candidate.id === target.targetId)!;
+                soul.value += value;
+                this.applySoulPresentation(soul);
+            } else {
+                this.collectSoulValue(value);
+            }
             return;
         }
         image.enableBody(true, x, y, true, true).setDepth(2);
         if (this.proceduralArt) {
+            image.setScale(1);
             image.setCircle(10);
         } else {
             this.setRasterCircle(image, 30, 10);
         }
-        this.souls.push({ image, value });
+        const soul = { id: this.nextSoulId++, image, baseScale: image.scaleX, value };
+        this.souls.push(soul);
+        this.applySoulPresentation(soul);
     }
 
     private updateSouls(_delta: number): void {
         const remaining: SoulEntity[] = [];
         for (const soul of this.souls) {
             const distance = distanceBetween(soul.image, this.leviathan);
-            if (distance <= 42) {
+            if (distance <= 48) {
+                this.tweens.killTweensOf(soul.image);
                 soul.image.disableBody(true, true);
                 const previousLevel = this.session.getSnapshot().level;
-                this.session.collectSouls(soul.value);
+                this.collectSoulValue(soul.value);
                 this.emitAudioCue("souls");
                 if (this.session.getSnapshot().level > previousLevel) {
                     this.emitAudioCue("level-up");
                 }
             } else {
-                if (distance <= 190) {
-                    const velocity = velocityTowardsTarget(soul.image, this.leviathan, 340);
+                if (distance <= 230) {
+                    const velocity = velocityTowardsTarget(soul.image, this.leviathan, 420);
                     soul.image.setVelocity(velocity.x, velocity.y);
                 } else {
                     soul.image.setVelocity(0, 0);
@@ -2179,6 +2218,25 @@ export class RunScene extends Phaser.Scene {
             }
         }
         this.souls = remaining;
+    }
+
+    private collectSoulValue(value: number): void {
+        this.soulLedger.recordCollected(value);
+        this.session.collectSouls(value);
+    }
+
+    private applySoulPresentation(soul: SoulEntity): void {
+        const presentation = getSoulPresentation(soul.value);
+        this.tweens.killTweensOf(soul.image);
+        const displayScale = soul.baseScale * presentation.scale;
+        soul.image.setScale(displayScale);
+        this.tweens.add({
+            targets: soul.image,
+            scale: displayScale * (1 + presentation.pulseStrength),
+            duration: presentation.pulseStrength > 0.06 ? 420 : 650,
+            yoyo: true,
+            repeat: -1,
+        });
     }
 
     private openUpgradeChoice(): void {
@@ -2766,6 +2824,28 @@ export class RunScene extends Phaser.Scene {
             this.damageGabriel(1_250, true, { x: 400, y: 400 }, "debug");
         });
         this.developmentKeys = [leviathanLossKey, gateLossKey, offscreenGateKey, levelUpKey, bossDamageKey];
+    }
+
+    private installDevelopmentM35Smoke(): void {
+        if (!import.meta.env.DEV || new URLSearchParams(window.location.search).get("m35Smoke") !== "1") {
+            return;
+        }
+        const origin = { x: 800, y: 600 };
+        for (let index = 0; index < 116; index += 1) {
+            this.spawnSoul(origin.x + index % 12 * 18, origin.y + Math.floor(index / 12) * 18, 20);
+        }
+        for (let index = 116; index < 200; index += 1) {
+            this.spawnSoul(origin.x, origin.y, 20);
+        }
+        const largestSoulValue = Math.max(...this.souls.map((soul) => soul.value));
+        console.info("[M35_SMOKE]", JSON.stringify({
+            spawnedDrops: 200,
+            activeEntities: this.souls.length,
+            soulLimit: this.performanceProfile.soulLimit,
+            largestSoulValue,
+            largestSoulScale: getSoulPresentation(largestSoulValue).scale,
+            ledger: this.soulLedger.getSnapshot(),
+        }));
     }
 
     private cleanup(): void {

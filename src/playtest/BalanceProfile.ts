@@ -8,8 +8,8 @@ export interface RunBalanceProfile {
 
 export const playtestBalanceProfile: RunBalanceProfile = Object.freeze({
     soulsRewardMultiplier: 0.65,
-    firstLevelSouls: 40,
-    levelSoulGrowth: 30,
+    firstLevelSouls: 35,
+    levelSoulGrowth: 31,
     incomingLeviathanDamageMultiplier: 0.16,
     incomingGateDamageMultiplier: 0.22,
 });
