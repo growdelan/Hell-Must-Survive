@@ -18,6 +18,7 @@ import { availableUpgrades } from "../progression/Upgrades";
 import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
 import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "../presentation/ChoiceModalPolicy";
 import { corruptionChoiceLayout } from "../presentation/CorruptionArt";
+import { getCorruptionChoiceText } from "../presentation/CorruptionChoicePresentation";
 
 import {
     gameEvents,
@@ -648,14 +649,14 @@ export class HudScene extends Phaser.Scene {
             const text = this.add.text(
                 x,
                 textureKey === undefined ? 245 : corruptionChoiceLayout.textY,
-                `${index + 1}  •  ${option.name}\n\n${option.description}`,
+                getCorruptionChoiceText(index, option),
                 {
                 align: "center",
                 color: "#f7edf4",
                 fontFamily: "system-ui, sans-serif",
-                fontSize: "20px",
+                fontSize: `${corruptionChoiceLayout.choiceFontSize}px`,
                 fontStyle: "bold",
-                lineSpacing: 7,
+                lineSpacing: corruptionChoiceLayout.choiceLineSpacing,
                 wordWrap: { width: 300 },
                 },
             ).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);

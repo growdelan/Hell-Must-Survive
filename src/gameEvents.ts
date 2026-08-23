@@ -63,6 +63,12 @@ export interface CorruptionChoiceOption {
     readonly id: CorruptionSpecialization;
     readonly name: string;
     readonly description: string;
+    readonly evolution: readonly CorruptionEvolutionPreview[];
+}
+
+export interface CorruptionEvolutionPreview {
+    readonly threshold: 20 | 40 | 70;
+    readonly description: string;
 }
 
 export interface CorruptionChoicePayload {

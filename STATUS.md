@@ -4,13 +4,14 @@
 
 - Milestone'y 0–32 są ukończone; PRD 001 i PRD 002 przeszły automatyczne walidacje, niezależne review oraz wspólną ręczną bramkę.
 - Wydanie `v0.3.1` zostało opublikowane jako poprawka po `v0.3.0`: ukrywa joystick dotykowy na desktopie i zwiększa bazową szerokość siedmiu ludzkich ról do 56 px bez zmiany hitboxów.
-- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone'y 33–41 są ukończone, Milestone'y 42–43 mają status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
+- PRD 003 realizuje pakiet zmian gameplayowych P0 dla `v0.4.0` w Milestone'ach 33–43. Milestone'y 33–42 są ukończone, Milestone 43 ma status `planned`; żaden milestone nie jest obecnie `in_progress` ani `blocked`.
 - P0 obejmuje seed/replay, funkcjonalne oferty, bezstratne Souls, recovery transformacji, profile naporu i zdolności, handoff do Gabriela oraz czytelność decyzji i wyniku.
 - Telemetria, IndexedDB, eksport danych, continuous-run harness, baseline `v0.3.1` i osobne automatyczne lub ręczne bramki danych zostały usunięte z zakresu. Użytkownik sam oceni balans na osobnym branchu.
 - Poza obecnym zakresem: P1/P2 audytu balansu, nowe role i buildy, meta-progresja, publiczne demo, finalna muzyka, wrapper desktopowy oraz Steam.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-23: Milestone 42 po review — `./scripts/verify.sh` OK; 45 plików testowych, 362 testy, TypeScript i produkcyjny build Vite. Testy potwierdziły zgodny ze specyfikacją payload progów 20/40/70 wszystkich trzech specjalizacji, ich kolejność i jawne linie mieszczące się w konserwatywnym budżecie istniejącej karty desktop/mobile landscape. Pomiar systemowej czcionki dał 217–239 z dostępnych 260 px. Logika wyboru, wejścia i powodów pauzy pozostała bez zmian. Manualny smoke/E2E pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 41 — `./scripts/verify.sh` OK; 44 pliki testowe, 359 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły peaki 16/12, 18/14 i 20/16 o 12:30, 13:10 i 13:35 bez fali 13:50, odroczenie wejściowej eskorty Gabriela ponad 60% capu bez usuwania aktywnych przeciwników oraz pełne 1200 ms osobnego telegrafu przed purge fazy drugiej. Manualny smoke/E2E pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 40 po review — `./scripts/verify.sh` OK; 44 pliki testowe, 358 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły brak nowego limitu przed 6:00, deterministyczne przycięcie nadmiaru na wejściu w The Inquisition, dalsze limity Consecration/Exorcism per profil, lokalne tłumienie wzrostu i bonusów Corruption wraz z podwojeniem obrażeń Impa, blokadę narodzin w faktycznych punktach oraz 70% ruchu i tempa ataku istniejących Hellspawnów przy pełnym upływie lifetime. Manualny smoke/E2E pominięto na prośbę użytkownika.
 - 2026-08-23: Milestone 39 po review — `./scripts/verify.sh` OK; 43 pliki testowe, 349 testów, TypeScript i produkcyjny build Vite. Testy potwierdziły komplet zakresów pierwszego cooldownu i minimalnych odstępów P0, deterministyczną sekwencję startów ze strumienia `abilities`, rozstrzyganie remisów przez planowany czas/rolę/ID, brak zużycia schedulera bez postępu aktywnego czasu, brak burstu po dużym skoku oraz komplet wartości Longbow shot, Priest support, Consecration i Exorcism. Poprawka po review rozdziela buff Priesta od aury Gabriela i zachowuje silniejsze parametry aury `1,18/0,78` przy nakładaniu obu efektów. Manualny smoke/E2E pominięto na prośbę użytkownika.
@@ -33,12 +34,13 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 42 — podgląd ewolucji Corruption. Nie wdrażać diagnozy wyniku z Milestone'u 43.
+Rozpocząć Milestone 43 — diagnoza wyniku i decyzja o kolejnym runie.
 
 ## Handoff
 
 - Corruption pozostaje systemem pomocniczym, nie czwartym buildem ani warunkiem zwycięstwa.
 - Progi Corruption pozostają odblokowane po czyszczeniu Gabriela, a Exorcism lokalnie tłumi wszystkie efekty.
 - Liczby P0 są profilem startowym; użytkownik może je później dostroić po własnych runach bez formalnej bramki porównawczej.
-- Milestone 41 domknął handoff do Gabriela; ręczna ocena czasu walki i ewentualnego HP sponge pozostaje po stronie użytkownika, a nic nie blokuje rozpoczęcia Milestone'u 42.
+- Milestone 41 domknął handoff do Gabriela; ręczna ocena czasu walki i ewentualnego HP sponge pozostaje po stronie użytkownika.
+- Milestone 42 pokazuje pełny plan specjalizacji przy wyborze; użytkownik wykona manualny smoke desktop/mobile, ale jego pominięcie nie blokuje rozpoczęcia Milestone'u 43.
 - Do wznowienia wystarczą `STATUS.md`, aktywna część `ROADMAP.md`, `spec.md`, [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz podlinkowany tam pakiet analityczny.

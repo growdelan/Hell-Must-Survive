@@ -104,7 +104,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Ryzyka i zależności: zależy od Milestone'ów 37–40; mniejsza presja przed bossem może ujawnić HP sponge podczas ręcznego runu.
 - Wynik: trzy fale szczytowe mają rozmiary 16/12, 18/14 i 20/16 o 12:30, 13:10 i 13:35, bez dawnej fali o 13:50. Gabriel nadal wchodzi o 14:00, a jego wejściowa eskorta czeka bez usuwania przeciwników, dopóki aktywna populacja nie spadnie do najwyżej 60% limitu. Przejście do fazy drugiej pokazuje osobny okrąg purge przez pełne 1200 ms przed wyczyszczeniem Corruption i przywołaniem eskorty. Walidacja: 44 pliki testowe, 359 testów, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
-### Milestone 42 — podgląd ewolucji Corruption (`planned`)
+### Milestone 42 — podgląd ewolucji Corruption (`done`)
 
 - Cel: wybór specjalizacji jest świadomym planem progów 20/40/70, nie zgadywaniem na podstawie pierwszego efektu.
 - Zakres: skrócony, wieloplatformowy podgląd trzech kolejnych etapów w istniejącym wyborze specjalizacji.
@@ -112,6 +112,7 @@ P0 używa wartości z pakietu jako pierwszego kompletnego profilu. Dalsze stroje
 - Kryteria akceptacji: każda specjalizacja pokazuje zgodne z bieżącą specyfikacją skutki 20/40/70; modal zachowuje obsługę myszy, klawiatury, gamepada i dotyku oraz kolejność powodów pauzy.
 - Walidacja: testy prezentacji i payloadu, `./scripts/verify.sh`, smoke test desktop/mobile wszystkich trzech specjalizacji.
 - Ryzyka i zależności: tekst nie może przepełnić mobile landscape ani zasłonić różnic między etapami.
+- Wynik: typowany payload każdej specjalizacji zawiera skrócony podgląd progów 20/40/70 zgodny z kontraktami Corruption, a wspólny formatter prezentuje go w istniejących kartach bez zmiany logiki wyboru, źródeł wejścia ani powodów pauzy. Poprawka po review wprowadziła jawne, krótkie linie oraz konserwatywny test wysokości; pomiar systemowej czcionki potwierdził maksymalnie 239 z 260 px. Walidacja: 45 plików testowych, 362 testy, TypeScript i build Vite; manualny smoke/E2E pominięto na prośbę użytkownika.
 
 ### Milestone 43 — diagnoza wyniku i decyzja o kolejnym runie (`planned`)
 
