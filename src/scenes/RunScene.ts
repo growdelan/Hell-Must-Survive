@@ -78,6 +78,16 @@ import {
     type HellwatcherState,
 } from "../combat/DemonicBattlements";
 import {
+    createMawDevourHit,
+    getMawTarSpeedMultiplier,
+    getMawTargetClass,
+    MawBeneathGateRuntime,
+    type MawBeneathGateAdvance,
+    type MawBeneathGateClosure,
+    type MawBeneathGateHit,
+    type MawBeneathGateTar,
+} from "../combat/MawBeneathGate";
+import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
     type CorruptionCell,
@@ -251,6 +261,7 @@ const chainsOfDamnationVfxDurationMs = 320;
 const soulWispVfxDurationMs = 480;
 const retaliationBurstVfxDurationMs = 220;
 const infernalPulseVfxDurationMs = 420;
+const mawOpenVfxDurationMs = 280;
 const worldBounds = { left: 0, right: worldWidth, top: 0, bottom: worldHeight };
 
 interface EnemyEntity {
@@ -322,6 +333,12 @@ interface InfernalPulseVisual {
     readonly image: Phaser.GameObjects.Image;
     remainingMs: number;
     radius: number;
+}
+
+interface MawVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
+    durationMs: number;
 }
 
 interface SoulWispVisual {
@@ -407,6 +424,9 @@ export class RunScene extends Phaser.Scene {
     private demonicBattlementsRuntime = new DemonicBattlementsRuntime();
     private hellwatcherVisuals: Phaser.GameObjects.Image[] = [];
     private hellwatcherBoltVisuals: Phaser.GameObjects.Image[] = [];
+    private mawBeneathGateRuntime = new MawBeneathGateRuntime();
+    private mawTelegraphVisual: MawVisual | undefined;
+    private mawOpenVisual: MawVisual | undefined;
     private gateDamagePipeline = new GateDamagePipeline();
     private nextEnemyId = 1;
     private nextSoulId = 1;
@@ -460,6 +480,9 @@ export class RunScene extends Phaser.Scene {
     private developmentM53SmokeReported = false;
     private developmentM54Smoke = false;
     private developmentM54SmokeReported = false;
+    private developmentM55Smoke = false;
+    private developmentM55SmokeReported = false;
+    private developmentM55TelegraphRendered = false;
     private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
@@ -595,6 +618,20 @@ export class RunScene extends Phaser.Scene {
                 .setDepth(3.82)
                 .setVisible(false),
         );
+        this.mawTelegraphVisual = this.proceduralArt ? undefined : {
+            image: this.add.image(0, 0, gateRuntimeTextureKeys.mawTelegraph)
+                .setDepth(3.68)
+                .setVisible(false),
+            remainingMs: 0,
+            durationMs: 0,
+        };
+        this.mawOpenVisual = this.proceduralArt ? undefined : {
+            image: this.add.image(0, 0, gateRuntimeTextureKeys.mawOpen)
+                .setDepth(3.7)
+                .setVisible(false),
+            remainingMs: 0,
+            durationMs: mawOpenVfxDurationMs,
+        };
         this.leviathan = this.physics.add.image(
             gatePosition.x,
             gatePosition.y + 250,
@@ -637,6 +674,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM52Smoke();
         this.installDevelopmentM53Smoke();
         this.installDevelopmentM54Smoke();
+        this.installDevelopmentM55Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -803,6 +841,12 @@ export class RunScene extends Phaser.Scene {
             this.session.applyGateUpgrade("demonic_battlements");
             this.session.ascendGateFortifications();
         }
+        if (developmentParams?.get("m55Smoke") === "1") {
+            this.session.applyGateUpgrade("maw_beneath_gate");
+            this.session.applyGateUpgrade("maw_beneath_gate");
+            this.session.applyGateUpgrade("maw_beneath_gate");
+            this.session.ascendGateFortifications();
+        }
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();
@@ -823,6 +867,9 @@ export class RunScene extends Phaser.Scene {
         this.demonicBattlementsRuntime = new DemonicBattlementsRuntime(this.getDemonicBattlementsPoolCapacity());
         this.hellwatcherVisuals = [];
         this.hellwatcherBoltVisuals = [];
+        this.mawBeneathGateRuntime.reset();
+        this.mawTelegraphVisual = undefined;
+        this.mawOpenVisual = undefined;
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -845,6 +892,9 @@ export class RunScene extends Phaser.Scene {
         this.developmentM53SmokeReported = false;
         this.developmentM54Smoke = developmentParams?.get("m54Smoke") === "1";
         this.developmentM54SmokeReported = false;
+        this.developmentM55Smoke = developmentParams?.get("m55Smoke") === "1";
+        this.developmentM55SmokeReported = false;
+        this.developmentM55TelegraphRendered = false;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
             this.session.advance(this.developmentScenario.startingActiveTimeMs);
             this.crusadeDirector.advance(this.developmentScenario.startingActiveTimeMs);
@@ -961,6 +1011,7 @@ export class RunScene extends Phaser.Scene {
         this.advanceSoulFurnaceVisuals(delta);
         this.advanceRetaliationBurstVisuals(delta);
         this.advanceInfernalPulseVisual(delta);
+        this.advanceMawVisuals(delta);
         this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         const bonusState = this.session.getSnapshot().corruption.bonusState;
         const cooldowns = advanceDirectAttackCooldowns({
@@ -1029,6 +1080,7 @@ export class RunScene extends Phaser.Scene {
         this.updateChainsOfDamnation(delta, gateAttackers);
         this.updateInfernalPulse(delta);
         this.updateDemonicBattlements(delta, gateAttackers);
+        this.updateMawBeneathGate(delta);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -1445,6 +1497,161 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
+    private updateMawBeneathGate(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.maw_beneath_gate ?? 0;
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+                targetClass: getMawTargetClass(enemy.role),
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+                targetClass: "boss" as const,
+            }]),
+        ];
+        const advance = this.mawBeneathGateRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            targets,
+        );
+        this.renderMawTelegraph(advance.telegraph);
+        this.applyMawTar(advance.tar, deltaMs);
+        if (advance.closure === undefined) {
+            return;
+        }
+
+        let devoured = 0;
+        for (const targetId of advance.closure.devouredTargetIds) {
+            if (this.applyGateDevour(targetId)) {
+                devoured += 1;
+            }
+        }
+        this.mawBeneathGateRuntime.recordDevours(devoured);
+        for (const hit of advance.closure.hits) {
+            this.applyGateDamage(hit);
+        }
+        this.showMawClosure(advance.closure);
+        if (this.developmentM55Smoke && !this.developmentM55SmokeReported) {
+            this.developmentM55SmokeReported = true;
+            console.info("[M55_SMOKE]", JSON.stringify({
+                event: "maw",
+                sourceId: "gate_maw",
+                devoured,
+                hits: advance.closure.hits.map(({ damage, kind }) => ({ damage, kind })),
+                tarActive: advance.tar !== undefined,
+                telegraphRasterRendered: this.developmentM55TelegraphRendered,
+                openRasterVisible: this.mawOpenVisual?.image.visible === true,
+            }));
+        }
+    }
+
+    private applyGateDevour(targetId: number): boolean {
+        const enemy = this.enemies.find((candidate) => candidate.id === targetId && candidate.hp > 0);
+        if (enemy === undefined || getMawTargetClass(enemy.role) !== "regular") {
+            return false;
+        }
+        const resolution = this.gateDamagePipeline.apply(enemy.hp, createMawDevourHit(targetId, enemy.hp), () => 0);
+        enemy.hp = resolution.hp;
+        enemy.hitFlashMs = Math.max(enemy.hitFlashMs, 180);
+        if (resolution.killed) {
+            enemy.deathProvenance = "gateMaw";
+        }
+        return resolution.killed;
+    }
+
+    private applyMawTar(tar: MawBeneathGateTar | undefined, deltaMs: number): void {
+        if (tar === undefined) {
+            return;
+        }
+        for (const enemy of this.enemies) {
+            const speedMultiplier = getMawTarSpeedMultiplier(tar, {
+                x: enemy.image.x,
+                y: enemy.image.y,
+                targetClass: getMawTargetClass(enemy.role),
+            });
+            if (speedMultiplier >= 1) {
+                continue;
+            }
+            enemy.gateSlowMultiplier = Math.min(enemy.gateSlowMultiplier, speedMultiplier);
+            enemy.gateSlowRemainingMs = Math.max(enemy.gateSlowRemainingMs, Math.max(1, deltaMs + 1));
+        }
+        this.attackGraphics.fillStyle(0x2b0908, 0.34).fillCircle(tar.x, tar.y, tar.radius);
+        this.attackGraphics.lineStyle(3, 0x8f2b16, 0.7).strokeCircle(tar.x, tar.y, tar.radius);
+    }
+
+    private renderMawTelegraph(telegraph: MawBeneathGateAdvance["telegraph"]): void {
+        const visual = this.mawTelegraphVisual;
+        if (telegraph === undefined) {
+            visual?.image.setVisible(false);
+            return;
+        }
+        const progress = 1 - telegraph.remainingMs / telegraph.durationMs;
+        if (visual !== undefined) {
+            this.developmentM55TelegraphRendered = true;
+            visual.remainingMs = telegraph.remainingMs;
+            visual.durationMs = telegraph.durationMs;
+            visual.image
+                .setPosition(telegraph.x, telegraph.y)
+                .setDisplaySize(
+                    telegraph.radius * 2 * (0.92 + progress * 0.08),
+                    telegraph.radius * 2 * (0.92 + progress * 0.08),
+                )
+                .setAlpha(0.48 + progress * 0.42)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.fillStyle(0x5e170e, 0.16 + progress * 0.18).fillCircle(
+            telegraph.x,
+            telegraph.y,
+            telegraph.radius,
+        );
+        this.attackGraphics.lineStyle(4, 0xff5d28, 0.62 + progress * 0.3).strokeCircle(
+            telegraph.x,
+            telegraph.y,
+            telegraph.radius,
+        );
+    }
+
+    private showMawClosure(closure: MawBeneathGateClosure): void {
+        const visual = this.mawOpenVisual;
+        if (visual !== undefined) {
+            visual.remainingMs = mawOpenVfxDurationMs;
+            visual.durationMs = mawOpenVfxDurationMs;
+            visual.image
+                .setPosition(closure.x, closure.y)
+                .setDisplaySize(closure.radius * 2.15, closure.radius * 2.15)
+                .setAlpha(1)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.fillStyle(0x180404, 0.82).fillCircle(closure.x, closure.y, closure.radius);
+        this.attackGraphics.lineStyle(7, 0xff6a22, 0.92).strokeCircle(closure.x, closure.y, closure.radius);
+    }
+
+    private advanceMawVisuals(deltaMs: number): void {
+        const visual = this.mawOpenVisual;
+        if (visual === undefined || visual.remainingMs <= 0) {
+            return;
+        }
+        visual.remainingMs = Math.max(0, visual.remainingMs - deltaMs);
+        if (visual.remainingMs === 0) {
+            visual.image.setVisible(false);
+            return;
+        }
+        const progress = 1 - visual.remainingMs / visual.durationMs;
+        visual.image.setAlpha(1 - progress * 0.35);
+    }
+
     private applyInfernalPulseKnockback(effect: InfernalPulseEffect): void {
         if (effect.targetId === 0 || effect.knockbackDistance <= 0) {
             return;
@@ -1676,7 +1883,7 @@ export class RunScene extends Phaser.Scene {
     private applyGateDamage(
         hit: GateDamageHit & Partial<Pick<
             HellfireMoatHit | InfernalArtilleryHit | ChainsOfDamnationHit | FlamesOfRetaliationHit | InfernalPulseHit
-                | DemonicBattlementsHit,
+                | DemonicBattlementsHit | MawBeneathGateHit,
             "kind"
         >>,
     ): void {
@@ -1710,7 +1917,8 @@ export class RunScene extends Phaser.Scene {
                 : hit.sourceId === "gate_chains" ? "gateChains"
                     : hit.sourceId === "gate_retaliation" ? "gateRetaliation"
                         : hit.sourceId === "gate_pulse" ? "gatePulse"
-                            : hit.sourceId === "gate_battlements" ? "gateBattlements" : "gateMoat";
+                            : hit.sourceId === "gate_battlements" ? "gateBattlements"
+                                : hit.sourceId === "gate_maw" ? "gateMaw" : "gateMoat";
         }
         this.renderGateDamageHit(enemy.image, hit.kind);
     }
@@ -1750,13 +1958,16 @@ export class RunScene extends Phaser.Scene {
     private renderGateDamageHit(
         target: { readonly x: number; readonly y: number },
         kind: HellfireMoatHit["kind"] | InfernalArtilleryHit["kind"] | ChainsOfDamnationHit["kind"]
-            | FlamesOfRetaliationHit["kind"] | InfernalPulseHit["kind"] | DemonicBattlementsHit["kind"] | undefined,
+            | FlamesOfRetaliationHit["kind"] | InfernalPulseHit["kind"] | DemonicBattlementsHit["kind"]
+            | MawBeneathGateHit["kind"] | undefined,
     ): void {
         const isBurn = kind === "burn" || kind === "retaliation-burn";
         const radius = isBurn ? 12 : kind?.startsWith("artillery") ? 14 : kind?.startsWith("battlements") ? 13
+            : kind?.startsWith("maw") ? 20
             : kind === "chains" ? 16
             : kind === "pulse" ? 20 : 18;
         const color = kind?.startsWith("artillery") ? 0xffc247 : kind?.startsWith("battlements") ? 0xff9e2f
+            : kind?.startsWith("maw") ? 0xb92916
             : kind === "chains" ? 0xd7b47a
             : kind === "pulse" ? 0xff6a28 : isBurn ? 0xff8c24 : 0xff4c18;
         this.attackGraphics.fillStyle(color, isBurn ? 0.42 : 0.3)
@@ -1902,6 +2113,14 @@ export class RunScene extends Phaser.Scene {
         this.spawnEnemy("penitent", gatePosition.x - 120, gatePosition.y - 200);
         this.spawnEnemy("templar", gatePosition.x + 120, gatePosition.y - 200);
         this.spawnEnemy("crusader", gatePosition.x + 135, gatePosition.y - 180);
+    }
+
+    private installDevelopmentM55Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM55Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x + 190, gatePosition.y);
+        this.spawnEnemy("crusader", gatePosition.x + 190, gatePosition.y + 30);
     }
 
     private performDevour(): void {

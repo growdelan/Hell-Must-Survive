@@ -93,6 +93,8 @@ export const gateRuntimeTextureKeys = {
     infernalPulseRing: "art-gate-runtime-infernal-pulse-ring",
     hellwatcher: "art-gate-runtime-hellwatcher",
     hellwatcherBolt: "art-gate-runtime-hellwatcher-bolt",
+    mawTelegraph: "art-gate-runtime-maw-telegraph",
+    mawOpen: "art-gate-runtime-maw-open",
 } as const;
 
 export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
@@ -164,6 +166,8 @@ const gateRuntimeAssets: readonly GameArtAsset[] = [
     { key: gateRuntimeTextureKeys.infernalPulseRing, path: `${assetRoot}/fx/gate/infernal_pulse_ring.png` },
     { key: gateRuntimeTextureKeys.hellwatcher, path: `${assetRoot}/gate/hellwatcher_topdown.png` },
     { key: gateRuntimeTextureKeys.hellwatcherBolt, path: `${assetRoot}/fx/gate/hellwatcher_bolt.png` },
+    { key: gateRuntimeTextureKeys.mawTelegraph, path: `${assetRoot}/fx/gate/maw_telegraph.png` },
+    { key: gateRuntimeTextureKeys.mawOpen, path: `${assetRoot}/fx/gate/maw_open.png` },
 ];
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([

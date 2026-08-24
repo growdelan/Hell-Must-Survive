@@ -70,7 +70,7 @@ Stan progresji należy do autorytatywnego modelu runu. Phaser przechowuje wyłą
 - `Flames of Retaliation` reaguje na bezpośrednie obrażenia Wrót i respektuje osobny cooldown per attacker; splash oraz burn nie ranią sojuszników.
 - `Infernal Pulse` okresowo zadaje obrażenia i odpycha regularnych oraz osłabione elity; Gabriel otrzymuje damage bez displacement.
 - `Demonic Battlements` tworzy niezniszczalne, niekolizyjne Hellwatchery należące do Wrót, poza limitami i bonusami Hellspawnów.
-- `Maw Beneath the Gate` zatwierdza obszar po 650 ms zamiast śledzić cel; devour obejmuje wyłącznie regularnych, a elity i Gabriel otrzymują jawne obrażenia.
+- `Maw Beneath the Gate` zatwierdza obszar po 650 ms zamiast śledzić cel; zasięg wyboru jest liczony od obrysu Wrót, obszar ugryzienia współdzieli promień 90 px ze smołą, devour obejmuje wyłącznie regularnych, a elity i Gabriel otrzymują jawne obrażenia.
 - `Brand of Ruin` wzmacnia legalne źródła Lewiatana i Wrót w swoim promieniu; eksplozja Ascended respektuje globalny proc cap.
 - Dokładne wartości każdej rangi i Ascended są kanoniczne w sekcji 8 PRD 004 i nie mogą być rozproszone w `RunScene`.
 

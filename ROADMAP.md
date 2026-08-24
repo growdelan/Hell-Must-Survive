@@ -122,12 +122,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 55 — Maw Beneath the Gate
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dodać telegrafowaną egzekucję regularnych przy Wrotach bez omijania immunitetów elit i Gabriela.
 - **Kryteria akceptacji:** telegraph trwa 650 ms i blokuje punkt zamiast śledzić cel; rangi respektują cooldown/zasięg, maks. 1/1/2 regularnych i damage elit; Gabriel nie jest devourowany i otrzymuje 60/80/100; Ascended tar działa 2,5 s z prawidłowymi slow.
 - **Zakres:** wybór obszaru, telegraph/open VFX, devour przez standardowy pipeline śmierci, `gate_maw` i statystyki.
 - **Poza zakresem:** przenoszenie paszczy, devour sojuszników i status Gabriela.
-- **Walidacja:** testy wyjścia celu, drugiego regularnego, elite/boss, tar slow, Souls, pauzy podczas telegrafu i końca runu; `./scripts/verify.sh`.
+- **Walidacja:** testy profili rang, zasięgu od obrysu Wrót, zamrożonego punktu i wyjścia celu, maks. 1/1/2 regularnych, centralnej klasyfikacji Templara jako elity, elite/boss immunity i damage, dokładnych cooldownów, deduplikowanej egzekucji przez standardowy pipeline, pojedynczego Soul reward, końca runu, tar slow, pauzy, końca efektu i resetu; lekki smoke `?m55Smoke=1` potwierdził `gate_maw`, dwa devoury, Ascended tar i oba rastry bez błędów/ostrzeżeń konsoli; po poprawkach z review `./scripts/verify.sh` — OK, 59 plików testowych i 500 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 44 i 48; egzekucja musi dać dokładnie jedną nagrodę i statystykę.
 
 ### Milestone 56 — Brand of Ruin
