@@ -83,6 +83,10 @@ export interface RunSnapshot {
     readonly lossReason?: LossReason;
 }
 
+export interface CombatOutcomeResolution {
+    readonly gateDamageAccepted: boolean;
+}
+
 export interface RunResult {
     readonly runId: number;
     readonly outcome: "won" | "lost";
@@ -218,8 +222,13 @@ export class RunSession {
         this.damageTargets({ leviathan: damage });
     }
 
-    public damageGate(damage: number): void {
-        this.damageTargets({ gate: damage });
+    public damageGate(damage: number): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        const accepted = this.applyGateDamage(damage);
+        this.resolveLoss();
+        return accepted;
     }
 
     public damageTargets(damage: Readonly<{ leviathan?: number; gate?: number }>): void {
@@ -246,9 +255,9 @@ export class RunSession {
     public resolveCombatOutcome(
         damage: Readonly<{ leviathan?: number; gate?: number }>,
         bossDefeated: boolean,
-    ): void {
+    ): CombatOutcomeResolution {
         if (this.isEnded()) {
-            return;
+            return { gateDamageAccepted: false };
         }
         if (damage.leviathan !== undefined) {
             const corruption = this.corruption.getSnapshot();
@@ -259,14 +268,13 @@ export class RunSession {
                     corruption.bonusState,
                 ));
         }
-        if (damage.gate !== undefined) {
-            this.applyGateDamage(damage.gate);
-        }
+        const gateDamageAccepted = damage.gate === undefined ? false : this.applyGateDamage(damage.gate);
         this.resolveLoss();
         if (!this.isEnded() && bossDefeated) {
             this.won = true;
             this.phase = "won";
         }
+        return { gateDamageAccepted };
     }
 
     public defeatBoss(): void {
@@ -572,9 +580,13 @@ export class RunSession {
         }
     }
 
-    private applyGateDamage(damage: number): void {
+    private applyGateDamage(damage: number): boolean {
+        if (!Number.isFinite(damage) || damage <= 0) {
+            return false;
+        }
         const resolution = this.soulFurnace.absorbDamage(damage);
         this.gateHp = applyDamage(this.gateHp, resolution.damageToGate);
+        return true;
     }
 
     private refreshTransformations(): void {

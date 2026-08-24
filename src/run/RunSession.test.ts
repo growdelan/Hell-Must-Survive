@@ -124,16 +124,17 @@ describe("RunSession", () => {
         session.applyGateUpgrade("soul_furnace");
         session.recordSoulFurnaceDeath(1, 0);
 
-        session.damageGate(3);
+        expect(session.resolveCombatOutcome({ gate: 3 }, false)).toEqual({ gateDamageAccepted: true });
         expect(session.getSnapshot()).toMatchObject({
             gateHp: 650,
             gateFortifications: { soulWardHp: 1.875, soulWardMaxHp: 52, soulWardAbsorbed: 3 },
         });
-        session.damageGate(3);
+        expect(session.damageGate(3)).toBe(true);
         expect(session.getSnapshot()).toMatchObject({
             gateHp: 648.875,
             gateFortifications: { soulWardHp: 0, soulWardAbsorbed: 4.875 },
         });
+        expect(session.damageGate(0)).toBe(false);
 
         const restarted = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
         expect(restarted.getSnapshot().gateFortifications).toMatchObject({

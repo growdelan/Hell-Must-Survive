@@ -62,6 +62,12 @@ import {
     type InfernalArtilleryImpact,
 } from "../combat/InfernalArtillery";
 import {
+    FlamesOfRetaliationRuntime,
+    type FlamesOfRetaliationBurst,
+    type FlamesOfRetaliationHit,
+    type FlamesOfRetaliationTarget,
+} from "../combat/FlamesOfRetaliation";
+import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
     type CorruptionCell,
@@ -233,6 +239,7 @@ const corruptionOffenseVfxDurationMs = 360;
 const infernalArtilleryImpactVfxDurationMs = 180;
 const chainsOfDamnationVfxDurationMs = 320;
 const soulWispVfxDurationMs = 480;
+const retaliationBurstVfxDurationMs = 220;
 const worldBounds = { left: 0, right: worldWidth, top: 0, bottom: worldHeight };
 
 interface EnemyEntity {
@@ -292,6 +299,12 @@ interface ChainsOfDamnationVisual {
     readonly segment: Phaser.GameObjects.Image;
     readonly hook: Phaser.GameObjects.Image;
     remainingMs: number;
+}
+
+interface RetaliationBurstVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
+    diameter: number;
 }
 
 interface SoulWispVisual {
@@ -370,6 +383,8 @@ export class RunScene extends Phaser.Scene {
     private chainsOfDamnationVisuals: ChainsOfDamnationVisual[] = [];
     private soulWispVisuals: SoulWispVisual[] = [];
     private soulWardVisual: Phaser.GameObjects.Image | undefined;
+    private flamesOfRetaliationRuntime = new FlamesOfRetaliationRuntime();
+    private retaliationBurstVisuals: RetaliationBurstVisual[] = [];
     private gateDamagePipeline = new GateDamagePipeline();
     private nextEnemyId = 1;
     private nextSoulId = 1;
@@ -417,6 +432,8 @@ export class RunScene extends Phaser.Scene {
     private developmentM50SmokeReported = false;
     private developmentM51Smoke = false;
     private developmentM51SmokeReported = false;
+    private developmentM52Smoke = false;
+    private developmentM52SmokeReported = false;
     private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
@@ -521,6 +538,16 @@ export class RunScene extends Phaser.Scene {
             gatePosition.y,
             gateRuntimeTextureKeys.soulWardArc,
         ).setDisplaySize(390, 390).setDepth(2.2).setVisible(false);
+        this.retaliationBurstVisuals = this.proceduralArt ? [] : Array.from(
+            { length: 8 },
+            () => ({
+                image: this.add.image(0, 0, gateRuntimeTextureKeys.retaliationBurst)
+                    .setDepth(3.75)
+                    .setVisible(false),
+                remainingMs: 0,
+                diameter: 0,
+            }),
+        );
         this.leviathan = this.physics.add.image(
             gatePosition.x,
             gatePosition.y + 250,
@@ -560,6 +587,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM49Smoke();
         this.installDevelopmentM50Smoke();
         this.installDevelopmentM51Smoke();
+        this.installDevelopmentM52Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -708,6 +736,12 @@ export class RunScene extends Phaser.Scene {
             this.session.applyGateUpgrade("soul_furnace");
             this.session.applyGateUpgrade("soul_furnace");
         }
+        if (developmentParams?.get("m52Smoke") === "1") {
+            this.session.applyGateUpgrade("flames_of_retaliation");
+            this.session.applyGateUpgrade("flames_of_retaliation");
+            this.session.applyGateUpgrade("flames_of_retaliation");
+            this.session.ascendGateFortifications();
+        }
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();
@@ -721,6 +755,8 @@ export class RunScene extends Phaser.Scene {
         this.chainsOfDamnationVisuals = [];
         this.soulWispVisuals = [];
         this.soulWardVisual = undefined;
+        this.flamesOfRetaliationRuntime.reset();
+        this.retaliationBurstVisuals = [];
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -737,6 +773,8 @@ export class RunScene extends Phaser.Scene {
         this.developmentM50SmokeReported = false;
         this.developmentM51Smoke = developmentParams?.get("m51Smoke") === "1";
         this.developmentM51SmokeReported = false;
+        this.developmentM52Smoke = developmentParams?.get("m52Smoke") === "1";
+        this.developmentM52SmokeReported = false;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
             this.session.advance(this.developmentScenario.startingActiveTimeMs);
             this.crusadeDirector.advance(this.developmentScenario.startingActiveTimeMs);
@@ -851,6 +889,7 @@ export class RunScene extends Phaser.Scene {
         }> = [];
         this.attackGraphics.clear();
         this.advanceSoulFurnaceVisuals(delta);
+        this.advanceRetaliationBurstVisuals(delta);
         this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         const bonusState = this.session.getSnapshot().corruption.bonusState;
         const cooldowns = advanceDirectAttackCooldowns({
@@ -888,6 +927,7 @@ export class RunScene extends Phaser.Scene {
         this.updateCorruptionOffense(delta, activeTimeMs);
         this.renderCorruptionOffense(activeTimeMs);
         this.updateHellfireMoat(delta);
+        this.updateFlamesOfRetaliationBurn(delta);
 
         const gateAttackerLimit = getCrusadePressureLimits(
             activeTimeMs,
@@ -982,19 +1022,24 @@ export class RunScene extends Phaser.Scene {
             ),
             playtestBalanceProfile.incomingLeviathanDamageMultiplier,
         );
-        const balancedGateDamage = scaleIncomingDamage(
-            tickDamage.gate,
-            playtestBalanceProfile.incomingGateDamageMultiplier,
-        );
+        const balancedGateDamage = scaleIncomingDamage(tickDamage.gate, playtestBalanceProfile.incomingGateDamageMultiplier);
         if (tickDamage.leviathan > 0 || tickDamage.gate > 0 || gabrielDamage > 0 || bossDefeated) {
             if (this.isGameplayValidation()) {
                 this.scenarioLeviathanDamageReceived += balancedLeviathanDamage;
                 this.scenarioGateDamageReceived += balancedGateDamage;
             }
-            this.session.resolveCombatOutcome({
+            const resolution = this.session.resolveCombatOutcome({
                 leviathan: this.protectDevelopmentRun ? 0 : balancedLeviathanDamage,
                 gate: this.protectDevelopmentRun ? 0 : balancedGateDamage,
             }, false);
+            if (resolution.gateDamageAccepted && !hasRunEnded(this.session.getResult())) {
+                const attackerIds = enemyAttacks.flatMap((attack) => attack.target === "gate"
+                    && attack.attackerId !== undefined && scaleIncomingDamage(
+                        attack.damage,
+                        playtestBalanceProfile.incomingGateDamageMultiplier,
+                    ) > 0 ? [attack.attackerId] : []);
+                this.resolveFlamesOfRetaliation(attackerIds, activeTimeMs);
+            }
         }
         if (!hasRunEnded(this.session.getResult())) {
             if (corruptionGrew) {
@@ -1199,6 +1244,94 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
+    private updateFlamesOfRetaliationBurn(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.flames_of_retaliation ?? 0;
+        const hits = this.flamesOfRetaliationRuntime.advanceBurn(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            this.getFlamesOfRetaliationTargets(),
+        );
+        for (const hit of hits) {
+            this.applyGateDamage(hit);
+        }
+    }
+
+    private resolveFlamesOfRetaliation(attackerIds: readonly number[], activeTimeMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.flames_of_retaliation ?? 0;
+        const bursts = this.flamesOfRetaliationRuntime.resolveApprovedGateHits(
+            attackerIds,
+            activeTimeMs,
+            rank,
+            gateFortifications.ascended,
+            this.getFlamesOfRetaliationTargets(),
+        );
+        for (const burst of bursts) {
+            for (const hit of burst.hits) {
+                this.applyGateDamage(hit);
+            }
+            this.showRetaliationBurst(burst);
+            if (this.developmentM52Smoke && !this.developmentM52SmokeReported) {
+                this.developmentM52SmokeReported = true;
+                console.info("[M52_SMOKE]", JSON.stringify({
+                    event: "retaliation",
+                    attackerId: burst.attackerId,
+                    sourceId: burst.hits[0]?.sourceId,
+                    damage: burst.hits.map((hit) => hit.damage),
+                    burstVisible: this.retaliationBurstVisuals.some(({ image }) => image.visible),
+                }));
+            }
+        }
+    }
+
+    private getFlamesOfRetaliationTargets(): readonly FlamesOfRetaliationTarget[] {
+        return [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+            }]),
+        ];
+    }
+
+    private showRetaliationBurst(burst: FlamesOfRetaliationBurst): void {
+        const diameter = Math.max(88, burst.splashRadius * 2);
+        const visual = this.retaliationBurstVisuals.find((candidate) => candidate.remainingMs <= 0);
+        if (visual !== undefined) {
+            visual.remainingMs = retaliationBurstVfxDurationMs;
+            visual.diameter = diameter;
+            visual.image.setPosition(burst.x, burst.y)
+                .setDisplaySize(diameter * 0.45, diameter * 0.45)
+                .setAlpha(0.92)
+                .setVisible(true);
+        } else if (this.proceduralArt) {
+            this.attackGraphics.fillStyle(0xff4a18, 0.35).fillCircle(burst.x, burst.y, diameter / 2);
+        }
+    }
+
+    private advanceRetaliationBurstVisuals(deltaMs: number): void {
+        for (const visual of this.retaliationBurstVisuals) {
+            visual.remainingMs = Math.max(0, visual.remainingMs - deltaMs);
+            if (visual.remainingMs <= 0) {
+                visual.image.setVisible(false);
+                continue;
+            }
+            const progress = 1 - visual.remainingMs / retaliationBurstVfxDurationMs;
+            const size = visual.diameter * (0.45 + progress * 0.75);
+            visual.image.setDisplaySize(size, size).setAlpha(0.92 * (1 - progress));
+        }
+    }
+
     private applyChainsOfDamnationControl(effect: ChainsOfDamnationEffect): void {
         if (effect.targetId === 0) {
             return;
@@ -1313,7 +1446,10 @@ export class RunScene extends Phaser.Scene {
     }
 
     private applyGateDamage(
-        hit: GateDamageHit & Partial<Pick<HellfireMoatHit | InfernalArtilleryHit | ChainsOfDamnationHit, "kind">>,
+        hit: GateDamageHit & Partial<Pick<
+            HellfireMoatHit | InfernalArtilleryHit | ChainsOfDamnationHit | FlamesOfRetaliationHit,
+            "kind"
+        >>,
     ): void {
         if (hit.targetId === 0) {
             const gabriel = this.gabriel;
@@ -1342,7 +1478,8 @@ export class RunScene extends Phaser.Scene {
         if (resolution.killed) {
             enemy.deathProvenance = hit.sourceId === "gate_artillery"
                 ? "gateArtillery"
-                : hit.sourceId === "gate_chains" ? "gateChains" : "gateMoat";
+                : hit.sourceId === "gate_chains" ? "gateChains"
+                    : hit.sourceId === "gate_retaliation" ? "gateRetaliation" : "gateMoat";
         }
         this.renderGateDamageHit(enemy.image, hit.kind);
     }
@@ -1381,11 +1518,13 @@ export class RunScene extends Phaser.Scene {
 
     private renderGateDamageHit(
         target: { readonly x: number; readonly y: number },
-        kind: HellfireMoatHit["kind"] | InfernalArtilleryHit["kind"] | ChainsOfDamnationHit["kind"] | undefined,
+        kind: HellfireMoatHit["kind"] | InfernalArtilleryHit["kind"] | ChainsOfDamnationHit["kind"]
+            | FlamesOfRetaliationHit["kind"] | undefined,
     ): void {
-        const radius = kind === "burn" ? 12 : kind?.startsWith("artillery") ? 14 : kind === "chains" ? 16 : 18;
-        const color = kind?.startsWith("artillery") ? 0xffc247 : kind === "chains" ? 0xd7b47a : kind === "burn" ? 0xff8c24 : 0xff4c18;
-        this.attackGraphics.fillStyle(color, kind === "burn" ? 0.42 : 0.3)
+        const isBurn = kind === "burn" || kind === "retaliation-burn";
+        const radius = isBurn ? 12 : kind?.startsWith("artillery") ? 14 : kind === "chains" ? 16 : 18;
+        const color = kind?.startsWith("artillery") ? 0xffc247 : kind === "chains" ? 0xd7b47a : isBurn ? 0xff8c24 : 0xff4c18;
+        this.attackGraphics.fillStyle(color, isBurn ? 0.42 : 0.3)
             .fillCircle(target.x, target.y, radius);
     }
 
@@ -1458,6 +1597,14 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         this.spawnEnemy("penitent", gatePosition.x + 250, gatePosition.y).hp = 0;
+    }
+
+    private installDevelopmentM52Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM52Smoke) {
+            return;
+        }
+        this.spawnEnemy("longbowman", gatePosition.x, gatePosition.y - 500);
+        this.spawnEnemy("penitent", gatePosition.x + 35, gatePosition.y - 500);
     }
 
     private performDevour(): void {
@@ -2028,7 +2175,7 @@ export class RunScene extends Phaser.Scene {
             if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, definition.attackRange)) {
                 return [];
             }
-            return [{ target: "gate", damage: definition.gateDamage }];
+            return [{ target: "gate", damage: definition.gateDamage, attackerId: enemy.id }];
         } else if (!this.isLeviathanProtected(activeTimeMs)) {
             this.leviathanProtectionMs = 280;
             return [{ target: "leviathan", damage: definition.leviathanDamage }];
@@ -2293,7 +2440,7 @@ export class RunScene extends Phaser.Scene {
             this.leviathanProtectionMs = 280;
         }
         return [
-            { target: "gate", damage: impact.gateDamage },
+            { target: "gate", damage: impact.gateDamage, attackerId: enemy.id },
             ...(hitsLeviathan
                 ? [{ target: "leviathan" as const, damage: impact.leviathanDamage }]
                 : []),

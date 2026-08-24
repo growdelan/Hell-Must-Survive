@@ -167,7 +167,7 @@ describe("adapter ticka walki", () => {
 
     it("zbiera obrażenia obu celów z całego ticka", () => {
         expect(collectTickDamage([
-            { target: "gate", damage: 30 },
+            { target: "gate", damage: 30, attackerId: 7 },
             { target: "leviathan", damage: 20 },
             { target: "gate", damage: 5 },
         ])).toEqual({ leviathan: 20, gate: 35 });

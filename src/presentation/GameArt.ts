@@ -89,6 +89,7 @@ export const gateRuntimeTextureKeys = {
     chainHook: "art-gate-runtime-chain-hook",
     soulWisp: "art-gate-runtime-soul-wisp",
     soulWardArc: "art-gate-runtime-soul-ward-arc",
+    retaliationBurst: "art-gate-runtime-retaliation-burst",
 } as const;
 
 export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
@@ -156,6 +157,7 @@ const gateRuntimeAssets: readonly GameArtAsset[] = [
     { key: gateRuntimeTextureKeys.chainHook, path: `${assetRoot}/fx/gate/chain_hook.png` },
     { key: gateRuntimeTextureKeys.soulWisp, path: `${assetRoot}/fx/gate/soul_wisp.png` },
     { key: gateRuntimeTextureKeys.soulWardArc, path: `${assetRoot}/fx/gate/soul_ward_arc.png` },
+    { key: gateRuntimeTextureKeys.retaliationBurst, path: `${assetRoot}/fx/gate/retaliation_burst.png` },
 ];
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([

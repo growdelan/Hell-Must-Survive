@@ -92,12 +92,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 52 — Flames of Retaliation
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** karać każdego przeciwnika faktycznie zadającego bezpośrednie obrażenia Wrotom.
 - **Kryteria akceptacji:** per-attacker cooldown 750 ms działa niezależnie; damage, splash i promienie rang odpowiadają PRD; ranged attackers i Gabriel otrzymują damage; Ascended burn tylko się odświeża; splash nie rani sojuszników.
 - **Zakres:** hook do zatwierdzonego gate damage, `gate_retaliation`, burst VFX, burn i statystyki.
 - **Poza zakresem:** reakcja na obrażenia zablokowane lub niekierowane bezpośrednio w Wrota.
-- **Walidacja:** testy wielu napastników, throttle jednego napastnika, ranged hit, splash, burn refresh, Soul Ward interaction i pauzy; `./scripts/verify.sh`.
+- **Walidacja:** testy profili rang, wielu napastników, atomowego snapshotu jednoczesnych ataków, cooldownu jednego napastnika, ranged hit, Gabriela, splash dedupe/zasięgu, burn refresh bez stackowania, Soul Ward interaction, pauzy i resetu; lekki smoke `?m52Smoke=1` potwierdził `gate_retaliation`, 30 direct, 18 splash i widoczny raster burst bez błędów/ostrzeżeń konsoli; po poprawkach z review `./scripts/verify.sh` — OK, 56 plików testowych i 458 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 48 i 51; trigger musi być dokładnie jeden na zatwierdzone uderzenie także przy barierze.
 
 ### Milestone 53 — Infernal Pulse

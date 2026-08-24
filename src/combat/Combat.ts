@@ -26,6 +26,7 @@ export interface WorldBounds {
 export interface EnemyAttack {
     readonly target: EnemyObjective;
     readonly damage: number;
+    readonly attackerId?: number;
 }
 
 export interface TickDamage {
