@@ -551,7 +551,7 @@ export class RunScene extends Phaser.Scene {
                 : measuresCorruptionPerformance
                     ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                     : {}),
-        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers);
+        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();

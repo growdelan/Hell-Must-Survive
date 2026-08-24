@@ -1,5 +1,6 @@
 import { applyDamage } from "../combat/Combat";
-import { SeededRandom } from "../progression/SeededRandom";
+import { deriveSeed, SeededRandom } from "../progression/SeededRandom";
+import { createGateDraftOffer, type GateDraftCard } from "../progression/GateDraft";
 import {
     createUpgradeOffer,
     availableUpgrades,
@@ -23,7 +24,11 @@ import {
     type CorruptionSpecialization,
 } from "../corruption/CorruptionProgression";
 import { getCrimsonLeviathanDamageMultiplier, getCrimsonRegeneration } from "../corruption/CorruptionSpecializations";
-import { GateFortificationState, type GateFortificationSnapshot } from "./GateFortificationState";
+import {
+    GateFortificationState,
+    maximumGateDrafts,
+    type GateFortificationSnapshot,
+} from "./GateFortificationState";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -117,6 +122,8 @@ const defaultConfig: RunConfig = {
     broodLimit: 24,
 };
 
+const emptyGateDraftOffer: readonly GateDraftCard[] = Object.freeze([]);
+
 let nextRunId = 1;
 
 export class RunSession {
@@ -145,6 +152,8 @@ export class RunSession {
     private hellspawnAwakened = false;
     private ascendantPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
+    private readonly gateRandom: SeededRandom;
+    private currentGateOffer = emptyGateDraftOffer;
     private readonly corruption = new CorruptionProgression();
     private readonly gateFortifications = new GateFortificationState();
     public readonly runId = nextRunId++;
@@ -154,11 +163,13 @@ export class RunSession {
         public readonly seed = 1,
         private readonly upgradeDefinitions: readonly UpgradeDefinition[] = availableUpgrades,
         offerSeed = seed,
+        gateSeed = deriveSeed(seed, "gate"),
     ) {
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
         this.random = new SeededRandom(offerSeed);
+        this.gateRandom = new SeededRandom(gateSeed);
         for (const [upgradeId, requestedRank] of Object.entries(config.initialUpgradeRanks ?? {})) {
             const definition = this.upgradeDefinitions.find((candidate) => candidate.id === upgradeId);
             if (definition === undefined || !Number.isFinite(requestedRank) || requestedRank <= 0) {
@@ -352,6 +363,30 @@ export class RunSession {
 
     public getUpgradeRank(upgradeId: string): number {
         return this.upgradeRanks.get(upgradeId) ?? 0;
+    }
+
+    public prepareGateDraft(): boolean {
+        if (this.isEnded() || this.currentGateOffer.length > 0
+            || this.gateFortifications.getSnapshot().draftsCompleted >= maximumGateDrafts) {
+            return false;
+        }
+        this.currentGateOffer = createGateDraftOffer(this.gateFortifications.getSnapshot(), this.gateRandom);
+        return this.currentGateOffer.length === 3;
+    }
+
+    public getGateDraftOffer(): readonly GateDraftCard[] {
+        return this.currentGateOffer;
+    }
+
+    public chooseGateUpgrade(upgradeId: string): boolean {
+        if (this.isEnded() || !this.currentGateOffer.some((card) => card.id === upgradeId)) {
+            return false;
+        }
+        if (!this.gateFortifications.applyUpgrade(upgradeId)) {
+            return false;
+        }
+        this.currentGateOffer = emptyGateDraftOffer;
+        return true;
     }
 
     public getLastUnlockedUpgradeNames(): readonly string[] {

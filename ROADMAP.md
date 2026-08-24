@@ -22,12 +22,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 45 — deterministyczny Gate Draft
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** generować dokładnie trzy legalne karty zgodnie z gwarancjami new/owned/wildcard i niezależnym seedem.
 - **Kryteria akceptacji:** Draft #1 daje trzy nowe karty; #2–#4 gwarantują upgrade i nową kartę, gdy istnieją; nie ma duplikatu ani Rank III; ten sam seed i wybory odtwarzają cztery oferty; Gate RNG nie przesuwa innych domen.
 - **Zakres:** strumień `gate`, `GateDraftPolicy`, payload z current/next rank i różnicą parametrów oraz zastosowanie wyłącznie karty z bieżącej oferty.
 - **Poza zakresem:** moment fazy, HUD i wykonanie efektów kart.
-- **Walidacja:** 1000 ofert bez naruszeń, replay czterech draftów, test izolacji wszystkich nazwanych strumieni i `./scripts/verify.sh`.
+- **Walidacja:** 1000 ofert bez naruszeń, replay czterech draftów, test izolacji wszystkich nazwanych strumieni; `./scripts/verify.sh` — OK, 48 plików testowych i 384 testy.
 - **Ryzyka / zależności:** zależy od Milestone'u 44; deduplikacja gwarancji musi zawsze uzupełnić trzy sloty.
 
 ### Milestone 46 — Gate Draft przed opening wave
