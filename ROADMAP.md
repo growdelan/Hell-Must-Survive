@@ -52,12 +52,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 48 — Hellfire Moat i pipeline Gate damage
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dostarczyć pierwszy pionowy efekt fortyfikacji wraz ze wspólnym źródłem obrażeń i legalną śmiercią/Souls.
 - **Kryteria akceptacji:** rangi stosują promienie i DPS z PRD co 500 ms; Rank III burn i Ascended rider odświeżają się bez stackowania; Gabriel otrzymuje damage; Lewiatan i sojusznicy są bezpieczni; kill daje pełny Soul i statystykę `gate_moat`.
 - **Zakres:** `DamageSource.GateUpgrade`, szczegółowe ID, wspólny adapter śmierci/statystyk, VFX fosy i burn liczony aktywnym czasem.
 - **Poza zakresem:** pozostałe osiem kart i aktywacja progu 90%.
-- **Walidacja:** test proporcjonalnego DPS, pauzy, burn refresh, boss damage, Exorcism i post-combat rewards; smoke VFX; `./scripts/verify.sh`.
+- **Walidacja:** testy proporcjonalnego DPS rang i Ascended, pauzy, burn refresh bez stackowania, Gabriela, pancerza, Exorcism, pełnego Soul i deduplikacji statystyk; lekki smoke potwierdził preload i widoczność rastra fosy bez błędów konsoli; `./scripts/verify.sh` — OK, 52 pliki testowe i 416 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 44 i integracji istniejącego pipeline śmierci; nie może tworzyć wtórnych nieskończonych proców Corruption.
 
 ### Milestone 49 — Infernal Artillery

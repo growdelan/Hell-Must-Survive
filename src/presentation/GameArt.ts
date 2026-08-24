@@ -81,6 +81,10 @@ export const gateDraftArtPaths = Object.freeze({
     ])) as Readonly<Record<GateUpgradeId, string>>),
 });
 
+export const gateRuntimeTextureKeys = {
+    hellfireMoat: "art-gate-runtime-hellfire-moat",
+} as const;
+
 export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
 
 export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
@@ -138,6 +142,9 @@ const gateDraftAssets: readonly GameArtAsset[] = [
         path: gateDraftArtPaths.upgradeIcons[upgradeId],
     })),
 ];
+const gateRuntimeAssets: readonly GameArtAsset[] = [
+    { key: gateRuntimeTextureKeys.hellfireMoat, path: `${assetRoot}/fx/gate/hellfire_moat_mask.png` },
+];
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...characterAssets,
@@ -147,6 +154,7 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...corruptionTerrainAssets,
     ...corruptionChoiceAssets,
     ...gateDraftAssets,
+    ...gateRuntimeAssets,
 ]);
 
 export function shouldUseProceduralArt(isDevelopment: boolean, search: string): boolean {

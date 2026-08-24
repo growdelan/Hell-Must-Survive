@@ -3,19 +3,21 @@
 ## Aktualny zakres
 
 - Branch `codex/prd-004` planuje Gate Fortifications z [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md) dla rekomendowanego `v0.5.0`.
-- Build bazowy `v0.4.0` na `main` oraz Milestone'y 0–47 pozostają ukończone; PRD 004 kontynuuje Milestone'ami 48–60 ze statusem `planned`.
+- Build bazowy `v0.4.0` na `main` oraz Milestone'y 0–48 pozostają ukończone; PRD 004 kontynuuje Milestone'ami 49–60 ze statusem `planned`.
 - Zakres obejmuje cztery Gate Drafty przed opening waves, dziewięć ulepszeń Wrót w rangach I–III, osobny stream RNG, runtime'y walki, trwałe Ascension przy 90% Corruption, lokalne podsumowanie wyniku, prezentację oraz ręczną bramkę balansu.
-- 13 rastrów Gate Draft jest podłączonych do preloadu i pełnoekranowego UI; pozostałe 15 assetów runtime'ów bojowych oczekuje na Milestone'y 48–59.
+- 13 rastrów Gate Draft oraz raster Hellfire Moat są podłączone do preloadu i runtime'u; pozostałe 14 assetów bojowych oczekuje na Milestone'y 49–59.
 - Milestone 47 zastąpił funkcjonalny szkielet pełnoekranowym DOM overlayem `100dvh` z rasterami, pełnymi porównaniami liczb, wejściami pointer/klawiatura/gamepad, rune flash i animacją 550 ms; zwarty layout mieści trzy karty bez scrollowania w `360 × 640` portrait i krótkim landscape.
+- Milestone 48 dodał wspólny `DamageSource.GateUpgrade` ze szczegółowym `gate_moat`, akumulator faktycznie zadanych obrażeń, tickowany runtime Hellfire Moat liczony od obrysu Wrót, burn bez stackowania, legalne obrażenia Gabriela oraz standardowe rozliczenie śmierci, Souls i Corruption/Exorcism.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-24: Milestone 48 przeszedł `./scripts/verify.sh` — OK, 52 pliki testowe, 416 testów, TypeScript i produkcyjny build Vite. Lekki smoke `?m48Smoke=1` potwierdził preload i widoczność rastra fosy wokół Wrót oraz brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-24: Milestone 47 po poprawkach z review przeszedł `./scripts/verify.sh` — OK, 50 plików testowych, 406 testów, TypeScript i produkcyjny build Vite. Lekki smoke desktop, `844 × 390` landscape i `360 × 640` portrait potwierdził komplet kart, liczby, cele ≥48 px, brak overflow oraz wybór kliknięciem i klawiszem; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - Manualny smoke/E2E `v0.4.0` obejmujący zwycięstwo oraz oba warunki porażki został wykonany pomyślnie; wydanie jest w pełni zweryfikowane i ukończone.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera dla Milestone'u 48.
+- Brak blokera dla Milestone'u 49.
 - Brak otwartych decyzji lub blokerów dla rozpoczęcia PRD 004.
 - Manualny smoke na rzeczywistym urządzeniu mobilnym pozostaje po stronie użytkownika; automatyczna walidacja użyła kontrolowanych viewportów przeglądarki.
 - PRD 004 nie zbiera telemetrii; lokalny `GateRunSummary` istnieje wyłącznie przez czas bieżącego runu.
@@ -23,12 +25,12 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 48: Hellfire Moat i wspólny pipeline Gate damage z legalną śmiercią, Souls oraz statystyką źródła.
+Rozpocząć Milestone 49: Infernal Artillery korzystające ze wspólnego pipeline'u Gate damage, z priorytetem celów, pociskiem i splashem bez podwójnego trafienia.
 
 ## Handoff
 
 - Kanoniczne liczby i zachowanie produktu są w PRD 004, a rozstrzygnięte kontrakty techniczne w [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
-- Fundament M44–47 znajduje się w `src/progression/{GateUpgrades,GateDraft}.ts`, `src/run/{GateFortificationState,PhaseModalQueue,RunSession}.ts`, `src/presentation/{GateDraftPresentation,GateDraftOverlay}.ts`, `src/crusade/CrusadeDirector.ts` i scenach; sesja udostępnia bezpieczny wybór, a dyrektor osobno przygotowuje i zatwierdza fazę.
+- Fundament M44–48 znajduje się w `src/progression/{GateUpgrades,GateDraft}.ts`, `src/run/{GateFortificationState,PhaseModalQueue,RunSession}.ts`, `src/combat/{GateDamage,HellfireMoat}.ts`, `src/presentation/{GateDraftPresentation,GateDraftOverlay}.ts`, `src/crusade/CrusadeDirector.ts` i scenach; sesja udostępnia bezpieczny wybór, dyrektor osobno przygotowuje i zatwierdza fazę, a kolejne fortyfikacje powinny używać `GateDamagePipeline`.
 - Plan wykonania i zależności znajdują się w aktywnej części [`ROADMAP.md`](ROADMAP.md); nie trzeba czytać `docs/archive/`.
 - Gate Fortifications pozostaje osobnym systemem runowym, nie czwartą ścieżką Lewiatana ani źródłem automatycznego leczenia między fazami.
 - PRD 004 zastępuje dawną regułę „90% bez nowej mocy” cross-systemowym `Hell Reigns Supreme`; progi Corruption 5/20/40/70 nie zmieniają się.

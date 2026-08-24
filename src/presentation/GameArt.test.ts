@@ -6,6 +6,7 @@ import {
     enemyTextureKeys,
     gateDraftArtPaths,
     gateDraftTextureKeys,
+    gateRuntimeTextureKeys,
     gateUpgradeTextureKeys,
     gateBodyContract,
     gameArtAssets,
@@ -65,6 +66,10 @@ describe("katalog rasterowej oprawy", () => {
             key: gateDraftTextureKeys.background,
             path: gateDraftArtPaths.background,
         });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.hellfireMoat,
+            path: "assets/fx/gate/hellfire_moat_mask.png",
+        });
     });
 
     it("nadaje widoczny stan prezentacji każdemu aktywnemu upgrade'owi", () => {
@@ -100,7 +105,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(74);
+        expect(gameArtAssets).toHaveLength(75);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

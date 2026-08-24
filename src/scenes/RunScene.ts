@@ -42,6 +42,8 @@ import {
     registerGateBodyColliders,
 } from "../combat/LateEnemyBehaviors";
 import { flushPostCombatRewards } from "../combat/PostCombatRewards";
+import { GateDamagePipeline, type GateDamageHit } from "../combat/GateDamage";
+import { HellfireMoatRuntime, getHellfireMoatProfile, type HellfireMoatHit } from "../combat/HellfireMoat";
 import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
@@ -103,6 +105,7 @@ import {
     corruptionTerrainTextureKeys,
     enemyTextureKeys,
     gateBodyContract,
+    gateRuntimeTextureKeys,
     getScaledCircleBody,
     shouldUseProceduralArt,
     worldTextureKeys,
@@ -318,6 +321,9 @@ export class RunScene extends Phaser.Scene {
     private soulPool!: Phaser.Physics.Arcade.Group;
     private enemyPool!: Phaser.Physics.Arcade.Group;
     private attackGraphics!: Phaser.GameObjects.Graphics;
+    private hellfireMoatVisual: Phaser.GameObjects.Image | undefined;
+    private hellfireMoatRuntime = new HellfireMoatRuntime();
+    private gateDamagePipeline = new GateDamagePipeline();
     private nextEnemyId = 1;
     private nextSoulId = 1;
     private crusadeDirector!: CrusadeDirector;
@@ -410,6 +416,11 @@ export class RunScene extends Phaser.Scene {
             this.proceduralArt ? "gate-placeholder" : worldTextureKeys.gate,
         ).setDisplaySize(gateBodyContract.width, gateBodyContract.height).setDepth(1);
         this.gate.refreshBody();
+        this.hellfireMoatVisual = this.proceduralArt ? undefined : this.add.image(
+            gatePosition.x,
+            gatePosition.y,
+            gateRuntimeTextureKeys.hellfireMoat,
+        ).setDepth(0.8).setVisible(false);
         this.leviathan = this.physics.add.image(
             gatePosition.x,
             gatePosition.y + 250,
@@ -576,9 +587,15 @@ export class RunScene extends Phaser.Scene {
                     ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                     : {}),
         }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
+        if (developmentParams?.get("m48Smoke") === "1") {
+            this.session.applyGateUpgrade("hellfire_moat");
+        }
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();
+        this.hellfireMoatRuntime.reset();
+        this.gateDamagePipeline = new GateDamagePipeline();
+        this.hellfireMoatVisual = undefined;
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -737,6 +754,7 @@ export class RunScene extends Phaser.Scene {
         this.applyInfernalFire(delta, activeTimeMs);
         this.updateCorruptionOffense(delta, activeTimeMs);
         this.renderCorruptionOffense(activeTimeMs);
+        this.updateHellfireMoat(delta);
 
         const gateAttackerLimit = getCrusadePressureLimits(
             activeTimeMs,
@@ -870,6 +888,109 @@ export class RunScene extends Phaser.Scene {
         if (tickDamage.gate > 0 && offscreen) {
             this.cameras.main.shake(90, 0.0025);
         }
+    }
+
+    private updateHellfireMoat(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.hellfire_moat ?? 0;
+        this.renderHellfireMoat(rank, gateFortifications.ascended);
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+            }]),
+        ];
+        const hits = this.hellfireMoatRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            targets,
+        );
+        for (const hit of hits) {
+            this.applyGateDamage(hit);
+        }
+    }
+
+    private applyGateDamage(hit: GateDamageHit & Partial<Pick<HellfireMoatHit, "kind">>): void {
+        if (hit.targetId === 0) {
+            const gabriel = this.gabriel;
+            if (gabriel === undefined || gabriel.battle.snapshot.defeated) {
+                return;
+            }
+            this.gateDamagePipeline.apply(gabriel.battle.snapshot.hp, hit, (hp, damage) => {
+                this.damageGabriel(damage, false, undefined, "gate");
+                return this.gabriel?.battle.snapshot.hp ?? hp;
+            });
+            this.renderGateDamageHit(gabriel.image, hit.kind);
+            return;
+        }
+
+        const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+        if (enemy === undefined || enemy.hp <= 0) {
+            return;
+        }
+        const resolution = this.gateDamagePipeline.apply(
+            enemy.hp,
+            hit,
+            (hp, damage) => applyEnemyDamage(enemy.role, hp, damage),
+        );
+        enemy.hp = resolution.hp;
+        enemy.hitFlashMs = Math.max(enemy.hitFlashMs, hit.kind === "burn" ? 100 : 150);
+        if (resolution.killed) {
+            enemy.deathProvenance = "gateMoat";
+        }
+        this.renderGateDamageHit(enemy.image, hit.kind);
+    }
+
+    private renderHellfireMoat(rank: 0 | 1 | 2 | 3, ascended: boolean): void {
+        if (rank === 0) {
+            this.hellfireMoatVisual?.setVisible(false);
+            return;
+        }
+        const profile = getHellfireMoatProfile(rank, ascended);
+        const diameter = gateBodyContract.width + profile.radius * 2;
+        if (this.hellfireMoatVisual !== undefined) {
+            this.hellfireMoatVisual
+                .setDisplaySize(diameter, diameter)
+                .setAlpha(ascended ? 0.82 : 0.66 + rank * 0.05)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.fillStyle(0x8f210e, 0.13 + rank * 0.03)
+            .fillRoundedRect(
+                gateBounds.x - gateBounds.width / 2 - profile.radius,
+                gateBounds.y - gateBounds.height / 2 - profile.radius,
+                gateBounds.width + profile.radius * 2,
+                gateBounds.height + profile.radius * 2,
+                profile.radius,
+            );
+        this.attackGraphics.lineStyle(5 + rank, ascended ? 0xffb02e : 0xe4471c, 0.75)
+            .strokeRoundedRect(
+                gateBounds.x - gateBounds.width / 2 - profile.radius,
+                gateBounds.y - gateBounds.height / 2 - profile.radius,
+                gateBounds.width + profile.radius * 2,
+                gateBounds.height + profile.radius * 2,
+                profile.radius,
+            );
+    }
+
+    private renderGateDamageHit(
+        target: { readonly x: number; readonly y: number },
+        kind: HellfireMoatHit["kind"] | undefined,
+    ): void {
+        const radius = kind === "burn" ? 12 : 18;
+        this.attackGraphics.fillStyle(kind === "burn" ? 0xff8c24 : 0xff4c18, kind === "burn" ? 0.42 : 0.3)
+            .fillCircle(target.x, target.y, radius);
     }
 
     private performDevour(): void {
@@ -2272,7 +2393,7 @@ export class RunScene extends Phaser.Scene {
         damage: number,
         execution = false,
         displacement?: { x: number; y: number },
-        source: "build" | "debug" = "build",
+        source: "build" | "gate" | "debug" = "build",
     ): void {
         const gabriel = this.gabriel;
         if (gabriel === undefined) {
