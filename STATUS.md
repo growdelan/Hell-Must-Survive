@@ -3,9 +3,9 @@
 ## Aktualny zakres
 
 - Branch `codex/prd-004` planuje Gate Fortifications z [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md) dla rekomendowanego `v0.5.0`.
-- Build bazowy `v0.4.0` na `main` oraz Milestone'y 0–55 pozostają ukończone; PRD 004 kontynuuje Milestone'ami 56–60 ze statusem `planned`.
+- Build bazowy `v0.4.0` na `main` oraz Milestone'y 0–56 pozostają ukończone; PRD 004 kontynuuje Milestone'ami 57–60 ze statusem `planned`.
 - Zakres obejmuje cztery Gate Drafty przed opening waves, dziewięć ulepszeń Wrót w rangach I–III, osobny stream RNG, runtime'y walki, trwałe Ascension przy 90% Corruption, lokalne podsumowanie wyniku, prezentację oraz ręczną bramkę balansu.
-- 13 rastrów Gate Draft oraz rastry runtime'ów M48–55, w tym telegraph/open Maw, są podłączone do preloadu i walki; pozostałe 2 assety bojowe oczekują na Milestone'y 56–59.
+- 13 rastrów Gate Draft oraz rastry runtime'ów M48–56, w tym telegraph/open Maw i mark Brand of Ruin, są podłączone do preloadu i walki; ostatni asset bojowy oczekuje na Milestone'y 57–59.
 - Milestone 47 zastąpił funkcjonalny szkielet pełnoekranowym DOM overlayem `100dvh` z rasterami, pełnymi porównaniami liczb, wejściami pointer/klawiatura/gamepad, rune flash i animacją 550 ms; zwarty layout mieści trzy karty bez scrollowania w `360 × 640` portrait i krótkim landscape.
 - Milestone 48 dodał wspólny `DamageSource.GateUpgrade` ze szczegółowym `gate_moat`, akumulator faktycznie zadanych obrażeń, tickowany runtime Hellfire Moat liczony od obrysu Wrót, burn bez stackowania, legalne obrażenia Gabriela oraz standardowe rozliczenie śmierci, Souls i Corruption/Exorcism.
 - Milestone 49 dodał Infernal Artillery z priorytetem aktywny gate attacker → elita → najbliższy legalny cel, profilowanym cooldownem i zasięgiem, pulą pocisków, śledzeniem ostatniego punktu celu, deduplikowanym direct/splash oraz drugim pociskiem Ascended za 70% przez `gate_artillery`.
@@ -15,9 +15,11 @@
 - Milestone 53 dodał Infernal Pulse z profilami rang i Ascended, radialnym resolverem o deterministycznym kierunku dla celu w środku, pełnym i osłabionym knockbackiem regularnych/elit, bezpiecznym zatrzymaniem poza bryłą Wrót i granicami świata, odpornością Gabriela na displacement przy legalnym `gate_pulse` damage, statystyką knockback oraz rasterowym ring VFX.
 - Milestone 54 dodał Demonic Battlements z jednym lub dwoma niezniszczalnymi, niekolizyjnymi Hellwatcherami przytwierdzonymi do Wrót, niezależnymi cooldownami, priorytetem gate attacker → najbliższy Wrót, rozdzielaniem celów Rank III także przy niesynchronizowanych cooldownach, fallbackiem wspólnego celu, geometrycznym pierce 60% Rank II, pojedynczym Ascended splashem, `gate_battlements`, standardowym rozliczeniem śmierci oraz poolowanym bolt VFX.
 - Milestone 55 dodał Maw Beneath the Gate z rangowym zasięgiem od obrysu Wrót, zamrożonym telegraphem 650 ms, egzekucją maks. 1/1/2 regularnych przez standardowy pipeline śmierci, bezpiecznym damage elit/Gabriela, `gate_maw`, statystyką devour, Ascended smołą 2,5 s bez statusu Gabriela oraz rasterami telegraph/open.
+- Milestone 56 dodał Brand of Ruin z jawną klasyfikacją bezpośrednich i autonomicznych źródeł Lewiatana, Gate Upgrades oraz wykluczonego enemy environment, rangowym promieniem 150/190/230 liczonym od obrysu Wrót i mnożnikiem 1,08/1,12/1,16 przed zatwierdzeniem damage, legalnym oznaczeniem Gabriela, rasterowym mark VFX oraz Ascended eksplozją `gate_brand_explosion` 24/60 z globalnym capem 300 ms i blokadą rekursji.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-24: Milestone 56 po poprawkach z niezależnego review przeszedł `./scripts/verify.sh` — OK, 60 plików testowych, 506 testów, TypeScript i produkcyjny build Vite. Testy pokrywają profile, granicę promienia od obrysu Wrót, macierz źródeł, Gabriela, wykluczenie enemy environment i własnej eksplozji, masowy AoE kill, globalny cap 300 ms, pauzę i reset. Lekki smoke `?m56Smoke=1` na celach poza body Wrót potwierdził widoczny raster mark, wzmocniony kill, eksplozję `gate_brand_explosion` 24/60 oraz brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-24: Milestone 55 po poprawkach z review przeszedł `./scripts/verify.sh` — OK, 59 plików testowych, 500 testów, TypeScript i produkcyjny build Vite. Testy pokrywają profile, zasięg od obrysu, zamrożony punkt i wyjście celu, maks. dwa devoury, centralną klasyfikację Templara jako elity, elite/boss, dokładne cooldowny, pojedyncze rozliczenie i Soul reward przez `GateDamagePipeline`, koniec runu, tar slow, pauzę, koniec efektu i reset. Lekki smoke `?m55Smoke=1` potwierdził `gate_maw`, dwa devoury, Ascended tar, oba rastry i brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-24: Milestone 54 po poprawkach z review przeszedł `./scripts/verify.sh` — OK, 58 plików testowych, 481 testów, TypeScript i produkcyjny build Vite. Testy pokrywają profile rang, punkty strażników, priorytet i zasięg, target split/fallback także po awansie z niesynchronizowanym cooldownem, geometryczny pierce 60% wraz z opuszczeniem toru, pojedynczy splash bez duplikacji, Gabriela, pauzę, pulę i reset. Lekki smoke `?m54Smoke=1` potwierdził `gate_battlements`, dwa Hellwatchery, direct i Ascended splash, widoczne rastry oraz brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-24: Milestone 53 przeszedł `./scripts/verify.sh` — OK, 57 plików testowych, 468 testów, TypeScript i produkcyjny build Vite. Testy pokrywają profile rang i Ascended, promień, cooldown, regular/elite knockback, deterministyczny środek, granice świata/Wrót, odporność Gabriela, pauzę, koniec runu i reset. Lekki smoke `?m53Smoke=1` potwierdził `gate_pulse`, dwa trafienia po 65 damage, dwa odepchnięcia, widoczny raster pierścienia oraz brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
@@ -31,7 +33,7 @@
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera dla Milestone'u 56.
+- Brak blokera dla Milestone'u 57.
 - Brak otwartych decyzji lub blokerów dla rozpoczęcia PRD 004.
 - Manualny smoke na rzeczywistym urządzeniu mobilnym pozostaje po stronie użytkownika; automatyczna walidacja użyła kontrolowanych viewportów przeglądarki.
 - PRD 004 nie zbiera telemetrii; lokalny `GateRunSummary` istnieje wyłącznie przez czas bieżącego runu.
@@ -39,12 +41,12 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 56: Brand of Ruin z jawną klasyfikacją wzmacnianych źródeł, legalnym oznaczeniem Gabriela i limitowanym procem Ascended.
+Rozpocząć Milestone 57: Hell Reigns Supreme przy 90% Corruption z trwałym Ascension wszystkich dziewięciu fortyfikacji.
 
 ## Handoff
 
 - Kanoniczne liczby i zachowanie produktu są w PRD 004, a rozstrzygnięte kontrakty techniczne w [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
-- Fundament M44–55 znajduje się w `src/progression/{GateUpgrades,GateDraft}.ts`, `src/run/{GateFortificationState,PhaseModalQueue,RunSession}.ts`, `src/combat/{GateDamage,HellfireMoat,InfernalArtillery,ChainsOfDamnation,SoulFurnace,FlamesOfRetaliation,InfernalPulse,DemonicBattlements,MawBeneathGate}.ts`, `src/presentation/{GateDraftPresentation,GateDraftOverlay}.ts`, `src/crusade/CrusadeDirector.ts` i scenach; kolejne fortyfikacje powinny używać `GateDamagePipeline` oraz standardowego rozliczenia śmierci.
+- Fundament M44–56 znajduje się w `src/progression/{GateUpgrades,GateDraft}.ts`, `src/run/{GateFortificationState,PhaseModalQueue,RunSession}.ts`, `src/combat/{GateDamage,HellfireMoat,InfernalArtillery,ChainsOfDamnation,SoulFurnace,FlamesOfRetaliation,InfernalPulse,DemonicBattlements,MawBeneathGate,BrandOfRuin}.ts`, `src/presentation/{GateDraftPresentation,GateDraftOverlay}.ts`, `src/crusade/CrusadeDirector.ts` i scenach; kolejne fortyfikacje powinny używać `GateDamagePipeline` oraz standardowego rozliczenia śmierci.
 - Plan wykonania i zależności znajdują się w aktywnej części [`ROADMAP.md`](ROADMAP.md); nie trzeba czytać `docs/archive/`.
 - Gate Fortifications pozostaje osobnym systemem runowym, nie czwartą ścieżką Lewiatana ani źródłem automatycznego leczenia między fazami.
 - PRD 004 zastępuje dawną regułę „90% bez nowej mocy” cross-systemowym `Hell Reigns Supreme`; progi Corruption 5/20/40/70 nie zmieniają się.

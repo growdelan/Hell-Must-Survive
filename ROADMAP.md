@@ -132,12 +132,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 56 — Brand of Ruin
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** utworzyć kill zone wzmacniającą aktywną obronę Lewiatana i legalne źródła Wrót.
 - **Kryteria akceptacji:** promień i modyfikator rang odpowiadają PRD; wzmacniane są wskazane źródła Lewiatana i Gate Upgrades, nie enemy environment; Gabriel jest legalnym celem; Ascended eksplozja 24/60 respektuje globalny cap 300 ms.
 - **Zakres:** jawna klasyfikacja źródeł obrażeń, mark VFX, modyfikator przed zatwierdzeniem damage, `gate_brand_explosion` i statystyki.
 - **Poza zakresem:** globalny debuff poza promieniem i wzmacnianie obrażeń wrogów.
-- **Walidacja:** macierz źródeł dozwolonych/wykluczonych, granica promienia, Gabriel, masowe AoE kill, proc cap, brak rekursji i pauza; `./scripts/verify.sh`.
+- **Walidacja:** macierz źródeł dozwolonych/wykluczonych, profile i granica promienia od obrysu Wrót, Gabriel, masowe AoE kill, globalny proc cap 300 ms, brak rekursji, pauza i reset; lekki smoke `?m56Smoke=1` na celach poza body Wrót potwierdził widoczny raster mark, wzmocniony kill i `gate_brand_explosion` 24/60 bez błędów/ostrzeżeń konsoli; po poprawkach z niezależnego review `./scripts/verify.sh` — OK, 60 plików testowych i 506 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 48 i reprezentatywnych źródeł istniejącej walki; zmiana centralnego damage pipeline wymaga niezależnego review.
 
 ### Milestone 57 — Hell Reigns Supreme przy 90%

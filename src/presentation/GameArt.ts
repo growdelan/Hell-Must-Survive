@@ -95,6 +95,7 @@ export const gateRuntimeTextureKeys = {
     hellwatcherBolt: "art-gate-runtime-hellwatcher-bolt",
     mawTelegraph: "art-gate-runtime-maw-telegraph",
     mawOpen: "art-gate-runtime-maw-open",
+    brandOfRuinMark: "art-gate-runtime-brand-of-ruin-mark",
 } as const;
 
 export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
@@ -168,6 +169,7 @@ const gateRuntimeAssets: readonly GameArtAsset[] = [
     { key: gateRuntimeTextureKeys.hellwatcherBolt, path: `${assetRoot}/fx/gate/hellwatcher_bolt.png` },
     { key: gateRuntimeTextureKeys.mawTelegraph, path: `${assetRoot}/fx/gate/maw_telegraph.png` },
     { key: gateRuntimeTextureKeys.mawOpen, path: `${assetRoot}/fx/gate/maw_open.png` },
+    { key: gateRuntimeTextureKeys.brandOfRuinMark, path: `${assetRoot}/fx/gate/brand_of_ruin_mark.png` },
 ];
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([

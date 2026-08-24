@@ -12,7 +12,7 @@ export type BroodLifecycle = "maturing" | "seeking" | "hunting";
 export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines"
     | "hellspawnAttack" | "broodExplosion" | "corruptionFire" | "corruptionImp"
     | "corruptionRift" | "corruptionSpikes" | "gateMoat" | "gateArtillery" | "gateChains" | "gateRetaliation"
-    | "gatePulse" | "gateBattlements" | "gateMaw";
+    | "gatePulse" | "gateBattlements" | "gateMaw" | "gateBrandExplosion";
 
 export interface HellspawnRanks {
     readonly broodWithin: number;

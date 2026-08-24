@@ -48,7 +48,13 @@ import {
     registerGateBodyColliders,
 } from "../combat/LateEnemyBehaviors";
 import { flushPostCombatRewards } from "../combat/PostCombatRewards";
-import { GateDamagePipeline, type GateDamageHit } from "../combat/GateDamage";
+import { GateDamagePipeline, type GateDamageHit, type GateDamageSourceId } from "../combat/GateDamage";
+import {
+    BrandDamageSource,
+    BrandOfRuinRuntime,
+    isBrandOfRuinMarked,
+    resolveBrandOfRuinDamage,
+} from "../combat/BrandOfRuin";
 import { HellfireMoatRuntime, getHellfireMoatProfile, type HellfireMoatHit } from "../combat/HellfireMoat";
 import {
     ChainsOfDamnationRuntime,
@@ -427,6 +433,8 @@ export class RunScene extends Phaser.Scene {
     private mawBeneathGateRuntime = new MawBeneathGateRuntime();
     private mawTelegraphVisual: MawVisual | undefined;
     private mawOpenVisual: MawVisual | undefined;
+    private brandOfRuinRuntime = new BrandOfRuinRuntime();
+    private brandOfRuinMarkVisuals: Phaser.GameObjects.Image[] = [];
     private gateDamagePipeline = new GateDamagePipeline();
     private nextEnemyId = 1;
     private nextSoulId = 1;
@@ -483,6 +491,8 @@ export class RunScene extends Phaser.Scene {
     private developmentM55Smoke = false;
     private developmentM55SmokeReported = false;
     private developmentM55TelegraphRendered = false;
+    private developmentM56Smoke = false;
+    private developmentM56SmokeReported = false;
     private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
@@ -632,6 +642,13 @@ export class RunScene extends Phaser.Scene {
             remainingMs: 0,
             durationMs: mawOpenVfxDurationMs,
         };
+        this.brandOfRuinMarkVisuals = this.proceduralArt ? [] : Array.from(
+            { length: this.performanceProfile.enemyLimit + 1 },
+            () => this.add.image(0, 0, gateRuntimeTextureKeys.brandOfRuinMark)
+                .setDisplaySize(54, 54)
+                .setDepth(4.1)
+                .setVisible(false),
+        );
         this.leviathan = this.physics.add.image(
             gatePosition.x,
             gatePosition.y + 250,
@@ -675,6 +692,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM53Smoke();
         this.installDevelopmentM54Smoke();
         this.installDevelopmentM55Smoke();
+        this.installDevelopmentM56Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -847,6 +865,12 @@ export class RunScene extends Phaser.Scene {
             this.session.applyGateUpgrade("maw_beneath_gate");
             this.session.ascendGateFortifications();
         }
+        if (developmentParams?.get("m56Smoke") === "1") {
+            this.session.applyGateUpgrade("brand_of_ruin");
+            this.session.applyGateUpgrade("brand_of_ruin");
+            this.session.applyGateUpgrade("brand_of_ruin");
+            this.session.ascendGateFortifications();
+        }
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();
@@ -870,6 +894,8 @@ export class RunScene extends Phaser.Scene {
         this.mawBeneathGateRuntime.reset();
         this.mawTelegraphVisual = undefined;
         this.mawOpenVisual = undefined;
+        this.brandOfRuinRuntime.reset();
+        this.brandOfRuinMarkVisuals = [];
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -895,6 +921,8 @@ export class RunScene extends Phaser.Scene {
         this.developmentM55Smoke = developmentParams?.get("m55Smoke") === "1";
         this.developmentM55SmokeReported = false;
         this.developmentM55TelegraphRendered = false;
+        this.developmentM56Smoke = developmentParams?.get("m56Smoke") === "1";
+        this.developmentM56SmokeReported = false;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
             this.session.advance(this.developmentScenario.startingActiveTimeMs);
             this.crusadeDirector.advance(this.developmentScenario.startingActiveTimeMs);
@@ -1081,6 +1109,8 @@ export class RunScene extends Phaser.Scene {
         this.updateInfernalPulse(delta);
         this.updateDemonicBattlements(delta, gateAttackers);
         this.updateMawBeneathGate(delta);
+        this.syncBrandOfRuinMarks();
+        this.resolveBrandOfRuinExplosions(activeTimeMs);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -1892,7 +1922,11 @@ export class RunScene extends Phaser.Scene {
             if (gabriel === undefined || gabriel.battle.snapshot.defeated) {
                 return;
             }
-            this.gateDamagePipeline.apply(gabriel.battle.snapshot.hp, hit, (hp, damage) => {
+            const amplifiedHit = {
+                ...hit,
+                damage: this.resolveBrandDamage(gabriel.image, hit.damage, BrandDamageSource.GateUpgrade, hit.sourceId),
+            };
+            this.gateDamagePipeline.apply(gabriel.battle.snapshot.hp, amplifiedHit, (hp, damage) => {
                 this.damageGabriel(damage, false, undefined, "gate");
                 return this.gabriel?.battle.snapshot.hp ?? hp;
             });
@@ -1906,7 +1940,10 @@ export class RunScene extends Phaser.Scene {
         }
         const resolution = this.gateDamagePipeline.apply(
             enemy.hp,
-            hit,
+            {
+                ...hit,
+                damage: this.resolveBrandDamage(enemy.image, hit.damage, BrandDamageSource.GateUpgrade, hit.sourceId),
+            },
             (hp, damage) => applyEnemyDamage(enemy.role, hp, damage),
         );
         enemy.hp = resolution.hp;
@@ -1918,9 +1955,130 @@ export class RunScene extends Phaser.Scene {
                     : hit.sourceId === "gate_retaliation" ? "gateRetaliation"
                         : hit.sourceId === "gate_pulse" ? "gatePulse"
                             : hit.sourceId === "gate_battlements" ? "gateBattlements"
-                                : hit.sourceId === "gate_maw" ? "gateMaw" : "gateMoat";
+                                : hit.sourceId === "gate_maw" ? "gateMaw"
+                                    : hit.sourceId === "gate_brand_explosion" ? "gateBrandExplosion" : "gateMoat";
         }
         this.renderGateDamageHit(enemy.image, hit.kind);
+    }
+
+    private resolveBrandDamage(
+        target: { readonly x: number; readonly y: number },
+        damage: number,
+        source: BrandDamageSource,
+        sourceId?: GateDamageSourceId,
+    ): number {
+        return resolveBrandOfRuinDamage(
+            this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0,
+            gateBounds,
+            target,
+            { damage, source, ...(sourceId === undefined ? {} : { sourceId }) },
+        );
+    }
+
+    private applyLeviathanDamage(
+        enemy: EnemyEntity,
+        damage: number,
+        ignoresArmor = false,
+        source: BrandDamageSource.LeviathanDirect | BrandDamageSource.LeviathanAutonomous
+            = BrandDamageSource.LeviathanAutonomous,
+    ): number {
+        return applyEnemyDamage(
+            enemy.role,
+            enemy.hp,
+            this.resolveBrandDamage(enemy.image, damage, source),
+            ignoresArmor,
+        );
+    }
+
+    private resolveBrandOfRuinExplosions(activeTimeMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.brand_of_ruin ?? 0;
+        if (rank === 0 || !gateFortifications.ascended) {
+            return;
+        }
+        const deaths = this.enemies
+            .filter((enemy) => enemy.hp <= 0)
+            .sort((left, right) => left.id - right.id);
+        if (deaths.length === 0) {
+            return;
+        }
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+            }]),
+        ];
+        for (const enemy of deaths) {
+            const explosion = this.brandOfRuinRuntime.tryExplode(
+                activeTimeMs,
+                rank,
+                true,
+                gateBounds,
+                { id: enemy.id, x: enemy.image.x, y: enemy.image.y, hp: enemy.hp },
+                enemy.deathProvenance === "gateBrandExplosion" ? "gate_brand_explosion" : undefined,
+                targets,
+            );
+            if (explosion === undefined) {
+                continue;
+            }
+            for (const hit of explosion.hits) {
+                this.applyGateDamage(hit);
+            }
+            this.attackGraphics.fillStyle(0xe03b2f, 0.3)
+                .fillCircle(explosion.x, explosion.y, explosion.radius);
+            this.attackGraphics.lineStyle(5, 0xffb13b, 0.88)
+                .strokeCircle(explosion.x, explosion.y, explosion.radius);
+            if (this.developmentM56Smoke && !this.developmentM56SmokeReported) {
+                this.developmentM56SmokeReported = true;
+                console.info("[M56_SMOKE]", JSON.stringify({
+                    event: "brand-of-ruin",
+                    sourceId: "gate_brand_explosion",
+                    hitCount: explosion.hits.length,
+                    damage: explosion.hits[0]?.damage ?? 0,
+                    radius: explosion.radius,
+                    markRasterVisible: this.brandOfRuinMarkVisuals.some((visual) => visual.visible),
+                }));
+            }
+            break;
+        }
+    }
+
+    private syncBrandOfRuinMarks(): void {
+        if (this.brandOfRuinMarkVisuals.length === 0) {
+            return;
+        }
+        const rank = this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0;
+        if (rank === 0) {
+            return;
+        }
+        const targets = [
+            ...this.enemies
+                .filter((enemy) => enemy.hp > 0)
+                .map((enemy) => ({ point: enemy.image, size: 54 })),
+            ...(this.gabriel === undefined || this.gabriel.battle.snapshot.defeated
+                ? []
+                : [{ point: this.gabriel.image, size: 82 }]),
+        ].filter(({ point }) => isBrandOfRuinMarked(rank, gateBounds, point));
+        for (let index = 0; index < this.brandOfRuinMarkVisuals.length; index += 1) {
+            const visual = this.brandOfRuinMarkVisuals[index]!;
+            const target = targets[index];
+            if (target === undefined) {
+                visual.setVisible(false);
+                continue;
+            }
+            visual.setPosition(target.point.x, target.point.y - target.size * 0.45)
+                .setDisplaySize(target.size, target.size)
+                .setAlpha(0.72)
+                .setVisible(true);
+        }
     }
 
     private renderHellfireMoat(rank: 0 | 1 | 2 | 3, ascended: boolean): void {
@@ -2123,6 +2281,14 @@ export class RunScene extends Phaser.Scene {
         this.spawnEnemy("crusader", gatePosition.x + 190, gatePosition.y + 30);
     }
 
+    private installDevelopmentM56Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM56Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x, gatePosition.y + 170).hp = 32;
+        this.spawnEnemy("penitent", gatePosition.x + 35, gatePosition.y + 170);
+    }
+
     private performDevour(): void {
         const rank = this.session.getUpgradeRank("devouring-maw");
         const profile = getDevourProfile(rank);
@@ -2150,13 +2316,13 @@ export class RunScene extends Phaser.Scene {
         const devouredEnemies: EnemyEntity[] = [];
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage, hit.executed);
+                this.damageGabriel(hit.damage, hit.executed, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
                 const devoured = enemy.hp > 0 && hit.executed;
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, hit.executed);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, hit.executed, BrandDamageSource.LeviathanDirect);
                 enemy.hitFlashMs = 180;
                 if (devoured) {
                     devouredEnemies.push(enemy);
@@ -2198,7 +2364,7 @@ export class RunScene extends Phaser.Scene {
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
                 enemy.hitFlashMs = 150;
             }
         }
@@ -2236,7 +2402,7 @@ export class RunScene extends Phaser.Scene {
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
                 enemy.hitFlashMs = 130;
                 this.attackGraphics.lineStyle(7, 0xc83648, 0.86).lineBetween(
                     this.leviathan.x,
@@ -2309,7 +2475,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
             enemy.hitFlashMs = 150;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = "infernalSpines";
@@ -2360,7 +2526,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
             enemy.broodInfected ||= hit.infects;
             enemy.hitFlashMs = 130;
             if (enemy.hp <= 0) {
@@ -2377,7 +2543,7 @@ export class RunScene extends Phaser.Scene {
                 if (enemy === undefined || enemy.hp <= 0) {
                     continue;
                 }
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
                 enemy.hitFlashMs = 180;
                 if (enemy.hp <= 0) {
                     enemy.deathProvenance = "broodExplosion";
@@ -2461,7 +2627,7 @@ export class RunScene extends Phaser.Scene {
                 hasFeedingTentacles,
                 hasTentacledBrood,
             );
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, resolution.damage, resolution.devoured);
+            enemy.hp = this.applyLeviathanDamage(enemy, resolution.damage, resolution.devoured);
             enemy.broodInfected ||= resolution.infected;
             enemy.hitFlashMs = isBeneath ? 260 : 160;
             enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
@@ -2574,7 +2740,7 @@ export class RunScene extends Phaser.Scene {
             leviathanAttackRange * this.getSpecializationRangeMultiplier(),
         );
         if (target?.id === 0 && this.gabriel !== undefined) {
-            this.damageGabriel(30);
+            this.damageGabriel(30, false, undefined, "build", BrandDamageSource.LeviathanDirect);
             this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
                 this.leviathan.x,
                 this.leviathan.y,
@@ -2589,7 +2755,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
 
-        enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, 30);
+        enemy.hp = this.applyLeviathanDamage(enemy, 30, false, BrandDamageSource.LeviathanDirect);
         enemy.hitFlashMs = 120;
         this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
             this.leviathan.x,
@@ -3081,7 +3247,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, true);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, true);
             enemy.hitFlashMs = 80;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = "corruptionFire";
@@ -3141,7 +3307,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, true);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, true);
             enemy.image.setPosition(enemy.image.x + hit.pull.x, enemy.image.y + hit.pull.y);
             enemy.hitFlashMs = 150;
             if (enemy.hp <= 0) {
@@ -3525,6 +3691,8 @@ export class RunScene extends Phaser.Scene {
         execution = false,
         displacement?: { x: number; y: number },
         source: "build" | "gate" | "debug" = "build",
+        buildDamageSource: BrandDamageSource.LeviathanDirect | BrandDamageSource.LeviathanAutonomous
+            = BrandDamageSource.LeviathanAutonomous,
     ): void {
         const gabriel = this.gabriel;
         if (gabriel === undefined) {
@@ -3534,7 +3702,10 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         const previousHp = gabriel.battle.snapshot.hp;
-        const result = gabriel.battle.applyDamage(damage, execution, displacement);
+        const resolvedDamage = source === "build"
+            ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource)
+            : damage;
+        const result = gabriel.battle.applyDamage(resolvedDamage, execution, displacement);
         if (source === "build" && this.isGameplayValidation()) {
             this.scenarioBossBuildDamage += previousHp - result.hp;
         }
