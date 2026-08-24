@@ -65,6 +65,26 @@ export class PhaseModalQueue {
 
 export const gateDraftBoundariesMs = [180_000, 360_000, 540_000, 720_000] as const;
 
+export class GateDraftSelectionHandoff {
+    private waitingForAnimation = false;
+
+    public begin(): void {
+        this.waitingForAnimation = true;
+    }
+
+    public complete(nextModal: PhaseModalKind | undefined): boolean {
+        if (!this.waitingForAnimation || nextModal !== "gateDraft") {
+            return false;
+        }
+        this.waitingForAnimation = false;
+        return true;
+    }
+
+    public reset(): void {
+        this.waitingForAnimation = false;
+    }
+}
+
 export function clampAdvanceToGateDraft(
     activeTimeMs: number,
     deltaMs: number,

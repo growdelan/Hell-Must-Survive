@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+import { createGateDraftOffer } from "../progression/GateDraft";
+import { SeededRandom } from "../progression/SeededRandom";
+import type { GateFortificationSnapshot } from "../run/GateFortificationState";
+import {
+    gateDraftSelectionAnimationMs,
+    getGateDraftCardPresentation,
+} from "./GateDraftPresentation";
+
+describe("prezentacja Gate Draft", () => {
+    it("utrzymuje obowiązkową bramkę czasu animacji", () => {
+        expect(gateDraftSelectionAnimationMs).toBeGreaterThanOrEqual(450);
+        expect(gateDraftSelectionAnimationMs).toBeLessThanOrEqual(650);
+    });
+
+    it("sprawdza rzeczywiste reguły 100dvh, celu dotykowego i portrait bez scrollowania", () => {
+        const gateDraftStyles = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+        const portraitStyles = gateDraftStyles.slice(gateDraftStyles.indexOf("@media (orientation: portrait)"));
+
+        expect(gateDraftStyles).toMatch(/\.gate-draft\s*\{[^}]*height:\s*100dvh[^}]*overflow:\s*hidden/s);
+        expect(gateDraftStyles).toMatch(/\.gate-draft-card\s*\{[^}]*min-height:\s*48px/s);
+        expect(portraitStyles).toMatch(/\.gate-draft__cards\s*\{[^}]*grid-template-columns:\s*1fr/s);
+        expect(portraitStyles).toMatch(/\.gate-draft__cards\s*\{[^}]*grid-template-rows:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s);
+        expect(portraitStyles).toMatch(/\.gate-draft__cards\s*\{[^}]*height:\s*100%/s);
+        expect(portraitStyles).not.toMatch(/\.gate-draft-card__changes\s*\{[^}]*display:\s*none/s);
+    });
+
+    it("pokazuje NEW, następną rangę i każdą zmianę liczbową nowej karty", () => {
+        const card = createGateDraftOffer(snapshot(), new SeededRandom(45))[0]!;
+        const presentation = getGateDraftCardPresentation(card);
+
+        expect(presentation.badge).toBe("NEW");
+        expect(presentation.rankLabel).toBe("RANGA I");
+        expect(presentation.changes).toHaveLength(card.parameterChanges.length);
+        expect(presentation.changes.every((change) => change.includes("— →"))).toBe(true);
+    });
+
+    it("pokazuje UPGRADE i porównuje bieżące wartości z Rank II", () => {
+        const card = createGateDraftOffer(snapshot({ hellfire_moat: 1 }, 1), new SeededRandom(7))
+            .find(({ id }) => id === "hellfire_moat")!;
+        const presentation = getGateDraftCardPresentation(card);
+
+        expect(presentation.badge).toBe("UPGRADE");
+        expect(presentation.rankLabel).toBe("RANGA II");
+        expect(presentation.changes).toContain("Promień: 90 → 105");
+        expect(presentation.changes).toContain("Obrażenia / s: 12 → 20");
+        expect(presentation.changes).toContain("Tick: 500 ms → 500 ms");
+    });
+});
+
+function snapshot(
+    upgrades: GateFortificationSnapshot["upgrades"] = {},
+    draftsCompleted = 0,
+): GateFortificationSnapshot {
+    return { upgrades, draftsCompleted, ascended: false };
+}

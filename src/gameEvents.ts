@@ -19,6 +19,7 @@ export const gameEvents = {
     corruptionSpecializationChosen: "corruption-specialization-chosen",
     gateDraftOfferChanged: "gate-draft-offer-changed",
     gateUpgradeChosen: "gate-upgrade-chosen",
+    gateDraftSelectionCompleted: "gate-draft-selection-completed",
     crusadePhaseAnnounced: "crusade-phase-announced",
     audioCue: "audio-cue",
 } as const;

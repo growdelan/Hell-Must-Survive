@@ -1,4 +1,5 @@
 import type { EnemyRole } from "../combat/Combat";
+import { gateUpgradeIds, type GateUpgradeId } from "../progression/GateUpgrades";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
 
 export interface GameArtAsset {
@@ -57,6 +58,29 @@ export const corruptionChoiceTextureKeys = {
     "infernal-brood": "art-corruption-choice-infernal-brood",
 } as const;
 
+export const gateDraftTextureKeys = {
+    background: "art-gate-draft-background",
+    cardFrame: "art-gate-draft-card-frame",
+    ascendedOverlay: "art-gate-draft-ascended-overlay",
+    runeFlash: "art-gate-draft-rune-flash",
+} as const;
+
+export const gateUpgradeTextureKeys = Object.freeze(Object.fromEntries(gateUpgradeIds.map((upgradeId) => [
+    upgradeId,
+    `art-gate-upgrade-${upgradeId}`,
+])) as Readonly<Record<GateUpgradeId, string>>);
+
+export const gateDraftArtPaths = Object.freeze({
+    background: `${assetRoot}/ui/gate-draft/gate_draft_background.webp`,
+    cardFrame: `${assetRoot}/ui/gate-draft/gate_upgrade_card_frame.png`,
+    ascendedOverlay: `${assetRoot}/ui/gate-draft/gate_upgrade_ascended_overlay.png`,
+    runeFlash: `${assetRoot}/fx/ui/gate_rune_flash.png`,
+    upgradeIcons: Object.freeze(Object.fromEntries(gateUpgradeIds.map((upgradeId) => [
+        upgradeId,
+        `${assetRoot}/ui/gate-upgrades/icon_${upgradeId}.png`,
+    ])) as Readonly<Record<GateUpgradeId, string>>),
+});
+
 export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
 
 export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
@@ -104,6 +128,16 @@ const corruptionChoiceAssets = Object.entries(corruptionChoiceTextureKeys).map((
     key,
     path: `${assetRoot}/corruption/${name}.png`,
 }));
+const gateDraftAssets: readonly GameArtAsset[] = [
+    { key: gateDraftTextureKeys.background, path: gateDraftArtPaths.background },
+    { key: gateDraftTextureKeys.cardFrame, path: gateDraftArtPaths.cardFrame },
+    { key: gateDraftTextureKeys.ascendedOverlay, path: gateDraftArtPaths.ascendedOverlay },
+    { key: gateDraftTextureKeys.runeFlash, path: gateDraftArtPaths.runeFlash },
+    ...gateUpgradeIds.map((upgradeId) => ({
+        key: gateUpgradeTextureKeys[upgradeId],
+        path: gateDraftArtPaths.upgradeIcons[upgradeId],
+    })),
+];
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...characterAssets,
@@ -112,6 +146,7 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...worldAssets,
     ...corruptionTerrainAssets,
     ...corruptionChoiceAssets,
+    ...gateDraftAssets,
 ]);
 
 export function shouldUseProceduralArt(isDevelopment: boolean, search: string): boolean {

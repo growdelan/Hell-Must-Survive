@@ -42,12 +42,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 47 — pełnoekranowy Gate Draft UI
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** umożliwić czytelny, obowiązkowy wybór jednej z trzech kart na desktopie i mobile.
 - **Kryteria akceptacji:** overlay używa dostarczonych rastrów, pokazuje fazę, `NEW/UPGRADE`, następną rangę i porównanie liczb; klik, `1`–`3`, fokus+Enter i gamepad działają, a tap wybiera bez potwierdzenia; animacja trwa 450–650 ms; cele dotykowe mają ≥48 px.
 - **Zakres:** preload assetów, modal `100dvh`, input/focus, rune flash, animacja oraz portrait z trzema pionowymi kartami, tłem `cover` wyśrodkowanym na Bramie, mocnym dimem i `safe-area-inset-top/bottom`.
 - **Poza zakresem:** efekty bojowe, wynik i pełny gameplay portrait poza modalem Gate Draft.
-- **Walidacja:** testy prezentacji oraz smoke desktop, mobile landscape i `360 × 640 CSS px` portrait potwierdzający trzy jednocześnie widoczne karty, komplet liczb i brak scrollowania w obu osiach; `./scripts/verify.sh`.
+- **Walidacja:** testy prezentacji oraz lekki smoke desktop, `844 × 390` landscape i `360 × 640 CSS px` portrait potwierdziły trzy jednocześnie widoczne karty, komplet liczb, cele ≥48 px, brak scrollowania i animację 550 ms; klik oraz klawisz `2` wybrały właściwą kartę; `./scripts/verify.sh` — OK, 50 plików testowych i 406 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 45–46; gęsty minimalny viewport wymaga kontroli overflow i czytelności bez usuwania danych liczbowych.
 
 ### Milestone 48 — Hellfire Moat i pipeline Gate damage

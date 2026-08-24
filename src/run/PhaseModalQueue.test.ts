@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { PhaseModalQueue, clampAdvanceToGateDraft, gateDraftBoundariesMs } from "./PhaseModalQueue";
+import {
+    GateDraftSelectionHandoff,
+    PhaseModalQueue,
+    clampAdvanceToGateDraft,
+    gateDraftBoundariesMs,
+} from "./PhaseModalQueue";
 
 describe("kolejka modali granicy fazy", () => {
     it("zachowuje stały priorytet niezależnie od kolejności zgłoszeń", () => {
@@ -101,5 +106,25 @@ describe("granice Gate Draft", () => {
     it("nie przycina czasu przed granicą ani po czterech draftach", () => {
         expect(clampAdvanceToGateDraft(100_000, 500, 0)).toEqual({ deltaMs: 500 });
         expect(clampAdvanceToGateDraft(720_000, 50_000, 4)).toEqual({ deltaMs: 50_000 });
+    });
+});
+
+describe("handoff animacji Gate Draft", () => {
+    it("utrzymuje Gate Draft do końca animacji i kończy go dokładnie raz", () => {
+        const handoff = new GateDraftSelectionHandoff();
+
+        expect(handoff.complete("gateDraft")).toBe(false);
+        handoff.begin();
+        expect(handoff.complete("corruptionChoice")).toBe(false);
+        expect(handoff.complete("gateDraft")).toBe(true);
+        expect(handoff.complete("gateDraft")).toBe(false);
+    });
+
+    it("usuwa oczekującą animację przy resecie runu", () => {
+        const handoff = new GateDraftSelectionHandoff();
+        handoff.begin();
+        handoff.reset();
+
+        expect(handoff.complete("gateDraft")).toBe(false);
     });
 });

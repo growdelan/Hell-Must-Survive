@@ -82,7 +82,7 @@ import {
 } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
-import { PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
+import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
 import { attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
 import {
@@ -310,6 +310,7 @@ export class RunScene extends Phaser.Scene {
     private pauseKey!: Phaser.Input.Keyboard.Key;
     private pauseReasons!: PauseReasons;
     private phaseModalQueue = new PhaseModalQueue();
+    private gateDraftSelectionHandoff = new GateDraftSelectionHandoff();
     private session!: RunSession;
     private enemies: EnemyEntity[] = [];
     private souls: SoulEntity[] = [];
@@ -440,6 +441,7 @@ export class RunScene extends Phaser.Scene {
         this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.on(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         this.game.events.on(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
+        this.game.events.on(gameEvents.gateDraftSelectionCompleted, this.handleGateDraftSelectionCompleted, this);
         this.installDevelopmentM9Smoke();
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
@@ -543,6 +545,7 @@ export class RunScene extends Phaser.Scene {
     private resetRunState(): void {
         this.pauseReasons = new PauseReasons();
         this.phaseModalQueue = new PhaseModalQueue();
+        this.gateDraftSelectionHandoff.reset();
         this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
@@ -2013,8 +2016,15 @@ export class RunScene extends Phaser.Scene {
         if (!this.session.chooseGateUpgrade(upgradeId)) {
             return;
         }
+        this.gateDraftSelectionHandoff.begin();
         this.registry.remove(registryKeys.gateDraftOffer);
         this.game.events.emit(gameEvents.gateDraftOfferChanged, { cards: [], phaseName: "" });
+    };
+
+    private readonly handleGateDraftSelectionCompleted = (): void => {
+        if (!this.gateDraftSelectionHandoff.complete(this.phaseModalQueue.next)) {
+            return;
+        }
         this.phaseModalQueue.complete("gateDraft");
         this.continuePhaseModalQueue();
     };
@@ -3267,6 +3277,7 @@ export class RunScene extends Phaser.Scene {
         this.game.events.off(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.off(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         this.game.events.off(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
+        this.game.events.off(gameEvents.gateDraftSelectionCompleted, this.handleGateDraftSelectionCompleted, this);
         for (const key of this.developmentKeys) {
             key.removeAllListeners();
         }

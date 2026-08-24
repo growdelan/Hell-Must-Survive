@@ -19,6 +19,7 @@ import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
 import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "../presentation/ChoiceModalPolicy";
 import { corruptionChoiceLayout } from "../presentation/CorruptionArt";
 import { getCorruptionChoiceText } from "../presentation/CorruptionChoicePresentation";
+import { GateDraftOverlay } from "../presentation/GateDraftOverlay";
 
 import {
     gameEvents,
@@ -109,6 +110,7 @@ export class HudScene extends Phaser.Scene {
     private proceduralArt = false;
     private activePauseReasons: readonly PauseReason[] = [];
     private choiceInteractionBlocked = false;
+    private gateDraftOverlay!: GateDraftOverlay;
 
     public constructor() {
         super("HudScene");
@@ -227,6 +229,19 @@ export class HudScene extends Phaser.Scene {
             .setScrollFactor(0)
             .setDepth(21)
             .setVisible(false);
+
+        const gameElement = document.getElementById("game");
+        if (gameElement === null) {
+            throw new Error("Brak kontenera #game dla Gate Draft UI.");
+        }
+        this.gateDraftOverlay = new GateDraftOverlay(
+            gameElement,
+            (upgradeId) => this.game.events.emit(gameEvents.gateUpgradeChosen, upgradeId),
+            () => this.game.events.emit(gameEvents.gateDraftSelectionCompleted),
+            (index) => {
+                this.selectedCardIndex = index;
+            },
+        );
 
         this.game.events.on(gameEvents.pauseChanged, this.handlePauseChanged, this);
         this.game.events.on(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
@@ -608,41 +623,10 @@ export class HudScene extends Phaser.Scene {
         this.currentGateDraft = payload;
         this.selectedCardIndex = 0;
         if (payload.cards.length === 0) {
+            this.gateDraftOverlay.hide();
             return;
         }
-
-        const heading = this.add.text(640, 135, `WZMOCNIJ WROTA — ${payload.phaseName}`, {
-            color: "#ff9b57",
-            fontFamily: "system-ui, sans-serif",
-            fontSize: "32px",
-            fontStyle: "bold",
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
-        this.upgradeObjects.push(heading);
-        payload.cards.forEach((card, index) => {
-            const x = 240 + index * 400;
-            const background = this.add.rectangle(x, 390, 350, 390, 0x281310, 0.98)
-                .setStrokeStyle(4, index === 0 ? 0xff9b57 : 0x7a493d)
-                .setScrollFactor(0).setDepth(30).setInteractive({ useHandCursor: true });
-            background.on(Phaser.Input.Events.POINTER_OVER, () => {
-                this.selectedCardIndex = index;
-                this.refreshCardSelection();
-            });
-            background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
-            const changes = card.parameterChanges
-                .map((change) => `${change.parameter}: ${change.current} → ${change.next}`)
-                .join("\n");
-            const text = this.add.text(
-                x,
-                225,
-                `${index + 1}  •  ${card.name}\n${card.kind === "new" ? "NEW" : "UPGRADE"} — RANGA ${card.nextRank}\n\n${card.description}\n\n${changes}`,
-                {
-                    align: "center", color: "#f7edf4", fontFamily: "system-ui, sans-serif",
-                    fontSize: "17px", fontStyle: "bold", lineSpacing: 7, wordWrap: { width: 300 },
-                },
-            ).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
-            const iconPlaceholder = this.add.rectangle(x, 205, 0, 0, 0x000000, 0).setVisible(false);
-            this.upgradeObjects.push(background, iconPlaceholder, text);
-        });
+        this.gateDraftOverlay.show(payload);
         this.refreshChoiceModalAvailability();
     }
 
@@ -751,7 +735,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private moveCardSelection(direction: -1 | 1): void {
-        if (this.choiceInteractionBlocked) {
+        if (this.choiceInteractionBlocked || this.gateDraftOverlay.isAnimating) {
             return;
         }
         const choiceCount = this.getActiveChoiceCount();
@@ -763,6 +747,10 @@ export class HudScene extends Phaser.Scene {
     }
 
     private refreshCardSelection(): void {
+        if (this.currentGateDraft.cards.length > 0) {
+            this.gateDraftOverlay.setSelected(this.selectedCardIndex, true);
+            return;
+        }
         for (let index = 0; index < this.getActiveChoiceCount(); index += 1) {
             const background = this.upgradeObjects[1 + index * 3];
             if (background instanceof Phaser.GameObjects.Rectangle) {
@@ -772,13 +760,13 @@ export class HudScene extends Phaser.Scene {
     }
 
     private chooseCard(index: number, source: UpgradeChoiceSource): void {
-        if (this.choiceInteractionBlocked) {
+        if (this.choiceInteractionBlocked || this.gateDraftOverlay.isAnimating) {
             return;
         }
         const gateCard = this.currentGateDraft.cards[index];
         if (gateCard !== undefined) {
             this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
-            this.game.events.emit(gameEvents.gateUpgradeChosen, gateCard.id);
+            this.gateDraftOverlay.choose(index);
             return;
         }
         const specialization = this.currentCorruptionChoice.options[index];
@@ -807,6 +795,7 @@ export class HudScene extends Phaser.Scene {
             ? "corruptionChoice"
             : this.currentOffer.cards.length > 0 ? "levelUp" : undefined;
         this.choiceInteractionBlocked = isChoiceModalBlocked(this.activePauseReasons, choiceReason);
+        this.gateDraftOverlay.setBlocked(this.choiceInteractionBlocked);
         for (const object of this.upgradeObjects) {
             object.setVisible(!this.choiceInteractionBlocked);
             if (object instanceof Phaser.GameObjects.Rectangle) {
@@ -880,6 +869,7 @@ export class HudScene extends Phaser.Scene {
         for (const key of this.choiceKeys) {
             key.destroy();
         }
+        this.gateDraftOverlay.destroy();
         this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
     }
 }

@@ -4,6 +4,9 @@ import {
     corruptionChoiceTextureKeys,
     corruptionTerrainTextureKeys,
     enemyTextureKeys,
+    gateDraftArtPaths,
+    gateDraftTextureKeys,
+    gateUpgradeTextureKeys,
     gateBodyContract,
     gameArtAssets,
     getScaledCircleBody,
@@ -15,6 +18,7 @@ import {
     upgradeArt,
 } from "./GameArt";
 import { availableUpgrades } from "../progression/Upgrades";
+import { gateUpgradeIds } from "../progression/GateUpgrades";
 
 describe("katalog rasterowej oprawy", () => {
     it("zachowuje bazowe prostokątne body Wrót", () => {
@@ -43,6 +47,24 @@ describe("katalog rasterowej oprawy", () => {
         expect(getCorruptionChoiceTextureKey("crimson-dominion", false, ""))
             .toBe("art-corruption-choice-crimson-dominion");
         expect(getCorruptionChoiceTextureKey("crimson-dominion", true, "?proceduralArt=1")).toBeUndefined();
+    });
+
+    it("kataloguje kompletną oprawę Gate Draft i dziewięć ikon fortyfikacji", () => {
+        expect(Object.keys(gateDraftTextureKeys)).toEqual([
+            "background", "cardFrame", "ascendedOverlay", "runeFlash",
+        ]);
+        expect(Object.keys(gateUpgradeTextureKeys)).toEqual(gateUpgradeIds);
+        expect(Object.keys(gateDraftArtPaths.upgradeIcons)).toEqual(gateUpgradeIds);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-draft/"))).toHaveLength(3);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-upgrades/"))).toHaveLength(9);
+        expect(gameArtAssets).toContainEqual({
+            key: gateDraftTextureKeys.runeFlash,
+            path: "assets/fx/ui/gate_rune_flash.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateDraftTextureKeys.background,
+            path: gateDraftArtPaths.background,
+        });
     });
 
     it("nadaje widoczny stan prezentacji każdemu aktywnemu upgrade'owi", () => {
@@ -78,10 +100,11 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(61);
+        expect(gameArtAssets).toHaveLength(74);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
-        expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/") && asset.path.endsWith(".png"))).toBe(true);
+        expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")
+            && (asset.path.endsWith(".png") || asset.path.endsWith(".webp")))).toBe(true);
     });
 
     it("dopuszcza proceduralny fallback wyłącznie jawnie w debug", () => {
