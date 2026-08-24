@@ -3,16 +3,18 @@
 ## Aktualny zakres
 
 - Branch `codex/prd-004` planuje Gate Fortifications z [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md) dla rekomendowanego `v0.5.0`.
-- Build bazowy `v0.4.0` na `main` oraz Milestone'y 0–50 pozostają ukończone; PRD 004 kontynuuje Milestone'ami 51–60 ze statusem `planned`.
+- Build bazowy `v0.4.0` na `main` oraz Milestone'y 0–51 pozostają ukończone; PRD 004 kontynuuje Milestone'ami 52–60 ze statusem `planned`.
 - Zakres obejmuje cztery Gate Drafty przed opening waves, dziewięć ulepszeń Wrót w rangach I–III, osobny stream RNG, runtime'y walki, trwałe Ascension przy 90% Corruption, lokalne podsumowanie wyniku, prezentację oraz ręczną bramkę balansu.
-- 13 rastrów Gate Draft, raster Hellfire Moat, rastry fireball/impact Infernal Artillery oraz segment/hak Chains of Damnation są podłączone do preloadu i runtime'u; pozostałe 10 assetów bojowych oczekuje na Milestone'y 51–59.
+- 13 rastrów Gate Draft, raster Hellfire Moat, rastry fireball/impact Infernal Artillery, segment/hak Chains of Damnation oraz soul wisp/ward Soul Furnace są podłączone do preloadu i runtime'u; pozostałe 8 assetów bojowych oczekuje na Milestone'y 52–59.
 - Milestone 47 zastąpił funkcjonalny szkielet pełnoekranowym DOM overlayem `100dvh` z rasterami, pełnymi porównaniami liczb, wejściami pointer/klawiatura/gamepad, rune flash i animacją 550 ms; zwarty layout mieści trzy karty bez scrollowania w `360 × 640` portrait i krótkim landscape.
 - Milestone 48 dodał wspólny `DamageSource.GateUpgrade` ze szczegółowym `gate_moat`, akumulator faktycznie zadanych obrażeń, tickowany runtime Hellfire Moat liczony od obrysu Wrót, burn bez stackowania, legalne obrażenia Gabriela oraz standardowe rozliczenie śmierci, Souls i Corruption/Exorcism.
 - Milestone 49 dodał Infernal Artillery z priorytetem aktywny gate attacker → elita → najbliższy legalny cel, profilowanym cooldownem i zasięgiem, pulą pocisków, śledzeniem ostatniego punktu celu, deduplikowanym direct/splash oraz drugim pociskiem Ascended za 70% przez `gate_artillery`.
 - Milestone 50 dodał Chains of Damnation z deterministycznym priorytetem gate attacker → najbliższy cel, profilami 1/2/3 celów, osłabionym pull elit, bezpiecznym zatrzymaniem na obrysie Wrót i granicach świata, odpornym na stackowanie slow Ascended oraz pełną odpornością Gabriela na kontrolę przy legalnym `gate_chains` damage.
+- Milestone 51 dodał deduplikowany po ID zgonu Soul Furnace z rangowym zasięgiem i throttlem, leczeniem bez naruszania Souls, overhealem Rank III do Soul Ward 8%/15% Ascended, absorpcją przed HP i porażką Wrót, decay wyłącznie w aktywnym czasie, statystykami `gate_soul_furnace`/absorpcji oraz poolowanym soul wisp i ward VFX.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-24: Milestone 51 po poprawkach z review przeszedł `./scripts/verify.sh` — OK, 55 plików testowych, 448 testów, TypeScript i produkcyjny build Vite. Testy pokrywają masowe i powtórzone zgony, throttle, zasięg, pełne HP, cap zwykły/Ascended, przejście istniejącego Ward do 6 s Ascended, absorpcję, decay, pauzę, restart, statystyki i brak zmian Souls. Lekki smoke `?m51Smoke=1` potwierdził `gate_soul_furnace`, Ward 4,875 HP, widoczny raster wisp/ward oraz brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-24: Milestone 50 przeszedł `./scripts/verify.sh` — OK, 54 pliki testowe, 439 testów, TypeScript i produkcyjny build Vite. Lekki smoke `?m50Smoke=1` potwierdził raster segmentu/haka, trzy cele, trzy przesunięcia i 30 damage na cel bez błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-24: Milestone 49 po poprawce z review klasyfikującej Templara jako elitę przeszedł `./scripts/verify.sh` — OK, 53 pliki testowe, 429 testów, TypeScript i produkcyjny build Vite. Lekki smoke `?m49Smoke=1` potwierdził raster fireball, impact o promieniu 90, dwa trafienia oraz brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-24: Milestone 48 przeszedł `./scripts/verify.sh` — OK, 52 pliki testowe, 416 testów, TypeScript i produkcyjny build Vite. Lekki smoke `?m48Smoke=1` potwierdził preload i widoczność rastra fosy wokół Wrót oraz brak błędów/ostrzeżeń konsoli; ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
@@ -21,7 +23,7 @@
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera dla Milestone'u 51.
+- Brak blokera dla Milestone'u 52.
 - Brak otwartych decyzji lub blokerów dla rozpoczęcia PRD 004.
 - Manualny smoke na rzeczywistym urządzeniu mobilnym pozostaje po stronie użytkownika; automatyczna walidacja użyła kontrolowanych viewportów przeglądarki.
 - PRD 004 nie zbiera telemetrii; lokalny `GateRunSummary` istnieje wyłącznie przez czas bieżącego runu.
@@ -29,12 +31,12 @@
 
 ## Następny krok
 
-Rozpocząć Milestone 51: Soul Furnace i Soul Ward z pojedynczą reakcją na legalną śmierć, limitowanym leczeniem Wrót i barierą z overhealu Rank III.
+Rozpocząć Milestone 52: Flames of Retaliation reagujące na bezpośrednie obrażenia Wrót z osobnym cooldownem per attacker, splash i burn Ascended.
 
 ## Handoff
 
 - Kanoniczne liczby i zachowanie produktu są w PRD 004, a rozstrzygnięte kontrakty techniczne w [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
-- Fundament M44–50 znajduje się w `src/progression/{GateUpgrades,GateDraft}.ts`, `src/run/{GateFortificationState,PhaseModalQueue,RunSession}.ts`, `src/combat/{GateDamage,HellfireMoat,InfernalArtillery,ChainsOfDamnation}.ts`, `src/presentation/{GateDraftPresentation,GateDraftOverlay}.ts`, `src/crusade/CrusadeDirector.ts` i scenach; sesja udostępnia bezpieczny wybór, dyrektor osobno przygotowuje i zatwierdza fazę, a kolejne fortyfikacje powinny używać `GateDamagePipeline`.
+- Fundament M44–51 znajduje się w `src/progression/{GateUpgrades,GateDraft}.ts`, `src/run/{GateFortificationState,PhaseModalQueue,RunSession}.ts`, `src/combat/{GateDamage,HellfireMoat,InfernalArtillery,ChainsOfDamnation,SoulFurnace}.ts`, `src/presentation/{GateDraftPresentation,GateDraftOverlay}.ts`, `src/crusade/CrusadeDirector.ts` i scenach; sesja udostępnia bezpieczny wybór oraz Soul Ward przed HP Wrót, dyrektor osobno przygotowuje i zatwierdza fazę, a kolejne fortyfikacje powinny używać `GateDamagePipeline`.
 - Plan wykonania i zależności znajdują się w aktywnej części [`ROADMAP.md`](ROADMAP.md); nie trzeba czytać `docs/archive/`.
 - Gate Fortifications pozostaje osobnym systemem runowym, nie czwartą ścieżką Lewiatana ani źródłem automatycznego leczenia między fazami.
 - PRD 004 zastępuje dawną regułę „90% bez nowej mocy” cross-systemowym `Hell Reigns Supreme`; progi Corruption 5/20/40/70 nie zmieniają się.

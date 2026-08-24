@@ -78,6 +78,10 @@ describe("RunSession", () => {
             upgrades: { hellfire_moat: 2 },
             draftsCompleted: 2,
             ascended: true,
+            soulWardHp: 0,
+            soulWardMaxHp: 0,
+            soulFurnaceHealing: 0,
+            soulWardAbsorbed: 0,
         });
 
         const restarted = new RunSession();
@@ -85,7 +89,75 @@ describe("RunSession", () => {
             upgrades: {},
             draftsCompleted: 0,
             ascended: false,
+            soulWardHp: 0,
+            soulWardMaxHp: 0,
+            soulFurnaceHealing: 0,
+            soulWardAbsorbed: 0,
         });
+    });
+
+    it("leczy Wrota po legalnej śmierci bez zmiany Souls i nie dubluje masowego zgonu", () => {
+        const session = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        session.applyGateUpgrade("soul_furnace");
+        session.damageGate(10);
+        const soulsBefore = session.getSnapshot().souls;
+
+        expect(session.recordSoulFurnaceDeath(1, 220)).toMatchObject({
+            triggered: true,
+            gateHp: 642.275,
+            healed: 2.275,
+        });
+        expect(session.recordSoulFurnaceDeath(2, 0).triggered).toBe(false);
+        expect(session.getSnapshot()).toMatchObject({ souls: soulsBefore, gateHp: 642.275 });
+
+        session.advance(600);
+        expect(session.recordSoulFurnaceDeath(3, 221).triggered).toBe(false);
+        expect(session.recordSoulFurnaceDeath(4, 220).triggered).toBe(true);
+        session.advance(600);
+        expect(session.recordSoulFurnaceDeath(1, 0).triggered).toBe(false);
+    });
+
+    it("absorbuje Soul Ward przed HP Wrót, liczy statystyki i resetuje runtime w nowym runie", () => {
+        const session = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.recordSoulFurnaceDeath(1, 0);
+
+        session.damageGate(3);
+        expect(session.getSnapshot()).toMatchObject({
+            gateHp: 650,
+            gateFortifications: { soulWardHp: 1.875, soulWardMaxHp: 52, soulWardAbsorbed: 3 },
+        });
+        session.damageGate(3);
+        expect(session.getSnapshot()).toMatchObject({
+            gateHp: 648.875,
+            gateFortifications: { soulWardHp: 0, soulWardAbsorbed: 4.875 },
+        });
+
+        const restarted = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        expect(restarted.getSnapshot().gateFortifications).toMatchObject({
+            soulWardHp: 0,
+            soulFurnaceHealing: 0,
+            soulWardAbsorbed: 0,
+        });
+    });
+
+    it("liczy decay Soul Ward tylko podczas aktywnej gry", () => {
+        const session = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.recordSoulFurnaceDeath(1, 0);
+        session.setPaused(true);
+        session.advance(10_000);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+
+        session.setPaused(false);
+        session.advance(4_000);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+        session.advance(1_000);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(0);
     });
 
     it("blokuje zmiany Gate Fortifications po zakończeniu runu", () => {

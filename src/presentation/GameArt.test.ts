@@ -86,6 +86,14 @@ describe("katalog rasterowej oprawy", () => {
             key: gateRuntimeTextureKeys.chainHook,
             path: "assets/fx/gate/chain_hook.png",
         });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.soulWisp,
+            path: "assets/fx/gate/soul_wisp.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.soulWardArc,
+            path: "assets/fx/gate/soul_ward_arc.png",
+        });
     });
 
     it("nadaje widoczny stan prezentacji każdemu aktywnemu upgrade'owi", () => {
@@ -121,7 +129,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(79);
+        expect(gameArtAssets).toHaveLength(81);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

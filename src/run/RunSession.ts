@@ -14,6 +14,12 @@ import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gl
 import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
 import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
 import type { DevourTargetClass } from "../progression/DevouringMaw";
+import {
+    soulFurnaceHealingSourceId,
+    SoulFurnaceRuntime,
+    type SoulFurnaceDeathResolution,
+    type SoulFurnaceSnapshot,
+} from "../combat/SoulFurnace";
 import { getCrusadePhase } from "../crusade/CrusadeDirector";
 import { playtestBalanceProfile } from "../playtest/BalanceProfile";
 import {
@@ -73,7 +79,7 @@ export interface RunSnapshot {
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
     readonly corruption: CorruptionSnapshot;
-    readonly gateFortifications: GateFortificationSnapshot;
+    readonly gateFortifications: GateFortificationSnapshot & SoulFurnaceSnapshot;
     readonly lossReason?: LossReason;
 }
 
@@ -156,6 +162,7 @@ export class RunSession {
     private currentGateOffer = emptyGateDraftOffer;
     private readonly corruption = new CorruptionProgression();
     private readonly gateFortifications = new GateFortificationState();
+    private readonly soulFurnace = new SoulFurnaceRuntime();
     public readonly runId = nextRunId++;
 
     public constructor(
@@ -187,6 +194,14 @@ export class RunSession {
     public advance(deltaMs: number): void {
         if (this.phase === "playing" && Number.isFinite(deltaMs) && deltaMs > 0) {
             this.activeTimeMs += deltaMs;
+            const gateFortifications = this.gateFortifications.getSnapshot();
+            this.soulFurnace.advance(
+                deltaMs,
+                true,
+                this.config.gateMaxHp,
+                gateFortifications.upgrades.soul_furnace ?? 0,
+                gateFortifications.ascended,
+            );
         }
     }
 
@@ -222,7 +237,7 @@ export class RunSession {
                 ));
         }
         if (damage.gate !== undefined) {
-            this.gateHp = applyDamage(this.gateHp, damage.gate);
+            this.applyGateDamage(damage.gate);
         }
 
         this.resolveLoss();
@@ -245,7 +260,7 @@ export class RunSession {
                 ));
         }
         if (damage.gate !== undefined) {
-            this.gateHp = applyDamage(this.gateHp, damage.gate);
+            this.applyGateDamage(damage.gate);
         }
         this.resolveLoss();
         if (!this.isEnded() && bossDefeated) {
@@ -262,6 +277,30 @@ export class RunSession {
         if (!this.isEnded()) {
             this.enemiesDefeated += 1;
         }
+    }
+
+    public recordSoulFurnaceDeath(deathId: number, distanceFromGate: number): SoulFurnaceDeathResolution {
+        if (this.isEnded() || this.phase !== "playing") {
+            return {
+                sourceId: soulFurnaceHealingSourceId,
+                triggered: false,
+                gateHp: this.gateHp,
+                healed: 0,
+                soulWardGained: 0,
+            };
+        }
+        const gateFortifications = this.gateFortifications.getSnapshot();
+        const resolution = this.soulFurnace.resolveDeath(
+            deathId,
+            distanceFromGate,
+            this.gateHp,
+            this.config.gateMaxHp,
+            this.activeTimeMs,
+            gateFortifications.upgrades.soul_furnace ?? 0,
+            gateFortifications.ascended,
+        );
+        this.gateHp = resolution.gateHp;
+        return resolution;
     }
 
     public recordDevoured(targetClass: DevourTargetClass): DevourReward {
@@ -445,6 +484,7 @@ export class RunSession {
 
     public getSnapshot(): RunSnapshot {
         const crusadePhase = getCrusadePhase(this.activeTimeMs);
+        const gateFortifications = this.gateFortifications.getSnapshot();
         const pathPoints = {
             gluttony: this.getPathPoints("gluttony"),
             abyss: this.getPathPoints("abyss"),
@@ -473,7 +513,14 @@ export class RunSession {
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
             corruption: this.corruption.getSnapshot(),
-            gateFortifications: this.gateFortifications.getSnapshot(),
+            gateFortifications: Object.freeze({
+                ...gateFortifications,
+                ...this.soulFurnace.getSnapshot(
+                    this.config.gateMaxHp,
+                    gateFortifications.upgrades.soul_furnace ?? 0,
+                    gateFortifications.ascended,
+                ),
+            }),
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),
         };
     }
@@ -523,6 +570,11 @@ export class RunSession {
             this.phase = "lost";
             this.lossReason = "gate-destroyed";
         }
+    }
+
+    private applyGateDamage(damage: number): void {
+        const resolution = this.soulFurnace.absorbDamage(damage);
+        this.gateHp = applyDamage(this.gateHp, resolution.damageToGate);
     }
 
     private refreshTransformations(): void {

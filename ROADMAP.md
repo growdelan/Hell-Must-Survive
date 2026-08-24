@@ -82,7 +82,7 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 51 — Soul Furnace i Soul Ward
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** zapewnić wyłącznie wybraną, limitowaną regenerację Wrót oraz barierę z overhealu Rank III.
 - **Kryteria akceptacji:** śmierć w promieniu leczy dokładnie według rangi i throttle; nie konsumuje ani nie dubluje Souls; overheal tworzy ward do 8% lub 15% Ascended; ward absorbuje przed HP i zanika po właściwym opóźnieniu tylko w aktywnym czasie.
 - **Zakres:** reakcja na pojedyncze zdarzenie śmierci, heal Wrót, bariera w modelu/snapshotcie, soul wisp/ward VFX, `gate_soul_furnace` i statystyki.
