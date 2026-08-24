@@ -20,6 +20,8 @@ export const gameEvents = {
     gateDraftOfferChanged: "gate-draft-offer-changed",
     gateUpgradeChosen: "gate-upgrade-chosen",
     gateDraftSelectionCompleted: "gate-draft-selection-completed",
+    gateAscended: "gate-ascended",
+    gateAscensionCompleted: "gate-ascension-completed",
     crusadePhaseAnnounced: "crusade-phase-announced",
     audioCue: "audio-cue",
 } as const;
@@ -50,6 +52,10 @@ export interface GateWarningPayload {
 
 export interface CrusadePhaseAnnouncementPayload {
     readonly name: string;
+}
+
+export interface GateAscendedPayload {
+    readonly activeTimeMs: number;
 }
 
 export type AudioCuePayload = AudioCue;

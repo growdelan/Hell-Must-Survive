@@ -3,6 +3,7 @@ export type AudioCue =
     | "level-up"
     | "awakens"
     | "ascendant"
+    | "gate-ascension"
     | "gate-damage"
     | "phase-change"
     | "siege"
@@ -32,6 +33,11 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
         { frequency: 110, offsetSeconds: 0, durationSeconds: 0.7, gain: 0.11, wave: "sawtooth" },
         { frequency: 330, offsetSeconds: 0.12, durationSeconds: 0.58, gain: 0.08, wave: "triangle" },
         { frequency: 550, offsetSeconds: 0.24, durationSeconds: 0.5, gain: 0.06, wave: "sine" },
+    ],
+    "gate-ascension": [
+        { frequency: 82, offsetSeconds: 0, durationSeconds: 0.72, gain: 0.12, wave: "sawtooth" },
+        { frequency: 246, offsetSeconds: 0.1, durationSeconds: 0.62, gain: 0.08, wave: "square" },
+        { frequency: 492, offsetSeconds: 0.24, durationSeconds: 0.5, gain: 0.07, wave: "triangle" },
     ],
     "gate-damage": [{ frequency: 72, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.12, wave: "square" }],
     "phase-change": [

@@ -445,12 +445,16 @@ export class RunSession {
         return Math.max(1, Math.floor(Number.isFinite(requested) ? requested : defaultConfig.broodLimit!));
     }
 
-    public updateCorruption(coverage: number, bonusState: CorruptionBonusState): void {
+    public updateCorruption(coverage: number, bonusState: CorruptionBonusState): boolean {
         if (this.isEnded()) {
-            return;
+            return false;
         }
         this.corruption.updateCoverage(coverage);
         this.corruption.updateBonusState(bonusState);
+        if (this.corruption.getSnapshot().maximumCoverage < 0.9) {
+            return false;
+        }
+        return this.gateFortifications.ascend(this.activeTimeMs);
     }
 
     public applyGateUpgrade(upgradeId: string): boolean {
@@ -464,7 +468,7 @@ export class RunSession {
         if (this.isEnded()) {
             return false;
         }
-        return this.gateFortifications.ascend();
+        return this.gateFortifications.ascend(this.activeTimeMs);
     }
 
     public chooseCorruptionSpecialization(specialization: CorruptionSpecialization): boolean {

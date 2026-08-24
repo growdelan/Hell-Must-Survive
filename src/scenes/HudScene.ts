@@ -8,6 +8,7 @@ import {
 import {
     awakeningTextureKeys,
     characterTextureKeys,
+    gateDraftTextureKeys,
     getCorruptionChoiceTextureKey,
     getUpgradeCardTextureKey,
     shouldUseProceduralArt,
@@ -33,6 +34,7 @@ import {
     type UpgradeUnlockedPayload,
     type CorruptionChoicePayload,
     type GateDraftOfferPayload,
+    type GateAscendedPayload,
 } from "../gameEvents";
 import type { PauseReason } from "../run/PauseReasons";
 import {
@@ -53,6 +55,7 @@ const pauseLabels: Record<PauseReason, string> = {
     levelUp: "WYBÓR ULEPSZENIA",
     corruptionChoice: "WYBÓR CORRUPTION",
     gateDraft: "FORTYFIKACJA WRÓT",
+    gateAscension: "HELL REIGNS SUPREME",
 };
 
 function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
@@ -80,6 +83,11 @@ export class HudScene extends Phaser.Scene {
     private phaseText!: Phaser.GameObjects.Text;
     private phaseAnnouncementText!: Phaser.GameObjects.Text;
     private phaseAnnouncementRemainingMs = 0;
+    private gateAscensionBackdrop!: Phaser.GameObjects.Rectangle;
+    private gateAscensionFrame!: Phaser.GameObjects.Image;
+    private gateAscensionRune!: Phaser.GameObjects.Image;
+    private gateAscensionText!: Phaser.GameObjects.Text;
+    private gateAscensionRemainingMs = 0;
     private gateWarningText!: Phaser.GameObjects.Text;
     private gateWarningRemainingMs = 0;
     private gateOffscreen = false;
@@ -196,6 +204,22 @@ export class HudScene extends Phaser.Scene {
             stroke: "#3b1118",
             strokeThickness: 8,
         }).setOrigin(0.5).setScrollFactor(0).setDepth(13).setVisible(false);
+        this.gateAscensionBackdrop = this.add.rectangle(640, 360, 1280, 720, 0x120306, 0.76)
+            .setScrollFactor(0).setDepth(50).setVisible(false);
+        this.gateAscensionRune = this.add.image(640, 360, gateDraftTextureKeys.runeFlash)
+            .setDisplaySize(520, 520).setScrollFactor(0).setDepth(51).setVisible(false);
+        this.gateAscensionFrame = this.add.image(640, 360, gateDraftTextureKeys.ascendedOverlay)
+            .setDisplaySize(410, 548).setScrollFactor(0).setDepth(52).setVisible(false);
+        this.gateAscensionText = this.add.text(640, 360, "HELL REIGNS SUPREME", {
+            align: "center",
+            color: "#ffe6a3",
+            fontFamily: "Georgia, 'Times New Roman', serif",
+            fontSize: "46px",
+            fontStyle: "bold",
+            stroke: "#4b0909",
+            strokeThickness: 9,
+            wordWrap: { width: 720 },
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(53).setVisible(false);
 
         this.inputText = this.add
             .text(1248, 100, "WEJŚCIE: KLAWIATURA", {
@@ -251,6 +275,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.on(gameEvents.upgradeUnlocked, this.handleUpgradeUnlocked, this);
         this.game.events.on(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
         this.game.events.on(gameEvents.gateDraftOfferChanged, this.handleGateDraftOfferChanged, this);
+        this.game.events.on(gameEvents.gateAscended, this.handleGateAscended, this);
         this.game.events.on(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
@@ -312,6 +337,13 @@ export class HudScene extends Phaser.Scene {
         this.phaseAnnouncementRemainingMs = Math.max(0, this.phaseAnnouncementRemainingMs - delta);
         if (this.phaseAnnouncementRemainingMs === 0) {
             this.phaseAnnouncementText.setVisible(false);
+        }
+        if (this.gateAscensionRemainingMs > 0) {
+            this.gateAscensionRemainingMs = Math.max(0, this.gateAscensionRemainingMs - delta);
+            if (this.gateAscensionRemainingMs === 0) {
+                this.setGateAscensionVisible(false);
+                this.game.events.emit(gameEvents.gateAscensionCompleted);
+            }
         }
         this.updateUpgradeInput();
     }
@@ -557,6 +589,38 @@ export class HudScene extends Phaser.Scene {
     private handleCrusadePhaseAnnounced(payload: CrusadePhaseAnnouncementPayload): void {
         this.phaseAnnouncementText.setText(payload.name).setVisible(true);
         this.phaseAnnouncementRemainingMs = 3_200;
+    }
+
+    private handleGateAscended(_payload: GateAscendedPayload): void {
+        this.gateAscensionRemainingMs = 2_600;
+        this.setGateAscensionVisible(true);
+        this.gateAscensionBackdrop.setAlpha(0);
+        this.gateAscensionFrame.setAlpha(0);
+        this.gateAscensionRune.setAlpha(0).setAngle(-18);
+        this.gateAscensionText.setAlpha(0).setScale(0.85);
+        this.tweens.add({ targets: this.gateAscensionBackdrop, alpha: 0.76, duration: 180 });
+        this.tweens.add({
+            targets: [this.gateAscensionFrame, this.gateAscensionText],
+            alpha: 1,
+            duration: 420,
+            ease: "Back.Out",
+        });
+        this.tweens.add({
+            targets: this.gateAscensionRune,
+            alpha: { from: 0, to: 0.92 },
+            angle: 8,
+            duration: 520,
+            yoyo: true,
+            hold: 120,
+            ease: "Cubic.Out",
+        });
+    }
+
+    private setGateAscensionVisible(visible: boolean): void {
+        this.gateAscensionBackdrop.setVisible(visible);
+        this.gateAscensionFrame.setVisible(visible);
+        this.gateAscensionRune.setVisible(visible);
+        this.gateAscensionText.setVisible(visible);
     }
 
     private handleUpgradeOfferChanged(payload: UpgradeOfferPayload): void {
@@ -865,6 +929,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.off(gameEvents.upgradeUnlocked, this.handleUpgradeUnlocked, this);
         this.game.events.off(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
         this.game.events.off(gameEvents.gateDraftOfferChanged, this.handleGateDraftOfferChanged, this);
+        this.game.events.off(gameEvents.gateAscended, this.handleGateAscended, this);
         this.game.events.off(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         for (const key of this.choiceKeys) {
             key.destroy();

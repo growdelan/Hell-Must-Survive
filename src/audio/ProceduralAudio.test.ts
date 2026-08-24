@@ -5,7 +5,7 @@ import { getCuePlan, ProceduralAudioController, type AudioCue } from "./Procedur
 describe("proceduralne sygnały audio", () => {
     it("ma niepuste, bezpieczne plany syntezy dla każdego wymaganego zdarzenia", () => {
         const cues: readonly AudioCue[] = [
-            "souls", "level-up", "awakens", "ascendant", "gate-damage",
+            "souls", "level-up", "awakens", "ascendant", "gate-ascension", "gate-damage",
             "phase-change", "siege", "boss", "win", "loss",
         ];
 

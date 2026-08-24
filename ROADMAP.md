@@ -10,11 +10,11 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 Źródło: [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md). Kontrakty: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
 
-Milestone'y 44–56 są ukończone. Ich kryteria, zakresy, zależności i walidacje znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
+Milestone'y 44–57 są ukończone. Kryteria, zakresy, zależności i walidacje M44–56 znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
 
 ### Milestone 57 — Hell Reigns Supreme przy 90%
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** zrealizować trwały cross-system capstone nadający rider Ascended wszystkim fortyfikacjom.
 - **Kryteria akceptacji:** pierwsze `maximumCoverage >= 0,90` odpala raz; istniejące i późniejsze rangi są Ascended; spadek coverage i Exorcism nie cofają stanu; nie ma Rank IV ani bonusu Lewiatana; restart czyści stan.
 - **Zakres:** próg Corruption, ridery wszystkich dziewięciu kart, event, overlay `HELL REIGNS SUPREME`, rune flash i zapis czasu.
@@ -68,4 +68,4 @@ Pełne kryteria, zakresy, zależności i walidacje znajdują się w archiwach:
 - Milestone 23–31 (`done`) — Corruption: specjalizacja, rozrost, ofensywny teren, prezentacja, wydajność i ręczna bramka.
 - Milestone 32 (`done`) — czytelność sterowania i skali postaci.
 - Milestone 33–43 (`done`) — uczciwy rebalans P0 `v0.4.0`, seed/replay, oferty, Souls, profile naporu, zdolności i diagnoza wyniku.
-- Milestone 44–56 (`done`) — model i UI Gate Draft oraz komplet dziewięciu runtime'ów Gate Fortifications.
+- Milestone 44–57 (`done`) — model i UI Gate Draft, komplet dziewięciu runtime'ów Gate Fortifications oraz trwałe Ascension przy 90% Corruption.

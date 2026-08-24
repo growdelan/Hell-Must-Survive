@@ -33,10 +33,15 @@ describe("GateFortificationState", () => {
         const state = new GateFortificationState();
         state.applyUpgrade("soul_furnace");
 
-        expect(state.ascend()).toBe(true);
-        expect(state.ascend()).toBe(false);
+        expect(state.ascend(12_345)).toBe(true);
+        expect(state.ascend(99_999)).toBe(false);
         const snapshot = state.getSnapshot();
-        expect(snapshot).toMatchObject({ upgrades: { soul_furnace: 1 }, draftsCompleted: 1, ascended: true });
+        expect(snapshot).toMatchObject({
+            upgrades: { soul_furnace: 1 },
+            draftsCompleted: 1,
+            ascended: true,
+            ascendedAtMs: 12_345,
+        });
         expect(Object.isFrozen(snapshot)).toBe(true);
         expect(Object.isFrozen(snapshot.upgrades)).toBe(true);
     });
@@ -44,7 +49,7 @@ describe("GateFortificationState", () => {
     it("resetuje wszystkie rangi, liczbę draftów i Ascension", () => {
         const state = new GateFortificationState();
         state.applyUpgrade("maw_beneath_gate");
-        state.ascend();
+        state.ascend(100);
 
         state.reset();
 

@@ -78,6 +78,7 @@ describe("RunSession", () => {
             upgrades: { hellfire_moat: 2 },
             draftsCompleted: 2,
             ascended: true,
+            ascendedAtMs: 0,
             soulWardHp: 0,
             soulWardMaxHp: 0,
             soulFurnaceHealing: 0,
@@ -167,6 +168,47 @@ describe("RunSession", () => {
 
         expect(session.applyGateUpgrade("brand_of_ruin")).toBe(false);
         expect(session.ascendGateFortifications()).toBe(false);
+    });
+
+    it("odpala Hell Reigns Supreme raz przy pierwszym maksimum 90% i zapisuje aktywny czas", () => {
+        const session = new RunSession();
+        session.applyGateUpgrade("hellfire_moat");
+        session.advance(12_345);
+
+        expect(session.updateCorruption(0.899, "active")).toBe(false);
+        expect(session.getSnapshot().gateFortifications).toMatchObject({ ascended: false });
+        expect(session.updateCorruption(0.9, "suppressed")).toBe(true);
+        expect(session.getSnapshot().gateFortifications).toMatchObject({
+            upgrades: { hellfire_moat: 1 },
+            ascended: true,
+            ascendedAtMs: 12_345,
+        });
+
+        session.setPaused(true);
+        session.advance(2_600);
+        expect(session.getSnapshot().activeTimeMs).toBe(12_345);
+        session.setPaused(false);
+
+        session.advance(1_000);
+        expect(session.updateCorruption(0.2, "active")).toBe(false);
+        expect(session.updateCorruption(1, "active")).toBe(false);
+        expect(session.getSnapshot().gateFortifications.ascendedAtMs).toBe(12_345);
+    });
+
+    it("zachowuje Ascension dla późniejszego Gate Upgradu i resetuje je w nowym runie", () => {
+        const session = new RunSession();
+        expect(session.updateCorruption(0.9, "inactive")).toBe(true);
+        expect(session.applyGateUpgrade("infernal_artillery")).toBe(true);
+        expect(session.getSnapshot().gateFortifications).toMatchObject({
+            upgrades: { infernal_artillery: 1 },
+            ascended: true,
+            ascendedAtMs: 0,
+        });
+
+        expect(new RunSession().getSnapshot().gateFortifications).toMatchObject({
+            upgrades: {},
+            ascended: false,
+        });
     });
 
     it("zaczyna od trzech rdzeni i raportuje karty zalegalizowane przez pierwszy wybór", () => {

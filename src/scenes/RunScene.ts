@@ -493,6 +493,9 @@ export class RunScene extends Phaser.Scene {
     private developmentM55TelegraphRendered = false;
     private developmentM56Smoke = false;
     private developmentM56SmokeReported = false;
+    private developmentM57SmokePending = false;
+    private pendingGateAscension = false;
+    private gateAscensionUsesPhaseQueue = false;
     private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
@@ -681,6 +684,7 @@ export class RunScene extends Phaser.Scene {
         this.game.events.on(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         this.game.events.on(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
         this.game.events.on(gameEvents.gateDraftSelectionCompleted, this.handleGateDraftSelectionCompleted, this);
+        this.game.events.on(gameEvents.gateAscensionCompleted, this.handleGateAscensionCompleted, this);
         this.installDevelopmentM9Smoke();
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
@@ -727,6 +731,10 @@ export class RunScene extends Phaser.Scene {
         );
         const activeDelta = gateAdvance.deltaMs;
         this.session.advance(activeDelta);
+        if (this.developmentM57SmokePending) {
+            this.developmentM57SmokePending = false;
+            this.syncCorruptionState(0.9, "inactive");
+        }
         const movementLocked = this.developmentScenarioMode?.kind === "anti-camping";
         if (!movementLocked && (input.x !== 0 || input.y !== 0)) {
             this.facing = { x: input.x, y: input.y };
@@ -775,6 +783,13 @@ export class RunScene extends Phaser.Scene {
         }
         if (gateAdvance.boundaryMs === undefined) {
             this.updateSpawns();
+            if (this.pauseReasons.has("gateDraft")) {
+                return;
+            }
+        }
+        if (this.pendingGateAscension) {
+            this.openGateAscension(false);
+            return;
         }
         this.spawnGabrielIfDue();
         if (this.developmentAutoCompleteAtMs !== undefined
@@ -793,6 +808,9 @@ export class RunScene extends Phaser.Scene {
         this.pauseReasons = new PauseReasons();
         this.phaseModalQueue = new PhaseModalQueue();
         this.gateDraftSelectionHandoff.reset();
+        this.developmentM57SmokePending = false;
+        this.pendingGateAscension = false;
+        this.gateAscensionUsesPhaseQueue = false;
         this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
@@ -870,6 +888,15 @@ export class RunScene extends Phaser.Scene {
             this.session.applyGateUpgrade("brand_of_ruin");
             this.session.applyGateUpgrade("brand_of_ruin");
             this.session.ascendGateFortifications();
+        }
+        if (developmentParams?.get("m57Smoke") === "1") {
+            this.session.applyGateUpgrade("hellfire_moat");
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("chains_of_damnation");
+            this.session.applyGateUpgrade("soul_furnace");
+            this.session.updateCorruption(0.05, "active");
+            this.session.chooseCorruptionSpecialization("crimson-dominion");
+            this.developmentM57SmokePending = true;
         }
         this.enemies = [];
         this.souls = [];
@@ -1040,7 +1067,7 @@ export class RunScene extends Phaser.Scene {
         this.advanceRetaliationBurstVisuals(delta);
         this.advanceInfernalPulseVisual(delta);
         this.advanceMawVisuals(delta);
-        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         const bonusState = this.session.getSnapshot().corruption.bonusState;
         const cooldowns = advanceDirectAttackCooldowns({
             "auto-attack": this.attackCooldownMs,
@@ -1198,7 +1225,7 @@ export class RunScene extends Phaser.Scene {
         }
         if (!hasRunEnded(this.session.getResult())) {
             if (corruptionGrew) {
-                this.session.updateCorruption(
+                this.syncCorruptionState(
                     this.corruptionGrid.coverage,
                     this.getCorruptionBonusState(this.leviathan),
                 );
@@ -3458,7 +3485,7 @@ export class RunScene extends Phaser.Scene {
             corruptionChoice: snapshot.corruption.pendingChoice,
             transformationCount: this.transformationRecoveryQueue.size,
             levelUp: snapshot.phase === "levelUp",
-            notification: this.pendingUpgradeUnlock !== undefined,
+            notification: this.pendingGateAscension || this.pendingUpgradeUnlock !== undefined,
         });
 
         const next = this.phaseModalQueue.next;
@@ -3477,6 +3504,10 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         if (next === "notification") {
+            if (this.pendingGateAscension) {
+                this.openGateAscension(true);
+                return;
+            }
             this.flushPendingUpgradeUnlock();
             this.phaseModalQueue.complete("notification");
             this.continuePhaseModalQueue();
@@ -4054,10 +4085,16 @@ export class RunScene extends Phaser.Scene {
             this.registry.remove(registryKeys.upgradeOffer);
             this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
         }
-        this.applyPauseState();
         if (!hasNextChoice) {
+            if (this.pendingGateAscension) {
+                this.openGateAscension(false);
+                return;
+            }
+            this.applyPauseState();
             this.flushPendingUpgradeUnlock();
+            return;
         }
+        this.applyPauseState();
     };
 
     private readonly handleCorruptionSpecializationChosen = (specialization: CorruptionSpecialization): void => {
@@ -4075,6 +4112,10 @@ export class RunScene extends Phaser.Scene {
         }
         if (this.session.getSnapshot().phase === "levelUp") {
             this.openUpgradeChoice();
+            return;
+        }
+        if (this.pendingGateAscension) {
+            this.openGateAscension(false);
             return;
         }
         this.applyPauseState();
@@ -4248,6 +4289,43 @@ export class RunScene extends Phaser.Scene {
         this.game.events.emit(gameEvents.audioCue, cue);
     }
 
+    private syncCorruptionState(coverage: number, bonusState: CorruptionBonusState): void {
+        if (!this.session.updateCorruption(coverage, bonusState)) {
+            return;
+        }
+        this.pendingGateAscension = true;
+    }
+
+    private openGateAscension(usesPhaseQueue: boolean): void {
+        if (!this.pendingGateAscension) {
+            return;
+        }
+        this.pendingGateAscension = false;
+        this.gateAscensionUsesPhaseQueue = usesPhaseQueue;
+        this.pauseReasons.set("gateAscension", true);
+        this.applyPauseState();
+        const snapshot = this.session.getSnapshot();
+        this.game.events.emit(gameEvents.gateAscended, {
+            activeTimeMs: snapshot.gateFortifications.ascendedAtMs ?? snapshot.activeTimeMs,
+        });
+        this.emitAudioCue("gate-ascension");
+    }
+
+    private readonly handleGateAscensionCompleted = (): void => {
+        if (!this.pauseReasons.has("gateAscension")) {
+            return;
+        }
+        this.pauseReasons.set("gateAscension", false);
+        if (this.gateAscensionUsesPhaseQueue) {
+            this.gateAscensionUsesPhaseQueue = false;
+            this.phaseModalQueue.complete("notification");
+            this.continuePhaseModalQueue();
+            return;
+        }
+        this.applyPauseState();
+        this.flushPendingUpgradeUnlock();
+    };
+
     private isGameplayValidation(): boolean {
         return (this.developmentScenarioMode !== undefined
             && getDevelopmentScenarioEvidencePolicy(this.developmentScenarioMode).countsIncomingDamage)
@@ -4383,7 +4461,7 @@ export class RunScene extends Phaser.Scene {
                 .setMask(mask));
             this.refreshCorruptionArtLayers();
         }
-        this.session.updateCorruption(0, "inactive");
+        this.syncCorruptionState(0, "inactive");
         if (import.meta.env.DEV
             && new URLSearchParams(window.location.search).get("measureCorruptionPerformance") === "1") {
             this.seedCorruptionPerformanceSurface();
@@ -4399,7 +4477,7 @@ export class RunScene extends Phaser.Scene {
                 this.renderCorruptionCell(cell);
             }
         }
-        this.session.updateCorruption(this.corruptionGrid.coverage, "inactive");
+        this.syncCorruptionState(this.corruptionGrid.coverage, "inactive");
         this.session.chooseCorruptionSpecialization("infernal-brood");
         this.refreshCorruptionArtLayers();
     }
@@ -4409,7 +4487,7 @@ export class RunScene extends Phaser.Scene {
         for (const cell of added) {
             this.renderCorruptionCell(cell);
         }
-        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         this.refreshCorruptionArtLayers();
         return added;
     }
@@ -4485,7 +4563,7 @@ export class RunScene extends Phaser.Scene {
         for (const cell of this.corruptionGrid.getCells()) {
             this.renderCorruptionCell(cell);
         }
-        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         this.refreshCorruptionArtLayers();
     }
 
@@ -4703,6 +4781,7 @@ export class RunScene extends Phaser.Scene {
         this.game.events.off(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         this.game.events.off(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
         this.game.events.off(gameEvents.gateDraftSelectionCompleted, this.handleGateDraftSelectionCompleted, this);
+        this.game.events.off(gameEvents.gateAscensionCompleted, this.handleGateAscensionCompleted, this);
         for (const key of this.developmentKeys) {
             key.removeAllListeners();
         }

@@ -29,6 +29,11 @@ describe("polityka nakładających się pauz modala wyboru", () => {
         expect({ blocked, restored }).toEqual({ blocked: true, restored: false });
     });
 
+    it("blokuje ukryty level-up do zakończenia overlayu Ascension", () => {
+        expect(isChoiceModalBlocked(["levelUp", "gateAscension"], "levelUp")).toBe(true);
+        expect(isChoiceModalBlocked(["levelUp"], "levelUp")).toBe(false);
+    });
+
     it("wymaga zwolnienia A po blokadzie przed nowym zatwierdzeniem", () => {
         const released = { left: false, right: false, confirm: false };
         const held = { left: false, right: false, confirm: true };
