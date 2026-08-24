@@ -11,7 +11,12 @@ import {
     type EnemyAttack,
     type EnemyRole,
 } from "../combat/Combat";
-import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "../combat/EnemyDefinitions";
+import {
+    applyEnemyDamage,
+    enemyDefinitions,
+    getEnemyDisplayWidth,
+    isEliteEnemyRole,
+} from "../combat/EnemyDefinitions";
 import {
     CategorizedTimedEffectPool,
     EnemyAbilityScheduler,
@@ -44,6 +49,11 @@ import {
 import { flushPostCombatRewards } from "../combat/PostCombatRewards";
 import { GateDamagePipeline, type GateDamageHit } from "../combat/GateDamage";
 import { HellfireMoatRuntime, getHellfireMoatProfile, type HellfireMoatHit } from "../combat/HellfireMoat";
+import {
+    InfernalArtilleryRuntime,
+    type InfernalArtilleryHit,
+    type InfernalArtilleryImpact,
+} from "../combat/InfernalArtillery";
 import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
@@ -213,6 +223,7 @@ const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
 const infernalSpinesVfxDurationMs = 160;
 const corruptionOffenseVfxDurationMs = 360;
+const infernalArtilleryImpactVfxDurationMs = 180;
 
 interface EnemyEntity {
     readonly id: number;
@@ -258,6 +269,11 @@ interface EnemyProjectile {
     readonly damage: number;
     endsAtMs: number;
     hit: boolean;
+}
+
+interface InfernalArtilleryImpactVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
 }
 
 interface ActiveCorruptionOffenseEffect extends CorruptionOffenseEffect {
@@ -323,6 +339,9 @@ export class RunScene extends Phaser.Scene {
     private attackGraphics!: Phaser.GameObjects.Graphics;
     private hellfireMoatVisual: Phaser.GameObjects.Image | undefined;
     private hellfireMoatRuntime = new HellfireMoatRuntime();
+    private infernalArtilleryRuntime = new InfernalArtilleryRuntime();
+    private infernalArtilleryProjectileVisuals: Phaser.GameObjects.Image[] = [];
+    private infernalArtilleryImpactVisuals: InfernalArtilleryImpactVisual[] = [];
     private gateDamagePipeline = new GateDamagePipeline();
     private nextEnemyId = 1;
     private nextSoulId = 1;
@@ -363,6 +382,9 @@ export class RunScene extends Phaser.Scene {
     private broodDefeatResolver!: BroodDefeatResolver;
     private developmentM9SmokeState: DevelopmentM9SmokeState | undefined;
     private developmentM10SmokeState: DevelopmentM10SmokeState | undefined;
+    private developmentM49Smoke = false;
+    private developmentM49SmokeFiredReported = false;
+    private developmentM49SmokeImpactReported = false;
     private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
@@ -421,6 +443,23 @@ export class RunScene extends Phaser.Scene {
             gatePosition.y,
             gateRuntimeTextureKeys.hellfireMoat,
         ).setDepth(0.8).setVisible(false);
+        const artilleryPoolCapacity = this.getInfernalArtilleryPoolCapacity();
+        this.infernalArtilleryProjectileVisuals = this.proceduralArt ? [] : Array.from(
+            { length: artilleryPoolCapacity },
+            () => this.add.image(0, 0, gateRuntimeTextureKeys.infernalFireball)
+                .setDisplaySize(54, 54)
+                .setDepth(3.8)
+                .setVisible(false),
+        );
+        this.infernalArtilleryImpactVisuals = this.proceduralArt ? [] : Array.from(
+            { length: artilleryPoolCapacity },
+            () => ({
+                image: this.add.image(0, 0, gateRuntimeTextureKeys.infernalFireballImpact)
+                    .setDepth(3.7)
+                    .setVisible(false),
+                remainingMs: 0,
+            }),
+        );
         this.leviathan = this.physics.add.image(
             gatePosition.x,
             gatePosition.y + 250,
@@ -457,6 +496,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
         this.installDevelopmentM35Smoke();
+        this.installDevelopmentM49Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -590,12 +630,20 @@ export class RunScene extends Phaser.Scene {
         if (developmentParams?.get("m48Smoke") === "1") {
             this.session.applyGateUpgrade("hellfire_moat");
         }
+        if (developmentParams?.get("m49Smoke") === "1") {
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("infernal_artillery");
+        }
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();
         this.hellfireMoatRuntime.reset();
+        this.infernalArtilleryRuntime = new InfernalArtilleryRuntime(this.getInfernalArtilleryPoolCapacity());
         this.gateDamagePipeline = new GateDamagePipeline();
         this.hellfireMoatVisual = undefined;
+        this.infernalArtilleryProjectileVisuals = [];
+        this.infernalArtilleryImpactVisuals = [];
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -605,6 +653,9 @@ export class RunScene extends Phaser.Scene {
         this.crusadePopulationGate = new CrusadePhasePopulationGate(this.performanceProfile.id);
         this.developmentM9SmokeState = undefined;
         this.developmentM10SmokeState = undefined;
+        this.developmentM49Smoke = developmentParams?.get("m49Smoke") === "1";
+        this.developmentM49SmokeFiredReported = false;
+        this.developmentM49SmokeImpactReported = false;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
             this.session.advance(this.developmentScenario.startingActiveTimeMs);
             this.crusadeDirector.advance(this.developmentScenario.startingActiveTimeMs);
@@ -775,6 +826,7 @@ export class RunScene extends Phaser.Scene {
         }), gateBounds, gateAttackerLimit);
 
         const abilityStarts = this.prepareEnemyAbilityStarts(delta, activeTimeMs, gateAttackers);
+        this.updateInfernalArtillery(delta, gateAttackers);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -921,7 +973,68 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private applyGateDamage(hit: GateDamageHit & Partial<Pick<HellfireMoatHit, "kind">>): void {
+    private updateInfernalArtillery(
+        deltaMs: number,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.infernal_artillery ?? 0;
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+                isGateAttacker: isGateAttackInRange(
+                    gateAttackers,
+                    enemy.id,
+                    enemy.image,
+                    enemyDefinitions[enemy.role].attackRange,
+                ),
+                isElite: isEliteEnemyRole(enemy.role),
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+                isGateAttacker: false,
+                isElite: false,
+            }]),
+        ];
+        this.advanceInfernalArtilleryImpactVisuals(deltaMs);
+        const advance = this.infernalArtilleryRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gatePosition,
+            targets,
+        );
+        if (this.developmentM49Smoke && advance.fired > 0 && !this.developmentM49SmokeFiredReported) {
+            this.developmentM49SmokeFiredReported = true;
+            console.info("[M49_SMOKE]", JSON.stringify({ event: "fired", projectiles: advance.fired }));
+        }
+        for (const impact of advance.impacts) {
+            this.showInfernalArtilleryImpact(impact);
+            if (this.developmentM49Smoke && !this.developmentM49SmokeImpactReported) {
+                this.developmentM49SmokeImpactReported = true;
+                console.info("[M49_SMOKE]", JSON.stringify({
+                    event: "impact",
+                    radius: impact.radius,
+                    hits: impact.hits.length,
+                }));
+            }
+            for (const hit of impact.hits) {
+                this.applyGateDamage(hit);
+            }
+        }
+        this.renderInfernalArtilleryProjectiles(advance.projectiles);
+    }
+
+    private applyGateDamage(
+        hit: GateDamageHit & Partial<Pick<HellfireMoatHit | InfernalArtilleryHit, "kind">>,
+    ): void {
         if (hit.targetId === 0) {
             const gabriel = this.gabriel;
             if (gabriel === undefined || gabriel.battle.snapshot.defeated) {
@@ -947,7 +1060,7 @@ export class RunScene extends Phaser.Scene {
         enemy.hp = resolution.hp;
         enemy.hitFlashMs = Math.max(enemy.hitFlashMs, hit.kind === "burn" ? 100 : 150);
         if (resolution.killed) {
-            enemy.deathProvenance = "gateMoat";
+            enemy.deathProvenance = hit.sourceId === "gate_artillery" ? "gateArtillery" : "gateMoat";
         }
         this.renderGateDamageHit(enemy.image, hit.kind);
     }
@@ -986,11 +1099,67 @@ export class RunScene extends Phaser.Scene {
 
     private renderGateDamageHit(
         target: { readonly x: number; readonly y: number },
-        kind: HellfireMoatHit["kind"] | undefined,
+        kind: HellfireMoatHit["kind"] | InfernalArtilleryHit["kind"] | undefined,
     ): void {
-        const radius = kind === "burn" ? 12 : 18;
-        this.attackGraphics.fillStyle(kind === "burn" ? 0xff8c24 : 0xff4c18, kind === "burn" ? 0.42 : 0.3)
+        const radius = kind === "burn" ? 12 : kind?.startsWith("artillery") ? 14 : 18;
+        const color = kind?.startsWith("artillery") ? 0xffc247 : kind === "burn" ? 0xff8c24 : 0xff4c18;
+        this.attackGraphics.fillStyle(color, kind === "burn" ? 0.42 : 0.3)
             .fillCircle(target.x, target.y, radius);
+    }
+
+    private renderInfernalArtilleryProjectiles(
+        projectiles: readonly { readonly slot: number; readonly x: number; readonly y: number;
+            readonly targetX: number; readonly targetY: number }[],
+    ): void {
+        for (const visual of this.infernalArtilleryProjectileVisuals) {
+            visual.setVisible(false);
+        }
+        for (const projectile of projectiles) {
+            const visual = this.infernalArtilleryProjectileVisuals[projectile.slot];
+            if (visual !== undefined) {
+                visual.setPosition(projectile.x, projectile.y)
+                    .setRotation(Math.atan2(projectile.targetY - projectile.y, projectile.targetX - projectile.x))
+                    .setVisible(true);
+            } else if (this.proceduralArt) {
+                this.attackGraphics.fillStyle(0xff8a24, 0.92).fillCircle(projectile.x, projectile.y, 10);
+            }
+        }
+    }
+
+    private showInfernalArtilleryImpact(impact: InfernalArtilleryImpact): void {
+        const visual = this.infernalArtilleryImpactVisuals.find((candidate) => candidate.remainingMs <= 0);
+        if (visual !== undefined) {
+            visual.remainingMs = infernalArtilleryImpactVfxDurationMs;
+            visual.image.setPosition(impact.x, impact.y)
+                .setDisplaySize(impact.radius * 2, impact.radius * 2)
+                .setAlpha(0.9)
+                .setVisible(true);
+        } else if (this.proceduralArt) {
+            this.attackGraphics.fillStyle(0xff6b1a, 0.32).fillCircle(impact.x, impact.y, impact.radius);
+            this.attackGraphics.lineStyle(4, 0xffc247, 0.74).strokeCircle(impact.x, impact.y, impact.radius);
+        }
+    }
+
+    private advanceInfernalArtilleryImpactVisuals(deltaMs: number): void {
+        for (const visual of this.infernalArtilleryImpactVisuals) {
+            visual.remainingMs = Math.max(0, visual.remainingMs - deltaMs);
+            visual.image.setVisible(visual.remainingMs > 0);
+            if (visual.remainingMs > 0) {
+                visual.image.setAlpha(0.9 * visual.remainingMs / infernalArtilleryImpactVfxDurationMs);
+            }
+        }
+    }
+
+    private getInfernalArtilleryPoolCapacity(): number {
+        return Math.max(4, Math.floor(this.performanceProfile.enemyProjectileLimit / 16));
+    }
+
+    private installDevelopmentM49Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM49Smoke) {
+            return;
+        }
+        this.spawnEnemy("siege-engine", gatePosition.x + 360, gatePosition.y);
+        this.spawnEnemy("paladin", gatePosition.x + 390, gatePosition.y + 60);
     }
 
     private performDevour(): void {

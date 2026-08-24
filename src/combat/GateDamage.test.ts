@@ -40,6 +40,19 @@ describe("pipeline obrażeń Gate Upgrade", () => {
         expect(Object.isFrozen(snapshot)).toBe(true);
     });
 
+    it("rozlicza Infernal Artillery w osobnym liczniku faktycznie zadanych obrażeń", () => {
+        const pipeline = new GateDamagePipeline();
+        const resolution = pipeline.apply(50, {
+            targetId: 4,
+            damage: 70,
+            source: DamageSource.GateUpgrade,
+            sourceId: "gate_artillery",
+        }, (hp, damage) => Math.max(0, hp - damage));
+
+        expect(resolution).toMatchObject({ hp: 0, damageDealt: 50, killed: true });
+        expect(pipeline.getDamageBySource()).toEqual({ gate_artillery: 50 });
+    });
+
     it("przekazuje kill do post-combat rewards z pełnym Soulem, a Exorcism tłumi tylko proc Corruption", () => {
         const pipeline = new GateDamagePipeline();
         const deathPosition = { x: 20, y: 20 };

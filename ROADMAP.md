@@ -62,12 +62,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 49 — Infernal Artillery
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dodać automatyczny ostrzał priorytetowych celów z czytelnym pociskiem i splashem.
 - **Kryteria akceptacji:** target priority, zasięg, cooldown, direct/splash i promień każdej rangi odpowiadają PRD; splash nie trafia celu podwójnie; pocisk kończy lot w ostatnim punkcie celu; Ascended wystrzeliwuje drugi pocisk za 70% zgodnie z regułą Gabriela.
 - **Zakres:** target resolver, pool pocisków, fireball/impact VFX, damage `gate_artillery` i statystyki.
 - **Poza zakresem:** Hellwatchery i inne źródła dystansowe.
-- **Walidacja:** testy priorytetu, utraty celu, splash dedupe, drugiego celu, Gabriela, pauzy i pooling; smoke VFX; `./scripts/verify.sh`.
+- **Walidacja:** testy profili rang, priorytetu wraz z klasyfikacją Templara jako elity, zasięgu, cooldownu, pauzy, utraty celu, splash dedupe, drugiego celu, Gabriela, mnożnika 70%, statystyk i poolingu; lekki smoke `?m49Smoke=1` potwierdził raster pocisku, impact o promieniu 90, dwa trafienia oraz brak błędów i ostrzeżeń konsoli; po poprawce z review `./scripts/verify.sh` — OK, 53 pliki testowe i 429 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 44 i wspólnego pipeline'u z 48; nowe pociski muszą respektować profile limitów.
 
 ### Milestone 50 — Chains of Damnation

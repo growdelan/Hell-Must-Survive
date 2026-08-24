@@ -70,6 +70,14 @@ describe("katalog rasterowej oprawy", () => {
             key: gateRuntimeTextureKeys.hellfireMoat,
             path: "assets/fx/gate/hellfire_moat_mask.png",
         });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.infernalFireball,
+            path: "assets/fx/gate/infernal_fireball.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.infernalFireballImpact,
+            path: "assets/fx/gate/infernal_fireball_impact.png",
+        });
     });
 
     it("nadaje widoczny stan prezentacji każdemu aktywnemu upgrade'owi", () => {
@@ -105,7 +113,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(75);
+        expect(gameArtAssets).toHaveLength(77);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

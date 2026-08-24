@@ -11,7 +11,7 @@ export type BroodKind = "larva" | "parasite" | "hellspawn" | "imp";
 export type BroodLifecycle = "maturing" | "seeking" | "hunting";
 export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines"
     | "hellspawnAttack" | "broodExplosion" | "corruptionFire" | "corruptionImp"
-    | "corruptionRift" | "corruptionSpikes" | "gateMoat";
+    | "corruptionRift" | "corruptionSpikes" | "gateMoat" | "gateArtillery";
 
 export interface HellspawnRanks {
     readonly broodWithin: number;

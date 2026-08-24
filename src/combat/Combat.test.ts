@@ -9,7 +9,7 @@ import {
     velocityTowardsTarget,
     rangedMovementTowardsBand,
 } from "./Combat";
-import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "./EnemyDefinitions";
+import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth, isEliteEnemyRole } from "./EnemyDefinitions";
 
 describe("obrażenia", () => {
     it("ogranicza HP do zera i ignoruje niedodatnie obrażenia", () => {
@@ -82,6 +82,11 @@ describe("targetowanie", () => {
         )).toBe("gate");
         expect(enemyDefinitions["siege-engine"].gateDamage).toBeGreaterThan(enemyDefinitions.templar.gateDamage * 3);
         expect(enemyDefinitions["siege-engine"].attackCooldownMs).toBeGreaterThan(enemyDefinitions.templar.attackCooldownMs);
+    });
+
+    it("klasyfikuje Templara, Paladyna i Siege Engine jako elity", () => {
+        expect(Object.keys(enemyDefinitions).filter((role) => isEliteEnemyRole(role as keyof typeof enemyDefinitions)))
+            .toEqual(["templar", "paladin", "siege-engine"]);
     });
 
     it("używa deterministycznych bazowych prędkości PRD 001", () => {
