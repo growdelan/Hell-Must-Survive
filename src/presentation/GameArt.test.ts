@@ -102,6 +102,14 @@ describe("katalog rasterowej oprawy", () => {
             key: gateRuntimeTextureKeys.infernalPulseRing,
             path: "assets/fx/gate/infernal_pulse_ring.png",
         });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.hellwatcher,
+            path: "assets/gate/hellwatcher_topdown.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.hellwatcherBolt,
+            path: "assets/fx/gate/hellwatcher_bolt.png",
+        });
     });
 
     it("nadaje widoczny stan prezentacji każdemu aktywnemu upgrade'owi", () => {
@@ -137,7 +145,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(83);
+        expect(gameArtAssets).toHaveLength(85);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

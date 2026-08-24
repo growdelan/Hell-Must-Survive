@@ -112,12 +112,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 54 — Demonic Battlements
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dodać jeden lub dwa niezniszczalne Hellwatchery jako stały, czytelny DPS Wrót.
 - **Kryteria akceptacji:** liczba strażników, zasięg, cadence, damage i pierce rang odpowiadają PRD; Rank III próbuje rozdzielać cele; Ascended splash działa raz; Hellwatchery nie mają HP, nie są Hellspawnami i ignorują Exorcism.
 - **Zakres:** sprite Hellwatchera, bolt pool/VFX, target priority, `gate_battlements` i statystyki.
 - **Poza zakresem:** pathfinding, kolizja i limity/bonusy jednostek sojuszniczych.
-- **Walidacja:** testy rang, target split, pierce 60%, splash, Gabriel, Exorcism, pauza i reset obiektów; smoke; `./scripts/verify.sh`.
+- **Walidacja:** testy rang, niezniszczalnych punktów strażników, priorytetu i zasięgu, target split także po awansie z niesynchronizowanym cooldownem, fallbacku jednego celu, geometrycznego pierce 60%, pojedynczego splashu, Gabriela, pauzy, puli i resetu; lekki smoke `?m54Smoke=1` potwierdził `gate_battlements`, dwa Hellwatchery, direct i Ascended splash oraz widoczne rastry bez błędów/ostrzeżeń konsoli; po poprawkach z review `./scripts/verify.sh` — OK, 58 plików testowych i 481 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 44, 48 i może współdzielić bezpieczny projectile pool z 49.
 
 ### Milestone 55 — Maw Beneath the Gate
