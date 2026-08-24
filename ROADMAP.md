@@ -72,12 +72,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 50 — Chains of Damnation
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** odzyskiwać przestrzeń przy Wrotach przez deterministyczny multi-target pull.
 - **Kryteria akceptacji:** cooldown, promień, liczba celów, damage i pull każdej rangi odpowiadają PRD; gate attackers mają pierwszeństwo; elity używają osłabienia; Ascended slow nie stackuje się; Gabriel przyjmuje damage bez pull/slow.
 - **Zakres:** wybór celów, łańcuch hook/segment VFX, ograniczenie przemieszczenia do świata i bryły Wrót, `gate_chains` i statystyki kontroli.
 - **Poza zakresem:** globalny system crowd control poza potrzebnym wspólnym resolverem.
-- **Walidacja:** testy priorytetu, maksymalnej liczby celów, dystansu regular/elite, boss immunity, slow i pauzy; smoke VFX; `./scripts/verify.sh`.
+- **Walidacja:** testy profili rang, priorytetu, zasięgu, limitu celów, cooldownu, pauzy, dystansu regular/elite, ograniczeń świata i Wrót, odporności bossa, odświeżanego slow oraz statystyki pull; lekki smoke `?m50Smoke=1` potwierdził raster segmentu/haka, trzy cele, trzy przesunięcia i 30 damage na cel bez błędów/ostrzeżeń konsoli; `./scripts/verify.sh` — OK, 54 pliki testowe i 439 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 44 i 48; forced displacement nie może umieścić wroga we Wrotach ani poza areną.
 
 ### Milestone 51 — Soul Furnace i Soul Ward

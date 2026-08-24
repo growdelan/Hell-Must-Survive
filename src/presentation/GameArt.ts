@@ -85,6 +85,8 @@ export const gateRuntimeTextureKeys = {
     hellfireMoat: "art-gate-runtime-hellfire-moat",
     infernalFireball: "art-gate-runtime-infernal-fireball",
     infernalFireballImpact: "art-gate-runtime-infernal-fireball-impact",
+    chainSegment: "art-gate-runtime-chain-segment",
+    chainHook: "art-gate-runtime-chain-hook",
 } as const;
 
 export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
@@ -148,6 +150,8 @@ const gateRuntimeAssets: readonly GameArtAsset[] = [
     { key: gateRuntimeTextureKeys.hellfireMoat, path: `${assetRoot}/fx/gate/hellfire_moat_mask.png` },
     { key: gateRuntimeTextureKeys.infernalFireball, path: `${assetRoot}/fx/gate/infernal_fireball.png` },
     { key: gateRuntimeTextureKeys.infernalFireballImpact, path: `${assetRoot}/fx/gate/infernal_fireball_impact.png` },
+    { key: gateRuntimeTextureKeys.chainSegment, path: `${assetRoot}/fx/gate/chain_segment.png` },
+    { key: gateRuntimeTextureKeys.chainHook, path: `${assetRoot}/fx/gate/chain_hook.png` },
 ];
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
