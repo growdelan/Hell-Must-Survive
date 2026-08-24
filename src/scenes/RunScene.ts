@@ -68,6 +68,11 @@ import {
     type FlamesOfRetaliationTarget,
 } from "../combat/FlamesOfRetaliation";
 import {
+    InfernalPulseRuntime,
+    type InfernalPulseEffect,
+    type InfernalPulseHit,
+} from "../combat/InfernalPulse";
+import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
     type CorruptionCell,
@@ -240,6 +245,7 @@ const infernalArtilleryImpactVfxDurationMs = 180;
 const chainsOfDamnationVfxDurationMs = 320;
 const soulWispVfxDurationMs = 480;
 const retaliationBurstVfxDurationMs = 220;
+const infernalPulseVfxDurationMs = 420;
 const worldBounds = { left: 0, right: worldWidth, top: 0, bottom: worldHeight };
 
 interface EnemyEntity {
@@ -305,6 +311,12 @@ interface RetaliationBurstVisual {
     readonly image: Phaser.GameObjects.Image;
     remainingMs: number;
     diameter: number;
+}
+
+interface InfernalPulseVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
+    radius: number;
 }
 
 interface SoulWispVisual {
@@ -385,6 +397,8 @@ export class RunScene extends Phaser.Scene {
     private soulWardVisual: Phaser.GameObjects.Image | undefined;
     private flamesOfRetaliationRuntime = new FlamesOfRetaliationRuntime();
     private retaliationBurstVisuals: RetaliationBurstVisual[] = [];
+    private infernalPulseRuntime = new InfernalPulseRuntime();
+    private infernalPulseVisual: InfernalPulseVisual | undefined;
     private gateDamagePipeline = new GateDamagePipeline();
     private nextEnemyId = 1;
     private nextSoulId = 1;
@@ -434,6 +448,8 @@ export class RunScene extends Phaser.Scene {
     private developmentM51SmokeReported = false;
     private developmentM52Smoke = false;
     private developmentM52SmokeReported = false;
+    private developmentM53Smoke = false;
+    private developmentM53SmokeReported = false;
     private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
@@ -548,6 +564,13 @@ export class RunScene extends Phaser.Scene {
                 diameter: 0,
             }),
         );
+        this.infernalPulseVisual = this.proceduralArt ? undefined : {
+            image: this.add.image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
+                .setDepth(3.72)
+                .setVisible(false),
+            remainingMs: 0,
+            radius: 0,
+        };
         this.leviathan = this.physics.add.image(
             gatePosition.x,
             gatePosition.y + 250,
@@ -588,6 +611,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM50Smoke();
         this.installDevelopmentM51Smoke();
         this.installDevelopmentM52Smoke();
+        this.installDevelopmentM53Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -742,6 +766,12 @@ export class RunScene extends Phaser.Scene {
             this.session.applyGateUpgrade("flames_of_retaliation");
             this.session.ascendGateFortifications();
         }
+        if (developmentParams?.get("m53Smoke") === "1") {
+            this.session.applyGateUpgrade("infernal_pulse");
+            this.session.applyGateUpgrade("infernal_pulse");
+            this.session.applyGateUpgrade("infernal_pulse");
+            this.session.ascendGateFortifications();
+        }
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();
@@ -757,6 +787,8 @@ export class RunScene extends Phaser.Scene {
         this.soulWardVisual = undefined;
         this.flamesOfRetaliationRuntime.reset();
         this.retaliationBurstVisuals = [];
+        this.infernalPulseRuntime.reset();
+        this.infernalPulseVisual = undefined;
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -775,6 +807,8 @@ export class RunScene extends Phaser.Scene {
         this.developmentM51SmokeReported = false;
         this.developmentM52Smoke = developmentParams?.get("m52Smoke") === "1";
         this.developmentM52SmokeReported = false;
+        this.developmentM53Smoke = developmentParams?.get("m53Smoke") === "1";
+        this.developmentM53SmokeReported = false;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
             this.session.advance(this.developmentScenario.startingActiveTimeMs);
             this.crusadeDirector.advance(this.developmentScenario.startingActiveTimeMs);
@@ -890,6 +924,7 @@ export class RunScene extends Phaser.Scene {
         this.attackGraphics.clear();
         this.advanceSoulFurnaceVisuals(delta);
         this.advanceRetaliationBurstVisuals(delta);
+        this.advanceInfernalPulseVisual(delta);
         this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         const bonusState = this.session.getSnapshot().corruption.bonusState;
         const cooldowns = advanceDirectAttackCooldowns({
@@ -956,6 +991,7 @@ export class RunScene extends Phaser.Scene {
         }
         this.updateInfernalArtillery(delta, gateAttackers);
         this.updateChainsOfDamnation(delta, gateAttackers);
+        this.updateInfernalPulse(delta);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -1259,6 +1295,100 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
+    private updateInfernalPulse(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.infernal_pulse ?? 0;
+        const burst = this.infernalPulseRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            worldBounds,
+            [
+                ...this.enemies.map((enemy) => ({
+                    id: enemy.id,
+                    x: enemy.image.x,
+                    y: enemy.image.y,
+                    hp: enemy.hp,
+                    collisionRadius: enemyDefinitions[enemy.role].collisionRadius,
+                    isElite: isEliteEnemyRole(enemy.role),
+                    isBoss: false,
+                })),
+                ...(this.gabriel === undefined ? [] : [{
+                    id: 0,
+                    x: this.gabriel.image.x,
+                    y: this.gabriel.image.y,
+                    hp: this.gabriel.battle.snapshot.hp,
+                    collisionRadius: gabrielRadius,
+                    isElite: false,
+                    isBoss: true,
+                }]),
+            ],
+        );
+        if (burst === undefined) {
+            return;
+        }
+        for (const effect of burst.effects) {
+            this.applyGateDamage(effect.hit);
+            this.applyInfernalPulseKnockback(effect);
+        }
+        this.showInfernalPulse(burst.radius);
+        if (this.developmentM53Smoke && !this.developmentM53SmokeReported) {
+            this.developmentM53SmokeReported = true;
+            console.info("[M53_SMOKE]", JSON.stringify({
+                event: "pulse",
+                sourceId: burst.effects[0]?.hit.sourceId,
+                targets: burst.effects.length,
+                damage: burst.effects.map(({ hit }) => hit.damage),
+                knockedBack: burst.effects.filter(({ knockbackDistance }) => knockbackDistance > 0).length,
+                ringVisible: this.infernalPulseVisual?.image.visible ?? false,
+            }));
+        }
+    }
+
+    private applyInfernalPulseKnockback(effect: InfernalPulseEffect): void {
+        if (effect.targetId === 0 || effect.knockbackDistance <= 0) {
+            return;
+        }
+        const enemy = this.enemies.find((candidate) => candidate.id === effect.targetId && candidate.hp > 0);
+        if (enemy === undefined) {
+            return;
+        }
+        enemy.image.setPosition(effect.to.x, effect.to.y);
+        enemy.image.body?.updateFromGameObject();
+        this.infernalPulseRuntime.recordKnockback();
+    }
+
+    private showInfernalPulse(radius: number): void {
+        if (this.infernalPulseVisual !== undefined) {
+            this.infernalPulseVisual.remainingMs = infernalPulseVfxDurationMs;
+            this.infernalPulseVisual.radius = radius;
+            this.infernalPulseVisual.image
+                .setPosition(gatePosition.x, gatePosition.y)
+                .setDisplaySize(120, 120)
+                .setAlpha(0.95)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.lineStyle(12, 0xff5a24, 0.9).strokeCircle(gatePosition.x, gatePosition.y, radius);
+    }
+
+    private advanceInfernalPulseVisual(deltaMs: number): void {
+        const visual = this.infernalPulseVisual;
+        if (visual === undefined) {
+            return;
+        }
+        visual.remainingMs = Math.max(0, visual.remainingMs - Math.max(0, deltaMs));
+        if (visual.remainingMs <= 0) {
+            visual.image.setVisible(false);
+            return;
+        }
+        const progress = 1 - visual.remainingMs / infernalPulseVfxDurationMs;
+        const diameter = 120 + (visual.radius * 2 - 120) * progress;
+        visual.image.setDisplaySize(diameter, diameter).setAlpha(0.95 * (1 - progress));
+    }
+
     private resolveFlamesOfRetaliation(attackerIds: readonly number[], activeTimeMs: number): void {
         const gateFortifications = this.session.getSnapshot().gateFortifications;
         const rank = gateFortifications.upgrades.flames_of_retaliation ?? 0;
@@ -1447,7 +1577,7 @@ export class RunScene extends Phaser.Scene {
 
     private applyGateDamage(
         hit: GateDamageHit & Partial<Pick<
-            HellfireMoatHit | InfernalArtilleryHit | ChainsOfDamnationHit | FlamesOfRetaliationHit,
+            HellfireMoatHit | InfernalArtilleryHit | ChainsOfDamnationHit | FlamesOfRetaliationHit | InfernalPulseHit,
             "kind"
         >>,
     ): void {
@@ -1479,7 +1609,8 @@ export class RunScene extends Phaser.Scene {
             enemy.deathProvenance = hit.sourceId === "gate_artillery"
                 ? "gateArtillery"
                 : hit.sourceId === "gate_chains" ? "gateChains"
-                    : hit.sourceId === "gate_retaliation" ? "gateRetaliation" : "gateMoat";
+                    : hit.sourceId === "gate_retaliation" ? "gateRetaliation"
+                        : hit.sourceId === "gate_pulse" ? "gatePulse" : "gateMoat";
         }
         this.renderGateDamageHit(enemy.image, hit.kind);
     }
@@ -1519,11 +1650,13 @@ export class RunScene extends Phaser.Scene {
     private renderGateDamageHit(
         target: { readonly x: number; readonly y: number },
         kind: HellfireMoatHit["kind"] | InfernalArtilleryHit["kind"] | ChainsOfDamnationHit["kind"]
-            | FlamesOfRetaliationHit["kind"] | undefined,
+            | FlamesOfRetaliationHit["kind"] | InfernalPulseHit["kind"] | undefined,
     ): void {
         const isBurn = kind === "burn" || kind === "retaliation-burn";
-        const radius = isBurn ? 12 : kind?.startsWith("artillery") ? 14 : kind === "chains" ? 16 : 18;
-        const color = kind?.startsWith("artillery") ? 0xffc247 : kind === "chains" ? 0xd7b47a : isBurn ? 0xff8c24 : 0xff4c18;
+        const radius = isBurn ? 12 : kind?.startsWith("artillery") ? 14 : kind === "chains" ? 16
+            : kind === "pulse" ? 20 : 18;
+        const color = kind?.startsWith("artillery") ? 0xffc247 : kind === "chains" ? 0xd7b47a
+            : kind === "pulse" ? 0xff6a28 : isBurn ? 0xff8c24 : 0xff4c18;
         this.attackGraphics.fillStyle(color, isBurn ? 0.42 : 0.3)
             .fillCircle(target.x, target.y, radius);
     }
@@ -1605,6 +1738,14 @@ export class RunScene extends Phaser.Scene {
         }
         this.spawnEnemy("longbowman", gatePosition.x, gatePosition.y - 500);
         this.spawnEnemy("penitent", gatePosition.x + 35, gatePosition.y - 500);
+    }
+
+    private installDevelopmentM53Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM53Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x + 180, gatePosition.y);
+        this.spawnEnemy("templar", gatePosition.x, gatePosition.y + 200);
     }
 
     private performDevour(): void {

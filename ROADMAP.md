@@ -102,12 +102,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 53 — Infernal Pulse
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** okresowo resetować bliskie pole Wrót przez damage i radialne odepchnięcie.
 - **Kryteria akceptacji:** cooldown, promień, damage i dystanse rang odpowiadają PRD; Ascended stosuje ×0,80, +20 i +15; regularni i elity mają właściwe displacement; Gabriel otrzymuje wyłącznie damage.
 - **Zakres:** resolver radialny, pulse ring VFX, `gate_pulse` i statystyki knockback.
 - **Poza zakresem:** stun, przerwanie telegrafów i zmiana celu przeciwnika.
-- **Walidacja:** testy wartości rang/Ascended, środek deterministyczny, granice świata/Wrót, boss immunity, pauza i koniec runu; `./scripts/verify.sh`.
+- **Walidacja:** testy wartości rang/Ascended, promienia, cooldownu, regular/elite knockback, deterministycznego środka, granic świata/Wrót, odporności Gabriela, pauzy, końca runu i resetu; lekki smoke `?m53Smoke=1` potwierdził `gate_pulse`, dwa trafienia po 65 damage, dwa odepchnięcia i widoczny raster pierścienia bez błędów/ostrzeżeń konsoli; `./scripts/verify.sh` — OK, 57 plików testowych i 468 testów. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 44 i 48; współdzieli reguły bezpiecznego displacement z 50.
 
 ### Milestone 54 — Demonic Battlements
