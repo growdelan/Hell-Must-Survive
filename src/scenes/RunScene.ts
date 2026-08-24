@@ -78,9 +78,11 @@ import {
     type GateWarningPayload,
     type PauseChangedPayload,
     type UpgradeUnlockedPayload,
+    type GateDraftOfferPayload,
 } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
+import { PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
 import { attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
 import {
@@ -130,6 +132,7 @@ import {
     CrusadePhasePopulationGate,
     getCrusadePhase,
     type CrusadeSpawnRequest,
+    type CrusadeDirectorUpdate,
 } from "../crusade/CrusadeDirector";
 import {
     getCrusadePressureLimits,
@@ -306,6 +309,7 @@ export class RunScene extends Phaser.Scene {
     private gate!: Phaser.Physics.Arcade.Image;
     private pauseKey!: Phaser.Input.Keyboard.Key;
     private pauseReasons!: PauseReasons;
+    private phaseModalQueue = new PhaseModalQueue();
     private session!: RunSession;
     private enemies: EnemyEntity[] = [];
     private souls: SoulEntity[] = [];
@@ -435,6 +439,7 @@ export class RunScene extends Phaser.Scene {
         this.bindLifecycleEvents();
         this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.on(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
+        this.game.events.on(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
         this.installDevelopmentM9Smoke();
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
@@ -465,7 +470,14 @@ export class RunScene extends Phaser.Scene {
         this.measurePerformance(delta);
 
         this.applyPendingTransformationRecovery();
-        this.session.advance(delta);
+        const snapshotBeforeAdvance = this.session.getSnapshot();
+        const gateAdvance = clampAdvanceToGateDraft(
+            snapshotBeforeAdvance.activeTimeMs,
+            delta,
+            snapshotBeforeAdvance.gateFortifications.draftsCompleted,
+        );
+        const activeDelta = gateAdvance.deltaMs;
+        this.session.advance(activeDelta);
         const movementLocked = this.developmentScenarioMode?.kind === "anti-camping";
         if (!movementLocked && (input.x !== 0 || input.y !== 0)) {
             this.facing = { x: input.x, y: input.y };
@@ -475,7 +487,7 @@ export class RunScene extends Phaser.Scene {
             movementLocked ? 0 : input.x * playerSpeed * slowMultiplier,
             movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
         );
-        this.updateCombat(delta);
+        this.updateCombat(activeDelta);
         if (hasRunEnded(this.session.getResult())) {
             this.finishRunIfNeeded();
             return;
@@ -486,7 +498,13 @@ export class RunScene extends Phaser.Scene {
             this.session.getSnapshot().activeTimeMs,
             getInfernalSpinesVfxExtension(this.infernalSpinesVfxMs, infernalSpinesVfxDurationMs),
         );
-        this.updateSouls(delta);
+        this.updateSouls(activeDelta);
+        if (gateAdvance.boundaryMs !== undefined) {
+            this.updateSpawns();
+            if (this.pauseReasons.has("gateDraft")) {
+                return;
+            }
+        }
         if (this.session.getSnapshot().corruption.pendingChoice && !this.pauseReasons.has("levelUp")) {
             if (this.developmentAutoChoose) {
                 this.handleCorruptionSpecializationChosen(corruptionChoicePayload.options[0]!.id);
@@ -506,7 +524,9 @@ export class RunScene extends Phaser.Scene {
             this.openUpgradeChoice();
             return;
         }
-        this.updateSpawns();
+        if (gateAdvance.boundaryMs === undefined) {
+            this.updateSpawns();
+        }
         this.spawnGabrielIfDue();
         if (this.developmentAutoCompleteAtMs !== undefined
             && this.session.getSnapshot().activeTimeMs >= this.developmentAutoCompleteAtMs) {
@@ -522,6 +542,7 @@ export class RunScene extends Phaser.Scene {
 
     private resetRunState(): void {
         this.pauseReasons = new PauseReasons();
+        this.phaseModalQueue = new PhaseModalQueue();
         this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
@@ -1935,7 +1956,15 @@ export class RunScene extends Phaser.Scene {
 
     private updateSpawns(): void {
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        const update = this.crusadeDirector.advance(activeTimeMs);
+        const update = this.crusadeDirector.prepareAdvance(activeTimeMs);
+        this.applyCrusadeDirectorUpdate(update);
+        if (update.preparedTransition !== undefined) {
+            this.openGateDraft(update.preparedTransition.phase.name);
+        }
+    }
+
+    private applyCrusadeDirectorUpdate(update: CrusadeDirectorUpdate): void {
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         if (update.announcement !== undefined) {
             this.game.events.emit(gameEvents.crusadePhaseAnnounced, { name: update.announcement });
             this.emitAudioCue("phase-change");
@@ -1965,6 +1994,78 @@ export class RunScene extends Phaser.Scene {
             const position = this.resolveSpawnPosition(spawn);
             this.spawnEnemy(spawn.role, position.x, position.y);
         }
+    }
+
+    private openGateDraft(phaseName: string): void {
+        if (!this.session.prepareGateDraft()) {
+            this.commitPreparedPhase();
+            return;
+        }
+        this.phaseModalQueue.enqueue("gateDraft");
+        this.pauseReasons.set("gateDraft", true);
+        const payload: GateDraftOfferPayload = { cards: this.session.getGateDraftOffer(), phaseName };
+        this.registry.set(registryKeys.gateDraftOffer, payload);
+        this.game.events.emit(gameEvents.gateDraftOfferChanged, payload);
+        this.applyPauseState();
+    }
+
+    private readonly handleGateUpgradeChosen = (upgradeId: string): void => {
+        if (!this.session.chooseGateUpgrade(upgradeId)) {
+            return;
+        }
+        this.registry.remove(registryKeys.gateDraftOffer);
+        this.game.events.emit(gameEvents.gateDraftOfferChanged, { cards: [], phaseName: "" });
+        this.phaseModalQueue.complete("gateDraft");
+        this.continuePhaseModalQueue();
+    };
+
+    private continuePhaseModalQueue(): void {
+        if (hasRunEnded(this.session.getResult())) {
+            this.phaseModalQueue.clear();
+            this.crusadeDirector.cancelPreparedTransition();
+            return;
+        }
+        const snapshot = this.session.getSnapshot();
+        this.phaseModalQueue.synchronize({
+            corruptionChoice: snapshot.corruption.pendingChoice,
+            transformationCount: this.transformationRecoveryQueue.size,
+            levelUp: snapshot.phase === "levelUp",
+            notification: this.pendingUpgradeUnlock !== undefined,
+        });
+
+        const next = this.phaseModalQueue.next;
+        if (next === "corruptionChoice") {
+            this.openCorruptionChoice();
+            return;
+        }
+        if (next === "levelUp") {
+            this.openUpgradeChoice();
+            return;
+        }
+        if (next === "transformation") {
+            this.phaseModalQueue.completeTransformation(this.transformationRecoveryQueue.size);
+            this.applyPauseState();
+            this.continuePhaseModalQueue();
+            return;
+        }
+        if (next === "notification") {
+            this.flushPendingUpgradeUnlock();
+            this.phaseModalQueue.complete("notification");
+            this.continuePhaseModalQueue();
+            return;
+        }
+        if (next === undefined) {
+            this.commitPreparedPhase();
+        }
+    }
+
+    private commitPreparedPhase(): void {
+        const committed = this.crusadeDirector.commitPreparedTransition();
+        if (committed !== undefined && !hasRunEnded(this.session.getResult())) {
+            this.applyCrusadeDirectorUpdate(committed);
+        }
+        this.pauseReasons.set("gateDraft", false);
+        this.applyPauseState();
     }
 
     private spawnGabrielIfDue(): void {
@@ -2496,6 +2597,14 @@ export class RunScene extends Phaser.Scene {
         if (before.ascendantPath === undefined && after.ascendantPath !== undefined) {
             this.emitAudioCue("ascendant");
         }
+        if (this.pauseReasons.has("gateDraft")) {
+            this.pauseReasons.set("levelUp", false);
+            this.registry.remove(registryKeys.upgradeOffer);
+            this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
+            this.phaseModalQueue.complete("levelUp");
+            this.continuePhaseModalQueue();
+            return;
+        }
         if (after.corruption.pendingChoice) {
             this.openCorruptionChoice();
             return;
@@ -2524,6 +2633,11 @@ export class RunScene extends Phaser.Scene {
         this.pauseReasons.set("corruptionChoice", false);
         this.registry.remove(registryKeys.corruptionChoice);
         this.game.events.emit(gameEvents.corruptionChoiceChanged, { options: [] });
+        if (this.pauseReasons.has("gateDraft")) {
+            this.phaseModalQueue.complete("corruptionChoice");
+            this.continuePhaseModalQueue();
+            return;
+        }
         if (this.session.getSnapshot().phase === "levelUp") {
             this.openUpgradeChoice();
             return;
@@ -3152,6 +3266,7 @@ export class RunScene extends Phaser.Scene {
         window.removeEventListener("resize", this.handleOrientationChange);
         this.game.events.off(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.off(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
+        this.game.events.off(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
         for (const key of this.developmentKeys) {
             key.removeAllListeners();
         }
@@ -3162,5 +3277,6 @@ export class RunScene extends Phaser.Scene {
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);
+        this.registry.remove(registryKeys.gateDraftOffer);
     }
 }

@@ -6,6 +6,13 @@ describe("polityka nakładających się pauz modala wyboru", () => {
     it("pozostawia modal aktywny dla jego własnego powodu pauzy", () => {
         expect(isChoiceModalBlocked(["corruptionChoice"], "corruptionChoice")).toBe(false);
         expect(isChoiceModalBlocked(["levelUp"], "levelUp")).toBe(false);
+        expect(isChoiceModalBlocked(["gateDraft"], "gateDraft")).toBe(false);
+    });
+
+    it("utrzymuje handoff wyborów pod wspólną blokadą Gate Draft", () => {
+        expect(isChoiceModalBlocked(["gateDraft", "corruptionChoice"], "corruptionChoice")).toBe(false);
+        expect(isChoiceModalBlocked(["gateDraft", "levelUp"], "levelUp")).toBe(false);
+        expect(isChoiceModalBlocked(["gateDraft", "levelUp", "manual"], "levelUp")).toBe(true);
     });
 
     it.each(["manual", "blur", "portrait"] as const)(

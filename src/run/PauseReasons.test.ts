@@ -46,4 +46,14 @@ describe("PauseReasons", () => {
         expect(pauses.reasons).toEqual(["portrait"]);
         expect(pauses.isPaused).toBe(true);
     });
+
+    it("utrzymuje świat zatrzymany przez cały handoff rozpoczęty Gate Draftem", () => {
+        const pauses = new PauseReasons();
+        pauses.set("gateDraft", true);
+        pauses.set("corruptionChoice", true);
+        pauses.set("corruptionChoice", false);
+
+        expect(pauses.reasons).toEqual(["gateDraft"]);
+        expect(pauses.isPaused).toBe(true);
+    });
 });

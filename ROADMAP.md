@@ -32,12 +32,12 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 ### Milestone 46 — Gate Draft przed opening wave
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** bezpiecznie zatrzymać cztery granice faz i uwolnić announcement oraz opening wave dopiero po całkowitym opróżnieniu kolejki modali rozpoczętej przez Gate Draft.
 - **Kryteria akceptacji:** drafty powstają dokładnie przy 3/6/9/12 min; aktywny czas i wszystkie schedulery stoją; kolejność to Gate Draft → Corruption → Awakens/Ascendant → Soul level-up → powiadomienia; announcement i dokładnie jedna opening wave powstają dopiero po opróżnieniu całej kolejki.
 - **Zakres:** przygotowanie/zatwierdzenie fazy, `gateDraft` w `PauseReason`, typowana kolejka modali, natychmiastowy handoff Gate Draft → Corruption i wznowienie świata dopiero po ostatnim oczekującym zdarzeniu.
 - **Poza zakresem:** finalny wygląd kart i runtime efektów bojowych.
-- **Walidacja:** testy granic faz z dużym `delta`, nakładającymi się powodami pauzy, pełną pięciostopniową kolejką, oczekującym Corruption i zakończeniem runu; `./scripts/verify.sh`.
+- **Walidacja:** testy granic faz z dużym `delta`, nakładającymi się powodami pauzy, pełną pięciostopniową kolejką, oczekującym Corruption i zakończeniem runu; `./scripts/verify.sh` — OK, 49 plików testowych i 399 testów; ciężkie i manualne E2E pominięto zgodnie z decyzją użytkownika.
 - **Ryzyka / zależności:** zależy od 44–45; handoff nie może uruchomić opening wave po zamknięciu samego Gate Draft, gdy kolejny modal nadal oczekuje.
 
 ### Milestone 47 — pełnoekranowy Gate Draft UI

@@ -31,6 +31,7 @@ import {
     type UpgradeOfferPayload,
     type UpgradeUnlockedPayload,
     type CorruptionChoicePayload,
+    type GateDraftOfferPayload,
 } from "../gameEvents";
 import type { PauseReason } from "../run/PauseReasons";
 import {
@@ -50,6 +51,7 @@ const pauseLabels: Record<PauseReason, string> = {
     portrait: "OBRÓĆ URZĄDZENIE DO LANDSCAPE",
     levelUp: "WYBÓR ULEPSZENIA",
     corruptionChoice: "WYBÓR CORRUPTION",
+    gateDraft: "FORTYFIKACJA WRÓT",
 };
 
 function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
@@ -97,6 +99,7 @@ export class HudScene extends Phaser.Scene {
     private upgradeObjects: Array<Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text | Phaser.GameObjects.Image> = [];
     private currentOffer: UpgradeOfferPayload = { cards: [] };
     private currentCorruptionChoice: CorruptionChoicePayload = { options: [] };
+    private currentGateDraft: GateDraftOfferPayload = { cards: [], phaseName: "" };
     private selectedCardIndex = 0;
     private choiceKeys: Phaser.Input.Keyboard.Key[] = [];
     private confirmWasDown = false;
@@ -232,6 +235,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.on(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
         this.game.events.on(gameEvents.upgradeUnlocked, this.handleUpgradeUnlocked, this);
         this.game.events.on(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
+        this.game.events.on(gameEvents.gateDraftOfferChanged, this.handleGateDraftOfferChanged, this);
         this.game.events.on(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
 
@@ -250,6 +254,10 @@ export class HudScene extends Phaser.Scene {
         const initialCorruptionChoice = this.registry.get(registryKeys.corruptionChoice) as CorruptionChoicePayload | undefined;
         if (initialCorruptionChoice !== undefined) {
             this.handleCorruptionChoiceChanged(initialCorruptionChoice);
+        }
+        const initialGateDraft = this.registry.get(registryKeys.gateDraftOffer) as GateDraftOfferPayload | undefined;
+        if (initialGateDraft !== undefined) {
+            this.handleGateDraftOfferChanged(initialGateDraft);
         }
         this.choiceKeys = [
             this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ONE),
@@ -592,6 +600,52 @@ export class HudScene extends Phaser.Scene {
         this.refreshChoiceModalAvailability();
     }
 
+    private handleGateDraftOfferChanged(payload: GateDraftOfferPayload): void {
+        for (const object of this.upgradeObjects) {
+            object.destroy();
+        }
+        this.upgradeObjects = [];
+        this.currentGateDraft = payload;
+        this.selectedCardIndex = 0;
+        if (payload.cards.length === 0) {
+            return;
+        }
+
+        const heading = this.add.text(640, 135, `WZMOCNIJ WROTA — ${payload.phaseName}`, {
+            color: "#ff9b57",
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "32px",
+            fontStyle: "bold",
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
+        this.upgradeObjects.push(heading);
+        payload.cards.forEach((card, index) => {
+            const x = 240 + index * 400;
+            const background = this.add.rectangle(x, 390, 350, 390, 0x281310, 0.98)
+                .setStrokeStyle(4, index === 0 ? 0xff9b57 : 0x7a493d)
+                .setScrollFactor(0).setDepth(30).setInteractive({ useHandCursor: true });
+            background.on(Phaser.Input.Events.POINTER_OVER, () => {
+                this.selectedCardIndex = index;
+                this.refreshCardSelection();
+            });
+            background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
+            const changes = card.parameterChanges
+                .map((change) => `${change.parameter}: ${change.current} → ${change.next}`)
+                .join("\n");
+            const text = this.add.text(
+                x,
+                225,
+                `${index + 1}  •  ${card.name}\n${card.kind === "new" ? "NEW" : "UPGRADE"} — RANGA ${card.nextRank}\n\n${card.description}\n\n${changes}`,
+                {
+                    align: "center", color: "#f7edf4", fontFamily: "system-ui, sans-serif",
+                    fontSize: "17px", fontStyle: "bold", lineSpacing: 7, wordWrap: { width: 300 },
+                },
+            ).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            const iconPlaceholder = this.add.rectangle(x, 205, 0, 0, 0x000000, 0).setVisible(false);
+            this.upgradeObjects.push(background, iconPlaceholder, text);
+        });
+        this.refreshChoiceModalAvailability();
+    }
+
     private handleUpgradeUnlocked(payload: UpgradeUnlockedPayload): void {
         this.upgradeUnlockText
             .setText(getUpgradeUnlockMessage(payload.coreName, payload.unlockedNames))
@@ -721,6 +775,12 @@ export class HudScene extends Phaser.Scene {
         if (this.choiceInteractionBlocked) {
             return;
         }
+        const gateCard = this.currentGateDraft.cards[index];
+        if (gateCard !== undefined) {
+            this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
+            this.game.events.emit(gameEvents.gateUpgradeChosen, gateCard.id);
+            return;
+        }
         const specialization = this.currentCorruptionChoice.options[index];
         if (specialization !== undefined) {
             this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
@@ -735,11 +795,15 @@ export class HudScene extends Phaser.Scene {
     }
 
     private getActiveChoiceCount(): number {
-        return this.currentCorruptionChoice.options.length || this.currentOffer.cards.length;
+        return this.currentGateDraft.cards.length
+            || this.currentCorruptionChoice.options.length
+            || this.currentOffer.cards.length;
     }
 
     private refreshChoiceModalAvailability(): void {
-        const choiceReason = this.currentCorruptionChoice.options.length > 0
+        const choiceReason = this.currentGateDraft.cards.length > 0
+            ? "gateDraft"
+            : this.currentCorruptionChoice.options.length > 0
             ? "corruptionChoice"
             : this.currentOffer.cards.length > 0 ? "levelUp" : undefined;
         this.choiceInteractionBlocked = isChoiceModalBlocked(this.activePauseReasons, choiceReason);
@@ -811,6 +875,7 @@ export class HudScene extends Phaser.Scene {
         this.game.events.off(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
         this.game.events.off(gameEvents.upgradeUnlocked, this.handleUpgradeUnlocked, this);
         this.game.events.off(gameEvents.corruptionChoiceChanged, this.handleCorruptionChoiceChanged, this);
+        this.game.events.off(gameEvents.gateDraftOfferChanged, this.handleGateDraftOfferChanged, this);
         this.game.events.off(gameEvents.crusadePhaseAnnounced, this.handleCrusadePhaseAnnounced, this);
         for (const key of this.choiceKeys) {
             key.destroy();

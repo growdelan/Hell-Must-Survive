@@ -2,9 +2,10 @@ import type { PauseReason } from "../run/PauseReasons";
 
 export function isChoiceModalBlocked(
     reasons: readonly PauseReason[],
-    choiceReason: "levelUp" | "corruptionChoice" | undefined,
+    choiceReason: "gateDraft" | "levelUp" | "corruptionChoice" | undefined,
 ): boolean {
-    return choiceReason !== undefined && reasons.some((reason) => reason !== choiceReason);
+    return choiceReason !== undefined && reasons.some((reason) =>
+        reason !== choiceReason && !(reason === "gateDraft" && choiceReason !== "gateDraft"));
 }
 
 export interface ChoiceGamepadState {
