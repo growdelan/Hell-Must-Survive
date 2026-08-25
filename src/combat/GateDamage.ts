@@ -10,6 +10,7 @@ export const gateDamageSourceIds = [
     "gate_pulse",
     "gate_battlements",
     "gate_maw",
+    "gate_brand_amplification",
     "gate_brand_explosion",
 ] as const;
 
@@ -20,6 +21,8 @@ export interface GateDamageHit {
     readonly damage: number;
     readonly source: DamageSource.GateUpgrade;
     readonly sourceId: GateDamageSourceId;
+    readonly bonusSourceId?: GateDamageSourceId;
+    readonly baseDamageDealt?: number;
 }
 
 export interface GateDamageResolution {
@@ -52,7 +55,14 @@ export class GateDamagePipeline {
         const hp = Math.min(safeCurrentHp, Math.max(0, applyRawDamage(safeCurrentHp, hit.damage)));
         const damageDealt = safeCurrentHp - hp;
         if (damageDealt > 0) {
-            this.damageBySource.set(hit.sourceId, (this.damageBySource.get(hit.sourceId) ?? 0) + damageDealt);
+            const baseDamageDealt = hit.bonusSourceId !== undefined && Number.isFinite(hit.baseDamageDealt)
+                ? Math.max(0, Math.min(damageDealt, hit.baseDamageDealt ?? 0))
+                : damageDealt;
+            const attributedBonus = damageDealt - baseDamageDealt;
+            this.recordAttributedDamage(hit.sourceId, baseDamageDealt);
+            if (hit.bonusSourceId !== undefined) {
+                this.recordAttributedDamage(hit.bonusSourceId, attributedBonus);
+            }
         }
         return {
             hp,
@@ -65,5 +75,12 @@ export class GateDamagePipeline {
 
     public getDamageBySource(): Readonly<Partial<Record<GateDamageSourceId, number>>> {
         return Object.freeze(Object.fromEntries(this.damageBySource));
+    }
+
+    public recordAttributedDamage(sourceId: GateDamageSourceId, damage: number): void {
+        if (!Number.isFinite(damage) || damage <= 0) {
+            return;
+        }
+        this.damageBySource.set(sourceId, (this.damageBySource.get(sourceId) ?? 0) + damage);
     }
 }

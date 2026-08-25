@@ -10,7 +10,7 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 Źródło: [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md). Kontrakty: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
 
-Milestone'y 44–57 są ukończone. Kryteria, zakresy, zależności i walidacje M44–56 znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
+Milestone'y 44–58 są ukończone. Kryteria, zakresy, zależności i walidacje M44–56 znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
 
 ### Milestone 57 — Hell Reigns Supreme przy 90%
 
@@ -24,13 +24,14 @@ Milestone'y 44–57 są ukończone. Kryteria, zakresy, zależności i walidacje 
 
 ### Milestone 58 — lokalne Gate Run Summary
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** pokazać w wyniku mierzalny wkład każdego Gate Upgradu bez zbierania telemetrii i bez wpływania na symulację.
 - **Kryteria akceptacji:** wynik zawiera rangi, damage per upgrade, healing, absorpcję, pull/knockback/devour, czas 90% i HP Wrót przy Gabrielu; starszy payload bez Gate danych nadal się renderuje; restart usuwa lokalne akumulatory.
 - **Zakres:** nietrwały akumulator bieżącego runu, `GateRunSummary`, czytelny layout ResultScene i deterministyczne wskazówki.
 - **Poza zakresem:** eventy analityczne, backend, IndexedDB, sekrety, transmisja i eksport danych.
 - **Walidacja:** testy kompletności/deduplikacji statystyk, starszego payloadu, wszystkich zakończeń i budżetu layoutu; `./scripts/verify.sh`.
 - **Ryzyka / zależności:** zależy od 48–57; statystyki muszą pozostać lokalne i nie mogą rozszerzyć się w osobny system zbierania danych.
+- **Wynik:** lokalny, niemutowalny wynik agreguje rangi, faktyczny damage wraz z osobną atrybucją bonusu Brand, healing, absorpcję, kontrolę, devour, Ascension i HP Wrót przy wejściu Gabriela; starszy payload zachowuje jednokolumnowy renderer.
 
 ### Milestone 59 — kompletna prezentacja i gotowość techniczna
 
@@ -68,4 +69,4 @@ Pełne kryteria, zakresy, zależności i walidacje znajdują się w archiwach:
 - Milestone 23–31 (`done`) — Corruption: specjalizacja, rozrost, ofensywny teren, prezentacja, wydajność i ręczna bramka.
 - Milestone 32 (`done`) — czytelność sterowania i skali postaci.
 - Milestone 33–43 (`done`) — uczciwy rebalans P0 `v0.4.0`, seed/replay, oferty, Souls, profile naporu, zdolności i diagnoza wyniku.
-- Milestone 44–57 (`done`) — model i UI Gate Draft, komplet dziewięciu runtime'ów Gate Fortifications oraz trwałe Ascension przy 90% Corruption.
+- Milestone 44–58 (`done`) — model i UI Gate Draft, komplet dziewięciu runtime'ów Gate Fortifications, trwałe Ascension przy 90% Corruption oraz lokalne podsumowanie wyniku.

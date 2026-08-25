@@ -2,7 +2,12 @@ import Phaser from "phaser";
 
 import { registryKeys } from "../gameEvents";
 import type { LossReason, RunResult } from "../run/RunSession";
-import { getRunResultLines, getRunResultTip, runResultLayout } from "../presentation/RunResultPresentation";
+import {
+    getGateRunResultLines,
+    getRunResultLines,
+    getRunResultTip,
+    runResultLayout,
+} from "../presentation/RunResultPresentation";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
 
 const lossLabels: Record<LossReason, string> = {
@@ -32,19 +37,40 @@ export class ResultScene extends Phaser.Scene {
             fontSize: `${runResultLayout.titleFontSize}px`,
             fontStyle: "bold",
         }).setOrigin(0.5);
+        const gateLines = getGateRunResultLines(this.result);
+        const hasGateSummary = gateLines.length > 0;
         this.add.text(
-            640,
+            hasGateSummary ? runResultLayout.mainColumnX : 640,
             runResultLayout.detailsCenterY,
             `${won ? "SIR GABRIEL ZOSTAŁ POKONANY" : lossLabels[this.result.reason as LossReason]}\n\n${getRunResultLines(this.result).join("\n")}`,
             {
-                align: "center",
+                align: hasGateSummary ? "left" : "center",
                 color: "#eadde7",
                 fontFamily: "system-ui, sans-serif",
-                fontSize: `${runResultLayout.detailsFontSize}px`,
-                lineSpacing: runResultLayout.detailsLineSpacing,
-                wordWrap: { width: 1080 },
+                fontSize: `${hasGateSummary
+                    ? runResultLayout.compactDetailsFontSize
+                    : runResultLayout.detailsFontSize}px`,
+                lineSpacing: hasGateSummary
+                    ? runResultLayout.compactDetailsLineSpacing
+                    : runResultLayout.detailsLineSpacing,
+                wordWrap: { width: hasGateSummary ? runResultLayout.columnWidth : 1080 },
             },
         ).setOrigin(0.5);
+        if (hasGateSummary) {
+            this.add.text(
+                runResultLayout.gateColumnX,
+                runResultLayout.detailsCenterY,
+                gateLines.join("\n"),
+                {
+                    align: "left",
+                    color: "#f3c77d",
+                    fontFamily: "system-ui, sans-serif",
+                    fontSize: `${runResultLayout.detailsFontSize}px`,
+                    lineSpacing: runResultLayout.detailsLineSpacing,
+                    wordWrap: { width: runResultLayout.columnWidth },
+                },
+            ).setOrigin(0.5);
+        }
         this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
             align: "center",
             color: "#f0b95d",

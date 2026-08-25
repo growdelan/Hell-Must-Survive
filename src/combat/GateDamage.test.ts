@@ -53,6 +53,34 @@ describe("pipeline obrażeń Gate Upgrade", () => {
         expect(pipeline.getDamageBySource()).toEqual({ gate_artillery: 50 });
     });
 
+    it("wydziela faktyczny bonus Brand of Ruin bez zwiększania sumy obrażeń", () => {
+        const pipeline = new GateDamagePipeline();
+        pipeline.apply(50, {
+            targetId: 4,
+            damage: 48,
+            source: DamageSource.GateUpgrade,
+            sourceId: "gate_moat",
+            bonusSourceId: "gate_brand_amplification",
+            baseDamageDealt: 40,
+        }, (hp, damage) => Math.max(0, hp - damage));
+
+        expect(pipeline.getDamageBySource()).toEqual({ gate_moat: 40, gate_brand_amplification: 8 });
+    });
+
+    it("nie przypisuje Brandowi damage przy lethal overkillu bazowego Gate hitu", () => {
+        const pipeline = new GateDamagePipeline();
+        pipeline.apply(10, {
+            targetId: 4,
+            damage: 48,
+            source: DamageSource.GateUpgrade,
+            sourceId: "gate_moat",
+            bonusSourceId: "gate_brand_amplification",
+            baseDamageDealt: 10,
+        }, () => 0);
+
+        expect(pipeline.getDamageBySource()).toEqual({ gate_moat: 10 });
+    });
+
     it("przekazuje kill do post-combat rewards z pełnym Soulem, a Exorcism tłumi tylko proc Corruption", () => {
         const pipeline = new GateDamagePipeline();
         const deathPosition = { x: 20, y: 20 };

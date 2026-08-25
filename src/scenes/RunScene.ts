@@ -48,7 +48,7 @@ import {
     registerGateBodyColliders,
 } from "../combat/LateEnemyBehaviors";
 import { flushPostCombatRewards } from "../combat/PostCombatRewards";
-import { GateDamagePipeline, type GateDamageHit, type GateDamageSourceId } from "../combat/GateDamage";
+import type { GateDamageHit, GateDamageSourceId } from "../combat/GateDamage";
 import {
     BrandDamageSource,
     BrandOfRuinRuntime,
@@ -134,7 +134,8 @@ import {
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
-import { attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
+import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
+import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
 import {
     createRuptureCorruptionRequest,
@@ -435,7 +436,7 @@ export class RunScene extends Phaser.Scene {
     private mawOpenVisual: MawVisual | undefined;
     private brandOfRuinRuntime = new BrandOfRuinRuntime();
     private brandOfRuinMarkVisuals: Phaser.GameObjects.Image[] = [];
-    private gateDamagePipeline = new GateDamagePipeline();
+    private gateRunSummaryState = new GateRunSummaryState();
     private nextEnemyId = 1;
     private nextSoulId = 1;
     private crusadeDirector!: CrusadeDirector;
@@ -904,7 +905,7 @@ export class RunScene extends Phaser.Scene {
         this.hellfireMoatRuntime.reset();
         this.infernalArtilleryRuntime = new InfernalArtilleryRuntime(this.getInfernalArtilleryPoolCapacity());
         this.chainsOfDamnationRuntime.reset();
-        this.gateDamagePipeline = new GateDamagePipeline();
+        this.gateRunSummaryState = new GateRunSummaryState();
         this.hellfireMoatVisual = undefined;
         this.infernalArtilleryProjectileVisuals = [];
         this.infernalArtilleryImpactVisuals = [];
@@ -1617,7 +1618,11 @@ export class RunScene extends Phaser.Scene {
         if (enemy === undefined || getMawTargetClass(enemy.role) !== "regular") {
             return false;
         }
-        const resolution = this.gateDamagePipeline.apply(enemy.hp, createMawDevourHit(targetId, enemy.hp), () => 0);
+        const resolution = this.gateRunSummaryState.damage.apply(
+            enemy.hp,
+            createMawDevourHit(targetId, enemy.hp),
+            () => 0,
+        );
         enemy.hp = resolution.hp;
         enemy.hitFlashMs = Math.max(enemy.hitFlashMs, 180);
         if (resolution.killed) {
@@ -1949,11 +1954,19 @@ export class RunScene extends Phaser.Scene {
             if (gabriel === undefined || gabriel.battle.snapshot.defeated) {
                 return;
             }
-            const amplifiedHit = {
-                ...hit,
-                damage: this.resolveBrandDamage(gabriel.image, hit.damage, BrandDamageSource.GateUpgrade, hit.sourceId),
-            };
-            this.gateDamagePipeline.apply(gabriel.battle.snapshot.hp, amplifiedHit, (hp, damage) => {
+            const amplifiedDamage = this.resolveBrandDamage(
+                gabriel.image,
+                hit.damage,
+                BrandDamageSource.GateUpgrade,
+                hit.sourceId,
+            );
+            const currentHp = gabriel.battle.snapshot.hp;
+            const amplifiedHit = this.withBrandAttribution(
+                hit,
+                amplifiedDamage,
+                Math.min(currentHp, Math.max(0, hit.damage)),
+            );
+            this.gateRunSummaryState.damage.apply(currentHp, amplifiedHit, (hp, damage) => {
                 this.damageGabriel(damage, false, undefined, "gate");
                 return this.gabriel?.battle.snapshot.hp ?? hp;
             });
@@ -1965,12 +1978,16 @@ export class RunScene extends Phaser.Scene {
         if (enemy === undefined || enemy.hp <= 0) {
             return;
         }
-        const resolution = this.gateDamagePipeline.apply(
+        const amplifiedDamage = this.resolveBrandDamage(
+            enemy.image,
+            hit.damage,
+            BrandDamageSource.GateUpgrade,
+            hit.sourceId,
+        );
+        const hpWithoutBrand = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+        const resolution = this.gateRunSummaryState.damage.apply(
             enemy.hp,
-            {
-                ...hit,
-                damage: this.resolveBrandDamage(enemy.image, hit.damage, BrandDamageSource.GateUpgrade, hit.sourceId),
-            },
+            this.withBrandAttribution(hit, amplifiedDamage, enemy.hp - hpWithoutBrand),
             (hp, damage) => applyEnemyDamage(enemy.role, hp, damage),
         );
         enemy.hp = resolution.hp;
@@ -2002,6 +2019,21 @@ export class RunScene extends Phaser.Scene {
         );
     }
 
+    private withBrandAttribution<Hit extends GateDamageHit>(
+        hit: Hit,
+        amplifiedDamage: number,
+        baseDamageDealt: number,
+    ): Hit {
+        const bonusDamage = Math.max(0, amplifiedDamage - hit.damage);
+        return {
+            ...hit,
+            damage: amplifiedDamage,
+            ...(bonusDamage > 0
+                ? { bonusSourceId: "gate_brand_amplification" as const, baseDamageDealt }
+                : {}),
+        };
+    }
+
     private applyLeviathanDamage(
         enemy: EnemyEntity,
         damage: number,
@@ -2009,12 +2041,19 @@ export class RunScene extends Phaser.Scene {
         source: BrandDamageSource.LeviathanDirect | BrandDamageSource.LeviathanAutonomous
             = BrandDamageSource.LeviathanAutonomous,
     ): number {
-        return applyEnemyDamage(
+        const resolvedDamage = this.resolveBrandDamage(enemy.image, damage, source);
+        const hpWithoutBrand = applyEnemyDamage(enemy.role, enemy.hp, damage, ignoresArmor);
+        const hp = applyEnemyDamage(
             enemy.role,
             enemy.hp,
-            this.resolveBrandDamage(enemy.image, damage, source),
+            resolvedDamage,
             ignoresArmor,
         );
+        this.gateRunSummaryState.damage.recordAttributedDamage(
+            "gate_brand_amplification",
+            Math.max(0, hpWithoutBrand - hp),
+        );
+        return hp;
     }
 
     private resolveBrandOfRuinExplosions(activeTimeMs: number): void {
@@ -3531,6 +3570,7 @@ export class RunScene extends Phaser.Scene {
         if (this.gabriel !== undefined || this.session.getSnapshot().activeTimeMs < gabrielSpawnTimeMs) {
             return;
         }
+        this.gateRunSummaryState.captureGateHpAtGabriel(this.session.getSnapshot().gateHp);
         const image = this.physics.add.image(
             gatePosition.x,
             130,
@@ -3737,6 +3777,13 @@ export class RunScene extends Phaser.Scene {
             ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource)
             : damage;
         const result = gabriel.battle.applyDamage(resolvedDamage, execution, displacement);
+        if (source === "build") {
+            const baseDamageDealt = Math.min(previousHp, Math.max(0, damage));
+            this.gateRunSummaryState.damage.recordAttributedDamage(
+                "gate_brand_amplification",
+                Math.max(0, previousHp - result.hp - baseDamageDealt),
+            );
+        }
         if (source === "build" && this.isGameplayValidation()) {
             this.scenarioBossBuildDamage += previousHp - result.hp;
         }
@@ -4208,7 +4255,21 @@ export class RunScene extends Phaser.Scene {
             return false;
         }
         const ledger = this.soulLedger.getSnapshot();
-        const result = attachRunSoulSummary(sessionResult, {
+        const gateSnapshot = this.session.getSnapshot().gateFortifications;
+        const gateResult = attachGateRunSummary(sessionResult, createGateRunSummary({
+            upgrades: gateSnapshot.upgrades,
+            damageBySource: this.gateRunSummaryState.damage.getDamageBySource(),
+            soulFurnaceHealing: gateSnapshot.soulFurnaceHealing,
+            soulWardAbsorbed: gateSnapshot.soulWardAbsorbed,
+            enemiesPulled: this.chainsOfDamnationRuntime.getEnemiesPulled(),
+            enemiesKnockedBack: this.infernalPulseRuntime.getEnemiesKnockedBack(),
+            enemiesDevoured: this.mawBeneathGateRuntime.getEnemiesDevoured(),
+            ...(gateSnapshot.ascendedAtMs === undefined ? {} : { ascendedAtMs: gateSnapshot.ascendedAtMs }),
+            ...(this.gateRunSummaryState.getGateHpAtGabriel() === undefined
+                ? {}
+                : { gateHpAtGabriel: this.gateRunSummaryState.getGateHpAtGabriel() }),
+        }));
+        const result = attachRunSoulSummary(gateResult, {
             produced: ledger.soulsProduced,
             collected: ledger.soulsCollected,
             remaining: ledger.soulsCurrentlyOnArena,

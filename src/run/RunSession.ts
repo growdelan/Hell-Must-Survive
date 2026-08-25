@@ -35,6 +35,7 @@ import {
     maximumGateDrafts,
     type GateFortificationSnapshot,
 } from "./GateFortificationState";
+import type { GateRunSummary } from "../progression/GateUpgrades";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -109,6 +110,7 @@ export interface RunResult {
     }>;
     readonly corruption: CorruptionRunSummary;
     readonly souls?: Readonly<RunSoulSummary>;
+    readonly gate?: Readonly<GateRunSummary>;
 }
 
 export interface DevourReward {
@@ -122,6 +124,15 @@ export function hasRunEnded(result: RunResult | undefined): result is RunResult 
 
 export function attachRunSoulSummary(result: RunResult, souls: RunSoulSummary): RunResult {
     return Object.freeze({ ...result, souls: Object.freeze({ ...souls }) });
+}
+
+export function attachGateRunSummary(result: RunResult, gate: Readonly<GateRunSummary>): RunResult {
+    const immutableGate = Object.freeze({
+        ...gate,
+        upgrades: Object.freeze({ ...gate.upgrades }),
+        damageBySource: Object.freeze({ ...gate.damageBySource }),
+    });
+    return Object.freeze({ ...result, gate: immutableGate });
 }
 
 const defaultConfig: RunConfig = {
