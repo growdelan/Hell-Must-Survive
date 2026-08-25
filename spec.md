@@ -154,6 +154,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug; brak wymaganego rastra w produkcji jest jawnym błędem preloadu.
 - Parametr URL seeda, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV`; produkcyjny przepływ losuje root seed, pokazuje go w wyniku i pozwala powtórzyć go bez URL.
 - Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
+- Deweloperski parametr `measureGatePerformance=1` uruchamia 30-sekundowy pomiar reprezentatywnej końcówki z Gabrielem, co najmniej 90% Corruption i czterema aktywnymi fortyfikacjami; raport `M59_PERF` używa celu 60 FPS desktop albo 30 FPS mobile.
 - Projekt nie zbiera telemetrii, nie używa backendu ani nie zapisuje lub eksportuje danych runów. PRD 004 utrzymuje wyłącznie nietrwałe statystyki potrzebne do lokalnego `GateRunSummary` i ekranu wyniku.
 
 ## Decyzje techniczne

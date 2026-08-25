@@ -65,6 +65,10 @@ export const gateDraftTextureKeys = {
     runeFlash: "art-gate-draft-rune-flash",
 } as const;
 
+export const gateAscensionTextureKeys = {
+    overlay: "art-gate-ascension-hell-reigns-supreme",
+} as const;
+
 export const gateUpgradeTextureKeys = Object.freeze(Object.fromEntries(gateUpgradeIds.map((upgradeId) => [
     upgradeId,
     `art-gate-upgrade-${upgradeId}`,
@@ -172,6 +176,19 @@ const gateRuntimeAssets: readonly GameArtAsset[] = [
     { key: gateRuntimeTextureKeys.brandOfRuinMark, path: `${assetRoot}/fx/gate/brand_of_ruin_mark.png` },
 ];
 
+const gateAscensionAssets: readonly GameArtAsset[] = [
+    {
+        key: gateAscensionTextureKeys.overlay,
+        path: `${assetRoot}/fx/ui/hell_reigns_supreme_overlay.png`,
+    },
+];
+
+export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze([
+    ...gateDraftAssets,
+    ...gateRuntimeAssets,
+    ...gateAscensionAssets,
+]);
+
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...characterAssets,
     ...mutationAssets,
@@ -179,8 +196,7 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...worldAssets,
     ...corruptionTerrainAssets,
     ...corruptionChoiceAssets,
-    ...gateDraftAssets,
-    ...gateRuntimeAssets,
+    ...gateFortificationArtAssets,
 ]);
 
 export function shouldUseProceduralArt(isDevelopment: boolean, search: string): boolean {

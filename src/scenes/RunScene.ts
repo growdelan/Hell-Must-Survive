@@ -511,7 +511,7 @@ export class RunScene extends Phaser.Scene {
     private performanceReported = false;
     private performanceRepresentativeThroughout = true;
     private performanceMeasurementMode: PerformanceMeasurementMode | undefined;
-    private developmentCorruptionPerformance = false;
+    private developmentLateGamePerformance = false;
     private skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
     private developmentScenario: PlaytestScenario | undefined;
     private developmentScenarioMode: DevelopmentScenarioMode | undefined;
@@ -821,13 +821,14 @@ export class RunScene extends Phaser.Scene {
             import.meta.env.DEV,
             window.location.search,
         );
-        const measuresCorruptionPerformance = this.performanceMeasurementMode === "corruption";
-        this.developmentCorruptionPerformance = measuresCorruptionPerformance;
+        const measuresGatePerformance = this.performanceMeasurementMode === "gate";
+        const measuresLateGamePerformance = this.performanceMeasurementMode === "corruption" || measuresGatePerformance;
+        this.developmentLateGamePerformance = measuresLateGamePerformance;
         this.performanceProfile = selectPerformanceProfile(
             navigator.maxTouchPoints,
             Math.min(window.innerWidth, window.innerHeight),
         );
-        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true || measuresCorruptionPerformance;
+        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true || measuresLateGamePerformance;
         const antiCampingUpgradeIds = getAntiCampingPresetUpgradeIds(this.developmentScenarioMode);
         const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
             ? availableUpgrades
@@ -838,10 +839,16 @@ export class RunScene extends Phaser.Scene {
             broodLimit: this.performanceProfile.broodLimit,
             ...(this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
                 ? { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }
-                : measuresCorruptionPerformance
+                : measuresLateGamePerformance
                     ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                     : {}),
         }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
+        if (measuresGatePerformance) {
+            this.session.applyGateUpgrade("hellfire_moat");
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("demonic_battlements");
+            this.session.applyGateUpgrade("brand_of_ruin");
+        }
         if (developmentParams?.get("m48Smoke") === "1") {
             this.session.applyGateUpgrade("hellfire_moat");
         }
@@ -980,7 +987,7 @@ export class RunScene extends Phaser.Scene {
         } else if (developmentParams?.get("m11Smoke") === "1") {
             this.session.advance(839_500);
             this.crusadeDirector.advance(839_500);
-        } else if (measuresCorruptionPerformance) {
+        } else if (measuresLateGamePerformance) {
             const startAtMs = performanceMeasurementContracts.corruption.startAtMs - 500;
             this.session.advance(startAtMs);
             this.crusadeDirector.advance(startAtMs);
@@ -1037,12 +1044,12 @@ export class RunScene extends Phaser.Scene {
         this.performanceRepresentativeThroughout = true;
         this.developmentAutoCompleteAtMs = this.developmentRunPolicy?.forcesBossDefeat === true
             ? (this.developmentScenario?.startingActiveTimeMs ?? 0)
-                + (this.performanceMeasurementMode === "corruption" ? 31_000
+                + (measuresLateGamePerformance ? 31_000
                     : this.performanceMeasurementMode === "standard" ? 15_000 : 2_500)
             : undefined;
         this.developmentAutoChoose = this.developmentScenario !== undefined
             || this.developmentRunPolicy?.kind === "normal-validation"
-            || measuresCorruptionPerformance;
+            || measuresLateGamePerformance;
         this.developmentNormalValidation = this.developmentRunPolicy?.kind === "normal-validation";
         this.scenarioBossBuildDamage = 0;
         this.scenarioLeviathanDamageReceived = 0;
@@ -3493,6 +3500,7 @@ export class RunScene extends Phaser.Scene {
         const payload: GateDraftOfferPayload = { cards: this.session.getGateDraftOffer(), phaseName };
         this.registry.set(registryKeys.gateDraftOffer, payload);
         this.game.events.emit(gameEvents.gateDraftOfferChanged, payload);
+        this.emitAudioCue("gate-draft");
         this.applyPauseState();
     }
 
@@ -3769,7 +3777,7 @@ export class RunScene extends Phaser.Scene {
         if (gabriel === undefined) {
             return;
         }
-        if (this.developmentCorruptionPerformance && !this.performanceReported) {
+        if (this.developmentLateGamePerformance && !this.performanceReported) {
             return;
         }
         const previousHp = gabriel.battle.snapshot.hp;
@@ -4403,9 +4411,12 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         if (contract.requiresRepresentativeCorruption) {
+            const gateSnapshot = this.session.getSnapshot().gateFortifications;
             const representativeNow = this.corruptionGrid.coverage >= 0.9
                 && this.gabriel !== undefined
-                && !this.gabriel.battle.snapshot.defeated;
+                && !this.gabriel.battle.snapshot.defeated
+                && (!contract.requiresRepresentativeGate
+                    || (gateSnapshot.ascended && Object.keys(gateSnapshot.upgrades).length === 4));
             if (!monitor.hasSamples && !representativeNow) {
                 return;
             }
@@ -4432,6 +4443,26 @@ export class RunScene extends Phaser.Scene {
                 profile: this.performanceProfile,
                 report,
                 activeObjects,
+                meetsHypothesis: meetsPerformanceMeasurementHypothesis(
+                    mode,
+                    report,
+                    this.performanceProfile.targetFps,
+                    this.performanceRepresentativeThroughout,
+                ),
+            }));
+            return;
+        }
+        if (mode === "gate") {
+            const gateFortifications = this.session.getSnapshot().gateFortifications;
+            console.info("[M59_PERF]", JSON.stringify({
+                methodology: "30 sekund aktywnych klatek końcówki z Gabrielem, >=90% Corruption i czterema aktywnymi fortyfikacjami; pauzy pominięte",
+                profile: this.performanceProfile,
+                report,
+                activeObjects,
+                gateFortifications,
+                corruptionCoverage: this.corruptionGrid.coverage,
+                gabrielActive: this.gabriel !== undefined,
+                representativeStateThroughout: this.performanceRepresentativeThroughout,
                 meetsHypothesis: meetsPerformanceMeasurementHypothesis(
                     mode,
                     report,
@@ -4523,8 +4554,7 @@ export class RunScene extends Phaser.Scene {
             this.refreshCorruptionArtLayers();
         }
         this.syncCorruptionState(0, "inactive");
-        if (import.meta.env.DEV
-            && new URLSearchParams(window.location.search).get("measureCorruptionPerformance") === "1") {
+        if (import.meta.env.DEV && this.developmentLateGamePerformance) {
             this.seedCorruptionPerformanceSurface();
         }
     }

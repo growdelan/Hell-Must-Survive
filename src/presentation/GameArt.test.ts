@@ -4,11 +4,13 @@ import {
     corruptionChoiceTextureKeys,
     corruptionTerrainTextureKeys,
     enemyTextureKeys,
+    gateAscensionTextureKeys,
     gateDraftArtPaths,
     gateDraftTextureKeys,
     gateRuntimeTextureKeys,
     gateUpgradeTextureKeys,
     gateBodyContract,
+    gateFortificationArtAssets,
     gameArtAssets,
     getScaledCircleBody,
     getCorruptionChoiceTextureKey,
@@ -61,6 +63,11 @@ describe("katalog rasterowej oprawy", () => {
         expect(gameArtAssets).toContainEqual({
             key: gateDraftTextureKeys.runeFlash,
             path: "assets/fx/ui/gate_rune_flash.png",
+        });
+        expect(gateFortificationArtAssets).toHaveLength(28);
+        expect(gameArtAssets).toContainEqual({
+            key: gateAscensionTextureKeys.overlay,
+            path: "assets/fx/ui/hell_reigns_supreme_overlay.png",
         });
         expect(gameArtAssets).toContainEqual({
             key: gateDraftTextureKeys.background,
@@ -153,7 +160,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(88);
+        expect(gameArtAssets).toHaveLength(89);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

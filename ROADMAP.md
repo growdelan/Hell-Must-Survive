@@ -10,7 +10,7 @@ Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortification
 
 Źródło: [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md). Kontrakty: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
 
-Milestone'y 44–58 są ukończone. Kryteria, zakresy, zależności i walidacje M44–56 znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
+Milestone'y 44–59 są ukończone. Kryteria, zakresy, zależności i walidacje M44–56 znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
 
 ### Milestone 57 — Hell Reigns Supreme przy 90%
 
@@ -35,13 +35,14 @@ Milestone'y 44–58 są ukończone. Kryteria, zakresy, zależności i walidacje 
 
 ### Milestone 59 — kompletna prezentacja i gotowość techniczna
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** potwierdzić, że pełny system jest czytelny, wydajny i stabilny na desktopie oraz mobile.
 - **Kryteria akceptacji:** wszystkie 28 nowych assetów mają jawny preload/użycie albo udokumentowane uzasadnienie; każdy Rank I jest zauważalny; draft/Ascension mają VFX i proceduralne audio cues; reprezentatywna końcówka osiąga około 60 FPS desktop i minimum 30 FPS mobile bez błędów preloadu.
 - **Zakres:** przekrojowe smoke trzech zakończeń, czterech draftów, dziewięciu kart, replay, safe area, wejść, restartu, Gabriela i 90%; finalne korekty wyłącznie prezentacji/limitów technicznych.
 - **Poza zakresem:** tuning liczb gameplayowych, finalna muzyka, publiczne demo i nowe zależności.
 - **Walidacja:** `./scripts/verify.sh`, scenariusz wydajności, smoke desktop/mobile oraz niezależne review kompletnego diffu PRD 004.
 - **Ryzyka / zależności:** zależy od 44–58; chunk produkcyjny już przekracza próg ostrzegawczy Vite, a portrait `360 × 640` jest obowiązkową bramką layoutu.
+- **Wynik:** automatyczny audyt 28 assetów, cue draftu/Ascension, kontrakt Rank I, typecheck, 521 testów, build i review bez problemów blokujących przeszły; użytkownik potwierdził przejście manualnego smoke desktop/mobile i bramki `M59_PERF` oraz zatwierdził milestone.
 
 ### Milestone 60 — ręczna bramka balansu Gate Fortifications
 
@@ -69,4 +70,4 @@ Pełne kryteria, zakresy, zależności i walidacje znajdują się w archiwach:
 - Milestone 23–31 (`done`) — Corruption: specjalizacja, rozrost, ofensywny teren, prezentacja, wydajność i ręczna bramka.
 - Milestone 32 (`done`) — czytelność sterowania i skali postaci.
 - Milestone 33–43 (`done`) — uczciwy rebalans P0 `v0.4.0`, seed/replay, oferty, Souls, profile naporu, zdolności i diagnoza wyniku.
-- Milestone 44–58 (`done`) — model i UI Gate Draft, komplet dziewięciu runtime'ów Gate Fortifications, trwałe Ascension przy 90% Corruption oraz lokalne podsumowanie wyniku.
+- Milestone 44–59 (`done`) — model i UI Gate Draft, komplet dziewięciu runtime'ów Gate Fortifications, trwałe Ascension przy 90% Corruption, lokalne podsumowanie wyniku oraz kompletna prezentacja i gotowość techniczna.

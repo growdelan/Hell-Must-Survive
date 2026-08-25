@@ -8,6 +8,7 @@ import {
 import {
     awakeningTextureKeys,
     characterTextureKeys,
+    gateAscensionTextureKeys,
     gateDraftTextureKeys,
     getCorruptionChoiceTextureKey,
     getUpgradeCardTextureKey,
@@ -208,8 +209,8 @@ export class HudScene extends Phaser.Scene {
             .setScrollFactor(0).setDepth(50).setVisible(false);
         this.gateAscensionRune = this.add.image(640, 360, gateDraftTextureKeys.runeFlash)
             .setDisplaySize(520, 520).setScrollFactor(0).setDepth(51).setVisible(false);
-        this.gateAscensionFrame = this.add.image(640, 360, gateDraftTextureKeys.ascendedOverlay)
-            .setDisplaySize(410, 548).setScrollFactor(0).setDepth(52).setVisible(false);
+        this.gateAscensionFrame = this.add.image(640, 360, gateAscensionTextureKeys.overlay)
+            .setDisplaySize(1280, 720).setScrollFactor(0).setDepth(52).setVisible(false);
         this.gateAscensionText = this.add.text(640, 360, "HELL REIGNS SUPREME", {
             align: "center",
             color: "#ffe6a3",
