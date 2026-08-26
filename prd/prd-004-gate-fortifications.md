@@ -1,11 +1,11 @@
 # PRD-004 — Gate Fortifications / Infernal Gate Upgrades
 
-**Projekt:** Hell Must Survive  
-**Typ dokumentu:** Product Requirements Document / Systems Design  
+**Projekt:** Hell Must Survive
+**Typ dokumentu:** Product Requirements Document / Systems Design
 **Wersja dokumentu:** 1.1
-**Rekomendowana wersja gry:** v0.5.0  
-**Status:** propozycja gotowa do implementacji  
-**Stack:** TypeScript + Phaser 3 + Vite  
+**Rekomendowana wersja gry:** v0.5.0
+**Status:** zaimplementowane i zaakceptowane w `v0.5.0`
+**Stack:** TypeScript + Phaser 3 + Vite
 **Data:** 23 sierpnia 2026
 
 ---
@@ -166,7 +166,7 @@ Proponowany nagłówek:
 
 Podtytuł:
 
-**The Inquisition approaches**  
+**The Inquisition approaches**
 lub odpowiednia nazwa kolejnej fazy.
 
 ### 6.2. Stan karty
@@ -179,8 +179,8 @@ Karta może mieć jeden z trzech stanów:
 
 Karta ulepszająca posiadany efekt musi pokazywać zmianę w formie:
 
-`20 DPS → 30 DPS`  
-`105 radius → 120 radius`  
+`20 DPS → 30 DPS`
+`105 radius → 120 radius`
 `12 s → 10 s cooldown`
 
 ### 6.3. Sterowanie
@@ -263,12 +263,12 @@ Dzięki temu:
 
 ## 8.1. Hellfire Moat
 
-**Rola:** area denial / kara za dotarcie do Wrót  
+**Rola:** area denial / kara za dotarcie do Wrót
 **Fantasy:** piekielna fosa otaczająca Bramę
 
 Wrogowie stojący blisko Bramy otrzymują ciągłe surowe obrażenia ognia.
 
-Tick: co **500 ms**.  
+Tick: co **500 ms**.
 Obrażenia liczone są proporcjonalnie do DPS.
 
 | Ranga | Efekt |
@@ -289,7 +289,7 @@ Obrażenia liczone są proporcjonalnie do DPS.
 
 ## 8.2. Infernal Artillery
 
-**Rola:** ranged damage / egzekucja priorytetowych celów  
+**Rola:** ranged damage / egzekucja priorytetowych celów
 **Fantasy:** Wrota wystrzeliwują kule piekielnego ognia
 
 Brama automatycznie namierza cel w zasięgu.
@@ -318,7 +318,7 @@ Priorytet celu:
 
 ## 8.3. Chains of Damnation
 
-**Rola:** crowd control / odzyskiwanie przestrzeni  
+**Rola:** crowd control / odzyskiwanie przestrzeni
 **Fantasy:** łańcuchy wychodzą z Wrót i szarpią napastników
 
 | Ranga | Efekt |
@@ -343,7 +343,7 @@ Priorytet:
 
 ## 8.4. Soul Furnace
 
-**Rola:** sustain Wrót  
+**Rola:** sustain Wrót
 **Fantasy:** Brama spala dusze poległych na paliwo do własnej regeneracji
 
 Efekt reaguje na śmierć wroga w pobliżu Wrót, ale **nie zużywa Soul orbów i nie zmniejsza progresji Lewiatana**.
@@ -367,7 +367,7 @@ Soul Ward:
 
 ## 8.5. Flames of Retaliation
 
-**Rola:** retaliation / kara dla gate attackers  
+**Rola:** retaliation / kara dla gate attackers
 **Fantasy:** każdy cios w Bramę prowokuje piekielny odwet
 
 Trigger: przeciwnik zadaje Wrotom bezpośrednie obrażenia.
@@ -392,7 +392,7 @@ Per-attacker internal cooldown: **750 ms**.
 
 ## 8.6. Infernal Pulse
 
-**Rola:** panic reset / obrona bliskiego pola  
+**Rola:** panic reset / obrona bliskiego pola
 **Fantasy:** Brama okresowo wyrzuca falę piekielnej energii
 
 | Ranga | Efekt |
@@ -409,7 +409,7 @@ Per-attacker internal cooldown: **750 ms**.
 
 ## 8.7. Demonic Battlements
 
-**Rola:** stałe wsparcie DPS  
+**Rola:** stałe wsparcie DPS
 **Fantasy:** na Bramie budzą się demoniczni strażnicy
 
 Strażnicy są elementem Bramy, nie osobnymi jednostkami pathfindingu.
@@ -438,7 +438,7 @@ Priorytet celu:
 
 ## 8.8. Maw Beneath the Gate
 
-**Rola:** okresowa egzekucja / anty-fodder  
+**Rola:** okresowa egzekucja / anty-fodder
 **Fantasy:** ziemia pod Wrotami otwiera się w gigantyczną paszczę
 
 Po wybraniu celu pojawia się **650 ms czytelnego telegraphu**.
@@ -462,7 +462,7 @@ Jeśli wybrany regularny przeciwnik wyjdzie z obszaru przed końcem telegraphu, 
 
 ## 8.9. Brand of Ruin
 
-**Rola:** synergy z aktywną obroną Lewiatana  
+**Rola:** synergy z aktywną obroną Lewiatana
 **Fantasy:** Brama przeklina każdego, kto podchodzi zbyt blisko
 
 Wrogowie w zasięgu są oznaczeni piekielną runą i otrzymują zwiększone obrażenia od:
@@ -552,7 +552,7 @@ Obecny kontrakt Corruption kończy progresję mocy na 70%. Gate Fortifications w
 
 Po pierwszym osiągnięciu **90% pokrycia Corruption**:
 
-> **HELL REIGNS SUPREME**  
+> **HELL REIGNS SUPREME**
 > Wszystkie posiadane Gate Upgrades otrzymują swój efekt **Ascended**.
 
 Reguła jest nieodwracalna:
