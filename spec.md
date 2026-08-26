@@ -336,4 +336,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-23.
-- Aktualny zakres obowiązywania: ukończony build `v0.4.0` obejmujący PRD 000–003 oraz zaplanowane Gate Fortifications PRD 004 dla rekomendowanego `v0.5.0` w Milestone'ach 44–60.
+- Aktualny zakres obowiązywania: ukończony build `v0.5.0` obejmujący PRD 000–004, w tym Gate Fortifications z Milestone'ów 44–60.

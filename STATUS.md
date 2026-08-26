@@ -3,7 +3,7 @@
 ## Aktualny zakres
 
 - Branch `codex/prd-004` realizuje Gate Fortifications z [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md) dla rekomendowanego `v0.5.0`.
-- Build `v0.4.0` i Milestone'y 0–59 są ukończone. M60 pozostaje `planned`.
+- Build `v0.5.0` i Milestone'y 0–60 są ukończone; PRD 004 Gate Fortifications jest zamknięte i stanowi zakres wydania `v0.5.0`.
 - M44–47 dostarczyły model, niezależny RNG, integrację czterech Gate Draftów przed opening waves oraz pełnoekranowy DOM overlay `100dvh` obsługujący pointer, klawiaturę i gamepad także w `360 × 640` portrait.
 - M48–56 dostarczyły wspólny pipeline Gate damage i komplet dziewięciu runtime'ów: Hellfire Moat, Infernal Artillery, Chains of Damnation, Soul Furnace, Flames of Retaliation, Infernal Pulse, Demonic Battlements, Maw Beneath the Gate oraz Brand of Ruin.
 - M57 uruchamia `Hell Reigns Supreme` jednokrotnie przy pierwszym `maximumCoverage >= 0,90`, zapisuje aktywny czas, zachowuje Ascension po purge i Exorcism oraz obejmuje późniejsze rangi bez Rank IV i bonusu Lewiatana.
@@ -11,23 +11,26 @@
 - Automatyczna część M59 kataloguje i sprawdza fizyczną obecność wszystkich 28 assetów PRD 004, preloaduje dedykowany overlay `Hell Reigns Supreme`, używa go w Ascension oraz dodaje osobny proceduralny cue Gate Draftu.
 - Tryb DEV `measureGatePerformance=1` przygotowuje reprezentatywną końcówkę z Gabrielem, 90% Corruption, Ascension i czterema Rank I oraz raportuje 30-sekundowe okno jako `M59_PERF` dla profilu 60/30 FPS.
 - Użytkownik potwierdził przejście manualnego smoke desktop/mobile i bramki wydajności M59 oraz zatwierdził milestone.
+- Użytkownik potwierdził wykonanie pełnej macierzy ręcznych runów M60, zwycięstwa i pozytywną ocenę balansu. Profil startowy został zaakceptowany bez korekt liczb gameplayowych.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-26: zamknięcie M60 przeszło `./scripts/verify.sh` — OK, 62 pliki testowe, 521 testów, TypeScript i produkcyjny build Vite; ostrzeżenie o głównym chunku około 1,46 MB pozostaje znanym ryzykiem.
 - 2026-08-25: automatyczna część M59 przeszła `./scripts/verify.sh` — OK, 62 pliki testowe, 521 testów, TypeScript i produkcyjny build Vite.
 - Lekka bramka M59 sprawdza dokładnie 28 unikalnych i istniejących assetów, ikonę oraz VFX każdego Rank I, dedykowane cue draftu i Ascension, a także osobny kontrakt pomiaru `M59_PERF`.
 - Review M59 zakończyło się bez problemów blokujących; oba drobne findings naprawiono przez dokumentację parametru w README i kontrolę faktycznego użycia wszystkich VFX w `RunScene`.
 - 2026-08-25: użytkownik potwierdził przejście ręcznych testów M59 i zatwierdził publikację zmiany.
+- 2026-08-26: użytkownik potwierdził ukończenie wszystkich wymaganych runów M60 i zaakceptował bieżący balans bez tuningu.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera i otwartych decyzji dla M60.
+- Brak blokera i otwartych decyzji dla PRD 004.
 - PRD 004 nie zbiera telemetrii; `GateRunSummary` istnieje tylko przez czas bieżącego runu.
 - Główny chunk Vite ma około 1,46 MB; zatwierdzona bramka M59 nie wykazała problemu blokującego, ale rozmiar pozostaje obserwowanym ryzykiem technicznym.
 
 ## Następny krok
 
-Rozpocząć M60: wykonać ręczną macierz balansu Gate Fortifications i wprowadzić wyłącznie korekty poparte wynikami playtestów.
+Po publikacji `v0.5.0` zaplanować kolejny przyrost produktu na podstawie nowego lub aktualizowanego PRD.
 
 ## Handoff
 

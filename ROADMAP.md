@@ -6,11 +6,11 @@ Milestone można oznaczyć jako `done`, gdy jego kryteria akceptacji są spełni
 
 ## Aktualny plan
 
-Wydanie `v0.4.0` oraz PRD 003 są ukończone. PRD 004 planuje Gate Fortifications dla rekomendowanego `v0.5.0` w Milestone'ach 44–60.
+Wydania `v0.4.0` i `v0.5.0` oraz implementacja PRD 003–004 są ukończone. Gate Fortifications z PRD 004 stanowi zakres `v0.5.0`.
 
 Źródło: [`prd/prd-004-gate-fortifications.md`](prd/prd-004-gate-fortifications.md). Kontrakty: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
 
-Milestone'y 44–59 są ukończone. Kryteria, zakresy, zależności i walidacje M44–56 znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
+Milestone'y 44–60 są ukończone. Kryteria, zakresy, zależności i walidacje M44–56 znajdują się w [archiwum PRD 004](docs/archive/roadmap/prd-004-milestones-44-56.md).
 
 ### Milestone 57 — Hell Reigns Supreme przy 90%
 
@@ -46,13 +46,14 @@ Milestone'y 44–59 są ukończone. Kryteria, zakresy, zależności i walidacje 
 
 ### Milestone 60 — ręczna bramka balansu Gate Fortifications
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** zaakceptować albo świadomie dostroić profil startowy tak, aby Brama pomagała bez zastępowania aktywnej gry Lewiatanem.
 - **Kryteria akceptacji:** wykonano macierz z sekcji 21 PRD, obejmującą Rank III, cztery Rank I, trzy buildy Lewiatana, mobile, niskie HP Wrót, 90% i Gabriela; raport odpowiada na pięć pytań PRD i mierzy udział damage/killów oraz dominację Soul Furnace/Brand.
 - **Zakres:** ręczne runy, zapis wyników, tylko uzasadnione korekty tabel danych i regresyjna walidacja po tuningu.
 - **Poza zakresem:** nowe karty, nowe mechaniki, meta-progresja i publikacja `v0.5.0`.
 - **Walidacja:** kompletna tabela playtestów, cele około 10–25% Gate damage i alarmy sekcji 17, `./scripts/verify.sh` po każdej zmianie oraz zaakceptowane niezależne review.
 - **Ryzyka / zależności:** zależy od 59; wynik może wymagać kolejnej małej iteracji balansu, ale nie rozszerza zakresu funkcjonalnego.
+- **Wynik:** użytkownik potwierdził wykonanie pełnej macierzy wymaganych runów, zwycięstwa i pozytywną ocenę aktualnego profilu; pięć pytań jakościowych oraz alarmy Soul Furnace/Brand nie wykazały potrzeby tuningu na tym etapie, więc wartości startowe pozostają bez zmian.
 
 ## Ukończone milestone'y
 
@@ -70,4 +71,4 @@ Pełne kryteria, zakresy, zależności i walidacje znajdują się w archiwach:
 - Milestone 23–31 (`done`) — Corruption: specjalizacja, rozrost, ofensywny teren, prezentacja, wydajność i ręczna bramka.
 - Milestone 32 (`done`) — czytelność sterowania i skali postaci.
 - Milestone 33–43 (`done`) — uczciwy rebalans P0 `v0.4.0`, seed/replay, oferty, Souls, profile naporu, zdolności i diagnoza wyniku.
-- Milestone 44–59 (`done`) — model i UI Gate Draft, komplet dziewięciu runtime'ów Gate Fortifications, trwałe Ascension przy 90% Corruption, lokalne podsumowanie wyniku oraz kompletna prezentacja i gotowość techniczna.
+- Milestone 44–60 (`done`) — model i UI Gate Draft, komplet dziewięciu runtime'ów Gate Fortifications, trwałe Ascension przy 90% Corruption, lokalne podsumowanie wyniku, kompletna prezentacja, gotowość techniczna i zaakceptowana ręczna bramka balansu.
