@@ -3,7 +3,7 @@
 **Projekt:** Hell Must Survive  
 **Archiwum źródłowe:** `Hell-Must-Survive-GPT-Pro-analysis-2026-08-26.zip`  
 **Data analizy:** 2026-08-26  
-**Analizowana wersja pakietu:** `0.4.0`, z zaimplementowanym zakresem Gate Fortifications planowanym w dokumentacji jako `v0.5.0`  
+**Analizowana wersja pakietu:** `0.5.0`, z zaimplementowanym zakresem Gate Fortifications planowanym w dokumentacji jako `v0.6.0`  
 **Zakres:** pełne repozytorium, ze szczególnym uwzględnieniem `docs/`, `prd/`, `src/progression/`, `src/combat/`, `src/corruption/`, `src/crusade/`, `src/run/`, `src/scenes/` i `src/playtest/`
 
 ---
