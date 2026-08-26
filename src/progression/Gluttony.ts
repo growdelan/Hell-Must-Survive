@@ -29,9 +29,9 @@ export interface CorruptionPlacementRequest extends WorldPoint {
 const feastHealing = [12, 20, 30] as const;
 const bottomlessMaxHpGain = [20, 32, 48] as const;
 const ruptureProfiles: readonly RuptureProfile[] = [
-    { radius: 90, damage: 28, corruptionRadius: 0 },
-    { radius: 120, damage: 44, corruptionRadius: 0 },
-    { radius: 150, damage: 62, corruptionRadius: 150 },
+    { radius: 90, damage: 34, corruptionRadius: 0 },
+    { radius: 120, damage: 52, corruptionRadius: 0 },
+    { radius: 150, damage: 76, corruptionRadius: 150 },
 ];
 const secondMouthProfiles: readonly SecondMouthProfile[] = [
     { cooldownMs: 3300, range: 145, maxTargets: 1, damage: 42 },
@@ -50,6 +50,11 @@ export function getBottomlessMaxHpGain(rank: number): number {
 
 export function getRuptureProfile(rank: number): RuptureProfile | undefined {
     return ruptureProfiles[Math.floor(rank) - 1];
+}
+
+export function getRuptureBatchDamage(baseDamage: number, victimCount: number): number {
+    const additionalVictims = Math.min(3, Math.max(0, Math.floor(victimCount) - 1));
+    return baseDamage * (1 + additionalVictims * 0.15);
 }
 
 export function getSecondMouthProfile(rank: number): SecondMouthProfile | undefined {

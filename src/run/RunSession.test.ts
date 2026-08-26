@@ -528,12 +528,16 @@ describe("RunSession", () => {
         const session = new RunSession(undefined, 1, singleGluttonyUpgrade("feast-of-flesh", "feast"));
         session.collectSouls(40);
         session.chooseUpgrade("feast-of-flesh");
-        session.damageLeviathan(5);
+        session.damageLeviathan(100);
 
-        const reward = session.recordDevoured("regular");
+        const reward = session.recordDevourBatch({ source: "devour", victims: [
+            { targetId: 1, targetClass: "regular" },
+            { targetId: 2, targetClass: "regular" },
+            { targetId: 3, targetClass: "regular" },
+        ] });
 
-        expect(reward.healed).toBe(5);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 420, leviathanMaxHp: 420 });
+        expect(reward.healed).toBe(36);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 356, leviathanMaxHp: 420 });
     });
 
     it("Bottomless Stomach co cztery ofiary zwiększa max HP i zachowuje proporcję HP", () => {
@@ -541,10 +545,12 @@ describe("RunSession", () => {
         session.collectSouls(40);
         session.chooseUpgrade("bottomless-stomach");
         session.damageLeviathan(210);
-        session.recordDevoured("regular");
-        session.recordDevoured("regular");
-        session.recordDevoured("regular");
-        const reward = session.recordDevoured("regular");
+        const reward = session.recordDevourBatch({ source: "devour", victims: [
+            { targetId: 1, targetClass: "regular" },
+            { targetId: 2, targetClass: "regular" },
+            { targetId: 3, targetClass: "regular" },
+            { targetId: 4, targetClass: "regular" },
+        ] });
 
         expect(reward.maxHpGained).toBe(20);
         expect(session.getSnapshot()).toMatchObject({ leviathanHp: 220, leviathanMaxHp: 440 });

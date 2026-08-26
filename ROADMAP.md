@@ -12,7 +12,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 61 — wspólna klasyfikacja celów
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: wszystkie systemy walki rozpoznają tę samą klasę `regular`, `elite` albo `boss`.
 - Kryteria akceptacji: Templar zawsze jest `elite`, Gabriel zawsze `boss`, a regular execute nie usuwa Templara, Paladina, Siege Engine ani Gabriela.
 - Zakres: wspólny resolver klas oraz adaptery Devour, Endless Maw i Beneath All Things.
@@ -22,7 +22,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 62 — batchowanie Devour i Ruptured Belly
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: jedna akcja pożarcia rozstrzyga ofiary jako jeden `DevourBatch`.
 - Kryteria akceptacji: Feast, Bottomless i Brood Feast zachowują rozliczenie per victim, Rupture uruchamia się raz na batch z premią `+15%` per dodatkowa ofiara i capem `+45%`, a Corruption R3 powstaje raz.
 - Zakres: Devouring Maw, Endless Maw, integracja Rupture i stan sesji; Gate Maw pozostaje oddzielony.

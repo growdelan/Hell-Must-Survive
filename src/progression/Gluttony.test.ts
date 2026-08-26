@@ -4,6 +4,7 @@ import {
     createRuptureCorruptionRequest,
     getFeastHealing,
     getDevourAttackMode,
+    getRuptureBatchDamage,
     getRuptureProfile,
     getSecondMouthProfile,
     isEndlessMawAttack,
@@ -23,8 +24,11 @@ describe("efekty Gluttony", () => {
         const first = getRuptureProfile(1)!;
         const third = getRuptureProfile(3)!;
 
-        expect(third.damage).toBeGreaterThan(first.damage);
+        expect([1, 2, 3].map((rank) => getRuptureProfile(rank)!.damage)).toEqual([34, 52, 76]);
         expect(third.radius).toBeGreaterThan(first.radius);
+        expect(getRuptureBatchDamage(third.damage, 1)).toBe(76);
+        expect(getRuptureBatchDamage(third.damage, 3)).toBeCloseTo(98.8);
+        expect(getRuptureBatchDamage(third.damage, 8)).toBeCloseTo(110.2);
         expect(createRuptureCorruptionRequest({ x: 10, y: 20 }, 2)).toBeUndefined();
         expect(createRuptureCorruptionRequest({ x: 10, y: 20 }, 3)).toEqual({
             x: 10,

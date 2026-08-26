@@ -13,7 +13,7 @@ import {
 import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gluttonyAwakeningThreshold } from "../progression/Gluttony";
 import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
 import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
-import type { DevourTargetClass } from "../progression/DevouringMaw";
+import type { DevourBatch } from "../progression/DevouringMaw";
 import {
     soulFurnaceHealingSourceId,
     SoulFurnaceRuntime,
@@ -322,22 +322,25 @@ export class RunSession {
         return resolution;
     }
 
-    public recordDevoured(targetClass: DevourTargetClass): DevourReward {
-        if (this.isEnded()) {
+    public recordDevourBatch(batch: DevourBatch): DevourReward {
+        if (this.isEnded() || batch.victims.length === 0) {
             return { healed: 0, maxHpGained: 0 };
         }
 
-        this.devouredEnemies += 1;
         const previousHp = this.leviathanHp;
-        this.healLeviathan(getFeastHealing(this.getUpgradeRank("feast-of-flesh"), targetClass));
-
         let maxHpGained = 0;
-        const bottomlessRank = this.getUpgradeRank("bottomless-stomach");
-        if (bottomlessRank > 0) {
-            this.bottomlessProgress += 1;
-            if (this.bottomlessProgress % 4 === 0) {
-                maxHpGained = getBottomlessMaxHpGain(bottomlessRank);
-                this.increaseLeviathanMaxHp(maxHpGained);
+        for (const victim of batch.victims) {
+            this.devouredEnemies += 1;
+            this.healLeviathan(getFeastHealing(this.getUpgradeRank("feast-of-flesh"), victim.targetClass));
+
+            const bottomlessRank = this.getUpgradeRank("bottomless-stomach");
+            if (bottomlessRank > 0) {
+                this.bottomlessProgress += 1;
+                if (this.bottomlessProgress % 4 === 0) {
+                    const gained = getBottomlessMaxHpGain(bottomlessRank);
+                    maxHpGained += gained;
+                    this.increaseLeviathanMaxHp(gained);
+                }
             }
         }
 

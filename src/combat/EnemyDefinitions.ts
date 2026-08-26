@@ -1,6 +1,5 @@
 import type { EnemyRole } from "./Combat";
-
-const eliteEnemyRoles: ReadonlySet<EnemyRole> = new Set(["templar", "paladin", "siege-engine"]);
+import { resolveTargetClass } from "./TargetClassification";
 
 export interface EnemyDefinition {
     readonly role: EnemyRole;
@@ -146,7 +145,7 @@ export function getEnemyDisplayWidth(role: EnemyRole, proceduralArt: boolean): n
 }
 
 export function isEliteEnemyRole(role: EnemyRole): boolean {
-    return eliteEnemyRoles.has(role);
+    return resolveTargetClass(role) === "elite";
 }
 
 export function applyEnemyDamage(role: EnemyRole, currentHp: number, damage: number, ignoresArmor = false): number {

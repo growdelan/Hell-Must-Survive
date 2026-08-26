@@ -17,6 +17,7 @@ import {
     getEnemyDisplayWidth,
     isEliteEnemyRole,
 } from "../combat/EnemyDefinitions";
+import { resolveTargetClass } from "../combat/TargetClassification";
 import {
     CategorizedTimedEffectPool,
     EnemyAbilityScheduler,
@@ -136,12 +137,19 @@ import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
 import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
-import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
+import {
+    getDevourProfile,
+    resolveDevour,
+    type DevourBatch,
+    type DevourBatchSource,
+    type DevourTargetClass,
+} from "../progression/DevouringMaw";
 import {
     createRuptureCorruptionRequest,
     endlessMawCooldownMs,
     endlessMawRadius,
     getDevourAttackMode,
+    getRuptureBatchDamage,
     getRuptureProfile,
     getSecondMouthProfile,
     resolveEndlessMaw,
@@ -1578,7 +1586,7 @@ export class RunScene extends Phaser.Scene {
                 x: this.gabriel.image.x,
                 y: this.gabriel.image.y,
                 hp: this.gabriel.battle.snapshot.hp,
-                targetClass: "boss" as const,
+                targetClass: resolveTargetClass("gabriel"),
             }]),
         ];
         const advance = this.mawBeneathGateRuntime.advance(
@@ -2394,17 +2402,15 @@ export class RunScene extends Phaser.Scene {
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                const devoured = enemy.hp > 0 && hit.executed;
+                const wasAlive = enemy.hp > 0;
                 enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, hit.executed, BrandDamageSource.LeviathanDirect);
                 enemy.hitFlashMs = 180;
-                if (devoured) {
+                if (wasAlive && hit.executed && enemy.hp <= 0) {
                     devouredEnemies.push(enemy);
                 }
             }
         }
-        for (const enemy of devouredEnemies) {
-            this.recordDevourKill(enemy, "devour");
-        }
+        this.recordDevourBatch(devouredEnemies, "devour");
         if (attackMode === "endlessMaw") {
             this.attackGraphics.fillStyle(0xf23d44, 0.34)
                 .fillCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius * rangeMultiplier);
@@ -2424,12 +2430,13 @@ export class RunScene extends Phaser.Scene {
         this.devourCooldownMs = attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs;
     }
 
-    private performRupture(): void {
+    private performRupture(batch: DevourBatch): void {
         const profile = getRuptureProfile(this.session.getUpgradeRank("ruptured-belly"));
-        if (profile === undefined) {
+        if (profile === undefined || batch.victims.length === 0) {
             return;
         }
-        const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, profile.damage);
+        const damage = getRuptureBatchDamage(profile.damage, batch.victims.length);
+        const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, damage);
         for (const hit of hits) {
             if (hit.targetId === 0) {
                 this.damageGabriel(hit.damage);
@@ -2704,7 +2711,7 @@ export class RunScene extends Phaser.Scene {
             enemy.broodInfected ||= resolution.infected;
             enemy.hitFlashMs = isBeneath ? 260 : 160;
             enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
-            if (resolution.devoured) {
+            if (resolution.devoured && enemy.hp <= 0) {
                 devouredEnemies.push(enemy);
             }
             affected.push(enemy);
@@ -2721,8 +2728,8 @@ export class RunScene extends Phaser.Scene {
                 .lineTo(enemy.image.x, enemy.image.y)
                 .strokePath();
         }
+        this.recordDevourBatch(devouredEnemies, "feedingTentacles");
         for (const enemy of devouredEnemies) {
-            this.recordDevourKill(enemy, "feedingTentacles");
             this.attackGraphics.lineStyle(9, 0xd43e51, 0.9).lineBetween(
                 enemy.image.x,
                 enemy.image.y,
@@ -2738,17 +2745,26 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private recordDevourKill(enemy: EnemyEntity, provenance: "devour" | "feedingTentacles"): void {
-        enemy.deathProvenance = provenance;
-        this.session.recordDevoured(enemy.targetClass);
-        this.performRupture();
+    private recordDevourBatch(enemies: readonly EnemyEntity[], source: DevourBatchSource): void {
+        if (enemies.length === 0) {
+            return;
+        }
+        const batch: DevourBatch = {
+            source,
+            victims: enemies.map((enemy) => ({ targetId: enemy.id, targetClass: enemy.targetClass })),
+        };
+        for (const enemy of enemies) {
+            enemy.deathProvenance = batch.source;
+        }
+        this.session.recordDevourBatch(batch);
+        this.performRupture(batch);
         if (this.session.getUpgradeRank("brood-feast") > 0) {
             this.syncBroodBuild();
             const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-            this.broodSystem.spawnFromDevour(
-                this.leviathan,
-                this.isBroodSuppressedAt(this.leviathan, activeTimeMs),
-            );
+            const birthsSuppressed = this.isBroodSuppressedAt(this.leviathan, activeTimeMs);
+            for (const _victim of batch.victims) {
+                this.broodSystem.spawnFromDevour(this.leviathan, birthsSuppressed);
+            }
         }
     }
 
@@ -2789,7 +2805,7 @@ export class RunScene extends Phaser.Scene {
                 x: this.gabriel.image.x,
                 y: this.gabriel.image.y,
                 hp: this.gabriel.battle.snapshot.hp,
-                targetClass: "elite" as const,
+                targetClass: resolveTargetClass("gabriel"),
             }]),
         ];
     }
@@ -3360,7 +3376,7 @@ export class RunScene extends Phaser.Scene {
                 x: this.gabriel.image.x,
                 y: this.gabriel.image.y,
                 hp: this.gabriel.battle.snapshot.hp,
-                targetClass: "boss" as const,
+                targetClass: resolveTargetClass("gabriel"),
             }]),
         ];
     }
@@ -3836,7 +3852,7 @@ export class RunScene extends Phaser.Scene {
             hp: definition.maxHp,
             attackCooldownMs: 300,
             hitFlashMs: 0,
-            targetClass: getDevourTargetClass(role),
+            targetClass: resolveTargetClass(role),
             soulsValue: definition.soulsValue,
             broodInfected: false,
             deathProvenance: "standard",
