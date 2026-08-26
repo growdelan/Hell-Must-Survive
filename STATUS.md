@@ -2,28 +2,29 @@
 
 ## Aktualny zakres
 
-- Branch `main` zawiera wydany i oznaczony tagiem build `v0.5.0`; repo jest zsynchronizowane z `origin/main`.
-- Milestone'y 0–60 oraz PRD 000–004 są ukończone. Ostatni przyrost, Gate Fortifications z PRD 004, dostarczył cztery Gate Drafty, dziewięć fortyfikacji do Rank III, trwałe Ascension przy 90% Corruption oraz lokalne podsumowanie wyniku.
-- Brak aktywnego milestone'u. Następny przyrost nie został jeszcze zdefiniowany.
+- Branch `codex/prd-005` zawiera plan przyrostu Game Balance na podstawie [`prd/005-GAME_BALANCE_ANALYSIS.md`](prd/005-GAME_BALANCE_ANALYSIS.md).
+- Build `v0.5.0`, PRD 000–004 i Milestone'y 0–60 pozostają ukończone.
+- Milestone'y 61–79 mają status `planned`; kod aplikacji PRD 005 nie został jeszcze zmieniony.
+- Zakres obejmuje konkretne korekty semantyki i wartości runtime, bez nowych testów opisanych w PRD, trace, telemetryki, eksportu danych i ręcznych bramek.
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-26: po kompakcji kontekstu `./scripts/verify.sh` przeszedł — OK, 62 pliki testowe, 521 testów, TypeScript i produkcyjny build Vite; lokalne linki Markdown również sprawdzono.
-- Użytkownik potwierdził ukończenie ręcznych bramek M59–60: smoke desktop/mobile, profil wydajności 60/30 FPS i pełną macierz balansu. Profil startowy zaakceptowano bez korekt gameplayowych.
+- 2026-08-26: po zaplanowaniu PRD 005 `./scripts/verify.sh` przeszedł — OK, 62 pliki testowe, 521 testów, TypeScript i produkcyjny build Vite.
+- `git diff --check`, kompletność wymaganych pól milestone'ów oraz limity kontekstu również przeszły; lokalne linki planu sprawdzono osobno.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera i otwartych decyzji dla wydanego zakresu.
-- Główny chunk Vite ma około 1,46 MB; nie zablokował bramki M59, ale pozostaje obserwowanym ryzykiem technicznym.
-- Projekt nie zbiera telemetrii; `GateRunSummary` istnieje tylko przez czas bieżącego runu.
+- Brak blokera rozpoczęcia Milestone 61.
+- Rezygnacja z trace, telemetryki i ręcznych bramek oznacza, że zgodność parametrów z PRD będzie weryfikowalna technicznie, ale rzeczywisty pacing, TTK i względna siła buildów pozostaną niepotwierdzone.
+- Warunkowe korekty wymagające danych nie należą do planu: Templar `0.70`, Infernal Imp `1.75`, targeting Artillery/Maw, VFX i dalsze zmiany limitów mobile.
+- Główny chunk Vite około 1,46 MB pozostaje obserwowanym ryzykiem technicznym spoza bieżącego zakresu.
 
 ## Następny krok
 
-Utworzyć nowy lub przyrostowy PRD dla kolejnego zakresu produktu, a następnie zaplanować go w `spec.md` i `ROADMAP.md`.
+Zaimplementować Milestone 61 — wspólną klasyfikację `regular/elite/boss` — osobnym, małym diffem zgodnie z `codex-flow-implement-milestone`.
 
 ## Handoff
 
-- Aktualna prawda produktu i architektury znajduje się w [`spec.md`](spec.md), a kontrakty Gate Fortifications w [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
-- Indeks ukończonych prac i linki do archiwów milestone'ów znajdują się w [`ROADMAP.md`](ROADMAP.md).
-- Parametr DEV `?measureGatePerformance=1` uruchamia 30-sekundowy profil reprezentatywnej końcówki i raportuje wynik jako `[M59_PERF]`.
-- Gate Fortifications pozostaje osobnym systemem runowym, nie czwartą ścieżką Lewiatana; Exorcism nie wyłącza fortyfikacji ani Ascension.
+- Szczegółowy kontrakt PRD 005: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+- Aktywna kolejność i zależności: [`ROADMAP.md`](ROADMAP.md), Milestone'y 61–79.
+- Każdy milestone używa istniejącego `./scripts/verify.sh`; nie dodaje nowych testów, telemetryki ani ręcznej bramki.

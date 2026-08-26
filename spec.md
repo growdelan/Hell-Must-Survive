@@ -2,10 +2,10 @@
 
 ## Cel
 
-- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; po P0 same Wrota nadal są głównie biernym celem, a przejścia faz nie dają osobnej decyzji przygotowującej obronę na kolejny napór.
+- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; po `v0.5.0` błędne klasy celów i nieograniczone sprzężenia Devour pozwalają wybranym buildom jednocześnie dominować obrażenia, sustain i wzrost HP.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym pierwszy wybór działa natychmiast, większość nowych graczy regularnie przekracza 6:00, rozwój trwa do finału, ruch jest konieczny, Corruption przejmuje co najmniej 90% areny, cztery Gate Drafty rozwijają sytuacyjną obronę Wrót, a Gabriel wchodzi po czytelnym apogeum hordy.
-- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, elementy P1/P2 audytu `v0.4.0`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i natywne wydanie macOS.
+- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym trzy czyste ścieżki i trzy hybrydy zachowują odrębne koszty, żaden pojedynczy proc nie uruchamia nieograniczonej pętli mocy, końcowe fale eskalują przez skład, a Gabriel używa obu faz jako test buildu i ruchu.
+- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS oraz wskazane w PRD 005 nowe testy, trace, telemetria, eksport danych i ręczne bramki.
 
 ## Zakres funkcjonalny
 
@@ -41,7 +41,7 @@
 - Pula zawiera 15 bazowych upgrade'ów po trzy rangi i 3 jednorazowe hybrydy.
 - Ranga bazowego upgrade'u dodaje punkt odpowiedniej ścieżki.
 - `Awakens` uruchamia się przy 4 punktach, a pierwszy i jedyny `Ascendant` przy 10 punktach.
-- Nagrody przeciwników są skalowane przez `0,65`, pierwszy próg P0 wynosi startowo 35 Souls, a kolejne rosną liniowo o 31; wartość nagrody nie może zniknąć po osiągnięciu limitu orbów.
+- Dla planowanego PRD 005 nagrody przeciwników są skalowane przez `0,20`, pierwszy próg wynosi 65 Souls, a kolejne rosną liniowo o 28; wartość nagrody nie może zniknąć po osiągnięciu limitu orbów.
 - Docelowo mediana pierwszego level-upu wynosi 0:35–0:50, mediana pierwszego `Awakens` 4:30–5:20, trzy czyste buildy osiągają `Ascendant` około 11:00–12:00, a kanoniczny pełny build nie jest ukończony przed 13:00. Kanoniczne hybrydy kończą się na poziomie 14 bez wymogu `Ascendant`.
 - Karty zależne są legalne dopiero po zdobyciu funkcjonalnego rdzenia. Do pierwszego `Awakens` polityka oferty chroni kontynuację prowadzącej ścieżki, co najmniej jeden natychmiastowy efekt oraz wildcard bez naruszania terminu gwarancji hybrydy.
 - Hybryda staje się legalna przy 3 punktach w obu wymaganych ścieżkach i musi pojawić się w ciągu trzech kolejnych level-upów.
@@ -52,6 +52,14 @@
 - Gate Draft korzysta z niezależnego strumienia `gate` wyprowadzonego z root seeda, dzięki czemu replay odtwarza oferty bez przesuwania RNG zwykłych kart i krucjaty.
 - MVP nie zawiera rerolli, banish, skip, aktywnych zdolności ani meta-waluty.
 - Szczegółowy katalog kart, ról przeciwników i faz znajduje się w kanonicznym GDD.
+
+### Reguły balansu PRD 005
+
+- Wszystkie systemy klasyfikują Templara jako `elite`, a Gabriela jako `boss`; execute i displacement nie mogą traktować ich jak zwykłych celów.
+- Jedna akcja Devour tworzy jeden batch: efekty per victim zachowują liczbę ofiar, lecz Ruptured Belly uruchamia się raz z limitowaną premią wielocelową.
+- Feeding Tentacles egzekwuje najwyżej jeden zwykły cel na volley i używa wspólnego cooldownu `1250 ms`.
+- Bottomless Stomach działa co sześć Devours i ma cap bonusu `+120/+210/+300 max HP` zależny od rangi.
+- Szczegółowe wartości ścieżek, Corruption, Gate, fal, przeciwników i Gabriela określa [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 
 ## Architektura i przepływ danych
 
@@ -103,6 +111,8 @@
 | `GateDraftPolicy` | Legalna oferta trzech różnych kart z gwarancją rozwoju, nowej karty, wildcardu i wykluczeniem Rank III. |
 | `GatePhaseTransition` | Przygotowanie i zatwierdzenie zmiany fazy tak, aby Gate Draft poprzedzał dokładnie jedną opening wave. |
 | `GateRunSummary` | Rangi, damage, healing, absorpcja, kontrola, devour, czas Ascension i HP Wrót przy wejściu Gabriela zapisane w wyniku. |
+| `DevourBatch` | Jedna akcja pożarcia, jej źródło i faktycznie pożarte ofiary; efekty per victim nie mogą zwielokrotnić efektu per batch. |
+| `BossDamageSourceClass` | Jawny podział źródeł na body-bound, spawned autonomous i Gate z właściwym scalarem przeciw Gabrielowi. |
 | `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
 
 Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
@@ -130,6 +140,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Szczegółowe kontrakty pokrycia, specjalizacji, rozrostu i prezentacji Corruption określa [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md).
 - Nadrzędne dla zmienionych przez P0 ofert, Souls, profili faz, zdolności i finału są [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz wskazany w nim pakiet źródłowy.
 - Kontrakty Gate Draft, dziewięciu fortyfikacji, 90% Ascension, źródeł obrażeń i diagnostyki określa [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
+- Dla elementów zmienionych przez PRD 005 nadrzędne są [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md): klasy celów, Devour, krzywe mocy, Souls, Gate, fale, Gabriel i obrażenia telegraphów.
 
 ### Reguły brzegowe
 
@@ -155,7 +166,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Parametr URL seeda, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV`; produkcyjny przepływ losuje root seed, pokazuje go w wyniku i pozwala powtórzyć go bez URL.
 - Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
 - Deweloperski parametr `measureGatePerformance=1` uruchamia 30-sekundowy pomiar reprezentatywnej końcówki z Gabrielem, co najmniej 90% Corruption i czterema aktywnymi fortyfikacjami; raport `M59_PERF` używa celu 60 FPS desktop albo 30 FPS mobile.
-- Projekt nie zbiera telemetrii, nie używa backendu ani nie zapisuje lub eksportuje danych runów. PRD 004 utrzymuje wyłącznie nietrwałe statystyki potrzebne do lokalnego `GateRunSummary` i ekranu wyniku.
+- Projekt nie zbiera telemetrii, nie używa backendu ani nie zapisuje lub eksportuje danych runów. PRD 004 utrzymuje wyłącznie nietrwałe statystyki potrzebne do lokalnego `GateRunSummary` i ekranu wyniku, a PRD 005 nie rozszerza tego zakresu.
 
 ## Decyzje techniczne
 
@@ -265,9 +276,14 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 1–12.
 
 - Decyzja: nie dodawać backendu, telemetrii, trwałego zapisu danych runów ani usług zewnętrznych.
-- Uzasadnienie: balans jest oceniany ręcznie, a ekran wyniku potrzebuje wyłącznie lokalnego podsumowania bieżącego runu.
-- Konsekwencje: projekt nie zawiera eventów analitycznych, IndexedDB, eksportu runów, continuous-run harnessu ani transmisji sieciowej; `GateRunSummary` znika wraz z runem.
-- Dotyczy PRD / milestone'u: PRD 000, 003 i 004; Milestone 1–13, 33–43 i 58–60.
+- Uzasadnienie: ekran wyniku potrzebuje wyłącznie lokalnego podsumowania bieżącego runu, a użytkownik wyłączył mechanizmy pomiarowe PRD 005 z planowanego przyrostu.
+- Konsekwencje: projekt nie zawiera eventów analitycznych, IndexedDB, eksportu runów, continuous-run harnessu ani transmisji sieciowej; `GateRunSummary` znika wraz z runem, a wartości PRD 005 są przyjmowane jako pierwszy profil bez bramki telemetrycznej.
+- Dotyczy PRD / milestone'u: PRD 000, 003–005; Milestone 1–13, 33–43 i 58–79.
+
+- Decyzja: wdrażać PRD 005 jako serię małych zmian runtime i danych, bez nowych testów opisanych w analizie oraz bez ręcznej bramki balansowej.
+- Uzasadnienie: zakres użytkownika obejmuje konkretne korekty zachowania i parametrów, ale jawnie wyłącza test plan, telemetrykę i ręczne bramki z dokumentu źródłowego.
+- Konsekwencje: każdy milestone nadal musi przejść istniejące `./scripts/verify.sh` i review diffu, lecz roadmapa nie zawiera trace, macierzy seedów, agentów, eksportu ani playtestu jako kryterium ukończenia; zdolność do potwierdzenia jakości balansu pozostaje ograniczona.
+- Dotyczy PRD / milestone'u: PRD 005; Milestone 61–79.
 
 - Decyzja: prowadzić Gate Fortifications jako osobny autorytatywny stan runu z katalogiem dziewięciu typowanych definicji, poza `UpgradePath` i standardową ofertą Souls.
 - Uzasadnienie: progresja Wrót ma własne momenty wyboru, rangi i capstone, lecz nie może opóźniać transformacji Lewiatana ani zmieniać Corruption w czwarty build.
@@ -293,6 +309,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakty Corruption PRD 002: [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md)
 - Kontrakty uczciwego rebalansu P0 PRD 003: [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md)
 - Kontrakty Gate Fortifications PRD 004: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md)
+- Kontrakty Game Balance PRD 005: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
 - Samodzielne decyzje techniczne: `docs/decisions/`
@@ -317,6 +334,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Ręczna tabela sześciu runów PRD 002 została zaakceptowana; obecny balans jest bardzo trudny, lecz odpowiedni na ten etap.
 - PRD 003 wymaga zwykłej walidacji repozytoryjnej zmian gameplayowych. Ręczna ocena balansu przez użytkownika nie jest milestone'em ani bramką ukończenia implementacji.
 - PRD 004 wymaga testów deterministycznych ofert, izolacji RNG, pojedynczej opening wave po opróżnieniu kolejki każdego z czterech draftów, wszystkich rang i immunitetów dziewięciu runtime'ów, trwałego Ascension przy 90% oraz smoke desktop/mobile i ekranu wyniku.
+- PRD 005 wymaga wyłącznie istniejącej walidacji `./scripts/verify.sh` oraz review zakresu względem kontraktu; wskazane w analizie nowe testy, trace, telemetria i ręczne bramki nie należą do planu.
 
 ## Otwarte decyzje i TODO
 
@@ -335,5 +353,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-23.
-- Aktualny zakres obowiązywania: ukończony build `v0.5.0` obejmujący PRD 000–004, w tym Gate Fortifications z Milestone'ów 44–60.
+- Ostatnia aktualizacja: 2026-08-26.
+- Aktualny zakres obowiązywania: ukończony build `v0.5.0` obejmujący PRD 000–004 oraz planowany przyrost PRD 005 z Milestone'ów 61–79.
