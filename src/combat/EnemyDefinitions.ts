@@ -1,5 +1,7 @@
 import type { EnemyRole } from "./Combat";
 
+const eliteEnemyRoles: ReadonlySet<EnemyRole> = new Set(["templar", "paladin", "siege-engine"]);
+
 export interface EnemyDefinition {
     readonly role: EnemyRole;
     readonly maxHp: number;
@@ -141,6 +143,10 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
 export function getEnemyDisplayWidth(role: EnemyRole, proceduralArt: boolean): number {
     const definition = enemyDefinitions[role];
     return proceduralArt ? definition.proceduralDisplayWidth ?? definition.displayWidth : definition.displayWidth;
+}
+
+export function isEliteEnemyRole(role: EnemyRole): boolean {
+    return eliteEnemyRoles.has(role);
 }
 
 export function applyEnemyDamage(role: EnemyRole, currentHp: number, damage: number, ignoresArmor = false): number {

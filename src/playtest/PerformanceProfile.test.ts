@@ -64,13 +64,18 @@ describe("profile i pomiar wydajności playtestu", () => {
         expect(meetsPerformanceHypothesis(monitor.report(), 60, false)).toBe(false);
     });
 
-    it("rozdziela stary pomiar M13 od reprezentatywnego pomiaru Corruption M29", () => {
+    it("rozdziela pomiary M13, M29 i końcówkę Gate M59", () => {
         expect(resolvePerformanceMeasurementMode(true, "?measurePerformance=1")).toBe("standard");
         expect(resolvePerformanceMeasurementMode(true, "?measureCorruptionPerformance=1")).toBe("corruption");
+        expect(resolvePerformanceMeasurementMode(true, "?measureGatePerformance=1")).toBe("gate");
         expect(resolvePerformanceMeasurementMode(
             true,
             "?measurePerformance=1&measureCorruptionPerformance=1",
         )).toBe("corruption");
+        expect(resolvePerformanceMeasurementMode(
+            true,
+            "?measureCorruptionPerformance=1&measureGatePerformance=1",
+        )).toBe("gate");
         expect(resolvePerformanceMeasurementMode(false, "?measureCorruptionPerformance=1")).toBeUndefined();
 
         expect(performanceMeasurementContracts.standard).toEqual({
@@ -78,6 +83,7 @@ describe("profile i pomiar wydajności playtestu", () => {
             startAtMs: 720_000,
             reportTag: "M13_PERF",
             requiresRepresentativeCorruption: false,
+            requiresRepresentativeGate: false,
             completion: { sampleCount: 600 },
         });
         expect(performanceMeasurementContracts.corruption).toEqual({
@@ -85,6 +91,15 @@ describe("profile i pomiar wydajności playtestu", () => {
             startAtMs: 830_000,
             reportTag: "M29_PERF",
             requiresRepresentativeCorruption: true,
+            requiresRepresentativeGate: false,
+            completion: 30_000,
+        });
+        expect(performanceMeasurementContracts.gate).toEqual({
+            mode: "gate",
+            startAtMs: 830_000,
+            reportTag: "M59_PERF",
+            requiresRepresentativeCorruption: true,
+            requiresRepresentativeGate: true,
             completion: 30_000,
         });
     });

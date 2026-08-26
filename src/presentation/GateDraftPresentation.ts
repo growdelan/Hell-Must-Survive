@@ -1,0 +1,85 @@
+import type { GateDraftCard } from "../progression/GateDraft";
+
+export const gateDraftSelectionAnimationMs = 550;
+
+const parameterLabels: Readonly<Record<string, string>> = {
+    additionalPierceTargets: "Dodatkowe przebicia",
+    attackerCooldownMs: "Cooldown napastnika",
+    cooldownMs: "Cooldown",
+    damageTakenMultiplier: "Mnożnik obrażeń",
+    directRawDamage: "Obrażenia bezpośrednie",
+    eliteKnockbackPx: "Odrzut elit",
+    elitePullPx: "Przyciągnięcie elit",
+    eliteRawDamage: "Obrażenia elit",
+    gabrielRawDamage: "Obrażenia Gabriela",
+    healMaxHpRatio: "Leczenie max HP",
+    hellwatcherCount: "Hellwatchery",
+    maxRegularDevours: "Pożarcia regularnych",
+    maxTargets: "Cele",
+    pierceDamageMultiplier: "Mnożnik przebicia",
+    radius: "Promień",
+    range: "Zasięg",
+    rawDamage: "Obrażenia",
+    rawDamagePerSecond: "Obrażenia / s",
+    regularKnockbackPx: "Odrzut regularnych",
+    regularPullPx: "Przyciągnięcie regularnych",
+    soulWardDecayDelayMs: "Opóźnienie zaniku Ward",
+    soulWardDecayMaxHpRatioPerSecond: "Zanik Ward / s",
+    soulWardMaxHpRatio: "Limit Soul Ward",
+    splashRadius: "Promień splash",
+    splashRawDamage: "Obrażenia splash",
+    telegraphMs: "Telegraph",
+    throttleMs: "Limit leczenia",
+    tickMs: "Tick",
+    burnDurationMs: "Czas burn",
+    burnDamageMultiplier: "Mnożnik burn",
+};
+
+const percentParameters = new Set([
+    "burnDamageMultiplier",
+    "damageTakenMultiplier",
+    "healMaxHpRatio",
+    "pierceDamageMultiplier",
+    "soulWardDecayMaxHpRatioPerSecond",
+    "soulWardMaxHpRatio",
+]);
+
+export interface GateDraftCardPresentation {
+    readonly badge: "NEW" | "UPGRADE";
+    readonly rankLabel: string;
+    readonly changes: readonly string[];
+}
+
+export function getGateDraftCardPresentation(card: GateDraftCard): GateDraftCardPresentation {
+    return {
+        badge: card.kind === "new" ? "NEW" : "UPGRADE",
+        rankLabel: `RANGA ${toRoman(card.nextRank)}`,
+        changes: card.parameterChanges.map((change) => {
+            const current = card.kind === "new" ? "—" : formatGateParameter(change.parameter, change.current);
+            return `${parameterLabels[change.parameter] ?? splitCamelCase(change.parameter)}: ${current} → ${formatGateParameter(change.parameter, change.next)}`;
+        }),
+    };
+}
+
+function formatGateParameter(parameter: string, value: number): string {
+    if (parameter.endsWith("Ms")) {
+        return value >= 1000 ? `${formatNumber(value / 1000)} s` : `${formatNumber(value)} ms`;
+    }
+    if (percentParameters.has(parameter)) {
+        const percent = parameter === "damageTakenMultiplier" ? (value - 1) * 100 : value * 100;
+        return `${percent > 0 && parameter === "damageTakenMultiplier" ? "+" : ""}${formatNumber(percent)}%`;
+    }
+    return formatNumber(value);
+}
+
+function formatNumber(value: number): string {
+    return Number.isInteger(value) ? `${value}` : value.toLocaleString("pl-PL", { maximumFractionDigits: 2 });
+}
+
+function splitCamelCase(value: string): string {
+    return value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function toRoman(rank: number): string {
+    return (["I", "II", "III"] as const)[rank - 1] ?? `${rank}`;
+}

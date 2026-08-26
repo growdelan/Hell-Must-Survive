@@ -2,10 +2,10 @@
 
 ## Cel
 
-- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; audyt P0 wykazał ponadto martwe oferty, stały produkcyjny seed, utratę Souls przy limicie i skumulowany próg około 6:00, które zaciemniają związek decyzji gracza z porażką.
+- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; po P0 same Wrota nadal są głównie biernym celem, a przejścia faz nie dają osobnej decyzji przygotowującej obronę na kolejny napór.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym pierwszy wybór działa natychmiast, większość nowych graczy regularnie przekracza 6:00, rozwój trwa do finału, ruch jest konieczny, Corruption przejmuje co najmniej 90% areny, a Gabriel wchodzi po czytelnym apogeum hordy.
-- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, elementy P1/P2 audytu `v0.4.0`, publiczne demo, portrait, ręczne ataki, wrapper desktopowy, Steam i natywne wydanie macOS.
+- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym pierwszy wybór działa natychmiast, większość nowych graczy regularnie przekracza 6:00, rozwój trwa do finału, ruch jest konieczny, Corruption przejmuje co najmniej 90% areny, cztery Gate Drafty rozwijają sytuacyjną obronę Wrót, a Gabriel wchodzi po czytelnym apogeum hordy.
+- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, elementy P1/P2 audytu `v0.4.0`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i natywne wydanie macOS.
 
 ## Zakres funkcjonalny
 
@@ -19,8 +19,10 @@
 6. Souls podnoszą poziom; czas zatrzymuje się, a gracz wybiera jedną z maksymalnie trzech legalnych i funkcjonalnych kart. Pierwsza oferta zawsze przedstawia po jednym aktywnym rdzeniu Gluttony, Abyss i Hellspawn.
 7. Rangi kart rozwijają Gluttony, Abyss, Hellspawn albo jedną z trzech hybryd i zmieniają wygląd Lewiatana.
 8. Pięć faz krucjaty eskaluje liczebnością, tempem i składem do fal szczytowych oraz pojawienia się `Sir Gabriel, the Unbroken` około czternastej minuty.
-9. Zabicie bossa kończy run zwycięstwem; śmierć Lewiatana albo zniszczenie Wrót kończy go porażką. Samo przejęcie mapy nie jest zwycięstwem.
-10. Ekran wyniku pokazuje statystyki buildu, Corruption, przyczyny obrażeń, bilans Souls i seed oraz umożliwia `Nowy run` albo `Powtórz ten seed`.
+9. Przed opening wave faz z 3:00, 6:00, 9:00 i 12:00 run zatrzymuje obowiązkowy Gate Draft, w którym jedna z trzech legalnych kart odblokowuje albo rozwija fortyfikację Wrót do maksymalnie Rank III.
+10. Pierwsze osiągnięcie 90% Corruption trwale nadaje wszystkim posiadanym i późniejszym Gate Fortifications ich efekty Ascended bez bezpośredniego wzmacniania Lewiatana.
+11. Zabicie bossa kończy run zwycięstwem; śmierć Lewiatana albo zniszczenie Wrót kończy go porażką. Samo przejęcie mapy nie jest zwycięstwem.
+12. Ekran wyniku pokazuje statystyki buildu Lewiatana i Wrót, Corruption, przyczyny obrażeń, bilans Souls i seed oraz umożliwia `Nowy run` albo `Powtórz ten seed`.
 
 ### Sterowanie i prezentacja
 
@@ -29,7 +31,9 @@
 - Zmiana aktywnego urządzenia wejścia nie wymaga restartu.
 - Utrata fokusu, ręczna pauza, level-up, wybór specjalizacji Corruption i mobilny portrait są niezależnymi powodami zatrzymania gry.
 - Mobile web jest obsługiwane w landscape; portrait na rozpoznanym urządzeniu mobilnym wyświetla blokującą planszę obrotu, natomiast proporcje okna desktopowego nie zatrzymują runu.
+- Gate Draft jest wyjątkiem prezentacyjnym: w mobile portrait pojawia się ponad planszą obrotu jako modal `100dvh`, pozostaje interaktywny i mieści trzy pionowe karty bez scrollowania w `360 × 640 CSS px` z uwzględnieniem safe area.
 - HUD pokazuje HP Lewiatana, HP Wrót, Souls, poziom, timer, fazę, upgrade'y, bieżące pokrycie i progi Corruption oraz zagrożenie Wrót poza ekranem.
+- Gate Draft jest pełnoekranowym modalem z ilustracją Wrót, nazwą nadchodzącej fazy i trzema kartami pokazującymi następną rangę oraz konkretną zmianę wartości; obsługuje mysz, dotyk, klawiaturę i gamepad, a tap dokonuje wyboru bez potwierdzenia.
 - Build playtestowy używa rasterowych assetów z `public/assets`; proceduralne odpowiedniki są dostępne wyłącznie jako fallback deweloperski.
 
 ### Reguły progresji
@@ -43,6 +47,9 @@
 - Hybryda staje się legalna przy 3 punktach w obu wymaganych ścieżkach i musi pojawić się w ciągu trzech kolejnych level-upów.
 - Corruption nie dodaje punktów ścieżki i nie trafia do zwykłej oferty. Przy 5% pokrycia udostępnia osobny, obowiązkowy wybór `Crimson Dominion`, `Abyssal Dominion` albo `Infernal Brood`, a dalsze poziomy odblokowuje automatycznie.
 - Nieodwracalne progi Corruption wynoszą 5/20/40/70%; bieżące pokrycie może spaść po czyszczeniu Gabriela, ale raz zdobyte moce pozostają aktywne.
+- Gate Fortifications używa osobnej puli dziewięciu ulepszeń, czterech ofert i rang I–III; draft nie zużywa Souls ani miejsca zwykłego level-upu i nie ma rerolla, skipu ani Rank IV.
+- Gate Draft #1 zawiera trzy nowe karty, a drafty #2–#4 gwarantują legalną aktualizację posiadanej karty oraz nową kartę, dopóki odpowiedni kandydaci istnieją; karta Rank III jest wykluczona.
+- Gate Draft korzysta z niezależnego strumienia `gate` wyprowadzonego z root seeda, dzięki czemu replay odtwarza oferty bez przesuwania RNG zwykłych kart i krucjaty.
 - MVP nie zawiera rerolli, banish, skip, aktywnych zdolności ani meta-waluty.
 - Szczegółowy katalog kart, ról przeciwników i faz znajduje się w kanonicznym GDD.
 
@@ -56,7 +63,7 @@
 
 - `BootScene` ładuje assety, tworzy usługi wspólne i przechodzi do runu.
 - `RunScene` utrzymuje świat Phaser, Arcade Physics, encje, kamerę i adaptery systemów rozgrywki.
-- `HudScene` działa równolegle do `RunScene`, renderuje HUD, pauzę, portrait oraz wybór upgrade'u i komunikuje się typowanymi zdarzeniami.
+- `HudScene` działa równolegle do `RunScene`, renderuje HUD, pauzę, portrait, wybory upgrade'ów i Gate Draft oraz komunikuje się typowanymi zdarzeniami.
 - `ResultScene` prezentuje niezmienny `RunResult` i obsługuje restart albo powrót do ekranu startowego.
 - Czysty model `RunSession` jest źródłem stanu runu; sceny nie duplikują reguł progresji, zakończenia ani timera.
 
@@ -65,8 +72,9 @@
 1. Adaptery wejścia łączą aktywne urządzenie w znormalizowany `InputVector`.
 2. `RunScene` przekazuje aktywny czas i wejście do `RunSession` oraz systemów encji.
 3. Systemy walki, Souls, upgrade'ów, Corruption i krucjat zmieniają model przez jawne operacje domenowe.
-4. `RunSession` publikuje zdarzenia przez `GameEventMap`; `HudScene` tylko prezentuje snapshot i wysyła decyzje użytkownika.
-5. Po stanie końcowym tworzony jest niezmienny `RunResult` przekazywany do `ResultScene`.
+4. Na granicy fazy dyrektor przygotowuje przejście bez opening wave; `RunScene` rozstrzyga kolejkę `Gate Draft → Corruption selection → Awakens / Ascendant → Soul level-up → pozostałe powiadomienia` i dopiero po jej całkowitym opróżnieniu zatwierdza fazę oraz spawn.
+5. `RunSession` publikuje zdarzenia przez `GameEventMap`; `HudScene` tylko prezentuje snapshot i wysyła decyzje użytkownika.
+6. Po stanie końcowym tworzony jest niezmienny `RunResult` przekazywany do `ResultScene`.
 
 ### Wewnętrzne kontrakty
 
@@ -76,9 +84,9 @@
 | `RunSession` | Autorytatywny stan, aktywny timer, faza, HP, progresja, pauzy i zakończenie. |
 | `RunPhase` | `playing`, `levelUp`, `paused`, `won` albo `lost`; uruchomienie scen pozostaje poza modelem runu. |
 | `RunSnapshot` | Tylko-do-odczytu dane potrzebne HUD-owi bez referencji do obiektów Phaser. |
-| `RunResult` | Wynik, przyczyna końca, czas, seed, statystyki, upgrade'y, bilans Souls i pozostałe HP; prezentacja toleruje brak opcjonalnego bilansu w starszym payloadzie. |
+| `RunResult` | Wynik, przyczyna końca, czas, seed, statystyki, upgrade'y Lewiatana i Wrót, bilans Souls i pozostałe HP; prezentacja toleruje brak opcjonalnych podsumowań w starszym payloadzie. |
 | `InputVector` | Znormalizowany kierunek `x`, `y` o długości nieprzekraczającej 1 oraz ostatnie aktywne źródło. |
-| `PauseReason` | `manual`, `blur`, `portrait`, `levelUp` albo `corruptionChoice`; run wznawia się dopiero po usunięciu wszystkich powodów. |
+| `PauseReason` | `manual`, `blur`, `portrait`, `levelUp`, `corruptionChoice` albo `gateDraft`; run wznawia się dopiero po usunięciu wszystkich powodów. |
 | `EnemyDefinition` | Statystyki, klasa celu, zachowanie, wartość Souls oraz niezależne rozmiary prezentacji i kolizji. |
 | `EnemyAbilityDefinition` | Seedowalna sekwencja cooldownu, telegrafu, wykonania i czasowego efektu istniejącej roli. |
 | `UpgradeDefinition` | Ścieżka, limit rang, wymagania, efekt, warstwa wizualna i zasady oferty. |
@@ -91,6 +99,10 @@
 | `CorruptionRunSummary` | Specjalizacja, najwyższy etap oraz końcowe i maksymalne pokrycie zapisane w wyniku runu. |
 | `RunSeed` | Produkcyjny seed korzenia, jego źródło i stabilne strumienie domenowe używane przez replay. |
 | `SoulLedger` | Wyprodukowana, zebrana, pozostająca i utracona wartość Souls z zerową utratą przez limit. |
+| `GateFortificationState` | Rangi dziewięciu fortyfikacji, liczba draftów i trwała flaga Ascension należące do bieżącego runu. |
+| `GateDraftPolicy` | Legalna oferta trzech różnych kart z gwarancją rozwoju, nowej karty, wildcardu i wykluczeniem Rank III. |
+| `GatePhaseTransition` | Przygotowanie i zatwierdzenie zmiany fazy tak, aby Gate Draft poprzedzał dokładnie jedną opening wave. |
+| `GateRunSummary` | Rangi, damage, healing, absorpcja, kontrola, devour, czas Ascension i HP Wrót przy wejściu Gabriela zapisane w wyniku. |
 | `GameEventMap` | Typowane zdarzenia modelu i scen, między innymi obrażenia, Souls, level-up, ostrzeżenia i wynik. |
 
 Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
@@ -111,15 +123,20 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Efekty Corruption zapisują pochodzenie zabójstwa, aby ogień, szczeliny, kolce i Impy dawały Souls oraz zwykłą plamę bez uruchamiania kolejnej generacji proców.
 - Przeciwnicy, pociski, Souls, pasożyty i Hellspawny używają poolingu oraz limitów z `RunConfig`; Souls ponad próg zagęszczenia są koalescowane z zachowaniem pełnej wartości.
 - Po osiągnięciu limitu pomiotu nowy spawn jest pomijany; aktywna jednostka nie jest usuwana w celu zwolnienia miejsca.
+- Dziewięć Gate Fortifications działa z jednego niemutowalnego katalogu rang i osobnych runtime'ów; cooldowny zużywają tylko aktywny czas, a liczby nie są duplikowane w scenie.
+- Gate kill przechodzi przez standardowy pipeline śmierci i Souls. Exorcism nie tłumi fortyfikacji, ale nadal tłumi zależne od Corruption skutki śmierci w swojej strefie; Gabriel zachowuje immunitety na kontrolę i devour.
+- Soul Ward absorbuje obrażenia przed HP Wrót, nie przekracza limitu zależnego od rangi/Ascension i zanika wyłącznie podczas aktywnej gry.
 - Szczegółowe wartości progresji, Wrót, zasięgów, ról, faz, profili i Gabriela określa [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md).
 - Szczegółowe kontrakty pokrycia, specjalizacji, rozrostu i prezentacji Corruption określa [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md).
 - Nadrzędne dla zmienionych przez P0 ofert, Souls, profili faz, zdolności i finału są [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz wskazany w nim pakiet źródłowy.
+- Kontrakty Gate Draft, dziewięciu fortyfikacji, 90% Ascension, źródeł obrażeń i diagnostyki określa [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
 
 ### Reguły brzegowe
 
 - Timer liczy tylko aktywny czas `playing`; pauza i wybór karty nie przesuwają harmonogramu krucjat.
 - Nadmiar Souls może zakolejkować kilka level-upów, ale każda decyzja jest pokazywana osobno.
 - Jeśli 5% Corruption zostanie osiągnięte podczas widocznego level-upu, bieżąca karta jest rozstrzygana pierwsza, a wybór Corruption pojawia się przed następnym zakolejkowanym level-upem.
+- Gate Draft ma pierwszeństwo na granicy fazy; po nim wybór Corruption poprzedza transformacje i zwykłe level-upy. Announcement oraz opening wave czekają na całkowite opróżnienie kolejki, a zamknięcie jednego modala nie może wznowić świata, zgubić ani zdublować pozostałych zdarzeń.
 - Oferta nie zawiera duplikatów ani kart z maksymalną rangą. Jeśli legalnych kart jest mniej niż trzy, pokazuje wszystkie; przy pustej puli automatycznie wraca do gry.
 - Karta z niespełnionym wymaganiem funkcjonalnym nie jest legalna; gwarancja hybrydy nie może usunąć ostatniej dostępnej karty działającej natychmiast.
 - Brak wolnego miejsca w puli Souls nie może usunąć wartości nagrody; scalenie zmniejsza liczbę encji, ale zachowuje ledger.
@@ -129,14 +146,16 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Porażka ma pierwszeństwo przed leczeniem Crimson, przejściem progu Corruption i śmiercią Gabriela; restart usuwa siatkę, źródła rozrostu, specjalizację i wszystkie efekty.
 - Utrata jednego powodu pauzy nie wznawia gry, dopóki pozostaje inny aktywny powód.
 - Sam ekran dotykowy nie klasyfikuje urządzenia jako mobile; polityka portrait używa Client Hints, mobilnego user-agentu i fallbacku iPadOS.
+- Pierwsze osiągnięcie 90% `maximumCoverage` nadaje Gate Fortifications trwałe Ascension; spadek bieżącego pokrycia, Exorcism i późniejsze rozwinięcie rangi nie cofają efektu.
 
 ### Assety i narzędzia deweloperskie
 
-- Aktualny build używa 55 rasterowych assetów playtestowych z `public/assets`; PRD 002 rozszerza katalog o trzy warstwy etapów terenu i trzy ilustracje specjalizacji.
+- Build `v0.4.0` używa 55 rasterowych assetów playtestowych z `public/assets`; dla PRD 004 przygotowano dodatkowe ikony, Gate Draft UI, Hellwatchera i VFX dziewięciu fortyfikacji, które będą włączane wraz z odpowiednimi milestone'ami.
 - Proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug; brak wymaganego rastra w produkcji jest jawnym błędem preloadu.
 - Parametr URL seeda, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV`; produkcyjny przepływ losuje root seed, pokazuje go w wyniku i pozwala powtórzyć go bez URL.
 - Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
-- MVP i P0 nie zbierają telemetrii, nie używają backendu, nie zapisują progresji ani danych runów i nie wymagają sekretów.
+- Deweloperski parametr `measureGatePerformance=1` uruchamia 30-sekundowy pomiar reprezentatywnej końcówki z Gabrielem, co najmniej 90% Corruption i czterema aktywnymi fortyfikacjami; raport `M59_PERF` używa celu 60 FPS desktop albo 30 FPS mobile.
+- Projekt nie zbiera telemetrii, nie używa backendu ani nie zapisuje lub eksportuje danych runów. PRD 004 utrzymuje wyłącznie nietrwałe statystyki potrzebne do lokalnego `GateRunSummary` i ekranu wyniku.
 
 ## Decyzje techniczne
 
@@ -245,10 +264,25 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: Milestone 12 używa skillu `imagegen`, zapisuje assety w `public/assets` i nie usuwa debugowego fallbacku.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 1–12.
 
-- Decyzja: nie dodawać backendu, telemetrii, trwałego zapisu progresji ani usług zewnętrznych do MVP i P0.
-- Uzasadnienie: użytkownik ocenia wpływ zmian P0 samodzielnie na osobnym branchu i nie potrzebuje porównania danych z `v0.3.1`.
-- Konsekwencje: P0 nie zawiera IndexedDB, eksportu runów, continuous-run harnessu, artefaktu baseline ani osobnych bramek danych.
-- Dotyczy PRD / milestone'u: PRD 000 i 003; Milestone 1–13 i 33–43.
+- Decyzja: nie dodawać backendu, telemetrii, trwałego zapisu danych runów ani usług zewnętrznych.
+- Uzasadnienie: balans jest oceniany ręcznie, a ekran wyniku potrzebuje wyłącznie lokalnego podsumowania bieżącego runu.
+- Konsekwencje: projekt nie zawiera eventów analitycznych, IndexedDB, eksportu runów, continuous-run harnessu ani transmisji sieciowej; `GateRunSummary` znika wraz z runem.
+- Dotyczy PRD / milestone'u: PRD 000, 003 i 004; Milestone 1–13, 33–43 i 58–60.
+
+- Decyzja: prowadzić Gate Fortifications jako osobny autorytatywny stan runu z katalogiem dziewięciu typowanych definicji, poza `UpgradePath` i standardową ofertą Souls.
+- Uzasadnienie: progresja Wrót ma własne momenty wyboru, rangi i capstone, lecz nie może opóźniać transformacji Lewiatana ani zmieniać Corruption w czwarty build.
+- Konsekwencje: `RunSession` udostępnia snapshot i wynik fortyfikacji, sceny tylko adaptują runtime i prezentację, a wszystkie wartości rang pochodzą z jednej tabeli.
+- Dotyczy PRD / milestone'u: PRD 004; Milestone 44–60.
+
+- Decyzja: rozdzielić zmianę fazy krucjaty na przygotowanie i zatwierdzenie oraz obsłużyć Gate Draft przez jawny powód pauzy i kolejkę modali.
+- Uzasadnienie: obecny dyrektor może zwrócić announcement i opening wave w tej samej aktualizacji, podczas gdy nagroda PRD 004 musi być rozstrzygnięta wcześniej i bez przesuwania aktywnego czasu.
+- Konsekwencje: granice 3/6/9/12 minut tworzą oczekujące przejście; kolejność to Gate Draft, Corruption, transformacje, Soul level-up i pozostałe powiadomienia, a dokładnie jedna opening wave jest uwalniana dopiero po całkowitym opróżnieniu kolejki.
+- Dotyczy PRD / milestone'u: PRD 004; Milestone 46.
+
+- Decyzja: dodać domenę RNG `gate` i nie używać strumienia zwykłych ofert do Gate Draft.
+- Uzasadnienie: replay ma odtwarzać oferty Bramy, a dodatkowe losowanie jednego systemu nie może przesuwać sekwencji innego.
+- Konsekwencje: izolację strumieni i cztery oferty sprawdzają testy deterministyczne; nowy run i replay nadal używają tego samego root seeda.
+- Dotyczy PRD / milestone'u: PRD 004; Milestone 45.
 
 ## Dokumenty szczegółowe
 
@@ -258,6 +292,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakty rebalansu PRD 001: [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md)
 - Kontrakty Corruption PRD 002: [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md)
 - Kontrakty uczciwego rebalansu P0 PRD 003: [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md)
+- Kontrakty Gate Fortifications PRD 004: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
 - Samodzielne decyzje techniczne: `docs/decisions/`
@@ -281,6 +316,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - PRD 002 wymaga seedowanych śladów pokrycia około 1:00/4:00/8:00/12:00–13:00/15:00, braku biernego przejęcia mapy, trzech specjalizacji, kontroli reakcji łańcuchowych oraz ponownej bramki 3–4 zwycięstw na 6 runów.
 - Ręczna tabela sześciu runów PRD 002 została zaakceptowana; obecny balans jest bardzo trudny, lecz odpowiedni na ten etap.
 - PRD 003 wymaga zwykłej walidacji repozytoryjnej zmian gameplayowych. Ręczna ocena balansu przez użytkownika nie jest milestone'em ani bramką ukończenia implementacji.
+- PRD 004 wymaga testów deterministycznych ofert, izolacji RNG, pojedynczej opening wave po opróżnieniu kolejki każdego z czterech draftów, wszystkich rang i immunitetów dziewięciu runtime'ów, trwałego Ascension przy 90% oraz smoke desktop/mobile i ekranu wyniku.
 
 ## Otwarte decyzje i TODO
 
@@ -300,4 +336,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-23.
-- Aktualny zakres obowiązywania: kompletny build PRD 000, zaakceptowany rebalans PRD 001 w Milestone'ach 15–22, ukończone Corruption PRD 002 w Milestone'ach 23–31 oraz zaplanowany pakiet P0 PRD 003 dla `v0.4.0`.
+- Aktualny zakres obowiązywania: ukończony build `v0.5.0` obejmujący PRD 000–004, w tym Gate Fortifications z Milestone'ów 44–60.

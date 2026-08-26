@@ -1,4 +1,5 @@
 import type { EnemyRole, WorldBounds, WorldPoint } from "../combat/Combat";
+import { isEliteEnemyRole } from "../combat/EnemyDefinitions";
 
 export type TransformationRecoveryKind = "awakens" | "ascendant";
 
@@ -57,7 +58,6 @@ export const transformationRecoveryProfiles: Readonly<Record<
     }),
 });
 
-const eliteRoles = new Set<EnemyRole>(["templar", "paladin", "siege-engine"]);
 const centerDirectionStep = Math.PI * (3 - Math.sqrt(5));
 
 export class TransformationRecoveryQueue {
@@ -85,7 +85,7 @@ export class TransformationRecoveryQueue {
 }
 
 export function getTransformationDisplacement(role: EnemyRole, profile: TransformationRecoveryProfile): number {
-    return eliteRoles.has(role) ? profile.eliteDisplacement : profile.regularDisplacement;
+    return isEliteEnemyRole(role) ? profile.eliteDisplacement : profile.regularDisplacement;
 }
 
 export function resolveTransformationDisplacement(

@@ -54,6 +54,10 @@ describe("SeededRandom", () => {
         const offerRandom = new SeededRandom(first.streams.offers);
         offerRandom.next();
         offerRandom.next();
+        const gateRandom = new SeededRandom(first.streams.gate);
+        gateRandom.next();
+        gateRandom.next();
+        gateRandom.next();
         const replayTraces = Object.fromEntries(runSeedDomains.map((domain) => {
             const random = new SeededRandom(second.streams[domain]);
             return [domain, [random.next(), random.next(), random.next()]];

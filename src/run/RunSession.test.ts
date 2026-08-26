@@ -19,6 +19,198 @@ function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]):
 }
 
 describe("RunSession", () => {
+    it("odtwarza cztery Gate Drafty i przyjmuje wyłącznie kartę z bieżącej oferty", () => {
+        const first = new RunSession(undefined, 4500);
+        const replay = new RunSession(undefined, 4500);
+        const firstOffers: string[][] = [];
+        const replayOffers: string[][] = [];
+
+        for (let draft = 0; draft < 4; draft += 1) {
+            expect(first.prepareGateDraft()).toBe(true);
+            expect(replay.prepareGateDraft()).toBe(true);
+            const firstOffer = first.getGateDraftOffer();
+            const replayOffer = replay.getGateDraftOffer();
+            firstOffers.push(firstOffer.map(({ id }) => id));
+            replayOffers.push(replayOffer.map(({ id }) => id));
+
+            const outsideOffer = ["hellfire_moat", "infernal_artillery", "chains_of_damnation",
+                "soul_furnace", "flames_of_retaliation", "infernal_pulse", "demonic_battlements",
+                "maw_beneath_gate", "brand_of_ruin"].find((id) => !firstOffer.some((card) => card.id === id));
+            expect(first.chooseGateUpgrade(outsideOffer!)).toBe(false);
+            expect(first.prepareGateDraft()).toBe(false);
+            expect(first.chooseGateUpgrade(firstOffer[0]!.id)).toBe(true);
+            expect(replay.chooseGateUpgrade(replayOffer[0]!.id)).toBe(true);
+            expect(first.getGateDraftOffer()).toEqual([]);
+        }
+
+        expect(firstOffers).toEqual(replayOffers);
+        expect(first.getSnapshot().gateFortifications.draftsCompleted).toBe(4);
+        expect(first.prepareGateDraft()).toBe(false);
+    });
+
+    it("izoluje Gate Draft od zwykłych ofert w obu kierunkach", () => {
+        const gateFirst = new RunSession(undefined, 4510);
+        const gateControl = new RunSession(undefined, 4510);
+        gateFirst.prepareGateDraft();
+        gateFirst.collectSouls(40);
+        gateControl.collectSouls(40);
+
+        expect(gateFirst.getUpgradeOffer().map(({ id }) => id))
+            .toEqual(gateControl.getUpgradeOffer().map(({ id }) => id));
+
+        const offersFirst = new RunSession(undefined, 4520);
+        const offersControl = new RunSession(undefined, 4520);
+        offersFirst.collectSouls(40);
+        offersFirst.chooseUpgrade(offersFirst.getUpgradeOffer()[0]!.id);
+        offersFirst.prepareGateDraft();
+        offersControl.prepareGateDraft();
+
+        expect(offersFirst.getGateDraftOffer().map(({ id }) => id))
+            .toEqual(offersControl.getGateDraftOffer().map(({ id }) => id));
+    });
+    it("udostępnia stan Gate Fortifications w snapshotcie i resetuje go w nowym runie", () => {
+        const session = new RunSession();
+
+        expect(session.applyGateUpgrade("hellfire_moat")).toBe(true);
+        expect(session.applyGateUpgrade("hellfire_moat")).toBe(true);
+        expect(session.ascendGateFortifications()).toBe(true);
+        expect(session.getSnapshot().gateFortifications).toEqual({
+            upgrades: { hellfire_moat: 2 },
+            draftsCompleted: 2,
+            ascended: true,
+            ascendedAtMs: 0,
+            soulWardHp: 0,
+            soulWardMaxHp: 0,
+            soulFurnaceHealing: 0,
+            soulWardAbsorbed: 0,
+        });
+
+        const restarted = new RunSession();
+        expect(restarted.getSnapshot().gateFortifications).toEqual({
+            upgrades: {},
+            draftsCompleted: 0,
+            ascended: false,
+            soulWardHp: 0,
+            soulWardMaxHp: 0,
+            soulFurnaceHealing: 0,
+            soulWardAbsorbed: 0,
+        });
+    });
+
+    it("leczy Wrota po legalnej śmierci bez zmiany Souls i nie dubluje masowego zgonu", () => {
+        const session = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        session.applyGateUpgrade("soul_furnace");
+        session.damageGate(10);
+        const soulsBefore = session.getSnapshot().souls;
+
+        expect(session.recordSoulFurnaceDeath(1, 220)).toMatchObject({
+            triggered: true,
+            gateHp: 642.275,
+            healed: 2.275,
+        });
+        expect(session.recordSoulFurnaceDeath(2, 0).triggered).toBe(false);
+        expect(session.getSnapshot()).toMatchObject({ souls: soulsBefore, gateHp: 642.275 });
+
+        session.advance(600);
+        expect(session.recordSoulFurnaceDeath(3, 221).triggered).toBe(false);
+        expect(session.recordSoulFurnaceDeath(4, 220).triggered).toBe(true);
+        session.advance(600);
+        expect(session.recordSoulFurnaceDeath(1, 0).triggered).toBe(false);
+    });
+
+    it("absorbuje Soul Ward przed HP Wrót, liczy statystyki i resetuje runtime w nowym runie", () => {
+        const session = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.recordSoulFurnaceDeath(1, 0);
+
+        expect(session.resolveCombatOutcome({ gate: 3 }, false)).toEqual({ gateDamageAccepted: true });
+        expect(session.getSnapshot()).toMatchObject({
+            gateHp: 650,
+            gateFortifications: { soulWardHp: 1.875, soulWardMaxHp: 52, soulWardAbsorbed: 3 },
+        });
+        expect(session.damageGate(3)).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({
+            gateHp: 648.875,
+            gateFortifications: { soulWardHp: 0, soulWardAbsorbed: 4.875 },
+        });
+        expect(session.damageGate(0)).toBe(false);
+
+        const restarted = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        expect(restarted.getSnapshot().gateFortifications).toMatchObject({
+            soulWardHp: 0,
+            soulFurnaceHealing: 0,
+            soulWardAbsorbed: 0,
+        });
+    });
+
+    it("liczy decay Soul Ward tylko podczas aktywnej gry", () => {
+        const session = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650 });
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.applyGateUpgrade("soul_furnace");
+        session.recordSoulFurnaceDeath(1, 0);
+        session.setPaused(true);
+        session.advance(10_000);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+
+        session.setPaused(false);
+        session.advance(4_000);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+        session.advance(1_000);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(0);
+    });
+
+    it("blokuje zmiany Gate Fortifications po zakończeniu runu", () => {
+        const session = new RunSession();
+        session.defeatBoss();
+
+        expect(session.applyGateUpgrade("brand_of_ruin")).toBe(false);
+        expect(session.ascendGateFortifications()).toBe(false);
+    });
+
+    it("odpala Hell Reigns Supreme raz przy pierwszym maksimum 90% i zapisuje aktywny czas", () => {
+        const session = new RunSession();
+        session.applyGateUpgrade("hellfire_moat");
+        session.advance(12_345);
+
+        expect(session.updateCorruption(0.899, "active")).toBe(false);
+        expect(session.getSnapshot().gateFortifications).toMatchObject({ ascended: false });
+        expect(session.updateCorruption(0.9, "suppressed")).toBe(true);
+        expect(session.getSnapshot().gateFortifications).toMatchObject({
+            upgrades: { hellfire_moat: 1 },
+            ascended: true,
+            ascendedAtMs: 12_345,
+        });
+
+        session.setPaused(true);
+        session.advance(2_600);
+        expect(session.getSnapshot().activeTimeMs).toBe(12_345);
+        session.setPaused(false);
+
+        session.advance(1_000);
+        expect(session.updateCorruption(0.2, "active")).toBe(false);
+        expect(session.updateCorruption(1, "active")).toBe(false);
+        expect(session.getSnapshot().gateFortifications.ascendedAtMs).toBe(12_345);
+    });
+
+    it("zachowuje Ascension dla późniejszego Gate Upgradu i resetuje je w nowym runie", () => {
+        const session = new RunSession();
+        expect(session.updateCorruption(0.9, "inactive")).toBe(true);
+        expect(session.applyGateUpgrade("infernal_artillery")).toBe(true);
+        expect(session.getSnapshot().gateFortifications).toMatchObject({
+            upgrades: { infernal_artillery: 1 },
+            ascended: true,
+            ascendedAtMs: 0,
+        });
+
+        expect(new RunSession().getSnapshot().gateFortifications).toMatchObject({
+            upgrades: {},
+            ascended: false,
+        });
+    });
+
     it("zaczyna od trzech rdzeni i raportuje karty zalegalizowane przez pierwszy wybór", () => {
         const devour = new RunSession(undefined, 3301);
         devour.collectSouls(40);

@@ -4,7 +4,13 @@ import {
     corruptionChoiceTextureKeys,
     corruptionTerrainTextureKeys,
     enemyTextureKeys,
+    gateAscensionTextureKeys,
+    gateDraftArtPaths,
+    gateDraftTextureKeys,
+    gateRuntimeTextureKeys,
+    gateUpgradeTextureKeys,
     gateBodyContract,
+    gateFortificationArtAssets,
     gameArtAssets,
     getScaledCircleBody,
     getCorruptionChoiceTextureKey,
@@ -15,6 +21,7 @@ import {
     upgradeArt,
 } from "./GameArt";
 import { availableUpgrades } from "../progression/Upgrades";
+import { gateUpgradeIds } from "../progression/GateUpgrades";
 
 describe("katalog rasterowej oprawy", () => {
     it("zachowuje bazowe prostokątne body Wrót", () => {
@@ -43,6 +50,81 @@ describe("katalog rasterowej oprawy", () => {
         expect(getCorruptionChoiceTextureKey("crimson-dominion", false, ""))
             .toBe("art-corruption-choice-crimson-dominion");
         expect(getCorruptionChoiceTextureKey("crimson-dominion", true, "?proceduralArt=1")).toBeUndefined();
+    });
+
+    it("kataloguje kompletną oprawę Gate Draft i dziewięć ikon fortyfikacji", () => {
+        expect(Object.keys(gateDraftTextureKeys)).toEqual([
+            "background", "cardFrame", "ascendedOverlay", "runeFlash",
+        ]);
+        expect(Object.keys(gateUpgradeTextureKeys)).toEqual(gateUpgradeIds);
+        expect(Object.keys(gateDraftArtPaths.upgradeIcons)).toEqual(gateUpgradeIds);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-draft/"))).toHaveLength(3);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-upgrades/"))).toHaveLength(9);
+        expect(gameArtAssets).toContainEqual({
+            key: gateDraftTextureKeys.runeFlash,
+            path: "assets/fx/ui/gate_rune_flash.png",
+        });
+        expect(gateFortificationArtAssets).toHaveLength(28);
+        expect(gameArtAssets).toContainEqual({
+            key: gateAscensionTextureKeys.overlay,
+            path: "assets/fx/ui/hell_reigns_supreme_overlay.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateDraftTextureKeys.background,
+            path: gateDraftArtPaths.background,
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.hellfireMoat,
+            path: "assets/fx/gate/hellfire_moat_mask.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.infernalFireball,
+            path: "assets/fx/gate/infernal_fireball.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.infernalFireballImpact,
+            path: "assets/fx/gate/infernal_fireball_impact.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.chainSegment,
+            path: "assets/fx/gate/chain_segment.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.chainHook,
+            path: "assets/fx/gate/chain_hook.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.soulWisp,
+            path: "assets/fx/gate/soul_wisp.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.soulWardArc,
+            path: "assets/fx/gate/soul_ward_arc.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.retaliationBurst,
+            path: "assets/fx/gate/retaliation_burst.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.infernalPulseRing,
+            path: "assets/fx/gate/infernal_pulse_ring.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.hellwatcher,
+            path: "assets/gate/hellwatcher_topdown.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.hellwatcherBolt,
+            path: "assets/fx/gate/hellwatcher_bolt.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.mawTelegraph,
+            path: "assets/fx/gate/maw_telegraph.png",
+        });
+        expect(gameArtAssets).toContainEqual({
+            key: gateRuntimeTextureKeys.mawOpen,
+            path: "assets/fx/gate/maw_open.png",
+        });
     });
 
     it("nadaje widoczny stan prezentacji każdemu aktywnemu upgrade'owi", () => {
@@ -78,10 +160,11 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(61);
+        expect(gameArtAssets).toHaveLength(89);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
-        expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/") && asset.path.endsWith(".png"))).toBe(true);
+        expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")
+            && (asset.path.endsWith(".png") || asset.path.endsWith(".webp")))).toBe(true);
     });
 
     it("dopuszcza proceduralny fallback wyłącznie jawnie w debug", () => {

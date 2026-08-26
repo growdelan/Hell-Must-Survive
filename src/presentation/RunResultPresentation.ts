@@ -1,4 +1,5 @@
 import type { RunResult } from "../run/RunSession";
+import { getGateUpgradeDefinition, type GateUpgradeId } from "../progression/GateUpgrades";
 
 export interface RunResultTip {
     readonly id: "victory-replay" | "protect-gate" | "protect-leviathan";
@@ -12,7 +13,14 @@ export const runResultLayout = Object.freeze({
     detailsFontSize: 17,
     detailsLineSpacing: 3,
     detailsMaximumCharactersPerLine: 96,
+    compactDetailsFontSize: 14,
+    compactDetailsLineSpacing: 2,
+    compactDetailsMaximumCharactersPerLine: 65,
     detailsAvailableHeight: 360,
+    gateColumnX: 930,
+    mainColumnX: 350,
+    columnWidth: 520,
+    gateMaximumCharactersPerLine: 58,
     tipY: 485,
 });
 
@@ -24,6 +32,9 @@ export function formatRunTime(milliseconds: number): string {
 }
 
 export function getRunResultLines(result: RunResult): readonly string[] {
+    const maximumCharactersPerLine = result.gate === undefined
+        ? runResultLayout.detailsMaximumCharactersPerLine
+        : runResultLayout.compactDetailsMaximumCharactersPerLine;
     const path = result.build.ascendantPath === undefined ? "brak" : result.build.ascendantPath.toUpperCase();
     const specialization = result.corruption.specialization === undefined
         ? "brak"
@@ -35,17 +46,50 @@ export function getRunResultLines(result: RunResult): readonly string[] {
     return [
         `Czas: ${formatRunTime(result.activeTimeMs)}   •   Seed: ${result.seed}`,
         `Build: poziom ${result.build.level}   •   Ascendant: ${path}`,
-        ...formatUpgradeLines(result.build.upgrades),
+        ...formatUpgradeLines(result.build.upgrades, maximumCharactersPerLine),
         `Pokonani: ${result.stats.enemiesDefeated}   •   Pożarci: ${result.stats.devouredEnemies}`,
         `Corruption: ${formatCoverage(result.corruption.finalCoverage)}   •   Maksimum: ${formatCoverage(result.corruption.maximumCoverage)}`,
         `Etap: ${formatCorruptionStage(result.corruption.highestStage)}   •   Specjalizacja: ${specialization}`,
         formatSouls(result.souls),
         `HP Lewiatana: ${Math.ceil(result.hp.leviathan.current)}/${result.hp.leviathan.max}`,
         `HP Wrót: ${Math.ceil(result.hp.gate.current)}/${result.hp.gate.max}`,
+    ].flatMap((line) => wrapResultLine(line, maximumCharactersPerLine));
+}
+
+export function getGateRunResultLines(result: RunResult): readonly string[] {
+    if (result.gate === undefined) {
+        return [];
+    }
+    const upgradeIds = Object.keys(result.gate.upgrades) as GateUpgradeId[];
+    const rankLabels = upgradeIds.map((upgradeId) => {
+        const rank = result.gate!.upgrades[upgradeId]!;
+        return `${getGateUpgradeDefinition(upgradeId).name} ${toRomanRank(rank)}`;
+    });
+    const damageLabels = upgradeIds.map((upgradeId) => {
+        const damage = result.gate!.damageBySource[upgradeId] ?? 0;
+        return `${getGateUpgradeDefinition(upgradeId).name} ${formatGateMetric(damage)}`;
+    });
+    const ascension = result.gate.ascendedAtMs === undefined
+        ? "nieosiągnięte"
+        : formatRunTime(result.gate.ascendedAtMs);
+    const gateAtGabriel = result.gate.gateHpAtGabriel === undefined
+        ? "Gabriel nie wszedł"
+        : `${formatGateMetric(result.gate.gateHpAtGabriel)}/${result.hp.gate.max} HP`;
+    return [
+        "FORTYFIKACJE WRÓT",
+        ...formatWrappedGateMetric("Rangi", rankLabels.length === 0 ? ["brak"] : rankLabels),
+        ...formatWrappedGateMetric("Obrażenia", damageLabels.length === 0 ? ["brak"] : damageLabels),
+        `Soul Furnace: leczenie ${formatGateMetric(result.gate.soulFurnaceHealing)}   •   absorpcja ${formatGateMetric(result.gate.soulWardAbsorbed)}`,
+        `Kontrola: pull ${result.gate.enemiesPulled}   •   knockback ${result.gate.enemiesKnockedBack}   •   devour ${result.gate.enemiesDevoured}`,
+        `Ascension 90%: ${ascension}`,
+        `Wrota przy Gabrielu: ${gateAtGabriel}`,
     ];
 }
 
-function formatUpgradeLines(upgrades: RunResult["build"]["upgrades"]): readonly string[] {
+function formatUpgradeLines(
+    upgrades: RunResult["build"]["upgrades"],
+    maximumCharactersPerLine: number,
+): readonly string[] {
     if (upgrades.length === 0) {
         return ["Upgrade'y: brak"];
     }
@@ -54,7 +98,7 @@ function formatUpgradeLines(upgrades: RunResult["build"]["upgrades"]): readonly 
     for (const upgrade of upgrades) {
         const label = `${upgrade.name} ${upgrade.rank}`;
         const candidate = current === "Upgrade'y: " ? `${current}${label}` : `${current}, ${label}`;
-        if (candidate.length <= runResultLayout.detailsMaximumCharactersPerLine) {
+        if (candidate.length <= maximumCharactersPerLine) {
             current = candidate;
             continue;
         }
@@ -62,6 +106,27 @@ function formatUpgradeLines(upgrades: RunResult["build"]["upgrades"]): readonly 
         current = `  ${label}`;
     }
     lines.push(current);
+    return lines;
+}
+
+function wrapResultLine(line: string, maximumCharactersPerLine: number): readonly string[] {
+    if (line.length <= maximumCharactersPerLine) {
+        return [line];
+    }
+    const lines: string[] = [];
+    let current = "";
+    for (const word of line.split(" ")) {
+        const candidate = current.length === 0 ? word : `${current} ${word}`;
+        if (candidate.length <= maximumCharactersPerLine) {
+            current = candidate;
+            continue;
+        }
+        lines.push(current);
+        current = `  ${word}`;
+    }
+    if (current.length > 0) {
+        lines.push(current);
+    }
     return lines;
 }
 
@@ -103,4 +168,29 @@ function formatCorruptionStage(stage: RunResult["corruption"]["highestStage"]): 
 
 function formatCoverage(coverage: number): string {
     return `${(coverage * 100).toFixed(1)}%`;
+}
+
+function formatWrappedGateMetric(label: string, values: readonly string[]): readonly string[] {
+    const lines: string[] = [];
+    let current = `${label}: `;
+    for (const value of values) {
+        const candidate = current.endsWith(": ") ? `${current}${value}` : `${current}, ${value}`;
+        if (candidate.length <= runResultLayout.gateMaximumCharactersPerLine) {
+            current = candidate;
+            continue;
+        }
+        lines.push(current);
+        current = `  ${value}`;
+    }
+    lines.push(current);
+    return lines;
+}
+
+function formatGateMetric(value: number): string {
+    const rounded = Math.round(Math.max(0, value) * 10) / 10;
+    return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1);
+}
+
+function toRomanRank(rank: number): string {
+    return (["", "I", "II", "III"] as const)[rank] ?? rank.toString();
 }

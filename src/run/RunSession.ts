@@ -1,5 +1,6 @@
 import { applyDamage } from "../combat/Combat";
-import { SeededRandom } from "../progression/SeededRandom";
+import { deriveSeed, SeededRandom } from "../progression/SeededRandom";
+import { createGateDraftOffer, type GateDraftCard } from "../progression/GateDraft";
 import {
     createUpgradeOffer,
     availableUpgrades,
@@ -13,6 +14,12 @@ import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gl
 import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
 import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
 import type { DevourTargetClass } from "../progression/DevouringMaw";
+import {
+    soulFurnaceHealingSourceId,
+    SoulFurnaceRuntime,
+    type SoulFurnaceDeathResolution,
+    type SoulFurnaceSnapshot,
+} from "../combat/SoulFurnace";
 import { getCrusadePhase } from "../crusade/CrusadeDirector";
 import { playtestBalanceProfile } from "../playtest/BalanceProfile";
 import {
@@ -23,6 +30,12 @@ import {
     type CorruptionSpecialization,
 } from "../corruption/CorruptionProgression";
 import { getCrimsonLeviathanDamageMultiplier, getCrimsonRegeneration } from "../corruption/CorruptionSpecializations";
+import {
+    GateFortificationState,
+    maximumGateDrafts,
+    type GateFortificationSnapshot,
+} from "./GateFortificationState";
+import type { GateRunSummary } from "../progression/GateUpgrades";
 
 export type RunPhase = "playing" | "levelUp" | "paused" | "won" | "lost";
 export type LossReason = "leviathan-destroyed" | "gate-destroyed";
@@ -67,7 +80,12 @@ export interface RunSnapshot {
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
     readonly corruption: CorruptionSnapshot;
+    readonly gateFortifications: GateFortificationSnapshot & SoulFurnaceSnapshot;
     readonly lossReason?: LossReason;
+}
+
+export interface CombatOutcomeResolution {
+    readonly gateDamageAccepted: boolean;
 }
 
 export interface RunResult {
@@ -92,6 +110,7 @@ export interface RunResult {
     }>;
     readonly corruption: CorruptionRunSummary;
     readonly souls?: Readonly<RunSoulSummary>;
+    readonly gate?: Readonly<GateRunSummary>;
 }
 
 export interface DevourReward {
@@ -107,6 +126,15 @@ export function attachRunSoulSummary(result: RunResult, souls: RunSoulSummary): 
     return Object.freeze({ ...result, souls: Object.freeze({ ...souls }) });
 }
 
+export function attachGateRunSummary(result: RunResult, gate: Readonly<GateRunSummary>): RunResult {
+    const immutableGate = Object.freeze({
+        ...gate,
+        upgrades: Object.freeze({ ...gate.upgrades }),
+        damageBySource: Object.freeze({ ...gate.damageBySource }),
+    });
+    return Object.freeze({ ...result, gate: immutableGate });
+}
+
 const defaultConfig: RunConfig = {
     leviathanMaxHp: 420,
     gateMaxHp: 650,
@@ -114,6 +142,8 @@ const defaultConfig: RunConfig = {
     levelSoulGrowth: playtestBalanceProfile.levelSoulGrowth,
     broodLimit: 24,
 };
+
+const emptyGateDraftOffer: readonly GateDraftCard[] = Object.freeze([]);
 
 let nextRunId = 1;
 
@@ -143,7 +173,11 @@ export class RunSession {
     private hellspawnAwakened = false;
     private ascendantPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
+    private readonly gateRandom: SeededRandom;
+    private currentGateOffer = emptyGateDraftOffer;
     private readonly corruption = new CorruptionProgression();
+    private readonly gateFortifications = new GateFortificationState();
+    private readonly soulFurnace = new SoulFurnaceRuntime();
     public readonly runId = nextRunId++;
 
     public constructor(
@@ -151,11 +185,13 @@ export class RunSession {
         public readonly seed = 1,
         private readonly upgradeDefinitions: readonly UpgradeDefinition[] = availableUpgrades,
         offerSeed = seed,
+        gateSeed = deriveSeed(seed, "gate"),
     ) {
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
         this.random = new SeededRandom(offerSeed);
+        this.gateRandom = new SeededRandom(gateSeed);
         for (const [upgradeId, requestedRank] of Object.entries(config.initialUpgradeRanks ?? {})) {
             const definition = this.upgradeDefinitions.find((candidate) => candidate.id === upgradeId);
             if (definition === undefined || !Number.isFinite(requestedRank) || requestedRank <= 0) {
@@ -173,6 +209,14 @@ export class RunSession {
     public advance(deltaMs: number): void {
         if (this.phase === "playing" && Number.isFinite(deltaMs) && deltaMs > 0) {
             this.activeTimeMs += deltaMs;
+            const gateFortifications = this.gateFortifications.getSnapshot();
+            this.soulFurnace.advance(
+                deltaMs,
+                true,
+                this.config.gateMaxHp,
+                gateFortifications.upgrades.soul_furnace ?? 0,
+                gateFortifications.ascended,
+            );
         }
     }
 
@@ -189,8 +233,13 @@ export class RunSession {
         this.damageTargets({ leviathan: damage });
     }
 
-    public damageGate(damage: number): void {
-        this.damageTargets({ gate: damage });
+    public damageGate(damage: number): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        const accepted = this.applyGateDamage(damage);
+        this.resolveLoss();
+        return accepted;
     }
 
     public damageTargets(damage: Readonly<{ leviathan?: number; gate?: number }>): void {
@@ -208,7 +257,7 @@ export class RunSession {
                 ));
         }
         if (damage.gate !== undefined) {
-            this.gateHp = applyDamage(this.gateHp, damage.gate);
+            this.applyGateDamage(damage.gate);
         }
 
         this.resolveLoss();
@@ -217,9 +266,9 @@ export class RunSession {
     public resolveCombatOutcome(
         damage: Readonly<{ leviathan?: number; gate?: number }>,
         bossDefeated: boolean,
-    ): void {
+    ): CombatOutcomeResolution {
         if (this.isEnded()) {
-            return;
+            return { gateDamageAccepted: false };
         }
         if (damage.leviathan !== undefined) {
             const corruption = this.corruption.getSnapshot();
@@ -230,14 +279,13 @@ export class RunSession {
                     corruption.bonusState,
                 ));
         }
-        if (damage.gate !== undefined) {
-            this.gateHp = applyDamage(this.gateHp, damage.gate);
-        }
+        const gateDamageAccepted = damage.gate === undefined ? false : this.applyGateDamage(damage.gate);
         this.resolveLoss();
         if (!this.isEnded() && bossDefeated) {
             this.won = true;
             this.phase = "won";
         }
+        return { gateDamageAccepted };
     }
 
     public defeatBoss(): void {
@@ -248,6 +296,30 @@ export class RunSession {
         if (!this.isEnded()) {
             this.enemiesDefeated += 1;
         }
+    }
+
+    public recordSoulFurnaceDeath(deathId: number, distanceFromGate: number): SoulFurnaceDeathResolution {
+        if (this.isEnded() || this.phase !== "playing") {
+            return {
+                sourceId: soulFurnaceHealingSourceId,
+                triggered: false,
+                gateHp: this.gateHp,
+                healed: 0,
+                soulWardGained: 0,
+            };
+        }
+        const gateFortifications = this.gateFortifications.getSnapshot();
+        const resolution = this.soulFurnace.resolveDeath(
+            deathId,
+            distanceFromGate,
+            this.gateHp,
+            this.config.gateMaxHp,
+            this.activeTimeMs,
+            gateFortifications.upgrades.soul_furnace ?? 0,
+            gateFortifications.ascended,
+        );
+        this.gateHp = resolution.gateHp;
+        return resolution;
     }
 
     public recordDevoured(targetClass: DevourTargetClass): DevourReward {
@@ -351,6 +423,30 @@ export class RunSession {
         return this.upgradeRanks.get(upgradeId) ?? 0;
     }
 
+    public prepareGateDraft(): boolean {
+        if (this.isEnded() || this.currentGateOffer.length > 0
+            || this.gateFortifications.getSnapshot().draftsCompleted >= maximumGateDrafts) {
+            return false;
+        }
+        this.currentGateOffer = createGateDraftOffer(this.gateFortifications.getSnapshot(), this.gateRandom);
+        return this.currentGateOffer.length === 3;
+    }
+
+    public getGateDraftOffer(): readonly GateDraftCard[] {
+        return this.currentGateOffer;
+    }
+
+    public chooseGateUpgrade(upgradeId: string): boolean {
+        if (this.isEnded() || !this.currentGateOffer.some((card) => card.id === upgradeId)) {
+            return false;
+        }
+        if (!this.gateFortifications.applyUpgrade(upgradeId)) {
+            return false;
+        }
+        this.currentGateOffer = emptyGateDraftOffer;
+        return true;
+    }
+
     public getLastUnlockedUpgradeNames(): readonly string[] {
         return this.lastUnlockedUpgradeNames;
     }
@@ -360,12 +456,30 @@ export class RunSession {
         return Math.max(1, Math.floor(Number.isFinite(requested) ? requested : defaultConfig.broodLimit!));
     }
 
-    public updateCorruption(coverage: number, bonusState: CorruptionBonusState): void {
+    public updateCorruption(coverage: number, bonusState: CorruptionBonusState): boolean {
         if (this.isEnded()) {
-            return;
+            return false;
         }
         this.corruption.updateCoverage(coverage);
         this.corruption.updateBonusState(bonusState);
+        if (this.corruption.getSnapshot().maximumCoverage < 0.9) {
+            return false;
+        }
+        return this.gateFortifications.ascend(this.activeTimeMs);
+    }
+
+    public applyGateUpgrade(upgradeId: string): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        return this.gateFortifications.applyUpgrade(upgradeId);
+    }
+
+    public ascendGateFortifications(): boolean {
+        if (this.isEnded()) {
+            return false;
+        }
+        return this.gateFortifications.ascend(this.activeTimeMs);
     }
 
     public chooseCorruptionSpecialization(specialization: CorruptionSpecialization): boolean {
@@ -393,6 +507,7 @@ export class RunSession {
 
     public getSnapshot(): RunSnapshot {
         const crusadePhase = getCrusadePhase(this.activeTimeMs);
+        const gateFortifications = this.gateFortifications.getSnapshot();
         const pathPoints = {
             gluttony: this.getPathPoints("gluttony"),
             abyss: this.getPathPoints("abyss"),
@@ -421,6 +536,14 @@ export class RunSession {
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
             corruption: this.corruption.getSnapshot(),
+            gateFortifications: Object.freeze({
+                ...gateFortifications,
+                ...this.soulFurnace.getSnapshot(
+                    this.config.gateMaxHp,
+                    gateFortifications.upgrades.soul_furnace ?? 0,
+                    gateFortifications.ascended,
+                ),
+            }),
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),
         };
     }
@@ -470,6 +593,15 @@ export class RunSession {
             this.phase = "lost";
             this.lossReason = "gate-destroyed";
         }
+    }
+
+    private applyGateDamage(damage: number): boolean {
+        if (!Number.isFinite(damage) || damage <= 0) {
+            return false;
+        }
+        const resolution = this.soulFurnace.absorbDamage(damage);
+        this.gateHp = applyDamage(this.gateHp, resolution.damageToGate);
+        return true;
     }
 
     private refreshTransformations(): void {

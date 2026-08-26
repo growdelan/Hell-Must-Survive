@@ -11,7 +11,12 @@ import {
     type EnemyAttack,
     type EnemyRole,
 } from "../combat/Combat";
-import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth } from "../combat/EnemyDefinitions";
+import {
+    applyEnemyDamage,
+    enemyDefinitions,
+    getEnemyDisplayWidth,
+    isEliteEnemyRole,
+} from "../combat/EnemyDefinitions";
 import {
     CategorizedTimedEffectPool,
     EnemyAbilityScheduler,
@@ -37,11 +42,57 @@ import {
     createPaladinChargePlan,
     getPaladinChargeVelocity,
     getCrossedGateThresholds,
+    distanceToGateOutline,
     getNearestPointOnGateOutline,
     isGateAttackInRange,
     registerGateBodyColliders,
 } from "../combat/LateEnemyBehaviors";
 import { flushPostCombatRewards } from "../combat/PostCombatRewards";
+import type { GateDamageHit, GateDamageSourceId } from "../combat/GateDamage";
+import {
+    BrandDamageSource,
+    BrandOfRuinRuntime,
+    isBrandOfRuinMarked,
+    resolveBrandOfRuinDamage,
+} from "../combat/BrandOfRuin";
+import { HellfireMoatRuntime, getHellfireMoatProfile, type HellfireMoatHit } from "../combat/HellfireMoat";
+import {
+    ChainsOfDamnationRuntime,
+    refreshChainsSlow,
+    type ChainsOfDamnationEffect,
+    type ChainsOfDamnationHit,
+} from "../combat/ChainsOfDamnation";
+import {
+    InfernalArtilleryRuntime,
+    type InfernalArtilleryHit,
+    type InfernalArtilleryImpact,
+} from "../combat/InfernalArtillery";
+import {
+    FlamesOfRetaliationRuntime,
+    type FlamesOfRetaliationBurst,
+    type FlamesOfRetaliationHit,
+    type FlamesOfRetaliationTarget,
+} from "../combat/FlamesOfRetaliation";
+import {
+    InfernalPulseRuntime,
+    type InfernalPulseEffect,
+    type InfernalPulseHit,
+} from "../combat/InfernalPulse";
+import {
+    DemonicBattlementsRuntime,
+    type DemonicBattlementsHit,
+    type HellwatcherState,
+} from "../combat/DemonicBattlements";
+import {
+    createMawDevourHit,
+    getMawTarSpeedMultiplier,
+    getMawTargetClass,
+    MawBeneathGateRuntime,
+    type MawBeneathGateAdvance,
+    type MawBeneathGateClosure,
+    type MawBeneathGateHit,
+    type MawBeneathGateTar,
+} from "../combat/MawBeneathGate";
 import {
     CorruptionGrid,
     getEnemyCorruptionRadius,
@@ -78,10 +129,13 @@ import {
     type GateWarningPayload,
     type PauseChangedPayload,
     type UpgradeUnlockedPayload,
+    type GateDraftOfferPayload,
 } from "../gameEvents";
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
-import { attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
+import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
+import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
+import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
 import {
     createRuptureCorruptionRequest,
@@ -101,6 +155,7 @@ import {
     corruptionTerrainTextureKeys,
     enemyTextureKeys,
     gateBodyContract,
+    gateRuntimeTextureKeys,
     getScaledCircleBody,
     shouldUseProceduralArt,
     worldTextureKeys,
@@ -130,6 +185,7 @@ import {
     CrusadePhasePopulationGate,
     getCrusadePhase,
     type CrusadeSpawnRequest,
+    type CrusadeDirectorUpdate,
 } from "../crusade/CrusadeDirector";
 import {
     getCrusadePressureLimits,
@@ -207,6 +263,13 @@ const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
 const infernalSpinesVfxDurationMs = 160;
 const corruptionOffenseVfxDurationMs = 360;
+const infernalArtilleryImpactVfxDurationMs = 180;
+const chainsOfDamnationVfxDurationMs = 320;
+const soulWispVfxDurationMs = 480;
+const retaliationBurstVfxDurationMs = 220;
+const infernalPulseVfxDurationMs = 420;
+const mawOpenVfxDurationMs = 280;
+const worldBounds = { left: 0, right: worldWidth, top: 0, bottom: worldHeight };
 
 interface EnemyEntity {
     readonly id: number;
@@ -227,6 +290,8 @@ interface EnemyEntity {
     abilityUseCount: number;
     priestSupportBuffMs: number;
     gabrielAuraBuffMs: number;
+    gateSlowRemainingMs: number;
+    gateSlowMultiplier: number;
 }
 
 interface ActiveAbilityZone {
@@ -252,6 +317,41 @@ interface EnemyProjectile {
     readonly damage: number;
     endsAtMs: number;
     hit: boolean;
+}
+
+interface InfernalArtilleryImpactVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
+}
+
+interface ChainsOfDamnationVisual {
+    readonly segment: Phaser.GameObjects.Image;
+    readonly hook: Phaser.GameObjects.Image;
+    remainingMs: number;
+}
+
+interface RetaliationBurstVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
+    diameter: number;
+}
+
+interface InfernalPulseVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
+    radius: number;
+}
+
+interface MawVisual {
+    readonly image: Phaser.GameObjects.Image;
+    remainingMs: number;
+    durationMs: number;
+}
+
+interface SoulWispVisual {
+    readonly image: Phaser.GameObjects.Image;
+    from: { x: number; y: number };
+    remainingMs: number;
 }
 
 interface ActiveCorruptionOffenseEffect extends CorruptionOffenseEffect {
@@ -306,6 +406,8 @@ export class RunScene extends Phaser.Scene {
     private gate!: Phaser.Physics.Arcade.Image;
     private pauseKey!: Phaser.Input.Keyboard.Key;
     private pauseReasons!: PauseReasons;
+    private phaseModalQueue = new PhaseModalQueue();
+    private gateDraftSelectionHandoff = new GateDraftSelectionHandoff();
     private session!: RunSession;
     private enemies: EnemyEntity[] = [];
     private souls: SoulEntity[] = [];
@@ -313,6 +415,28 @@ export class RunScene extends Phaser.Scene {
     private soulPool!: Phaser.Physics.Arcade.Group;
     private enemyPool!: Phaser.Physics.Arcade.Group;
     private attackGraphics!: Phaser.GameObjects.Graphics;
+    private hellfireMoatVisual: Phaser.GameObjects.Image | undefined;
+    private hellfireMoatRuntime = new HellfireMoatRuntime();
+    private infernalArtilleryRuntime = new InfernalArtilleryRuntime();
+    private infernalArtilleryProjectileVisuals: Phaser.GameObjects.Image[] = [];
+    private infernalArtilleryImpactVisuals: InfernalArtilleryImpactVisual[] = [];
+    private chainsOfDamnationRuntime = new ChainsOfDamnationRuntime();
+    private chainsOfDamnationVisuals: ChainsOfDamnationVisual[] = [];
+    private soulWispVisuals: SoulWispVisual[] = [];
+    private soulWardVisual: Phaser.GameObjects.Image | undefined;
+    private flamesOfRetaliationRuntime = new FlamesOfRetaliationRuntime();
+    private retaliationBurstVisuals: RetaliationBurstVisual[] = [];
+    private infernalPulseRuntime = new InfernalPulseRuntime();
+    private infernalPulseVisual: InfernalPulseVisual | undefined;
+    private demonicBattlementsRuntime = new DemonicBattlementsRuntime();
+    private hellwatcherVisuals: Phaser.GameObjects.Image[] = [];
+    private hellwatcherBoltVisuals: Phaser.GameObjects.Image[] = [];
+    private mawBeneathGateRuntime = new MawBeneathGateRuntime();
+    private mawTelegraphVisual: MawVisual | undefined;
+    private mawOpenVisual: MawVisual | undefined;
+    private brandOfRuinRuntime = new BrandOfRuinRuntime();
+    private brandOfRuinMarkVisuals: Phaser.GameObjects.Image[] = [];
+    private gateRunSummaryState = new GateRunSummaryState();
     private nextEnemyId = 1;
     private nextSoulId = 1;
     private crusadeDirector!: CrusadeDirector;
@@ -352,6 +476,27 @@ export class RunScene extends Phaser.Scene {
     private broodDefeatResolver!: BroodDefeatResolver;
     private developmentM9SmokeState: DevelopmentM9SmokeState | undefined;
     private developmentM10SmokeState: DevelopmentM10SmokeState | undefined;
+    private developmentM49Smoke = false;
+    private developmentM49SmokeFiredReported = false;
+    private developmentM49SmokeImpactReported = false;
+    private developmentM50Smoke = false;
+    private developmentM50SmokeReported = false;
+    private developmentM51Smoke = false;
+    private developmentM51SmokeReported = false;
+    private developmentM52Smoke = false;
+    private developmentM52SmokeReported = false;
+    private developmentM53Smoke = false;
+    private developmentM53SmokeReported = false;
+    private developmentM54Smoke = false;
+    private developmentM54SmokeReported = false;
+    private developmentM55Smoke = false;
+    private developmentM55SmokeReported = false;
+    private developmentM55TelegraphRendered = false;
+    private developmentM56Smoke = false;
+    private developmentM56SmokeReported = false;
+    private developmentM57SmokePending = false;
+    private pendingGateAscension = false;
+    private gateAscensionUsesPhaseQueue = false;
     private abilityZonePool!: CategorizedTimedEffectPool<ActiveAbilityZone>;
     private enemyProjectilePool!: TimedEffectPool<EnemyProjectile>;
     private abilityRandom!: SeededRandom;
@@ -366,7 +511,7 @@ export class RunScene extends Phaser.Scene {
     private performanceReported = false;
     private performanceRepresentativeThroughout = true;
     private performanceMeasurementMode: PerformanceMeasurementMode | undefined;
-    private developmentCorruptionPerformance = false;
+    private developmentLateGamePerformance = false;
     private skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
     private developmentScenario: PlaytestScenario | undefined;
     private developmentScenarioMode: DevelopmentScenarioMode | undefined;
@@ -405,6 +550,109 @@ export class RunScene extends Phaser.Scene {
             this.proceduralArt ? "gate-placeholder" : worldTextureKeys.gate,
         ).setDisplaySize(gateBodyContract.width, gateBodyContract.height).setDepth(1);
         this.gate.refreshBody();
+        this.hellfireMoatVisual = this.proceduralArt ? undefined : this.add.image(
+            gatePosition.x,
+            gatePosition.y,
+            gateRuntimeTextureKeys.hellfireMoat,
+        ).setDepth(0.8).setVisible(false);
+        const artilleryPoolCapacity = this.getInfernalArtilleryPoolCapacity();
+        this.infernalArtilleryProjectileVisuals = this.proceduralArt ? [] : Array.from(
+            { length: artilleryPoolCapacity },
+            () => this.add.image(0, 0, gateRuntimeTextureKeys.infernalFireball)
+                .setDisplaySize(54, 54)
+                .setDepth(3.8)
+                .setVisible(false),
+        );
+        this.infernalArtilleryImpactVisuals = this.proceduralArt ? [] : Array.from(
+            { length: artilleryPoolCapacity },
+            () => ({
+                image: this.add.image(0, 0, gateRuntimeTextureKeys.infernalFireballImpact)
+                    .setDepth(3.7)
+                    .setVisible(false),
+                remainingMs: 0,
+            }),
+        );
+        this.chainsOfDamnationVisuals = this.proceduralArt ? [] : Array.from(
+            { length: 3 },
+            () => ({
+                segment: this.add.image(0, 0, gateRuntimeTextureKeys.chainSegment)
+                    .setDepth(3.55)
+                    .setVisible(false),
+                hook: this.add.image(0, 0, gateRuntimeTextureKeys.chainHook)
+                    .setDisplaySize(42, 42)
+                    .setDepth(3.6)
+                    .setVisible(false),
+                remainingMs: 0,
+            }),
+        );
+        this.soulWispVisuals = this.proceduralArt ? [] : Array.from(
+            { length: 2 },
+            () => ({
+                image: this.add.image(0, 0, gateRuntimeTextureKeys.soulWisp)
+                    .setDisplaySize(52, 52)
+                    .setDepth(3.65)
+                    .setVisible(false),
+                from: { x: 0, y: 0 },
+                remainingMs: 0,
+            }),
+        );
+        this.soulWardVisual = this.proceduralArt ? undefined : this.add.image(
+            gatePosition.x,
+            gatePosition.y,
+            gateRuntimeTextureKeys.soulWardArc,
+        ).setDisplaySize(390, 390).setDepth(2.2).setVisible(false);
+        this.retaliationBurstVisuals = this.proceduralArt ? [] : Array.from(
+            { length: 8 },
+            () => ({
+                image: this.add.image(0, 0, gateRuntimeTextureKeys.retaliationBurst)
+                    .setDepth(3.75)
+                    .setVisible(false),
+                remainingMs: 0,
+                diameter: 0,
+            }),
+        );
+        this.infernalPulseVisual = this.proceduralArt ? undefined : {
+            image: this.add.image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
+                .setDepth(3.72)
+                .setVisible(false),
+            remainingMs: 0,
+            radius: 0,
+        };
+        this.hellwatcherVisuals = this.proceduralArt ? [] : Array.from(
+            { length: 2 },
+            () => this.add.image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.hellwatcher)
+                .setDisplaySize(72, 96)
+                .setDepth(2.8)
+                .setVisible(false),
+        );
+        this.hellwatcherBoltVisuals = this.proceduralArt ? [] : Array.from(
+            { length: this.getDemonicBattlementsPoolCapacity() },
+            () => this.add.image(0, 0, gateRuntimeTextureKeys.hellwatcherBolt)
+                .setDisplaySize(42, 24)
+                .setDepth(3.82)
+                .setVisible(false),
+        );
+        this.mawTelegraphVisual = this.proceduralArt ? undefined : {
+            image: this.add.image(0, 0, gateRuntimeTextureKeys.mawTelegraph)
+                .setDepth(3.68)
+                .setVisible(false),
+            remainingMs: 0,
+            durationMs: 0,
+        };
+        this.mawOpenVisual = this.proceduralArt ? undefined : {
+            image: this.add.image(0, 0, gateRuntimeTextureKeys.mawOpen)
+                .setDepth(3.7)
+                .setVisible(false),
+            remainingMs: 0,
+            durationMs: mawOpenVfxDurationMs,
+        };
+        this.brandOfRuinMarkVisuals = this.proceduralArt ? [] : Array.from(
+            { length: this.performanceProfile.enemyLimit + 1 },
+            () => this.add.image(0, 0, gateRuntimeTextureKeys.brandOfRuinMark)
+                .setDisplaySize(54, 54)
+                .setDepth(4.1)
+                .setVisible(false),
+        );
         this.leviathan = this.physics.add.image(
             gatePosition.x,
             gatePosition.y + 250,
@@ -435,10 +683,21 @@ export class RunScene extends Phaser.Scene {
         this.bindLifecycleEvents();
         this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.on(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
+        this.game.events.on(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
+        this.game.events.on(gameEvents.gateDraftSelectionCompleted, this.handleGateDraftSelectionCompleted, this);
+        this.game.events.on(gameEvents.gateAscensionCompleted, this.handleGateAscensionCompleted, this);
         this.installDevelopmentM9Smoke();
         this.installDevelopmentM10Smoke();
         this.installDevelopmentM13Scenario();
         this.installDevelopmentM35Smoke();
+        this.installDevelopmentM49Smoke();
+        this.installDevelopmentM50Smoke();
+        this.installDevelopmentM51Smoke();
+        this.installDevelopmentM52Smoke();
+        this.installDevelopmentM53Smoke();
+        this.installDevelopmentM54Smoke();
+        this.installDevelopmentM55Smoke();
+        this.installDevelopmentM56Smoke();
 
         this.handleOrientationChange();
         this.emitPauseState();
@@ -465,7 +724,18 @@ export class RunScene extends Phaser.Scene {
         this.measurePerformance(delta);
 
         this.applyPendingTransformationRecovery();
-        this.session.advance(delta);
+        const snapshotBeforeAdvance = this.session.getSnapshot();
+        const gateAdvance = clampAdvanceToGateDraft(
+            snapshotBeforeAdvance.activeTimeMs,
+            delta,
+            snapshotBeforeAdvance.gateFortifications.draftsCompleted,
+        );
+        const activeDelta = gateAdvance.deltaMs;
+        this.session.advance(activeDelta);
+        if (this.developmentM57SmokePending) {
+            this.developmentM57SmokePending = false;
+            this.syncCorruptionState(0.9, "inactive");
+        }
         const movementLocked = this.developmentScenarioMode?.kind === "anti-camping";
         if (!movementLocked && (input.x !== 0 || input.y !== 0)) {
             this.facing = { x: input.x, y: input.y };
@@ -475,7 +745,7 @@ export class RunScene extends Phaser.Scene {
             movementLocked ? 0 : input.x * playerSpeed * slowMultiplier,
             movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
         );
-        this.updateCombat(delta);
+        this.updateCombat(activeDelta);
         if (hasRunEnded(this.session.getResult())) {
             this.finishRunIfNeeded();
             return;
@@ -486,7 +756,13 @@ export class RunScene extends Phaser.Scene {
             this.session.getSnapshot().activeTimeMs,
             getInfernalSpinesVfxExtension(this.infernalSpinesVfxMs, infernalSpinesVfxDurationMs),
         );
-        this.updateSouls(delta);
+        this.updateSouls(activeDelta);
+        if (gateAdvance.boundaryMs !== undefined) {
+            this.updateSpawns();
+            if (this.pauseReasons.has("gateDraft")) {
+                return;
+            }
+        }
         if (this.session.getSnapshot().corruption.pendingChoice && !this.pauseReasons.has("levelUp")) {
             if (this.developmentAutoChoose) {
                 this.handleCorruptionSpecializationChosen(corruptionChoicePayload.options[0]!.id);
@@ -506,7 +782,16 @@ export class RunScene extends Phaser.Scene {
             this.openUpgradeChoice();
             return;
         }
-        this.updateSpawns();
+        if (gateAdvance.boundaryMs === undefined) {
+            this.updateSpawns();
+            if (this.pauseReasons.has("gateDraft")) {
+                return;
+            }
+        }
+        if (this.pendingGateAscension) {
+            this.openGateAscension(false);
+            return;
+        }
         this.spawnGabrielIfDue();
         if (this.developmentAutoCompleteAtMs !== undefined
             && this.session.getSnapshot().activeTimeMs >= this.developmentAutoCompleteAtMs) {
@@ -522,6 +807,11 @@ export class RunScene extends Phaser.Scene {
 
     private resetRunState(): void {
         this.pauseReasons = new PauseReasons();
+        this.phaseModalQueue = new PhaseModalQueue();
+        this.gateDraftSelectionHandoff.reset();
+        this.developmentM57SmokePending = false;
+        this.pendingGateAscension = false;
+        this.gateAscensionUsesPhaseQueue = false;
         this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
@@ -531,13 +821,14 @@ export class RunScene extends Phaser.Scene {
             import.meta.env.DEV,
             window.location.search,
         );
-        const measuresCorruptionPerformance = this.performanceMeasurementMode === "corruption";
-        this.developmentCorruptionPerformance = measuresCorruptionPerformance;
+        const measuresGatePerformance = this.performanceMeasurementMode === "gate";
+        const measuresLateGamePerformance = this.performanceMeasurementMode === "corruption" || measuresGatePerformance;
+        this.developmentLateGamePerformance = measuresLateGamePerformance;
         this.performanceProfile = selectPerformanceProfile(
             navigator.maxTouchPoints,
             Math.min(window.innerWidth, window.innerHeight),
         );
-        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true || measuresCorruptionPerformance;
+        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true || measuresLateGamePerformance;
         const antiCampingUpgradeIds = getAntiCampingPresetUpgradeIds(this.developmentScenarioMode);
         const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
             ? availableUpgrades
@@ -548,13 +839,98 @@ export class RunScene extends Phaser.Scene {
             broodLimit: this.performanceProfile.broodLimit,
             ...(this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
                 ? { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }
-                : measuresCorruptionPerformance
+                : measuresLateGamePerformance
                     ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                     : {}),
-        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers);
+        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
+        if (measuresGatePerformance) {
+            this.session.applyGateUpgrade("hellfire_moat");
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("demonic_battlements");
+            this.session.applyGateUpgrade("brand_of_ruin");
+        }
+        if (developmentParams?.get("m48Smoke") === "1") {
+            this.session.applyGateUpgrade("hellfire_moat");
+        }
+        if (developmentParams?.get("m49Smoke") === "1") {
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("infernal_artillery");
+        }
+        if (developmentParams?.get("m50Smoke") === "1") {
+            this.session.applyGateUpgrade("chains_of_damnation");
+            this.session.applyGateUpgrade("chains_of_damnation");
+            this.session.applyGateUpgrade("chains_of_damnation");
+        }
+        if (developmentParams?.get("m51Smoke") === "1") {
+            this.session.applyGateUpgrade("soul_furnace");
+            this.session.applyGateUpgrade("soul_furnace");
+            this.session.applyGateUpgrade("soul_furnace");
+        }
+        if (developmentParams?.get("m52Smoke") === "1") {
+            this.session.applyGateUpgrade("flames_of_retaliation");
+            this.session.applyGateUpgrade("flames_of_retaliation");
+            this.session.applyGateUpgrade("flames_of_retaliation");
+            this.session.ascendGateFortifications();
+        }
+        if (developmentParams?.get("m53Smoke") === "1") {
+            this.session.applyGateUpgrade("infernal_pulse");
+            this.session.applyGateUpgrade("infernal_pulse");
+            this.session.applyGateUpgrade("infernal_pulse");
+            this.session.ascendGateFortifications();
+        }
+        if (developmentParams?.get("m54Smoke") === "1") {
+            this.session.applyGateUpgrade("demonic_battlements");
+            this.session.applyGateUpgrade("demonic_battlements");
+            this.session.applyGateUpgrade("demonic_battlements");
+            this.session.ascendGateFortifications();
+        }
+        if (developmentParams?.get("m55Smoke") === "1") {
+            this.session.applyGateUpgrade("maw_beneath_gate");
+            this.session.applyGateUpgrade("maw_beneath_gate");
+            this.session.applyGateUpgrade("maw_beneath_gate");
+            this.session.ascendGateFortifications();
+        }
+        if (developmentParams?.get("m56Smoke") === "1") {
+            this.session.applyGateUpgrade("brand_of_ruin");
+            this.session.applyGateUpgrade("brand_of_ruin");
+            this.session.applyGateUpgrade("brand_of_ruin");
+            this.session.ascendGateFortifications();
+        }
+        if (developmentParams?.get("m57Smoke") === "1") {
+            this.session.applyGateUpgrade("hellfire_moat");
+            this.session.applyGateUpgrade("infernal_artillery");
+            this.session.applyGateUpgrade("chains_of_damnation");
+            this.session.applyGateUpgrade("soul_furnace");
+            this.session.updateCorruption(0.05, "active");
+            this.session.chooseCorruptionSpecialization("crimson-dominion");
+            this.developmentM57SmokePending = true;
+        }
         this.enemies = [];
         this.souls = [];
         this.soulLedger = new SoulLedger();
+        this.hellfireMoatRuntime.reset();
+        this.infernalArtilleryRuntime = new InfernalArtilleryRuntime(this.getInfernalArtilleryPoolCapacity());
+        this.chainsOfDamnationRuntime.reset();
+        this.gateRunSummaryState = new GateRunSummaryState();
+        this.hellfireMoatVisual = undefined;
+        this.infernalArtilleryProjectileVisuals = [];
+        this.infernalArtilleryImpactVisuals = [];
+        this.chainsOfDamnationVisuals = [];
+        this.soulWispVisuals = [];
+        this.soulWardVisual = undefined;
+        this.flamesOfRetaliationRuntime.reset();
+        this.retaliationBurstVisuals = [];
+        this.infernalPulseRuntime.reset();
+        this.infernalPulseVisual = undefined;
+        this.demonicBattlementsRuntime = new DemonicBattlementsRuntime(this.getDemonicBattlementsPoolCapacity());
+        this.hellwatcherVisuals = [];
+        this.hellwatcherBoltVisuals = [];
+        this.mawBeneathGateRuntime.reset();
+        this.mawTelegraphVisual = undefined;
+        this.mawOpenVisual = undefined;
+        this.brandOfRuinRuntime.reset();
+        this.brandOfRuinMarkVisuals = [];
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -564,6 +940,24 @@ export class RunScene extends Phaser.Scene {
         this.crusadePopulationGate = new CrusadePhasePopulationGate(this.performanceProfile.id);
         this.developmentM9SmokeState = undefined;
         this.developmentM10SmokeState = undefined;
+        this.developmentM49Smoke = developmentParams?.get("m49Smoke") === "1";
+        this.developmentM49SmokeFiredReported = false;
+        this.developmentM49SmokeImpactReported = false;
+        this.developmentM50Smoke = developmentParams?.get("m50Smoke") === "1";
+        this.developmentM50SmokeReported = false;
+        this.developmentM51Smoke = developmentParams?.get("m51Smoke") === "1";
+        this.developmentM51SmokeReported = false;
+        this.developmentM52Smoke = developmentParams?.get("m52Smoke") === "1";
+        this.developmentM52SmokeReported = false;
+        this.developmentM53Smoke = developmentParams?.get("m53Smoke") === "1";
+        this.developmentM53SmokeReported = false;
+        this.developmentM54Smoke = developmentParams?.get("m54Smoke") === "1";
+        this.developmentM54SmokeReported = false;
+        this.developmentM55Smoke = developmentParams?.get("m55Smoke") === "1";
+        this.developmentM55SmokeReported = false;
+        this.developmentM55TelegraphRendered = false;
+        this.developmentM56Smoke = developmentParams?.get("m56Smoke") === "1";
+        this.developmentM56SmokeReported = false;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
             this.session.advance(this.developmentScenario.startingActiveTimeMs);
             this.crusadeDirector.advance(this.developmentScenario.startingActiveTimeMs);
@@ -593,7 +987,7 @@ export class RunScene extends Phaser.Scene {
         } else if (developmentParams?.get("m11Smoke") === "1") {
             this.session.advance(839_500);
             this.crusadeDirector.advance(839_500);
-        } else if (measuresCorruptionPerformance) {
+        } else if (measuresLateGamePerformance) {
             const startAtMs = performanceMeasurementContracts.corruption.startAtMs - 500;
             this.session.advance(startAtMs);
             this.crusadeDirector.advance(startAtMs);
@@ -650,12 +1044,12 @@ export class RunScene extends Phaser.Scene {
         this.performanceRepresentativeThroughout = true;
         this.developmentAutoCompleteAtMs = this.developmentRunPolicy?.forcesBossDefeat === true
             ? (this.developmentScenario?.startingActiveTimeMs ?? 0)
-                + (this.performanceMeasurementMode === "corruption" ? 31_000
+                + (measuresLateGamePerformance ? 31_000
                     : this.performanceMeasurementMode === "standard" ? 15_000 : 2_500)
             : undefined;
         this.developmentAutoChoose = this.developmentScenario !== undefined
             || this.developmentRunPolicy?.kind === "normal-validation"
-            || measuresCorruptionPerformance;
+            || measuresLateGamePerformance;
         this.developmentNormalValidation = this.developmentRunPolicy?.kind === "normal-validation";
         this.scenarioBossBuildDamage = 0;
         this.scenarioLeviathanDamageReceived = 0;
@@ -677,7 +1071,11 @@ export class RunScene extends Phaser.Scene {
             readonly position: { readonly x: number; readonly y: number };
         }> = [];
         this.attackGraphics.clear();
-        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.advanceSoulFurnaceVisuals(delta);
+        this.advanceRetaliationBurstVisuals(delta);
+        this.advanceInfernalPulseVisual(delta);
+        this.advanceMawVisuals(delta);
+        this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         const bonusState = this.session.getSnapshot().corruption.bonusState;
         const cooldowns = advanceDirectAttackCooldowns({
             "auto-attack": this.attackCooldownMs,
@@ -713,6 +1111,8 @@ export class RunScene extends Phaser.Scene {
         this.applyInfernalFire(delta, activeTimeMs);
         this.updateCorruptionOffense(delta, activeTimeMs);
         this.renderCorruptionOffense(activeTimeMs);
+        this.updateHellfireMoat(delta);
+        this.updateFlamesOfRetaliationBurn(delta);
 
         const gateAttackerLimit = getCrusadePressureLimits(
             activeTimeMs,
@@ -733,6 +1133,19 @@ export class RunScene extends Phaser.Scene {
         }), gateBounds, gateAttackerLimit);
 
         const abilityStarts = this.prepareEnemyAbilityStarts(delta, activeTimeMs, gateAttackers);
+        for (const enemy of this.enemies) {
+            enemy.gateSlowRemainingMs = Math.max(0, enemy.gateSlowRemainingMs - delta);
+            if (enemy.gateSlowRemainingMs === 0) {
+                enemy.gateSlowMultiplier = 1;
+            }
+        }
+        this.updateInfernalArtillery(delta, gateAttackers);
+        this.updateChainsOfDamnation(delta, gateAttackers);
+        this.updateInfernalPulse(delta);
+        this.updateDemonicBattlements(delta, gateAttackers);
+        this.updateMawBeneathGate(delta);
+        this.syncBrandOfRuinMarks();
+        this.resolveBrandOfRuinExplosions(activeTimeMs);
 
         for (const enemy of this.enemies) {
             if (enemy.hp <= 0) {
@@ -765,6 +1178,26 @@ export class RunScene extends Phaser.Scene {
 
         this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
         this.syncBroodVisuals();
+        for (const { enemy, position } of pendingEnemyDeaths) {
+            const resolution = this.session.recordSoulFurnaceDeath(
+                enemy.id,
+                distanceToGateOutline(position, gateBounds),
+            );
+            if (resolution.triggered) {
+                this.renderSoulFurnaceDeath(position);
+                this.advanceSoulFurnaceVisuals(0);
+                if (this.developmentM51Smoke && !this.developmentM51SmokeReported) {
+                    this.developmentM51SmokeReported = true;
+                    console.info("[M51_SMOKE]", JSON.stringify({
+                        event: "soul-furnace",
+                        sourceId: resolution.sourceId,
+                        soulWardHp: this.session.getSnapshot().gateFortifications.soulWardHp,
+                        wispVisible: this.soulWispVisuals.some(({ image }) => image.visible),
+                        wardVisible: this.soulWardVisual?.visible === true,
+                    }));
+                }
+            }
+        }
         const tickDamage = collectTickDamage(enemyAttacks);
         const bossDefeated = this.gabriel?.battle.snapshot.defeated ?? false;
         if (tickDamage.gate > 0) {
@@ -779,23 +1212,28 @@ export class RunScene extends Phaser.Scene {
             ),
             playtestBalanceProfile.incomingLeviathanDamageMultiplier,
         );
-        const balancedGateDamage = scaleIncomingDamage(
-            tickDamage.gate,
-            playtestBalanceProfile.incomingGateDamageMultiplier,
-        );
+        const balancedGateDamage = scaleIncomingDamage(tickDamage.gate, playtestBalanceProfile.incomingGateDamageMultiplier);
         if (tickDamage.leviathan > 0 || tickDamage.gate > 0 || gabrielDamage > 0 || bossDefeated) {
             if (this.isGameplayValidation()) {
                 this.scenarioLeviathanDamageReceived += balancedLeviathanDamage;
                 this.scenarioGateDamageReceived += balancedGateDamage;
             }
-            this.session.resolveCombatOutcome({
+            const resolution = this.session.resolveCombatOutcome({
                 leviathan: this.protectDevelopmentRun ? 0 : balancedLeviathanDamage,
                 gate: this.protectDevelopmentRun ? 0 : balancedGateDamage,
             }, false);
+            if (resolution.gateDamageAccepted && !hasRunEnded(this.session.getResult())) {
+                const attackerIds = enemyAttacks.flatMap((attack) => attack.target === "gate"
+                    && attack.attackerId !== undefined && scaleIncomingDamage(
+                        attack.damage,
+                        playtestBalanceProfile.incomingGateDamageMultiplier,
+                    ) > 0 ? [attack.attackerId] : []);
+                this.resolveFlamesOfRetaliation(attackerIds, activeTimeMs);
+            }
         }
         if (!hasRunEnded(this.session.getResult())) {
             if (corruptionGrew) {
-                this.session.updateCorruption(
+                this.syncCorruptionState(
                     this.corruptionGrid.coverage,
                     this.getCorruptionBonusState(this.leviathan),
                 );
@@ -848,6 +1286,1082 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
+    private updateHellfireMoat(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.hellfire_moat ?? 0;
+        this.renderHellfireMoat(rank, gateFortifications.ascended);
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+            }]),
+        ];
+        const hits = this.hellfireMoatRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            targets,
+        );
+        for (const hit of hits) {
+            this.applyGateDamage(hit);
+        }
+    }
+
+    private updateInfernalArtillery(
+        deltaMs: number,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.infernal_artillery ?? 0;
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+                isGateAttacker: isGateAttackInRange(
+                    gateAttackers,
+                    enemy.id,
+                    enemy.image,
+                    enemyDefinitions[enemy.role].attackRange,
+                ),
+                isElite: isEliteEnemyRole(enemy.role),
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+                isGateAttacker: false,
+                isElite: false,
+            }]),
+        ];
+        this.advanceInfernalArtilleryImpactVisuals(deltaMs);
+        const advance = this.infernalArtilleryRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gatePosition,
+            targets,
+        );
+        if (this.developmentM49Smoke && advance.fired > 0 && !this.developmentM49SmokeFiredReported) {
+            this.developmentM49SmokeFiredReported = true;
+            console.info("[M49_SMOKE]", JSON.stringify({ event: "fired", projectiles: advance.fired }));
+        }
+        for (const impact of advance.impacts) {
+            this.showInfernalArtilleryImpact(impact);
+            if (this.developmentM49Smoke && !this.developmentM49SmokeImpactReported) {
+                this.developmentM49SmokeImpactReported = true;
+                console.info("[M49_SMOKE]", JSON.stringify({
+                    event: "impact",
+                    radius: impact.radius,
+                    hits: impact.hits.length,
+                }));
+            }
+            for (const hit of impact.hits) {
+                this.applyGateDamage(hit);
+            }
+        }
+        this.renderInfernalArtilleryProjectiles(advance.projectiles);
+    }
+
+    private updateChainsOfDamnation(
+        deltaMs: number,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): void {
+        this.advanceChainsOfDamnationVisuals(deltaMs);
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.chains_of_damnation ?? 0;
+        const effects = this.chainsOfDamnationRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            worldBounds,
+            [
+                ...this.enemies.map((enemy) => ({
+                    id: enemy.id,
+                    x: enemy.image.x,
+                    y: enemy.image.y,
+                    hp: enemy.hp,
+                    collisionRadius: enemyDefinitions[enemy.role].collisionRadius,
+                    isGateAttacker: isGateAttackInRange(
+                        gateAttackers,
+                        enemy.id,
+                        enemy.image,
+                        enemyDefinitions[enemy.role].attackRange,
+                    ),
+                    isElite: isEliteEnemyRole(enemy.role),
+                    isBoss: false,
+                })),
+                ...(this.gabriel === undefined ? [] : [{
+                    id: 0,
+                    x: this.gabriel.image.x,
+                    y: this.gabriel.image.y,
+                    hp: this.gabriel.battle.snapshot.hp,
+                    collisionRadius: gabrielRadius,
+                    isGateAttacker: false,
+                    isElite: false,
+                    isBoss: true,
+                }]),
+            ],
+        );
+        for (const effect of effects) {
+            this.applyGateDamage(effect.hit);
+            this.applyChainsOfDamnationControl(effect);
+            this.showChainsOfDamnation(effect);
+        }
+        if (this.developmentM50Smoke && effects.length > 0 && !this.developmentM50SmokeReported) {
+            this.developmentM50SmokeReported = true;
+            console.info("[M50_SMOKE]", JSON.stringify({
+                event: "chains",
+                targets: effects.length,
+                pulled: effects.filter(({ pullDistance }) => pullDistance > 0).length,
+                damage: effects.map(({ hit }) => hit.damage),
+            }));
+        }
+    }
+
+    private updateFlamesOfRetaliationBurn(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.flames_of_retaliation ?? 0;
+        const hits = this.flamesOfRetaliationRuntime.advanceBurn(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            this.getFlamesOfRetaliationTargets(),
+        );
+        for (const hit of hits) {
+            this.applyGateDamage(hit);
+        }
+    }
+
+    private updateInfernalPulse(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.infernal_pulse ?? 0;
+        const burst = this.infernalPulseRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            worldBounds,
+            [
+                ...this.enemies.map((enemy) => ({
+                    id: enemy.id,
+                    x: enemy.image.x,
+                    y: enemy.image.y,
+                    hp: enemy.hp,
+                    collisionRadius: enemyDefinitions[enemy.role].collisionRadius,
+                    isElite: isEliteEnemyRole(enemy.role),
+                    isBoss: false,
+                })),
+                ...(this.gabriel === undefined ? [] : [{
+                    id: 0,
+                    x: this.gabriel.image.x,
+                    y: this.gabriel.image.y,
+                    hp: this.gabriel.battle.snapshot.hp,
+                    collisionRadius: gabrielRadius,
+                    isElite: false,
+                    isBoss: true,
+                }]),
+            ],
+        );
+        if (burst === undefined) {
+            return;
+        }
+        for (const effect of burst.effects) {
+            this.applyGateDamage(effect.hit);
+            this.applyInfernalPulseKnockback(effect);
+        }
+        this.showInfernalPulse(burst.radius);
+        if (this.developmentM53Smoke && !this.developmentM53SmokeReported) {
+            this.developmentM53SmokeReported = true;
+            console.info("[M53_SMOKE]", JSON.stringify({
+                event: "pulse",
+                sourceId: burst.effects[0]?.hit.sourceId,
+                targets: burst.effects.length,
+                damage: burst.effects.map(({ hit }) => hit.damage),
+                knockedBack: burst.effects.filter(({ knockbackDistance }) => knockbackDistance > 0).length,
+                ringVisible: this.infernalPulseVisual?.image.visible ?? false,
+            }));
+        }
+    }
+
+    private updateDemonicBattlements(
+        deltaMs: number,
+        gateAttackers: ReadonlyMap<number, { readonly x: number; readonly y: number }>,
+    ): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.demonic_battlements ?? 0;
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+                collisionRadius: enemyDefinitions[enemy.role].collisionRadius,
+                isGateAttacker: isGateAttackInRange(
+                    gateAttackers,
+                    enemy.id,
+                    enemy.image,
+                    enemyDefinitions[enemy.role].attackRange,
+                ),
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+                collisionRadius: gabrielRadius,
+                isGateAttacker: false,
+            }]),
+        ];
+        const advance = this.demonicBattlementsRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            targets,
+        );
+        this.renderHellwatchers(advance.guardians, targets);
+        this.renderHellwatcherBolts(advance.bolts);
+        for (const impact of advance.impacts) {
+            for (const hit of impact.hits) {
+                this.applyGateDamage(hit);
+            }
+            if (impact.radius > 0) {
+                this.attackGraphics.fillStyle(0xff6b1a, 0.24).fillCircle(impact.x, impact.y, impact.radius);
+                this.attackGraphics.lineStyle(3, 0xffc65a, 0.68).strokeCircle(impact.x, impact.y, impact.radius);
+            }
+        }
+        if (this.developmentM54Smoke && advance.impacts.length > 0 && !this.developmentM54SmokeReported) {
+            this.developmentM54SmokeReported = true;
+            console.info("[M54_SMOKE]", JSON.stringify({
+                event: "battlements",
+                sourceId: advance.impacts[0]?.hits[0]?.sourceId,
+                guardians: advance.guardians.length,
+                targets: advance.guardians.map(({ targetId }) => targetId),
+                hits: advance.impacts.flatMap(({ hits }) => hits.map(({ damage, kind }) => ({ damage, kind }))),
+                rasterVisible: this.hellwatcherVisuals.every(({ visible }) => visible),
+            }));
+        }
+    }
+
+    private updateMawBeneathGate(deltaMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.maw_beneath_gate ?? 0;
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+                targetClass: getMawTargetClass(enemy.role),
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+                targetClass: "boss" as const,
+            }]),
+        ];
+        const advance = this.mawBeneathGateRuntime.advance(
+            deltaMs,
+            true,
+            rank,
+            gateFortifications.ascended,
+            gateBounds,
+            targets,
+        );
+        this.renderMawTelegraph(advance.telegraph);
+        this.applyMawTar(advance.tar, deltaMs);
+        if (advance.closure === undefined) {
+            return;
+        }
+
+        let devoured = 0;
+        for (const targetId of advance.closure.devouredTargetIds) {
+            if (this.applyGateDevour(targetId)) {
+                devoured += 1;
+            }
+        }
+        this.mawBeneathGateRuntime.recordDevours(devoured);
+        for (const hit of advance.closure.hits) {
+            this.applyGateDamage(hit);
+        }
+        this.showMawClosure(advance.closure);
+        if (this.developmentM55Smoke && !this.developmentM55SmokeReported) {
+            this.developmentM55SmokeReported = true;
+            console.info("[M55_SMOKE]", JSON.stringify({
+                event: "maw",
+                sourceId: "gate_maw",
+                devoured,
+                hits: advance.closure.hits.map(({ damage, kind }) => ({ damage, kind })),
+                tarActive: advance.tar !== undefined,
+                telegraphRasterRendered: this.developmentM55TelegraphRendered,
+                openRasterVisible: this.mawOpenVisual?.image.visible === true,
+            }));
+        }
+    }
+
+    private applyGateDevour(targetId: number): boolean {
+        const enemy = this.enemies.find((candidate) => candidate.id === targetId && candidate.hp > 0);
+        if (enemy === undefined || getMawTargetClass(enemy.role) !== "regular") {
+            return false;
+        }
+        const resolution = this.gateRunSummaryState.damage.apply(
+            enemy.hp,
+            createMawDevourHit(targetId, enemy.hp),
+            () => 0,
+        );
+        enemy.hp = resolution.hp;
+        enemy.hitFlashMs = Math.max(enemy.hitFlashMs, 180);
+        if (resolution.killed) {
+            enemy.deathProvenance = "gateMaw";
+        }
+        return resolution.killed;
+    }
+
+    private applyMawTar(tar: MawBeneathGateTar | undefined, deltaMs: number): void {
+        if (tar === undefined) {
+            return;
+        }
+        for (const enemy of this.enemies) {
+            const speedMultiplier = getMawTarSpeedMultiplier(tar, {
+                x: enemy.image.x,
+                y: enemy.image.y,
+                targetClass: getMawTargetClass(enemy.role),
+            });
+            if (speedMultiplier >= 1) {
+                continue;
+            }
+            enemy.gateSlowMultiplier = Math.min(enemy.gateSlowMultiplier, speedMultiplier);
+            enemy.gateSlowRemainingMs = Math.max(enemy.gateSlowRemainingMs, Math.max(1, deltaMs + 1));
+        }
+        this.attackGraphics.fillStyle(0x2b0908, 0.34).fillCircle(tar.x, tar.y, tar.radius);
+        this.attackGraphics.lineStyle(3, 0x8f2b16, 0.7).strokeCircle(tar.x, tar.y, tar.radius);
+    }
+
+    private renderMawTelegraph(telegraph: MawBeneathGateAdvance["telegraph"]): void {
+        const visual = this.mawTelegraphVisual;
+        if (telegraph === undefined) {
+            visual?.image.setVisible(false);
+            return;
+        }
+        const progress = 1 - telegraph.remainingMs / telegraph.durationMs;
+        if (visual !== undefined) {
+            this.developmentM55TelegraphRendered = true;
+            visual.remainingMs = telegraph.remainingMs;
+            visual.durationMs = telegraph.durationMs;
+            visual.image
+                .setPosition(telegraph.x, telegraph.y)
+                .setDisplaySize(
+                    telegraph.radius * 2 * (0.92 + progress * 0.08),
+                    telegraph.radius * 2 * (0.92 + progress * 0.08),
+                )
+                .setAlpha(0.48 + progress * 0.42)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.fillStyle(0x5e170e, 0.16 + progress * 0.18).fillCircle(
+            telegraph.x,
+            telegraph.y,
+            telegraph.radius,
+        );
+        this.attackGraphics.lineStyle(4, 0xff5d28, 0.62 + progress * 0.3).strokeCircle(
+            telegraph.x,
+            telegraph.y,
+            telegraph.radius,
+        );
+    }
+
+    private showMawClosure(closure: MawBeneathGateClosure): void {
+        const visual = this.mawOpenVisual;
+        if (visual !== undefined) {
+            visual.remainingMs = mawOpenVfxDurationMs;
+            visual.durationMs = mawOpenVfxDurationMs;
+            visual.image
+                .setPosition(closure.x, closure.y)
+                .setDisplaySize(closure.radius * 2.15, closure.radius * 2.15)
+                .setAlpha(1)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.fillStyle(0x180404, 0.82).fillCircle(closure.x, closure.y, closure.radius);
+        this.attackGraphics.lineStyle(7, 0xff6a22, 0.92).strokeCircle(closure.x, closure.y, closure.radius);
+    }
+
+    private advanceMawVisuals(deltaMs: number): void {
+        const visual = this.mawOpenVisual;
+        if (visual === undefined || visual.remainingMs <= 0) {
+            return;
+        }
+        visual.remainingMs = Math.max(0, visual.remainingMs - deltaMs);
+        if (visual.remainingMs === 0) {
+            visual.image.setVisible(false);
+            return;
+        }
+        const progress = 1 - visual.remainingMs / visual.durationMs;
+        visual.image.setAlpha(1 - progress * 0.35);
+    }
+
+    private applyInfernalPulseKnockback(effect: InfernalPulseEffect): void {
+        if (effect.targetId === 0 || effect.knockbackDistance <= 0) {
+            return;
+        }
+        const enemy = this.enemies.find((candidate) => candidate.id === effect.targetId && candidate.hp > 0);
+        if (enemy === undefined) {
+            return;
+        }
+        enemy.image.setPosition(effect.to.x, effect.to.y);
+        enemy.image.body?.updateFromGameObject();
+        this.infernalPulseRuntime.recordKnockback();
+    }
+
+    private showInfernalPulse(radius: number): void {
+        if (this.infernalPulseVisual !== undefined) {
+            this.infernalPulseVisual.remainingMs = infernalPulseVfxDurationMs;
+            this.infernalPulseVisual.radius = radius;
+            this.infernalPulseVisual.image
+                .setPosition(gatePosition.x, gatePosition.y)
+                .setDisplaySize(120, 120)
+                .setAlpha(0.95)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.lineStyle(12, 0xff5a24, 0.9).strokeCircle(gatePosition.x, gatePosition.y, radius);
+    }
+
+    private advanceInfernalPulseVisual(deltaMs: number): void {
+        const visual = this.infernalPulseVisual;
+        if (visual === undefined) {
+            return;
+        }
+        visual.remainingMs = Math.max(0, visual.remainingMs - Math.max(0, deltaMs));
+        if (visual.remainingMs <= 0) {
+            visual.image.setVisible(false);
+            return;
+        }
+        const progress = 1 - visual.remainingMs / infernalPulseVfxDurationMs;
+        const diameter = 120 + (visual.radius * 2 - 120) * progress;
+        visual.image.setDisplaySize(diameter, diameter).setAlpha(0.95 * (1 - progress));
+    }
+
+    private resolveFlamesOfRetaliation(attackerIds: readonly number[], activeTimeMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.flames_of_retaliation ?? 0;
+        const bursts = this.flamesOfRetaliationRuntime.resolveApprovedGateHits(
+            attackerIds,
+            activeTimeMs,
+            rank,
+            gateFortifications.ascended,
+            this.getFlamesOfRetaliationTargets(),
+        );
+        for (const burst of bursts) {
+            for (const hit of burst.hits) {
+                this.applyGateDamage(hit);
+            }
+            this.showRetaliationBurst(burst);
+            if (this.developmentM52Smoke && !this.developmentM52SmokeReported) {
+                this.developmentM52SmokeReported = true;
+                console.info("[M52_SMOKE]", JSON.stringify({
+                    event: "retaliation",
+                    attackerId: burst.attackerId,
+                    sourceId: burst.hits[0]?.sourceId,
+                    damage: burst.hits.map((hit) => hit.damage),
+                    burstVisible: this.retaliationBurstVisuals.some(({ image }) => image.visible),
+                }));
+            }
+        }
+    }
+
+    private getFlamesOfRetaliationTargets(): readonly FlamesOfRetaliationTarget[] {
+        return [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+            }]),
+        ];
+    }
+
+    private showRetaliationBurst(burst: FlamesOfRetaliationBurst): void {
+        const diameter = Math.max(88, burst.splashRadius * 2);
+        const visual = this.retaliationBurstVisuals.find((candidate) => candidate.remainingMs <= 0);
+        if (visual !== undefined) {
+            visual.remainingMs = retaliationBurstVfxDurationMs;
+            visual.diameter = diameter;
+            visual.image.setPosition(burst.x, burst.y)
+                .setDisplaySize(diameter * 0.45, diameter * 0.45)
+                .setAlpha(0.92)
+                .setVisible(true);
+        } else if (this.proceduralArt) {
+            this.attackGraphics.fillStyle(0xff4a18, 0.35).fillCircle(burst.x, burst.y, diameter / 2);
+        }
+    }
+
+    private advanceRetaliationBurstVisuals(deltaMs: number): void {
+        for (const visual of this.retaliationBurstVisuals) {
+            visual.remainingMs = Math.max(0, visual.remainingMs - deltaMs);
+            if (visual.remainingMs <= 0) {
+                visual.image.setVisible(false);
+                continue;
+            }
+            const progress = 1 - visual.remainingMs / retaliationBurstVfxDurationMs;
+            const size = visual.diameter * (0.45 + progress * 0.75);
+            visual.image.setDisplaySize(size, size).setAlpha(0.92 * (1 - progress));
+        }
+    }
+
+    private applyChainsOfDamnationControl(effect: ChainsOfDamnationEffect): void {
+        if (effect.targetId === 0) {
+            return;
+        }
+        const enemy = this.enemies.find((candidate) => candidate.id === effect.targetId && candidate.hp > 0);
+        if (enemy === undefined) {
+            return;
+        }
+        if (effect.pullDistance > 0) {
+            enemy.image.setPosition(effect.to.x, effect.to.y);
+            enemy.image.body?.updateFromGameObject();
+            this.chainsOfDamnationRuntime.recordPull();
+        }
+        if (effect.slowDurationMs > 0) {
+            const slow = refreshChainsSlow({
+                speedMultiplier: enemy.gateSlowMultiplier,
+                remainingMs: enemy.gateSlowRemainingMs,
+            }, effect.speedMultiplier, effect.slowDurationMs);
+            enemy.gateSlowMultiplier = slow.speedMultiplier;
+            enemy.gateSlowRemainingMs = slow.remainingMs;
+        }
+    }
+
+    private showChainsOfDamnation(effect: ChainsOfDamnationEffect): void {
+        const angle = Math.atan2(effect.to.y - effect.from.y, effect.to.x - effect.from.x);
+        const distance = Math.hypot(effect.to.x - effect.from.x, effect.to.y - effect.from.y);
+        const visual = this.chainsOfDamnationVisuals.find((candidate) => candidate.remainingMs <= 0);
+        if (visual !== undefined) {
+            visual.remainingMs = chainsOfDamnationVfxDurationMs;
+            visual.segment.setPosition(
+                (effect.from.x + effect.to.x) / 2,
+                (effect.from.y + effect.to.y) / 2,
+            ).setDisplaySize(Math.max(1, distance), 22)
+                .setRotation(angle)
+                .setAlpha(0.95)
+                .setVisible(true);
+            visual.hook.setPosition(effect.to.x, effect.to.y)
+                .setRotation(angle)
+                .setAlpha(1)
+                .setVisible(true);
+            return;
+        }
+        if (this.proceduralArt) {
+            this.attackGraphics.lineStyle(7, 0xc7a36a, 0.9)
+                .lineBetween(effect.from.x, effect.from.y, effect.to.x, effect.to.y);
+            this.attackGraphics.fillStyle(0xe0c38e, 0.9).fillCircle(effect.to.x, effect.to.y, 8);
+        }
+    }
+
+    private advanceChainsOfDamnationVisuals(deltaMs: number): void {
+        for (const visual of this.chainsOfDamnationVisuals) {
+            visual.remainingMs = Math.max(0, visual.remainingMs - deltaMs);
+            const visible = visual.remainingMs > 0;
+            visual.segment.setVisible(visible);
+            visual.hook.setVisible(visible);
+            if (visible) {
+                const alpha = visual.remainingMs / chainsOfDamnationVfxDurationMs;
+                visual.segment.setAlpha(alpha * 0.95);
+                visual.hook.setAlpha(alpha);
+            }
+        }
+    }
+
+    private renderSoulFurnaceDeath(position: { readonly x: number; readonly y: number }): void {
+        const visual = this.soulWispVisuals.find((candidate) => candidate.remainingMs <= 0)
+            ?? (this.soulWispVisuals.length === 0 ? undefined
+                : this.soulWispVisuals.reduce((oldest, candidate) => candidate.remainingMs < oldest.remainingMs
+                    ? candidate : oldest));
+        if (visual === undefined) {
+            return;
+        }
+        visual.from = { x: position.x, y: position.y };
+        visual.remainingMs = soulWispVfxDurationMs;
+        visual.image
+            .setPosition(position.x, position.y)
+            .setAlpha(1)
+            .setScale(0.2)
+            .setVisible(true);
+    }
+
+    private advanceSoulFurnaceVisuals(deltaMs: number): void {
+        const snapshot = this.session.getSnapshot();
+        const wardHp = snapshot.gateFortifications.soulWardHp;
+        const wardCap = snapshot.gateFortifications.soulWardMaxHp;
+        const wardRatio = wardCap > 0 ? Math.min(1, wardHp / wardCap) : 0;
+        if (this.soulWardVisual !== undefined) {
+            this.soulWardVisual
+                .setAlpha(0.32 + wardRatio * 0.58)
+                .setVisible(wardHp > 0);
+        } else if (wardHp > 0) {
+            this.attackGraphics.lineStyle(8, 0x6df5ff, 0.35 + wardRatio * 0.45)
+                .strokeCircle(gatePosition.x, gatePosition.y, 194);
+        }
+
+        const safeDeltaMs = Number.isFinite(deltaMs) ? Math.max(0, deltaMs) : 0;
+        for (const visual of this.soulWispVisuals) {
+            visual.remainingMs = Math.max(0, visual.remainingMs - safeDeltaMs);
+            const visible = visual.remainingMs > 0;
+            visual.image.setVisible(visible);
+            if (!visible) {
+                continue;
+            }
+            const progress = 1 - visual.remainingMs / soulWispVfxDurationMs;
+            visual.image
+                .setPosition(
+                    Phaser.Math.Linear(visual.from.x, gatePosition.x, progress),
+                    Phaser.Math.Linear(visual.from.y, gatePosition.y, progress),
+                )
+                .setScale(0.2 + Math.sin(progress * Math.PI) * 0.18)
+                .setAlpha(1 - progress * 0.65);
+        }
+    }
+
+    private applyGateDamage(
+        hit: GateDamageHit & Partial<Pick<
+            HellfireMoatHit | InfernalArtilleryHit | ChainsOfDamnationHit | FlamesOfRetaliationHit | InfernalPulseHit
+                | DemonicBattlementsHit | MawBeneathGateHit,
+            "kind"
+        >>,
+    ): void {
+        if (hit.targetId === 0) {
+            const gabriel = this.gabriel;
+            if (gabriel === undefined || gabriel.battle.snapshot.defeated) {
+                return;
+            }
+            const amplifiedDamage = this.resolveBrandDamage(
+                gabriel.image,
+                hit.damage,
+                BrandDamageSource.GateUpgrade,
+                hit.sourceId,
+            );
+            const currentHp = gabriel.battle.snapshot.hp;
+            const amplifiedHit = this.withBrandAttribution(
+                hit,
+                amplifiedDamage,
+                Math.min(currentHp, Math.max(0, hit.damage)),
+            );
+            this.gateRunSummaryState.damage.apply(currentHp, amplifiedHit, (hp, damage) => {
+                this.damageGabriel(damage, false, undefined, "gate");
+                return this.gabriel?.battle.snapshot.hp ?? hp;
+            });
+            this.renderGateDamageHit(gabriel.image, hit.kind);
+            return;
+        }
+
+        const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
+        if (enemy === undefined || enemy.hp <= 0) {
+            return;
+        }
+        const amplifiedDamage = this.resolveBrandDamage(
+            enemy.image,
+            hit.damage,
+            BrandDamageSource.GateUpgrade,
+            hit.sourceId,
+        );
+        const hpWithoutBrand = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+        const resolution = this.gateRunSummaryState.damage.apply(
+            enemy.hp,
+            this.withBrandAttribution(hit, amplifiedDamage, enemy.hp - hpWithoutBrand),
+            (hp, damage) => applyEnemyDamage(enemy.role, hp, damage),
+        );
+        enemy.hp = resolution.hp;
+        enemy.hitFlashMs = Math.max(enemy.hitFlashMs, hit.kind === "burn" ? 100 : 150);
+        if (resolution.killed) {
+            enemy.deathProvenance = hit.sourceId === "gate_artillery"
+                ? "gateArtillery"
+                : hit.sourceId === "gate_chains" ? "gateChains"
+                    : hit.sourceId === "gate_retaliation" ? "gateRetaliation"
+                        : hit.sourceId === "gate_pulse" ? "gatePulse"
+                            : hit.sourceId === "gate_battlements" ? "gateBattlements"
+                                : hit.sourceId === "gate_maw" ? "gateMaw"
+                                    : hit.sourceId === "gate_brand_explosion" ? "gateBrandExplosion" : "gateMoat";
+        }
+        this.renderGateDamageHit(enemy.image, hit.kind);
+    }
+
+    private resolveBrandDamage(
+        target: { readonly x: number; readonly y: number },
+        damage: number,
+        source: BrandDamageSource,
+        sourceId?: GateDamageSourceId,
+    ): number {
+        return resolveBrandOfRuinDamage(
+            this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0,
+            gateBounds,
+            target,
+            { damage, source, ...(sourceId === undefined ? {} : { sourceId }) },
+        );
+    }
+
+    private withBrandAttribution<Hit extends GateDamageHit>(
+        hit: Hit,
+        amplifiedDamage: number,
+        baseDamageDealt: number,
+    ): Hit {
+        const bonusDamage = Math.max(0, amplifiedDamage - hit.damage);
+        return {
+            ...hit,
+            damage: amplifiedDamage,
+            ...(bonusDamage > 0
+                ? { bonusSourceId: "gate_brand_amplification" as const, baseDamageDealt }
+                : {}),
+        };
+    }
+
+    private applyLeviathanDamage(
+        enemy: EnemyEntity,
+        damage: number,
+        ignoresArmor = false,
+        source: BrandDamageSource.LeviathanDirect | BrandDamageSource.LeviathanAutonomous
+            = BrandDamageSource.LeviathanAutonomous,
+    ): number {
+        const resolvedDamage = this.resolveBrandDamage(enemy.image, damage, source);
+        const hpWithoutBrand = applyEnemyDamage(enemy.role, enemy.hp, damage, ignoresArmor);
+        const hp = applyEnemyDamage(
+            enemy.role,
+            enemy.hp,
+            resolvedDamage,
+            ignoresArmor,
+        );
+        this.gateRunSummaryState.damage.recordAttributedDamage(
+            "gate_brand_amplification",
+            Math.max(0, hpWithoutBrand - hp),
+        );
+        return hp;
+    }
+
+    private resolveBrandOfRuinExplosions(activeTimeMs: number): void {
+        const gateFortifications = this.session.getSnapshot().gateFortifications;
+        const rank = gateFortifications.upgrades.brand_of_ruin ?? 0;
+        if (rank === 0 || !gateFortifications.ascended) {
+            return;
+        }
+        const deaths = this.enemies
+            .filter((enemy) => enemy.hp <= 0)
+            .sort((left, right) => left.id - right.id);
+        if (deaths.length === 0) {
+            return;
+        }
+        const targets = [
+            ...this.enemies.map((enemy) => ({
+                id: enemy.id,
+                x: enemy.image.x,
+                y: enemy.image.y,
+                hp: enemy.hp,
+            })),
+            ...(this.gabriel === undefined ? [] : [{
+                id: 0,
+                x: this.gabriel.image.x,
+                y: this.gabriel.image.y,
+                hp: this.gabriel.battle.snapshot.hp,
+            }]),
+        ];
+        for (const enemy of deaths) {
+            const explosion = this.brandOfRuinRuntime.tryExplode(
+                activeTimeMs,
+                rank,
+                true,
+                gateBounds,
+                { id: enemy.id, x: enemy.image.x, y: enemy.image.y, hp: enemy.hp },
+                enemy.deathProvenance === "gateBrandExplosion" ? "gate_brand_explosion" : undefined,
+                targets,
+            );
+            if (explosion === undefined) {
+                continue;
+            }
+            for (const hit of explosion.hits) {
+                this.applyGateDamage(hit);
+            }
+            this.attackGraphics.fillStyle(0xe03b2f, 0.3)
+                .fillCircle(explosion.x, explosion.y, explosion.radius);
+            this.attackGraphics.lineStyle(5, 0xffb13b, 0.88)
+                .strokeCircle(explosion.x, explosion.y, explosion.radius);
+            if (this.developmentM56Smoke && !this.developmentM56SmokeReported) {
+                this.developmentM56SmokeReported = true;
+                console.info("[M56_SMOKE]", JSON.stringify({
+                    event: "brand-of-ruin",
+                    sourceId: "gate_brand_explosion",
+                    hitCount: explosion.hits.length,
+                    damage: explosion.hits[0]?.damage ?? 0,
+                    radius: explosion.radius,
+                    markRasterVisible: this.brandOfRuinMarkVisuals.some((visual) => visual.visible),
+                }));
+            }
+            break;
+        }
+    }
+
+    private syncBrandOfRuinMarks(): void {
+        if (this.brandOfRuinMarkVisuals.length === 0) {
+            return;
+        }
+        const rank = this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0;
+        if (rank === 0) {
+            return;
+        }
+        const targets = [
+            ...this.enemies
+                .filter((enemy) => enemy.hp > 0)
+                .map((enemy) => ({ point: enemy.image, size: 54 })),
+            ...(this.gabriel === undefined || this.gabriel.battle.snapshot.defeated
+                ? []
+                : [{ point: this.gabriel.image, size: 82 }]),
+        ].filter(({ point }) => isBrandOfRuinMarked(rank, gateBounds, point));
+        for (let index = 0; index < this.brandOfRuinMarkVisuals.length; index += 1) {
+            const visual = this.brandOfRuinMarkVisuals[index]!;
+            const target = targets[index];
+            if (target === undefined) {
+                visual.setVisible(false);
+                continue;
+            }
+            visual.setPosition(target.point.x, target.point.y - target.size * 0.45)
+                .setDisplaySize(target.size, target.size)
+                .setAlpha(0.72)
+                .setVisible(true);
+        }
+    }
+
+    private renderHellfireMoat(rank: 0 | 1 | 2 | 3, ascended: boolean): void {
+        if (rank === 0) {
+            this.hellfireMoatVisual?.setVisible(false);
+            return;
+        }
+        const profile = getHellfireMoatProfile(rank, ascended);
+        const diameter = gateBodyContract.width + profile.radius * 2;
+        if (this.hellfireMoatVisual !== undefined) {
+            this.hellfireMoatVisual
+                .setDisplaySize(diameter, diameter)
+                .setAlpha(ascended ? 0.82 : 0.66 + rank * 0.05)
+                .setVisible(true);
+            return;
+        }
+        this.attackGraphics.fillStyle(0x8f210e, 0.13 + rank * 0.03)
+            .fillRoundedRect(
+                gateBounds.x - gateBounds.width / 2 - profile.radius,
+                gateBounds.y - gateBounds.height / 2 - profile.radius,
+                gateBounds.width + profile.radius * 2,
+                gateBounds.height + profile.radius * 2,
+                profile.radius,
+            );
+        this.attackGraphics.lineStyle(5 + rank, ascended ? 0xffb02e : 0xe4471c, 0.75)
+            .strokeRoundedRect(
+                gateBounds.x - gateBounds.width / 2 - profile.radius,
+                gateBounds.y - gateBounds.height / 2 - profile.radius,
+                gateBounds.width + profile.radius * 2,
+                gateBounds.height + profile.radius * 2,
+                profile.radius,
+            );
+    }
+
+    private renderGateDamageHit(
+        target: { readonly x: number; readonly y: number },
+        kind: HellfireMoatHit["kind"] | InfernalArtilleryHit["kind"] | ChainsOfDamnationHit["kind"]
+            | FlamesOfRetaliationHit["kind"] | InfernalPulseHit["kind"] | DemonicBattlementsHit["kind"]
+            | MawBeneathGateHit["kind"] | undefined,
+    ): void {
+        const isBurn = kind === "burn" || kind === "retaliation-burn";
+        const radius = isBurn ? 12 : kind?.startsWith("artillery") ? 14 : kind?.startsWith("battlements") ? 13
+            : kind?.startsWith("maw") ? 20
+            : kind === "chains" ? 16
+            : kind === "pulse" ? 20 : 18;
+        const color = kind?.startsWith("artillery") ? 0xffc247 : kind?.startsWith("battlements") ? 0xff9e2f
+            : kind?.startsWith("maw") ? 0xb92916
+            : kind === "chains" ? 0xd7b47a
+            : kind === "pulse" ? 0xff6a28 : isBurn ? 0xff8c24 : 0xff4c18;
+        this.attackGraphics.fillStyle(color, isBurn ? 0.42 : 0.3)
+            .fillCircle(target.x, target.y, radius);
+    }
+
+    private renderInfernalArtilleryProjectiles(
+        projectiles: readonly { readonly slot: number; readonly x: number; readonly y: number;
+            readonly targetX: number; readonly targetY: number }[],
+    ): void {
+        for (const visual of this.infernalArtilleryProjectileVisuals) {
+            visual.setVisible(false);
+        }
+        for (const projectile of projectiles) {
+            const visual = this.infernalArtilleryProjectileVisuals[projectile.slot];
+            if (visual !== undefined) {
+                visual.setPosition(projectile.x, projectile.y)
+                    .setRotation(Math.atan2(projectile.targetY - projectile.y, projectile.targetX - projectile.x))
+                    .setVisible(true);
+            } else if (this.proceduralArt) {
+                this.attackGraphics.fillStyle(0xff8a24, 0.92).fillCircle(projectile.x, projectile.y, 10);
+            }
+        }
+    }
+
+    private showInfernalArtilleryImpact(impact: InfernalArtilleryImpact): void {
+        const visual = this.infernalArtilleryImpactVisuals.find((candidate) => candidate.remainingMs <= 0);
+        if (visual !== undefined) {
+            visual.remainingMs = infernalArtilleryImpactVfxDurationMs;
+            visual.image.setPosition(impact.x, impact.y)
+                .setDisplaySize(impact.radius * 2, impact.radius * 2)
+                .setAlpha(0.9)
+                .setVisible(true);
+        } else if (this.proceduralArt) {
+            this.attackGraphics.fillStyle(0xff6b1a, 0.32).fillCircle(impact.x, impact.y, impact.radius);
+            this.attackGraphics.lineStyle(4, 0xffc247, 0.74).strokeCircle(impact.x, impact.y, impact.radius);
+        }
+    }
+
+    private advanceInfernalArtilleryImpactVisuals(deltaMs: number): void {
+        for (const visual of this.infernalArtilleryImpactVisuals) {
+            visual.remainingMs = Math.max(0, visual.remainingMs - deltaMs);
+            visual.image.setVisible(visual.remainingMs > 0);
+            if (visual.remainingMs > 0) {
+                visual.image.setAlpha(0.9 * visual.remainingMs / infernalArtilleryImpactVfxDurationMs);
+            }
+        }
+    }
+
+    private getInfernalArtilleryPoolCapacity(): number {
+        return Math.max(4, Math.floor(this.performanceProfile.enemyProjectileLimit / 16));
+    }
+
+    private renderHellwatchers(
+        guardians: readonly HellwatcherState[],
+        targets: readonly { readonly id: number; readonly x: number; readonly y: number }[],
+    ): void {
+        for (const visual of this.hellwatcherVisuals) {
+            visual.setVisible(false);
+        }
+        for (const guardian of guardians) {
+            const target = targets.find((candidate) => candidate.id === guardian.targetId);
+            const rotation = target === undefined ? 0 : Math.atan2(target.y - guardian.y, target.x - guardian.x) + Math.PI / 2;
+            const visual = this.hellwatcherVisuals[guardian.index];
+            if (visual !== undefined) {
+                visual.setPosition(guardian.x, guardian.y).setRotation(rotation).setVisible(true);
+            } else if (this.proceduralArt) {
+                this.attackGraphics.fillStyle(0x9d2424, 0.92).fillCircle(guardian.x, guardian.y, 22);
+                this.attackGraphics.lineStyle(4, 0xffbb55, 0.85)
+                    .lineBetween(guardian.x, guardian.y, guardian.x + Math.cos(rotation - Math.PI / 2) * 28,
+                        guardian.y + Math.sin(rotation - Math.PI / 2) * 28);
+            }
+        }
+    }
+
+    private renderHellwatcherBolts(
+        bolts: readonly { readonly slot: number; readonly x: number; readonly y: number;
+            readonly targetX: number; readonly targetY: number }[],
+    ): void {
+        for (const visual of this.hellwatcherBoltVisuals) {
+            visual.setVisible(false);
+        }
+        for (const bolt of bolts) {
+            const visual = this.hellwatcherBoltVisuals[bolt.slot];
+            if (visual !== undefined) {
+                visual.setPosition(bolt.x, bolt.y)
+                    .setRotation(Math.atan2(bolt.targetY - bolt.y, bolt.targetX - bolt.x))
+                    .setVisible(true);
+            } else if (this.proceduralArt) {
+                this.attackGraphics.fillStyle(0xffb22e, 0.95).fillCircle(bolt.x, bolt.y, 7);
+            }
+        }
+    }
+
+    private getDemonicBattlementsPoolCapacity(): number {
+        return Math.max(4, Math.floor(this.performanceProfile.enemyProjectileLimit / 16));
+    }
+
+    private installDevelopmentM49Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM49Smoke) {
+            return;
+        }
+        this.spawnEnemy("siege-engine", gatePosition.x + 360, gatePosition.y);
+        this.spawnEnemy("paladin", gatePosition.x + 390, gatePosition.y + 60);
+    }
+
+    private installDevelopmentM50Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM50Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x + 260, gatePosition.y);
+        this.spawnEnemy("templar", gatePosition.x + 275, gatePosition.y + 30);
+        this.spawnEnemy("crusader", gatePosition.x - 270, gatePosition.y - 35);
+    }
+
+    private installDevelopmentM51Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM51Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x + 250, gatePosition.y).hp = 0;
+    }
+
+    private installDevelopmentM52Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM52Smoke) {
+            return;
+        }
+        this.spawnEnemy("longbowman", gatePosition.x, gatePosition.y - 500);
+        this.spawnEnemy("penitent", gatePosition.x + 35, gatePosition.y - 500);
+    }
+
+    private installDevelopmentM53Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM53Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x + 180, gatePosition.y);
+        this.spawnEnemy("templar", gatePosition.x, gatePosition.y + 200);
+    }
+
+    private installDevelopmentM54Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM54Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x - 120, gatePosition.y - 200);
+        this.spawnEnemy("templar", gatePosition.x + 120, gatePosition.y - 200);
+        this.spawnEnemy("crusader", gatePosition.x + 135, gatePosition.y - 180);
+    }
+
+    private installDevelopmentM55Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM55Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x + 190, gatePosition.y);
+        this.spawnEnemy("crusader", gatePosition.x + 190, gatePosition.y + 30);
+    }
+
+    private installDevelopmentM56Smoke(): void {
+        if (!import.meta.env.DEV || !this.developmentM56Smoke) {
+            return;
+        }
+        this.spawnEnemy("penitent", gatePosition.x, gatePosition.y + 170).hp = 32;
+        this.spawnEnemy("penitent", gatePosition.x + 35, gatePosition.y + 170);
+    }
+
     private performDevour(): void {
         const rank = this.session.getUpgradeRank("devouring-maw");
         const profile = getDevourProfile(rank);
@@ -875,13 +2389,13 @@ export class RunScene extends Phaser.Scene {
         const devouredEnemies: EnemyEntity[] = [];
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage, hit.executed);
+                this.damageGabriel(hit.damage, hit.executed, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
                 const devoured = enemy.hp > 0 && hit.executed;
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, hit.executed);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, hit.executed, BrandDamageSource.LeviathanDirect);
                 enemy.hitFlashMs = 180;
                 if (devoured) {
                     devouredEnemies.push(enemy);
@@ -923,7 +2437,7 @@ export class RunScene extends Phaser.Scene {
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
                 enemy.hitFlashMs = 150;
             }
         }
@@ -961,7 +2475,7 @@ export class RunScene extends Phaser.Scene {
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
                 enemy.hitFlashMs = 130;
                 this.attackGraphics.lineStyle(7, 0xc83648, 0.86).lineBetween(
                     this.leviathan.x,
@@ -1034,7 +2548,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
             enemy.hitFlashMs = 150;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = "infernalSpines";
@@ -1085,7 +2599,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
             enemy.broodInfected ||= hit.infects;
             enemy.hitFlashMs = 130;
             if (enemy.hp <= 0) {
@@ -1102,7 +2616,7 @@ export class RunScene extends Phaser.Scene {
                 if (enemy === undefined || enemy.hp <= 0) {
                     continue;
                 }
-                enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
                 enemy.hitFlashMs = 180;
                 if (enemy.hp <= 0) {
                     enemy.deathProvenance = "broodExplosion";
@@ -1186,7 +2700,7 @@ export class RunScene extends Phaser.Scene {
                 hasFeedingTentacles,
                 hasTentacledBrood,
             );
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, resolution.damage, resolution.devoured);
+            enemy.hp = this.applyLeviathanDamage(enemy, resolution.damage, resolution.devoured);
             enemy.broodInfected ||= resolution.infected;
             enemy.hitFlashMs = isBeneath ? 260 : 160;
             enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
@@ -1299,7 +2813,7 @@ export class RunScene extends Phaser.Scene {
             leviathanAttackRange * this.getSpecializationRangeMultiplier(),
         );
         if (target?.id === 0 && this.gabriel !== undefined) {
-            this.damageGabriel(30);
+            this.damageGabriel(30, false, undefined, "build", BrandDamageSource.LeviathanDirect);
             this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
                 this.leviathan.x,
                 this.leviathan.y,
@@ -1314,7 +2828,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
 
-        enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, 30);
+        enemy.hp = this.applyLeviathanDamage(enemy, 30, false, BrandDamageSource.LeviathanDirect);
         enemy.hitFlashMs = 120;
         this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
             this.leviathan.x,
@@ -1335,7 +2849,8 @@ export class RunScene extends Phaser.Scene {
     ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
         const corruptionSpeedMultiplier = this.getEnemyCorruptionSpeedMultiplier(enemy, activeTimeMs);
-        const effectiveSpeedMultiplier = phaseSpeedMultiplier * corruptionSpeedMultiplier;
+        const effectiveSpeedMultiplier = phaseSpeedMultiplier * corruptionSpeedMultiplier
+            * enemy.gateSlowMultiplier;
         const supportMultipliers = resolveEnemySupportMultipliers([
             {
                 remainingMs: enemy.priestSupportBuffMs,
@@ -1415,7 +2930,7 @@ export class RunScene extends Phaser.Scene {
             if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, definition.attackRange)) {
                 return [];
             }
-            return [{ target: "gate", damage: definition.gateDamage }];
+            return [{ target: "gate", damage: definition.gateDamage, attackerId: enemy.id }];
         } else if (!this.isLeviathanProtected(activeTimeMs)) {
             this.leviathanProtectionMs = 280;
             return [{ target: "leviathan", damage: definition.leviathanDamage }];
@@ -1680,7 +3195,7 @@ export class RunScene extends Phaser.Scene {
             this.leviathanProtectionMs = 280;
         }
         return [
-            { target: "gate", damage: impact.gateDamage },
+            { target: "gate", damage: impact.gateDamage, attackerId: enemy.id },
             ...(hitsLeviathan
                 ? [{ target: "leviathan" as const, damage: impact.leviathanDamage }]
                 : []),
@@ -1805,7 +3320,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, true);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, true);
             enemy.hitFlashMs = 80;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = "corruptionFire";
@@ -1865,7 +3380,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, hit.damage, true);
+            enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, true);
             enemy.image.setPosition(enemy.image.x + hit.pull.x, enemy.image.y + hit.pull.y);
             enemy.hitFlashMs = 150;
             if (enemy.hp <= 0) {
@@ -1935,7 +3450,15 @@ export class RunScene extends Phaser.Scene {
 
     private updateSpawns(): void {
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        const update = this.crusadeDirector.advance(activeTimeMs);
+        const update = this.crusadeDirector.prepareAdvance(activeTimeMs);
+        this.applyCrusadeDirectorUpdate(update);
+        if (update.preparedTransition !== undefined) {
+            this.openGateDraft(update.preparedTransition.phase.name);
+        }
+    }
+
+    private applyCrusadeDirectorUpdate(update: CrusadeDirectorUpdate): void {
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         if (update.announcement !== undefined) {
             this.game.events.emit(gameEvents.crusadePhaseAnnounced, { name: update.announcement });
             this.emitAudioCue("phase-change");
@@ -1967,10 +3490,95 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
+    private openGateDraft(phaseName: string): void {
+        if (!this.session.prepareGateDraft()) {
+            this.commitPreparedPhase();
+            return;
+        }
+        this.phaseModalQueue.enqueue("gateDraft");
+        this.pauseReasons.set("gateDraft", true);
+        const payload: GateDraftOfferPayload = { cards: this.session.getGateDraftOffer(), phaseName };
+        this.registry.set(registryKeys.gateDraftOffer, payload);
+        this.game.events.emit(gameEvents.gateDraftOfferChanged, payload);
+        this.emitAudioCue("gate-draft");
+        this.applyPauseState();
+    }
+
+    private readonly handleGateUpgradeChosen = (upgradeId: string): void => {
+        if (!this.session.chooseGateUpgrade(upgradeId)) {
+            return;
+        }
+        this.gateDraftSelectionHandoff.begin();
+        this.registry.remove(registryKeys.gateDraftOffer);
+        this.game.events.emit(gameEvents.gateDraftOfferChanged, { cards: [], phaseName: "" });
+    };
+
+    private readonly handleGateDraftSelectionCompleted = (): void => {
+        if (!this.gateDraftSelectionHandoff.complete(this.phaseModalQueue.next)) {
+            return;
+        }
+        this.phaseModalQueue.complete("gateDraft");
+        this.continuePhaseModalQueue();
+    };
+
+    private continuePhaseModalQueue(): void {
+        if (hasRunEnded(this.session.getResult())) {
+            this.phaseModalQueue.clear();
+            this.crusadeDirector.cancelPreparedTransition();
+            return;
+        }
+        const snapshot = this.session.getSnapshot();
+        this.phaseModalQueue.synchronize({
+            corruptionChoice: snapshot.corruption.pendingChoice,
+            transformationCount: this.transformationRecoveryQueue.size,
+            levelUp: snapshot.phase === "levelUp",
+            notification: this.pendingGateAscension || this.pendingUpgradeUnlock !== undefined,
+        });
+
+        const next = this.phaseModalQueue.next;
+        if (next === "corruptionChoice") {
+            this.openCorruptionChoice();
+            return;
+        }
+        if (next === "levelUp") {
+            this.openUpgradeChoice();
+            return;
+        }
+        if (next === "transformation") {
+            this.phaseModalQueue.completeTransformation(this.transformationRecoveryQueue.size);
+            this.applyPauseState();
+            this.continuePhaseModalQueue();
+            return;
+        }
+        if (next === "notification") {
+            if (this.pendingGateAscension) {
+                this.openGateAscension(true);
+                return;
+            }
+            this.flushPendingUpgradeUnlock();
+            this.phaseModalQueue.complete("notification");
+            this.continuePhaseModalQueue();
+            return;
+        }
+        if (next === undefined) {
+            this.commitPreparedPhase();
+        }
+    }
+
+    private commitPreparedPhase(): void {
+        const committed = this.crusadeDirector.commitPreparedTransition();
+        if (committed !== undefined && !hasRunEnded(this.session.getResult())) {
+            this.applyCrusadeDirectorUpdate(committed);
+        }
+        this.pauseReasons.set("gateDraft", false);
+        this.applyPauseState();
+    }
+
     private spawnGabrielIfDue(): void {
         if (this.gabriel !== undefined || this.session.getSnapshot().activeTimeMs < gabrielSpawnTimeMs) {
             return;
         }
+        this.gateRunSummaryState.captureGateHpAtGabriel(this.session.getSnapshot().gateHp);
         const image = this.physics.add.image(
             gatePosition.x,
             130,
@@ -2161,17 +3769,29 @@ export class RunScene extends Phaser.Scene {
         damage: number,
         execution = false,
         displacement?: { x: number; y: number },
-        source: "build" | "debug" = "build",
+        source: "build" | "gate" | "debug" = "build",
+        buildDamageSource: BrandDamageSource.LeviathanDirect | BrandDamageSource.LeviathanAutonomous
+            = BrandDamageSource.LeviathanAutonomous,
     ): void {
         const gabriel = this.gabriel;
         if (gabriel === undefined) {
             return;
         }
-        if (this.developmentCorruptionPerformance && !this.performanceReported) {
+        if (this.developmentLateGamePerformance && !this.performanceReported) {
             return;
         }
         const previousHp = gabriel.battle.snapshot.hp;
-        const result = gabriel.battle.applyDamage(damage, execution, displacement);
+        const resolvedDamage = source === "build"
+            ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource)
+            : damage;
+        const result = gabriel.battle.applyDamage(resolvedDamage, execution, displacement);
+        if (source === "build") {
+            const baseDamageDealt = Math.min(previousHp, Math.max(0, damage));
+            this.gateRunSummaryState.damage.recordAttributedDamage(
+                "gate_brand_amplification",
+                Math.max(0, previousHp - result.hp - baseDamageDealt),
+            );
+        }
         if (source === "build" && this.isGameplayValidation()) {
             this.scenarioBossBuildDamage += previousHp - result.hp;
         }
@@ -2230,6 +3850,8 @@ export class RunScene extends Phaser.Scene {
             abilityUseCount: 0,
             priestSupportBuffMs: 0,
             gabrielAuraBuffMs: 0,
+            gateSlowRemainingMs: 0,
+            gateSlowMultiplier: 1,
         };
         this.enemies.push(enemy);
         return enemy;
@@ -2496,6 +4118,14 @@ export class RunScene extends Phaser.Scene {
         if (before.ascendantPath === undefined && after.ascendantPath !== undefined) {
             this.emitAudioCue("ascendant");
         }
+        if (this.pauseReasons.has("gateDraft")) {
+            this.pauseReasons.set("levelUp", false);
+            this.registry.remove(registryKeys.upgradeOffer);
+            this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
+            this.phaseModalQueue.complete("levelUp");
+            this.continuePhaseModalQueue();
+            return;
+        }
         if (after.corruption.pendingChoice) {
             this.openCorruptionChoice();
             return;
@@ -2510,10 +4140,16 @@ export class RunScene extends Phaser.Scene {
             this.registry.remove(registryKeys.upgradeOffer);
             this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
         }
-        this.applyPauseState();
         if (!hasNextChoice) {
+            if (this.pendingGateAscension) {
+                this.openGateAscension(false);
+                return;
+            }
+            this.applyPauseState();
             this.flushPendingUpgradeUnlock();
+            return;
         }
+        this.applyPauseState();
     };
 
     private readonly handleCorruptionSpecializationChosen = (specialization: CorruptionSpecialization): void => {
@@ -2524,8 +4160,17 @@ export class RunScene extends Phaser.Scene {
         this.pauseReasons.set("corruptionChoice", false);
         this.registry.remove(registryKeys.corruptionChoice);
         this.game.events.emit(gameEvents.corruptionChoiceChanged, { options: [] });
+        if (this.pauseReasons.has("gateDraft")) {
+            this.phaseModalQueue.complete("corruptionChoice");
+            this.continuePhaseModalQueue();
+            return;
+        }
         if (this.session.getSnapshot().phase === "levelUp") {
             this.openUpgradeChoice();
+            return;
+        }
+        if (this.pendingGateAscension) {
+            this.openGateAscension(false);
             return;
         }
         this.applyPauseState();
@@ -2618,7 +4263,21 @@ export class RunScene extends Phaser.Scene {
             return false;
         }
         const ledger = this.soulLedger.getSnapshot();
-        const result = attachRunSoulSummary(sessionResult, {
+        const gateSnapshot = this.session.getSnapshot().gateFortifications;
+        const gateResult = attachGateRunSummary(sessionResult, createGateRunSummary({
+            upgrades: gateSnapshot.upgrades,
+            damageBySource: this.gateRunSummaryState.damage.getDamageBySource(),
+            soulFurnaceHealing: gateSnapshot.soulFurnaceHealing,
+            soulWardAbsorbed: gateSnapshot.soulWardAbsorbed,
+            enemiesPulled: this.chainsOfDamnationRuntime.getEnemiesPulled(),
+            enemiesKnockedBack: this.infernalPulseRuntime.getEnemiesKnockedBack(),
+            enemiesDevoured: this.mawBeneathGateRuntime.getEnemiesDevoured(),
+            ...(gateSnapshot.ascendedAtMs === undefined ? {} : { ascendedAtMs: gateSnapshot.ascendedAtMs }),
+            ...(this.gateRunSummaryState.getGateHpAtGabriel() === undefined
+                ? {}
+                : { gateHpAtGabriel: this.gateRunSummaryState.getGateHpAtGabriel() }),
+        }));
+        const result = attachRunSoulSummary(gateResult, {
             produced: ledger.soulsProduced,
             collected: ledger.soulsCollected,
             remaining: ledger.soulsCurrentlyOnArena,
@@ -2699,6 +4358,43 @@ export class RunScene extends Phaser.Scene {
         this.game.events.emit(gameEvents.audioCue, cue);
     }
 
+    private syncCorruptionState(coverage: number, bonusState: CorruptionBonusState): void {
+        if (!this.session.updateCorruption(coverage, bonusState)) {
+            return;
+        }
+        this.pendingGateAscension = true;
+    }
+
+    private openGateAscension(usesPhaseQueue: boolean): void {
+        if (!this.pendingGateAscension) {
+            return;
+        }
+        this.pendingGateAscension = false;
+        this.gateAscensionUsesPhaseQueue = usesPhaseQueue;
+        this.pauseReasons.set("gateAscension", true);
+        this.applyPauseState();
+        const snapshot = this.session.getSnapshot();
+        this.game.events.emit(gameEvents.gateAscended, {
+            activeTimeMs: snapshot.gateFortifications.ascendedAtMs ?? snapshot.activeTimeMs,
+        });
+        this.emitAudioCue("gate-ascension");
+    }
+
+    private readonly handleGateAscensionCompleted = (): void => {
+        if (!this.pauseReasons.has("gateAscension")) {
+            return;
+        }
+        this.pauseReasons.set("gateAscension", false);
+        if (this.gateAscensionUsesPhaseQueue) {
+            this.gateAscensionUsesPhaseQueue = false;
+            this.phaseModalQueue.complete("notification");
+            this.continuePhaseModalQueue();
+            return;
+        }
+        this.applyPauseState();
+        this.flushPendingUpgradeUnlock();
+    };
+
     private isGameplayValidation(): boolean {
         return (this.developmentScenarioMode !== undefined
             && getDevelopmentScenarioEvidencePolicy(this.developmentScenarioMode).countsIncomingDamage)
@@ -2715,9 +4411,12 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         if (contract.requiresRepresentativeCorruption) {
+            const gateSnapshot = this.session.getSnapshot().gateFortifications;
             const representativeNow = this.corruptionGrid.coverage >= 0.9
                 && this.gabriel !== undefined
-                && !this.gabriel.battle.snapshot.defeated;
+                && !this.gabriel.battle.snapshot.defeated
+                && (!contract.requiresRepresentativeGate
+                    || (gateSnapshot.ascended && Object.keys(gateSnapshot.upgrades).length === 4));
             if (!monitor.hasSamples && !representativeNow) {
                 return;
             }
@@ -2744,6 +4443,26 @@ export class RunScene extends Phaser.Scene {
                 profile: this.performanceProfile,
                 report,
                 activeObjects,
+                meetsHypothesis: meetsPerformanceMeasurementHypothesis(
+                    mode,
+                    report,
+                    this.performanceProfile.targetFps,
+                    this.performanceRepresentativeThroughout,
+                ),
+            }));
+            return;
+        }
+        if (mode === "gate") {
+            const gateFortifications = this.session.getSnapshot().gateFortifications;
+            console.info("[M59_PERF]", JSON.stringify({
+                methodology: "30 sekund aktywnych klatek końcówki z Gabrielem, >=90% Corruption i czterema aktywnymi fortyfikacjami; pauzy pominięte",
+                profile: this.performanceProfile,
+                report,
+                activeObjects,
+                gateFortifications,
+                corruptionCoverage: this.corruptionGrid.coverage,
+                gabrielActive: this.gabriel !== undefined,
+                representativeStateThroughout: this.performanceRepresentativeThroughout,
                 meetsHypothesis: meetsPerformanceMeasurementHypothesis(
                     mode,
                     report,
@@ -2834,9 +4553,8 @@ export class RunScene extends Phaser.Scene {
                 .setMask(mask));
             this.refreshCorruptionArtLayers();
         }
-        this.session.updateCorruption(0, "inactive");
-        if (import.meta.env.DEV
-            && new URLSearchParams(window.location.search).get("measureCorruptionPerformance") === "1") {
+        this.syncCorruptionState(0, "inactive");
+        if (import.meta.env.DEV && this.developmentLateGamePerformance) {
             this.seedCorruptionPerformanceSurface();
         }
     }
@@ -2850,7 +4568,7 @@ export class RunScene extends Phaser.Scene {
                 this.renderCorruptionCell(cell);
             }
         }
-        this.session.updateCorruption(this.corruptionGrid.coverage, "inactive");
+        this.syncCorruptionState(this.corruptionGrid.coverage, "inactive");
         this.session.chooseCorruptionSpecialization("infernal-brood");
         this.refreshCorruptionArtLayers();
     }
@@ -2860,7 +4578,7 @@ export class RunScene extends Phaser.Scene {
         for (const cell of added) {
             this.renderCorruptionCell(cell);
         }
-        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         this.refreshCorruptionArtLayers();
         return added;
     }
@@ -2936,7 +4654,7 @@ export class RunScene extends Phaser.Scene {
         for (const cell of this.corruptionGrid.getCells()) {
             this.renderCorruptionCell(cell);
         }
-        this.session.updateCorruption(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
         this.refreshCorruptionArtLayers();
     }
 
@@ -3152,6 +4870,9 @@ export class RunScene extends Phaser.Scene {
         window.removeEventListener("resize", this.handleOrientationChange);
         this.game.events.off(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.off(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
+        this.game.events.off(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
+        this.game.events.off(gameEvents.gateDraftSelectionCompleted, this.handleGateDraftSelectionCompleted, this);
+        this.game.events.off(gameEvents.gateAscensionCompleted, this.handleGateAscensionCompleted, this);
         for (const key of this.developmentKeys) {
             key.removeAllListeners();
         }
@@ -3162,5 +4883,6 @@ export class RunScene extends Phaser.Scene {
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);
+        this.registry.remove(registryKeys.gateDraftOffer);
     }
 }

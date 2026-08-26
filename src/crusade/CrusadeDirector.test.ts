@@ -173,6 +173,62 @@ describe("CrusadeDirector", () => {
         });
     });
 
+    it("przygotowuje granicę bez announcementu i opening wave, a zatwierdza ją dokładnie raz", () => {
+        const director = new CrusadeDirector(new SeededRandom(31));
+        director.prepareAdvance(179_999);
+        const prepared = director.prepareAdvance(180_000);
+
+        expect(prepared.preparedTransition).toMatchObject({
+            startsAtMs: 180_000,
+            phase: { name: "The Consecrated Host" },
+        });
+        expect(prepared.announcement).toBeUndefined();
+        expect(prepared.spawns.some((spawn) => spawn.groupKind === "opening-wave"
+            && spawn.scheduledAtMs === 180_000)).toBe(false);
+        expect(director.prepareAdvance(180_000).spawns).toEqual([]);
+
+        const committed = director.commitPreparedTransition();
+        expect(committed).toMatchObject({
+            announcement: "THE CONSECRATED HOST",
+            phase: { name: "The Consecrated Host" },
+        });
+        expect(committed!.spawns.filter((spawn) => spawn.groupKind === "opening-wave")).toHaveLength(8);
+        expect(director.commitPreparedTransition()).toBeUndefined();
+        expect(director.prepareAdvance(180_000).spawns).toEqual([]);
+    });
+
+    it("przy dużym skoku przygotowuje tylko pierwszą oczekującą granicę", () => {
+        const director = new CrusadeDirector(new SeededRandom(55));
+        const prepared = director.prepareAdvance(800_000);
+
+        expect(prepared.preparedTransition?.startsAtMs).toBe(180_000);
+        expect(prepared.spawns.every((spawn) => spawn.scheduledAtMs < 180_000)).toBe(true);
+    });
+
+    it("przygotowuje i zatwierdza wszystkie cztery granice Gate Draft bez duplikatów", () => {
+        const director = new CrusadeDirector(new SeededRandom(91));
+        const boundaries = [180_000, 360_000, 540_000, 720_000] as const;
+
+        for (const boundaryMs of boundaries) {
+            const prepared = director.prepareAdvance(boundaryMs);
+            expect(prepared.preparedTransition?.startsAtMs).toBe(boundaryMs);
+            expect(prepared.announcement).toBeUndefined();
+            const committed = director.commitPreparedTransition();
+            expect(committed?.announcement).toBeDefined();
+            expect(committed?.spawns.every((spawn) => spawn.scheduledAtMs === boundaryMs)).toBe(true);
+            expect(director.commitPreparedTransition()).toBeUndefined();
+        }
+    });
+
+    it("nie uwalnia przygotowanej fazy po anulowaniu zakończonego runu", () => {
+        const director = new CrusadeDirector(new SeededRandom(92));
+        expect(director.prepareAdvance(180_000).preparedTransition).toBeDefined();
+
+        director.cancelPreparedTransition();
+
+        expect(director.commitPreparedTransition()).toBeUndefined();
+    });
+
     it("wykonuje kontrolowany smoke pełnych sześciu minut aktywnego czasu", () => {
         const schedule = collectSchedule(0x51f15e, Array.from({ length: 3_599 }, (_, index) => (index + 1) * 100));
 

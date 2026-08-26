@@ -35,6 +35,12 @@ export interface CrusadeDirectorUpdate {
     readonly spawns: readonly CrusadeSpawnRequest[];
     readonly phase: CrusadePhaseDefinition;
     readonly announcement?: string;
+    readonly preparedTransition?: CrusadePreparedTransition;
+}
+
+export interface CrusadePreparedTransition {
+    readonly phase: CrusadePhaseDefinition;
+    readonly startsAtMs: number;
 }
 
 interface PopulationGateWindow {
@@ -387,6 +393,7 @@ export class CrusadeDirector {
     private nextPeakIndex = 0;
     private currentPhaseId: CrusadePhaseDefinition["id"] = "first-crusade";
     private lastActiveTimeMs = 0;
+    private preparedOpeningPhaseIndex: number | undefined;
 
     public constructor(
         private readonly random: RandomSource,
@@ -397,12 +404,50 @@ export class CrusadeDirector {
     }
 
     public advance(activeTimeMs: number): CrusadeDirectorUpdate {
+        return this.advanceInternal(activeTimeMs, false);
+    }
+
+    public prepareAdvance(activeTimeMs: number): CrusadeDirectorUpdate {
+        return this.advanceInternal(activeTimeMs, true);
+    }
+
+    public commitPreparedTransition(): CrusadeDirectorUpdate | undefined {
+        const phaseIndex = this.preparedOpeningPhaseIndex;
+        if (phaseIndex === undefined) {
+            return undefined;
+        }
+        const phase = this.phases[phaseIndex]!;
+        this.preparedOpeningPhaseIndex = undefined;
+        this.currentPhaseId = phase.id;
+        this.nextOpeningPhaseIndex = phaseIndex + 1;
+        const spawns = phase.openingWaveSize > 0
+            ? this.createOpeningWave(phase, phase.startTimeMs)
+            : [];
+        if (phase.openingWaveSize > 0) {
+            this.nextRegularGroupAtMs = phase.startTimeMs
+                + (phase.regularDelayAfterOpeningMs ?? this.selectInterval(phase));
+        }
+        return { spawns, phase, announcement: phase.announcement };
+    }
+
+    public cancelPreparedTransition(): void {
+        this.preparedOpeningPhaseIndex = undefined;
+    }
+
+    private advanceInternal(activeTimeMs: number, prepareNamedTransition: boolean): CrusadeDirectorUpdate {
+        const previousPhaseId = this.currentPhaseId;
         const safeActiveTimeMs = Number.isFinite(activeTimeMs)
             ? Math.max(this.lastActiveTimeMs, activeTimeMs)
             : this.lastActiveTimeMs;
-        const phase = getCrusadePhase(safeActiveTimeMs, this.profileId);
+        const scheduledPhase = getCrusadePhase(safeActiveTimeMs, this.profileId);
+        const committedPhase = this.phases.find((phase) => phase.id === this.currentPhaseId) ?? this.phases[0]!;
+        const phase = prepareNamedTransition && this.preparedOpeningPhaseIndex !== undefined
+            ? committedPhase
+            : scheduledPhase;
         const phaseChanged = phase.id !== this.currentPhaseId;
-        this.currentPhaseId = phase.id;
+        if (this.preparedOpeningPhaseIndex === undefined) {
+            this.currentPhaseId = phase.id;
+        }
         this.lastActiveTimeMs = safeActiveTimeMs;
         const spawns: CrusadeSpawnRequest[] = [];
         const scheduleEndMs = this.phases[this.phases.length - 1]!.endTimeMs;
@@ -427,6 +472,10 @@ export class CrusadeDirector {
             }
 
             if (openingAtMs <= regularAtMs) {
+                if (prepareNamedTransition && openingPhase!.startTimeMs > 0 && openingPhase!.openingWaveSize > 0) {
+                    this.preparedOpeningPhaseIndex = this.nextOpeningPhaseIndex;
+                    break;
+                }
                 if (openingPhase!.openingWaveSize > 0) {
                     spawns.push(...this.createOpeningWave(openingPhase!, openingAtMs));
                 }
@@ -445,10 +494,22 @@ export class CrusadeDirector {
             }
         }
 
+        if (this.preparedOpeningPhaseIndex !== undefined) {
+            this.currentPhaseId = previousPhaseId;
+        }
+        const visiblePhase = this.preparedOpeningPhaseIndex === undefined
+            ? phase
+            : this.phases.find((candidate) => candidate.id === previousPhaseId) ?? this.phases[0]!;
         return {
             spawns,
-            phase,
-            ...(phaseChanged ? { announcement: phase.announcement } : {}),
+            phase: visiblePhase,
+            ...(phaseChanged && this.preparedOpeningPhaseIndex === undefined ? { announcement: phase.announcement } : {}),
+            ...(this.preparedOpeningPhaseIndex === undefined ? {} : {
+                preparedTransition: {
+                    phase: this.phases[this.preparedOpeningPhaseIndex]!,
+                    startsAtMs: this.phases[this.preparedOpeningPhaseIndex]!.startTimeMs,
+                },
+            }),
         };
     }
 

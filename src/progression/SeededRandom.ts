@@ -27,7 +27,7 @@ export class SeededRandom {
     }
 }
 
-export const runSeedDomains = ["offers", "crusade", "abilities", "corruption", "spawn"] as const;
+export const runSeedDomains = ["offers", "crusade", "abilities", "corruption", "spawn", "gate"] as const;
 
 export type RunSeedDomain = typeof runSeedDomains[number];
 export type RunSeedSource = "crypto" | "fallback" | "development" | "replay";

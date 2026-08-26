@@ -28,13 +28,14 @@ export function selectPerformanceProfile(maxTouchPoints: number, shortestViewpor
     return maxTouchPoints > 0 || shortestViewportSide < 700 ? performanceProfiles.mobile : performanceProfiles.desktop;
 }
 
-export type PerformanceMeasurementMode = "standard" | "corruption";
+export type PerformanceMeasurementMode = "standard" | "corruption" | "gate";
 
 export interface PerformanceMeasurementContract {
     readonly mode: PerformanceMeasurementMode;
     readonly startAtMs: number;
-    readonly reportTag: "M13_PERF" | "M29_PERF";
+    readonly reportTag: "M13_PERF" | "M29_PERF" | "M59_PERF";
     readonly requiresRepresentativeCorruption: boolean;
+    readonly requiresRepresentativeGate: boolean;
     readonly completion: number | { readonly sampleCount: number };
 }
 
@@ -44,11 +45,16 @@ export const performanceMeasurementContracts: Readonly<Record<
 >> = Object.freeze({
     standard: Object.freeze({
         mode: "standard", startAtMs: 720_000, reportTag: "M13_PERF",
-        requiresRepresentativeCorruption: false, completion: Object.freeze({ sampleCount: 600 }),
+        requiresRepresentativeCorruption: false, requiresRepresentativeGate: false,
+        completion: Object.freeze({ sampleCount: 600 }),
     }),
     corruption: Object.freeze({
         mode: "corruption", startAtMs: 830_000, reportTag: "M29_PERF",
-        requiresRepresentativeCorruption: true, completion: 30_000,
+        requiresRepresentativeCorruption: true, requiresRepresentativeGate: false, completion: 30_000,
+    }),
+    gate: Object.freeze({
+        mode: "gate", startAtMs: 830_000, reportTag: "M59_PERF",
+        requiresRepresentativeCorruption: true, requiresRepresentativeGate: true, completion: 30_000,
     }),
 });
 
@@ -60,6 +66,9 @@ export function resolvePerformanceMeasurementMode(
         return undefined;
     }
     const params = new URLSearchParams(search);
+    if (params.get("measureGatePerformance") === "1") {
+        return "gate";
+    }
     if (params.get("measureCorruptionPerformance") === "1") {
         return "corruption";
     }

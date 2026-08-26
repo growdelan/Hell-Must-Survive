@@ -40,6 +40,421 @@ canvas {
     display: block;
 }
 
+body.gate-draft-active canvas {
+    visibility: hidden;
+    margin: 0 !important;
+}
+
+.gate-draft[hidden] {
+    display: none;
+}
+
+.gate-draft {
+    --gate-draft-accent: #ff9b57;
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: clamp(8px, 1.8vh, 18px);
+    width: 100vw;
+    height: 100dvh;
+    padding:
+        max(12px, var(--safe-area-top, env(safe-area-inset-top, 0)))
+        max(12px, var(--safe-area-right, env(safe-area-inset-right, 0)))
+        max(10px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)))
+        max(12px, var(--safe-area-left, env(safe-area-inset-left, 0)));
+    overflow: hidden;
+    isolation: isolate;
+    background: #080507 var(--gate-draft-background) center center / cover no-repeat;
+}
+
+.gate-draft__shade {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(3, 2, 4, 0.78), rgba(13, 4, 5, 0.65) 38%, rgba(2, 1, 2, 0.86)),
+        radial-gradient(circle at center, transparent 0, rgba(0, 0, 0, 0.58) 78%);
+}
+
+.gate-draft__header {
+    text-align: center;
+    text-shadow: 0 3px 12px #000;
+}
+
+.gate-draft__eyebrow,
+.gate-draft__phase,
+.gate-draft__hint,
+.gate-draft__header h1 {
+    margin: 0;
+}
+
+.gate-draft__eyebrow {
+    color: #e9b777;
+    font-size: clamp(10px, 1.5vw, 14px);
+    font-weight: 800;
+    letter-spacing: 0.22em;
+}
+
+.gate-draft__header h1 {
+    color: #ffe1a1;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(25px, 4vw, 46px);
+    line-height: 1;
+}
+
+.gate-draft__phase {
+    color: #ff9b57;
+    font-size: clamp(11px, 1.5vw, 16px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.gate-draft__cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(10px, 2vw, 24px);
+    width: min(1120px, 100%);
+    min-height: 0;
+    margin: auto;
+}
+
+.gate-draft-card {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(80px, 36%) minmax(0, 1fr);
+    min-width: 0;
+    min-height: 48px;
+    padding: clamp(14px, 2.2vh, 24px);
+    overflow: hidden;
+    border: 2px solid #7a493d;
+    border-radius: 12px;
+    color: #f7edf4;
+    appearance: none;
+    background: linear-gradient(180deg, rgba(45, 16, 13, 0.97), rgba(17, 8, 12, 0.98));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.56);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: opacity 180ms ease, transform 180ms ease, border-color 120ms ease, filter 180ms ease;
+}
+
+.gate-draft-card::after {
+    position: absolute;
+    inset: 0;
+    border: 2px solid transparent;
+    border-radius: inherit;
+    content: "";
+    pointer-events: none;
+}
+
+.gate-draft-card:hover,
+.gate-draft-card:focus-visible,
+.gate-draft-card.is-selected {
+    border-color: #ffd36a;
+    outline: none;
+    transform: translateY(-4px);
+    box-shadow: 0 0 0 3px rgba(255, 155, 87, 0.24), 0 14px 34px rgba(0, 0, 0, 0.65);
+}
+
+.gate-draft-card__frame {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.5;
+    object-fit: fill;
+    pointer-events: none;
+}
+
+.gate-draft-card__icon {
+    z-index: 1;
+    align-self: center;
+    justify-self: center;
+    width: min(132px, 58%);
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 8px #000);
+}
+
+.gate-draft-card__copy {
+    z-index: 3;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(3px, 0.7vh, 8px);
+    text-align: center;
+    text-shadow: 0 2px 5px #000;
+}
+
+.gate-draft-card__topline {
+    display: flex;
+    min-height: 24px;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    font-size: clamp(10px, 1.1vw, 13px);
+    font-weight: 900;
+}
+
+.gate-draft-card__number,
+.gate-draft-card__badge,
+.gate-draft-card__rank {
+    padding: 4px 7px;
+    border: 1px solid rgba(255, 211, 106, 0.55);
+    border-radius: 4px;
+    background: rgba(23, 7, 8, 0.88);
+}
+
+.gate-draft-card__badge {
+    color: var(--gate-draft-accent);
+}
+
+.gate-draft-card__name {
+    color: #ffe1a1;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(17px, 2vw, 25px);
+    line-height: 1;
+}
+
+.gate-draft-card__role {
+    color: #c9a98f;
+    font-size: clamp(9px, 1vw, 12px);
+    font-weight: 700;
+}
+
+.gate-draft-card__description {
+    font-size: clamp(10px, 1.1vw, 13px);
+    line-height: 1.2;
+}
+
+.gate-draft-card__changes {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    color: #ffcf91;
+    font-size: clamp(10px, 1vw, 12px);
+    font-weight: 750;
+    line-height: 1.18;
+}
+
+.gate-draft__hint {
+    min-height: 18px;
+    color: #d8c2ad;
+    font-size: clamp(9px, 1vw, 12px);
+    font-weight: 750;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-shadow: 0 2px 5px #000;
+}
+
+.gate-draft__rune {
+    position: absolute;
+    z-index: 10;
+    top: 50%;
+    left: 50%;
+    width: min(48vmin, 420px);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.3) rotate(-16deg);
+}
+
+.gate-draft__rune.is-visible {
+    animation: gate-rune-flash 550ms ease-out both;
+}
+
+.gate-draft-card.is-chosen {
+    z-index: 4;
+    border-color: #fff0a8;
+    filter: brightness(1.35);
+    transform: translateY(-6px) scale(1.025);
+}
+
+.gate-draft-card.is-dismissed {
+    opacity: 0.12;
+    filter: grayscale(0.85);
+    transform: scale(0.96);
+}
+
+@keyframes gate-rune-flash {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-16deg); }
+    32% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(3deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35) rotate(9deg); }
+}
+
+@media (orientation: portrait), (max-width: 640px) {
+    .gate-draft {
+        gap: 6px;
+        padding:
+            max(7px, var(--safe-area-top, env(safe-area-inset-top, 0)))
+            max(7px, var(--safe-area-right, env(safe-area-inset-right, 0)))
+            max(6px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)))
+            max(7px, var(--safe-area-left, env(safe-area-inset-left, 0)));
+        background-position: center center;
+    }
+
+    .gate-draft__shade {
+        background: linear-gradient(180deg, rgba(3, 2, 4, 0.86), rgba(8, 2, 3, 0.76), rgba(2, 1, 2, 0.9));
+    }
+
+    .gate-draft__eyebrow {
+        font-size: 8px;
+    }
+
+    .gate-draft__header h1 {
+        font-size: 22px;
+    }
+
+    .gate-draft__phase {
+        font-size: 9px;
+    }
+
+    .gate-draft__cards {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+        height: 100%;
+    }
+
+    .gate-draft-card {
+        grid-template: 1fr / 72px minmax(0, 1fr);
+        min-height: 48px;
+        padding: 8px 10px;
+        border-radius: 8px;
+    }
+
+    .gate-draft-card:hover,
+    .gate-draft-card:focus-visible,
+    .gate-draft-card.is-selected {
+        transform: none;
+    }
+
+    .gate-draft-card__icon {
+        grid-column: 1;
+        width: 62px;
+    }
+
+    .gate-draft-card__copy {
+        grid-column: 2;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1px;
+        padding-left: 4px;
+        text-align: left;
+    }
+
+    .gate-draft-card__topline {
+        min-height: 16px;
+        gap: 3px;
+        font-size: 8px;
+    }
+
+    .gate-draft-card__number,
+    .gate-draft-card__badge,
+    .gate-draft-card__rank {
+        padding: 2px 4px;
+    }
+
+    .gate-draft-card__name {
+        font-size: 14px;
+    }
+
+    .gate-draft-card__role,
+    .gate-draft-card__description {
+        display: none;
+    }
+
+    .gate-draft-card__changes {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 7px;
+        width: 100%;
+        font-size: 8px;
+        line-height: 1.12;
+    }
+
+    .gate-draft__hint {
+        min-height: 10px;
+        font-size: 7px;
+    }
+
+    .gate-draft-card.is-chosen {
+        transform: scale(1.01);
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .gate-draft {
+        gap: 5px;
+        padding-top: max(6px, var(--safe-area-top, env(safe-area-inset-top, 0)));
+        padding-bottom: max(5px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)));
+    }
+
+    .gate-draft__eyebrow {
+        font-size: 8px;
+    }
+
+    .gate-draft__header h1 {
+        font-size: 21px;
+    }
+
+    .gate-draft__phase,
+    .gate-draft__hint {
+        font-size: 8px;
+    }
+
+    .gate-draft__cards {
+        gap: 8px;
+    }
+
+    .gate-draft-card {
+        grid-template-rows: 66px minmax(0, 1fr);
+        padding: 7px;
+    }
+
+    .gate-draft-card__icon {
+        width: 60px;
+    }
+
+    .gate-draft-card__copy {
+        gap: 1px;
+    }
+
+    .gate-draft-card__topline {
+        min-height: 18px;
+        font-size: 8px;
+    }
+
+    .gate-draft-card__number,
+    .gate-draft-card__badge,
+    .gate-draft-card__rank {
+        padding: 2px 4px;
+    }
+
+    .gate-draft-card__name {
+        font-size: 15px;
+    }
+
+    .gate-draft-card__role,
+    .gate-draft-card__description {
+        display: none;
+    }
+
+    .gate-draft-card__changes {
+        font-size: 8px;
+        line-height: 1.08;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gate-draft-card {
+        transition-duration: 1ms;
+    }
+}
+
 @media (orientation: portrait) {
     #game {
         background: #07070a;

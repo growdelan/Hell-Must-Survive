@@ -4,6 +4,7 @@ import type { RunSnapshot } from "./run/RunSession";
 import type { UpgradeCard } from "./progression/Upgrades";
 import type { AudioCue } from "./audio/ProceduralAudio";
 import type { CorruptionSpecialization } from "./corruption/CorruptionProgression";
+import type { GateDraftCard } from "./progression/GateDraft";
 
 export const gameEvents = {
     inputSourceChanged: "input-source-changed",
@@ -16,6 +17,11 @@ export const gameEvents = {
     upgradeUnlocked: "upgrade-unlocked",
     corruptionChoiceChanged: "corruption-choice-changed",
     corruptionSpecializationChosen: "corruption-specialization-chosen",
+    gateDraftOfferChanged: "gate-draft-offer-changed",
+    gateUpgradeChosen: "gate-upgrade-chosen",
+    gateDraftSelectionCompleted: "gate-draft-selection-completed",
+    gateAscended: "gate-ascended",
+    gateAscensionCompleted: "gate-ascension-completed",
     crusadePhaseAnnounced: "crusade-phase-announced",
     audioCue: "audio-cue",
 } as const;
@@ -25,6 +31,7 @@ export const registryKeys = {
     runSnapshot: "run-snapshot",
     upgradeOffer: "upgrade-offer",
     corruptionChoice: "corruption-choice",
+    gateDraftOffer: "gate-draft-offer",
 } as const;
 
 export interface PauseChangedPayload {
@@ -47,11 +54,20 @@ export interface CrusadePhaseAnnouncementPayload {
     readonly name: string;
 }
 
+export interface GateAscendedPayload {
+    readonly activeTimeMs: number;
+}
+
 export type AudioCuePayload = AudioCue;
 
 export type RunSnapshotPayload = RunSnapshot;
 export interface UpgradeOfferPayload {
     readonly cards: readonly UpgradeCard[];
+}
+
+export interface GateDraftOfferPayload {
+    readonly cards: readonly GateDraftCard[];
+    readonly phaseName: string;
 }
 
 export interface UpgradeUnlockedPayload {

@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { RunResult } from "../run/RunSession";
+import { attachGateRunSummary, type RunResult } from "../run/RunSession";
 import { availableUpgrades } from "../progression/Upgrades";
-import { getRunResultLines, getRunResultTip, runResultLayout } from "./RunResultPresentation";
+import {
+    getGateRunResultLines,
+    getRunResultLines,
+    getRunResultTip,
+    runResultLayout,
+} from "./RunResultPresentation";
 
 describe("prezentacja wyniku runu", () => {
     it("pokazuje outcome niezależnie, a w szczegółach czas, seed, build, statystyki i oba HP", () => {
@@ -56,6 +61,52 @@ describe("prezentacja wyniku runu", () => {
         expect(lines).toContain("Upgrade'y: brak");
         expect(lines).toContain("Specjalizacja: brak");
         expect(lines).toContain("Souls: brak danych");
+        expect(getGateRunResultLines(result)).toEqual([]);
+    });
+
+    it("pokazuje komplet lokalnych statystyk Wrót i toleruje nieosiągnięte momenty", () => {
+        const result = createResult({
+            gate: {
+                upgrades: { hellfire_moat: 3, soul_furnace: 2, chains_of_damnation: 1 },
+                damageBySource: { hellfire_moat: 123.25, chains_of_damnation: 8 },
+                soulFurnaceHealing: 44.5,
+                soulWardAbsorbed: 21,
+                enemiesPulled: 7,
+                enemiesKnockedBack: 4,
+                enemiesDevoured: 2,
+            },
+        });
+
+        const lines = getGateRunResultLines(result).join("\n");
+        expect(lines).toContain("Hellfire Moat III");
+        expect(lines).toContain("Soul Furnace 0");
+        expect(lines).toContain("leczenie 44.5");
+        expect(lines).toContain("absorpcja 21");
+        expect(lines).toContain("pull 7");
+        expect(lines).toContain("knockback 4");
+        expect(lines).toContain("devour 2");
+        expect(lines).toContain("Ascension 90%: nieosiągnięte");
+        expect(lines).toContain("Gabriel nie wszedł");
+    });
+
+    it("formatuje czas Ascension i HP Wrót przy wejściu Gabriela", () => {
+        const result = createResult({
+            gate: {
+                upgrades: { brand_of_ruin: 1 },
+                damageBySource: { brand_of_ruin: 10 },
+                soulFurnaceHealing: 0,
+                soulWardAbsorbed: 0,
+                enemiesPulled: 0,
+                enemiesKnockedBack: 0,
+                enemiesDevoured: 0,
+                ascendedAtMs: 754_000,
+                gateHpAtGabriel: 412.4,
+            },
+        });
+
+        const lines = getGateRunResultLines(result).join("\n");
+        expect(lines).toContain("Ascension 90%: 12:34");
+        expect(lines).toContain("412.4/650 HP");
     });
 
     it.each([
@@ -78,10 +129,15 @@ describe("prezentacja wyniku runu", () => {
             copy: "opuszczaj telegrafowane strefy",
         },
     ])("wybiera deterministyczną wskazówkę $id", ({ reason, outcome, id, copy }) => {
-        const result = createResult({ reason, outcome });
+        const result = attachGateRunSummary(
+            createResult({ reason, outcome }),
+            createEmptyGateSummary(),
+        );
 
         expect(getRunResultTip(result)).toMatchObject({ id });
         expect(getRunResultTip(result).text).toContain(copy);
+        expect(getGateRunResultLines(result)).not.toEqual([]);
+        expect(Object.isFrozen(result.gate)).toBe(true);
     });
 
     it("utrzymuje najdłuższy realny build w konserwatywnym budżecie wysokości wyniku", () => {
@@ -92,14 +148,48 @@ describe("prezentacja wyniku runu", () => {
                 upgrades: availableUpgrades.map(({ id, name, maxRank }) => ({ id, name, rank: maxRank })),
             },
             souls: { produced: 99_999, collected: 88_888, remaining: 11_111, lost: 0 },
+            gate: createEmptyGateSummary(),
         });
 
         const lines = ["WROTA PIEKŁA UPADŁY", "", ...getRunResultLines(result)];
+        const conservativeFontHeight = runResultLayout.compactDetailsFontSize + 4;
+        const conservativeHeight = lines.length * conservativeFontHeight
+            + (lines.length - 1) * runResultLayout.compactDetailsLineSpacing;
+
+        expect(lines.every((line) => line.length <= runResultLayout.compactDetailsMaximumCharactersPerLine)).toBe(true);
+        expect(conservativeHeight).toBeLessThanOrEqual(runResultLayout.detailsAvailableHeight);
+    });
+
+    it("utrzymuje najdłuższe podsumowanie Wrót w osobnej kolumnie", () => {
+        const result = createResult({
+            gate: {
+                upgrades: {
+                    hellfire_moat: 3,
+                    infernal_artillery: 3,
+                    chains_of_damnation: 3,
+                    soul_furnace: 3,
+                },
+                damageBySource: {
+                    hellfire_moat: 99_999,
+                    infernal_artillery: 99_999,
+                    chains_of_damnation: 99_999,
+                    soul_furnace: 0,
+                },
+                soulFurnaceHealing: 99_999,
+                soulWardAbsorbed: 99_999,
+                enemiesPulled: 999,
+                enemiesKnockedBack: 999,
+                enemiesDevoured: 999,
+                ascendedAtMs: 899_999,
+                gateHpAtGabriel: 650,
+            },
+        });
+        const lines = getGateRunResultLines(result);
         const conservativeFontHeight = runResultLayout.detailsFontSize + 4;
         const conservativeHeight = lines.length * conservativeFontHeight
             + (lines.length - 1) * runResultLayout.detailsLineSpacing;
 
-        expect(lines.every((line) => line.length <= runResultLayout.detailsMaximumCharactersPerLine)).toBe(true);
+        expect(lines.every((line) => line.length <= runResultLayout.gateMaximumCharactersPerLine)).toBe(true);
         expect(conservativeHeight).toBeLessThanOrEqual(runResultLayout.detailsAvailableHeight);
     });
 });
@@ -119,5 +209,17 @@ function createResult(overrides: Partial<RunResult> = {}): RunResult {
         hp: { leviathan: { current: 0, max: 420 }, gate: { current: 300, max: 650 } },
         corruption: { finalCoverage: 0, maximumCoverage: 0, highestStage: "stain" },
         ...overrides,
+    };
+}
+
+function createEmptyGateSummary(): NonNullable<RunResult["gate"]> {
+    return {
+        upgrades: {},
+        damageBySource: {},
+        soulFurnaceHealing: 0,
+        soulWardAbsorbed: 0,
+        enemiesPulled: 0,
+        enemiesKnockedBack: 0,
+        enemiesDevoured: 0,
     };
 }

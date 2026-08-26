@@ -39,6 +39,8 @@ Walidacja uruchamia testy Vitest, kontrolę typów TypeScript i produkcyjny buil
 
 W trybie deweloperskim parametr `?measureCorruptionPerformance=1` uruchamia 30-sekundowy scenariusz pomiarowy końcówki z Gabrielem i co najmniej 90% Corruption. Wynik jest wypisywany w konsoli jako `[M29_PERF]`; celem jest około 60 FPS na desktopie i minimum 30 FPS w profilu mobile.
 
+Parametr `?measureGatePerformance=1` uruchamia wariant M59 z Gabrielem, co najmniej 90% Corruption, Ascension i czterema aktywnymi fortyfikacjami Rank I. Po 30 sekundach reprezentatywnego stanu konsola wypisuje raport `[M59_PERF]` dla tego samego celu 60/30 FPS.
+
 ## Build produkcyjny
 
 ```bash
