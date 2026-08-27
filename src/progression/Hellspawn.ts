@@ -214,9 +214,7 @@ export class BroodSystem {
             }
         }
         if (this.ascendant) {
-            pushIfDefined(spawned, this.spawnUnlessSuppressed("larva", offsetOrigin(origin, 3), isBirthSuppressed));
-            pushIfDefined(spawned, this.spawnUnlessSuppressed("parasite", offsetOrigin(origin, 4), isBirthSuppressed));
-            pushIfDefined(spawned, this.spawnUnlessSuppressed("hellspawn", offsetOrigin(origin, 5), isBirthSuppressed));
+            pushIfDefined(spawned, this.spawnUnlessSuppressed("hellspawn", offsetOrigin(origin, 3), isBirthSuppressed));
         }
         return spawned;
     }

@@ -187,7 +187,7 @@ import {
     type EnemyDeathProvenance,
     type HellspawnRanks,
 } from "../progression/Hellspawn";
-import { resolveHybridTentacleHit } from "../progression/Hybrids";
+import { FeedingTentaclesRuntime } from "../progression/Hybrids";
 import {
     CrusadeDirector,
     CrusadePhasePopulationGate,
@@ -475,6 +475,7 @@ export class RunScene extends Phaser.Scene {
     private pendingCrimsonDeathHealing = 0;
     private pendingUpgradeUnlock: UpgradeUnlockedPayload | undefined;
     private tentacleCooldownMs = 0;
+    private feedingTentaclesRuntime = new FeedingTentaclesRuntime();
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
     private broodVisuals: Array<Phaser.GameObjects.Arc | Phaser.GameObjects.Image> = [];
@@ -1013,6 +1014,7 @@ export class RunScene extends Phaser.Scene {
         this.secondMouthCooldownMs = 0;
         this.devourAttackNumber = 0;
         this.tentacleCooldownMs = 0;
+        this.feedingTentaclesRuntime = new FeedingTentaclesRuntime();
         this.beneathCooldownMs = 0;
         this.broodSystem = new BroodSystem({
             maxActive: this.session.getBroodLimit(),
@@ -1099,6 +1101,7 @@ export class RunScene extends Phaser.Scene {
         this.tentacleCooldownMs = cooldowns.tentacles;
         this.beneathCooldownMs = cooldowns["beneath-all-things"];
         this.infernalSpinesCooldownMs = cooldowns["infernal-spines"];
+        this.feedingTentaclesRuntime.advance(delta);
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
@@ -2701,7 +2704,7 @@ export class RunScene extends Phaser.Scene {
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            const resolution = resolveHybridTentacleHit(
+            const resolution = this.feedingTentaclesRuntime.resolveHit(
                 hit,
                 enemy.hp,
                 hasFeedingTentacles,

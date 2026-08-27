@@ -32,7 +32,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 63 — limit Feeding Tentacles
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: hybryda dostarcza kontrolowany Devour zamiast zwielokrotnienia całego drzewa Gluttony.
 - Kryteria akceptacji: najwyżej jeden regularny execute występuje na volley, wspólny cooldown wynosi `1250 ms`, a pozostałe ramiona zachowują normalne damage, pull i infection; elity i boss nie kwalifikują się.
 - Zakres: rozstrzyganie trafień Grasp i stan cooldownu Feeding.
@@ -42,7 +42,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 64 — limit Bottomless Stomach
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Gluttony zachowuje wzrost przeżywalności bez nieskończonego skalowania max HP.
 - Kryteria akceptacji: proc działa co 6 Devours, gain wynosi `16/24/32`, cap `120/210/300`, bieżący procent HP zostaje zachowany, a awans rangi nie nalicza bonusu wstecz.
 - Zakres: stan sesji, snapshot oraz prezentacja postępu i capu w HUD.
@@ -52,7 +52,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 65 — ograniczenie Father of Vermin
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Ascendant Hellspawn nie wypełnia armii trzema bezwarunkowymi liniami potomstwa na każdą śmierć.
 - Kryteria akceptacji: Father tworzy jeden natychmiastowy Hellspawn, bazowe Brood Within i Parasitic Birth nadal wykonują własne rzuty, a cap i blokada rekurencji pozostają aktywne.
 - Zakres: obsługa kwalifikującej się śmierci i provenance pomiotu.

@@ -540,7 +540,7 @@ describe("RunSession", () => {
         expect(session.getSnapshot()).toMatchObject({ leviathanHp: 356, leviathanMaxHp: 420 });
     });
 
-    it("Bottomless Stomach co cztery ofiary zwiększa max HP i zachowuje proporcję HP", () => {
+    it("Bottomless Stomach co sześć ofiar zwiększa max HP i zachowuje proporcję HP", () => {
         const session = new RunSession(undefined, 1, singleGluttonyUpgrade("bottomless-stomach", "maxHp"));
         session.collectSouls(40);
         session.chooseUpgrade("bottomless-stomach");
@@ -550,10 +550,48 @@ describe("RunSession", () => {
             { targetId: 2, targetClass: "regular" },
             { targetId: 3, targetClass: "regular" },
             { targetId: 4, targetClass: "regular" },
+            { targetId: 5, targetClass: "regular" },
+            { targetId: 6, targetClass: "regular" },
         ] });
 
-        expect(reward.maxHpGained).toBe(20);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 220, leviathanMaxHp: 440 });
+        expect(reward.maxHpGained).toBe(16);
+        expect(session.getSnapshot()).toMatchObject({
+            leviathanHp: 218,
+            leviathanMaxHp: 436,
+            bottomlessDevoursTowardNext: 0,
+            bottomlessBonusMaxHp: 16,
+            bottomlessBonusCap: 120,
+        });
+    });
+
+    it("Bottomless Stomach respektuje cap rangi, a awans nie nalicza bonusu wstecz", () => {
+        const definitions = singleGluttonyUpgrade("bottomless-stomach", "maxHp");
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: { "bottomless-stomach": 1 },
+        }, 1, definitions);
+        session.damageLeviathan(210);
+        session.recordDevourBatch({ source: "devour", victims: Array.from({ length: 60 }, (_, index) => ({
+            targetId: index + 1,
+            targetClass: "regular" as const,
+        })) });
+
+        expect(session.getSnapshot()).toMatchObject({
+            leviathanHp: 270,
+            leviathanMaxHp: 540,
+            bottomlessBonusMaxHp: 120,
+            bottomlessBonusCap: 120,
+        });
+
+        session.collectSouls(1_000);
+        expect(session.chooseUpgrade("bottomless-stomach")).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({
+            leviathanHp: 270,
+            leviathanMaxHp: 540,
+            bottomlessBonusMaxHp: 120,
+            bottomlessBonusCap: 210,
+        });
     });
 
     it("przyspieszony seedowany build osiąga progi 4 i 10 oraz nie blokuje dalszych kart", () => {

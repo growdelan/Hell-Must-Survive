@@ -5,6 +5,7 @@ export const gluttonyAwakeningThreshold = 4;
 export const gluttonyAscendantThreshold = 10;
 export const endlessMawCooldownMs = 4800;
 export const endlessMawRadius = 260;
+export const bottomlessDevourThreshold = 6;
 
 export type DevourAttackMode = "none" | "devour" | "endlessMaw";
 
@@ -27,7 +28,8 @@ export interface CorruptionPlacementRequest extends WorldPoint {
 }
 
 const feastHealing = [12, 20, 30] as const;
-const bottomlessMaxHpGain = [20, 32, 48] as const;
+const bottomlessMaxHpGain = [16, 24, 32] as const;
+const bottomlessMaxHpCap = [120, 210, 300] as const;
 const ruptureProfiles: readonly RuptureProfile[] = [
     { radius: 90, damage: 34, corruptionRadius: 0 },
     { radius: 120, damage: 52, corruptionRadius: 0 },
@@ -46,6 +48,10 @@ export function getFeastHealing(rank: number, targetClass: DevourTargetClass): n
 
 export function getBottomlessMaxHpGain(rank: number): number {
     return bottomlessMaxHpGain[Math.floor(rank) - 1] ?? 0;
+}
+
+export function getBottomlessMaxHpCap(rank: number): number {
+    return bottomlessMaxHpCap[Math.floor(rank) - 1] ?? 0;
 }
 
 export function getRuptureProfile(rank: number): RuptureProfile | undefined {

@@ -10,7 +10,14 @@ import {
     type UpgradeDefinition,
     type UpgradePath,
 } from "../progression/Upgrades";
-import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gluttonyAwakeningThreshold } from "../progression/Gluttony";
+import {
+    bottomlessDevourThreshold,
+    getBottomlessMaxHpCap,
+    getBottomlessMaxHpGain,
+    getFeastHealing,
+    gluttonyAscendantThreshold,
+    gluttonyAwakeningThreshold,
+} from "../progression/Gluttony";
 import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
 import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
 import type { DevourBatch } from "../progression/DevouringMaw";
@@ -79,6 +86,9 @@ export interface RunSnapshot {
     readonly hellspawnAwakened: boolean;
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
+    readonly bottomlessDevoursTowardNext: number;
+    readonly bottomlessBonusMaxHp: number;
+    readonly bottomlessBonusCap: number;
     readonly corruption: CorruptionSnapshot;
     readonly gateFortifications: GateFortificationSnapshot & SoulFurnaceSnapshot;
     readonly lossReason?: LossReason;
@@ -168,6 +178,7 @@ export class RunSession {
     private lastUnlockedUpgradeNames: readonly string[] = [];
     private devouredEnemies = 0;
     private bottomlessProgress = 0;
+    private bottomlessBonusMaxHp = 0;
     private gluttonyAwakened = false;
     private abyssAwakened = false;
     private hellspawnAwakened = false;
@@ -334,10 +345,16 @@ export class RunSession {
             this.healLeviathan(getFeastHealing(this.getUpgradeRank("feast-of-flesh"), victim.targetClass));
 
             const bottomlessRank = this.getUpgradeRank("bottomless-stomach");
-            if (bottomlessRank > 0) {
+            const bottomlessCap = getBottomlessMaxHpCap(bottomlessRank);
+            if (bottomlessRank > 0 && this.bottomlessBonusMaxHp < bottomlessCap) {
                 this.bottomlessProgress += 1;
-                if (this.bottomlessProgress % 4 === 0) {
-                    const gained = getBottomlessMaxHpGain(bottomlessRank);
+                if (this.bottomlessProgress >= bottomlessDevourThreshold) {
+                    this.bottomlessProgress -= bottomlessDevourThreshold;
+                    const gained = Math.min(
+                        getBottomlessMaxHpGain(bottomlessRank),
+                        bottomlessCap - this.bottomlessBonusMaxHp,
+                    );
+                    this.bottomlessBonusMaxHp += gained;
                     maxHpGained += gained;
                     this.increaseLeviathanMaxHp(gained);
                 }
@@ -538,6 +555,9 @@ export class RunSession {
             hellspawnAwakened: this.hellspawnAwakened,
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
+            bottomlessDevoursTowardNext: this.bottomlessProgress,
+            bottomlessBonusMaxHp: this.bottomlessBonusMaxHp,
+            bottomlessBonusCap: getBottomlessMaxHpCap(this.getUpgradeRank("bottomless-stomach")),
             corruption: this.corruption.getSnapshot(),
             gateFortifications: Object.freeze({
                 ...gateFortifications,

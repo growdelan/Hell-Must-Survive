@@ -258,13 +258,20 @@ describe("ścieżka Hellspawn", () => {
     });
 
     it("Father of Vermin nadal respektuje wspólny limit podczas masowego spawnu", () => {
-        const system = new BroodSystem({ maxActive: 5 }, 19);
-        system.setBuild({ ...fullRanks, broodWithin: 0, parasiticBirth: 0 }, true);
+        const baseProcs = new BroodSystem({ maxActive: 10 }, 19);
+        baseProcs.setBuild({ ...fullRanks, broodWithin: 0, parasiticBirth: 3 }, true);
+        const firstDeath = baseProcs.handleEnemyDeath({ x: 0, y: 0 }, 10, "standard");
+
+        expect(firstDeath.filter((entity) => entity.kind === "parasite")).toHaveLength(3);
+        expect(firstDeath.filter((entity) => entity.kind === "hellspawn")).toHaveLength(1);
+
+        const capped = new BroodSystem({ maxActive: 5 }, 19);
+        capped.setBuild({ ...fullRanks, broodWithin: 0, parasiticBirth: 0 }, true);
 
         for (let death = 0; death < 8; death += 1) {
-            system.handleEnemyDeath({ x: death, y: 0 }, 400, "standard");
+            capped.handleEnemyDeath({ x: death, y: 0 }, 400, "standard");
         }
 
-        expect(system.getActive()).toHaveLength(5);
+        expect(capped.getActive()).toHaveLength(5);
     });
 });
