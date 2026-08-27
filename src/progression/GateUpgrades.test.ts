@@ -30,9 +30,9 @@ describe("Gate Upgrades", () => {
                 { cooldownMs: 5500, maxTargets: 3, radius: 300, rawDamage: 30, regularPullPx: 130, elitePullPx: 40 },
             ],
             [
-                { radius: 220, healMaxHpRatio: 0.0035, throttleMs: 600, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.01 },
-                { radius: 260, healMaxHpRatio: 0.0055, throttleMs: 500, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.01 },
-                { radius: 300, healMaxHpRatio: 0.0075, throttleMs: 400, soulWardMaxHpRatio: 0.08, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.01 },
+                { radius: 220, healMaxHpRatio: 0.0025, throttleMs: 800, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.015 },
+                { radius: 260, healMaxHpRatio: 0.0035, throttleMs: 700, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.015 },
+                { radius: 300, healMaxHpRatio: 0.005, throttleMs: 600, soulWardMaxHpRatio: 0.06, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.015 },
             ],
             [
                 { attackerCooldownMs: 750, directRawDamage: 12, splashRawDamage: 0, splashRadius: 0 },
@@ -46,8 +46,8 @@ describe("Gate Upgrades", () => {
             ],
             [
                 { hellwatcherCount: 1, range: 320, cooldownMs: 1400, rawDamage: 18, additionalPierceTargets: 0, pierceDamageMultiplier: 0 },
-                { hellwatcherCount: 1, range: 350, cooldownMs: 1150, rawDamage: 24, additionalPierceTargets: 1, pierceDamageMultiplier: 0.6 },
-                { hellwatcherCount: 2, range: 360, cooldownMs: 1400, rawDamage: 18, additionalPierceTargets: 0, pierceDamageMultiplier: 0 },
+                { hellwatcherCount: 1, range: 350, cooldownMs: 1200, rawDamage: 22, additionalPierceTargets: 1, pierceDamageMultiplier: 0.55 },
+                { hellwatcherCount: 2, range: 360, cooldownMs: 1250, rawDamage: 22, additionalPierceTargets: 0, pierceDamageMultiplier: 0 },
             ],
             [
                 { cooldownMs: 18000, range: 140, telegraphMs: 650, maxRegularDevours: 1, eliteRawDamage: 55, gabrielRawDamage: 60 },
@@ -55,9 +55,9 @@ describe("Gate Upgrades", () => {
                 { cooldownMs: 12000, range: 200, telegraphMs: 650, maxRegularDevours: 2, eliteRawDamage: 100, gabrielRawDamage: 100 },
             ],
             [
-                { radius: 150, damageTakenMultiplier: 1.08 },
-                { radius: 190, damageTakenMultiplier: 1.12 },
-                { radius: 230, damageTakenMultiplier: 1.16 },
+                { radius: 150, damageTakenMultiplier: 1.07 },
+                { radius: 190, damageTakenMultiplier: 1.10 },
+                { radius: 230, damageTakenMultiplier: 1.13 },
             ],
         ]);
     });
@@ -67,7 +67,7 @@ describe("Gate Upgrades", () => {
             { radius: 145, rawDamagePerSecond: 38, burnDurationMs: 3000, burnDamageMultiplier: 0.6 },
             { projectileCount: 2, secondaryDamageMultiplier: 0.7 },
             { regularSpeedMultiplier: 0.75, eliteSpeedMultiplier: 0.9, slowDurationMs: 1500 },
-            { soulWardMaxHpRatio: 0.15, soulWardDecayDelayMs: 6000 },
+            { soulWardMaxHpRatio: 0.10, soulWardDecayDelayMs: 5000 },
             { burnRawDamagePerSecond: 10, burnDurationMs: 2000 },
             { cooldownMultiplier: 0.8, radiusBonus: 20, rawDamageBonus: 15 },
             { splashRawDamage: 12, splashRadius: 45 },

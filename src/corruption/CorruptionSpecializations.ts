@@ -2,7 +2,7 @@ import type { WorldPoint } from "../combat/Combat";
 import { corruptionBalanceProfile } from "./CorruptionBalance";
 import type { CorruptionBonusState, CorruptionSpecialization, CorruptionStage } from "./CorruptionProgression";
 
-export const crimsonRegenerationPerSecond = 0.004;
+export const crimsonRegenerationPerSecond = 0.003;
 export const abyssalRangeMultiplier = 1.15;
 export const infernalFireDamagePerSecond = 6;
 
@@ -28,7 +28,7 @@ export function getCrimsonRegeneration(
     if (specialization !== "crimson-dominion" || bonusState !== "active") {
         return 0;
     }
-    const rate = stage === "hell-claims-all" ? 0.008 : crimsonRegenerationPerSecond;
+    const rate = stage === "hell-claims-all" ? 0.005 : crimsonRegenerationPerSecond;
     return positiveFinite(maximumHp) * rate * positiveFinite(deltaMs) / 1000;
 }
 
@@ -71,7 +71,7 @@ export function getCrimsonStainRadiusMultiplier(
     if (specialization !== "crimson-dominion" || !stageAtLeastLivingHell(stage) || !active) {
         return 1;
     }
-    return Math.sqrt(stage === "hell-claims-all" ? 1.7 : corruptionBalanceProfile.crimsonStainAreaMultiplier);
+    return Math.sqrt(stage === "hell-claims-all" ? 1.55 : corruptionBalanceProfile.crimsonStainAreaMultiplier);
 }
 
 export function getCrimsonLeviathanDamageMultiplier(
@@ -80,7 +80,7 @@ export function getCrimsonLeviathanDamageMultiplier(
     bonusState: CorruptionBonusState,
 ): number {
     return specialization === "crimson-dominion" && stageAtLeastInfernalGrowth(stage) && bonusState === "active"
-        ? stage === "hell-claims-all" ? 0.7 : corruptionBalanceProfile.crimsonLeviathanDamageMultiplier
+        ? stage === "hell-claims-all" ? 0.78 : corruptionBalanceProfile.crimsonLeviathanDamageMultiplier
         : 1;
 }
 
@@ -96,7 +96,7 @@ export function resolveCrimsonDeathHealing(
         || activeTimeMs - lastHealingAtMs < corruptionBalanceProfile.crimsonDeathHealCooldownMs) {
         return 0;
     }
-    const fraction = stage === "hell-claims-all" ? 0.01 : corruptionBalanceProfile.crimsonDeathHealFraction;
+    const fraction = stage === "hell-claims-all" ? 0.006 : corruptionBalanceProfile.crimsonDeathHealFraction;
     return positiveFinite(maximumHp) * fraction;
 }
 
@@ -110,7 +110,7 @@ export function getAbyssalEnemySpeedMultiplier(
         return 1;
     }
     if (stage === "hell-claims-all") {
-        return targetClass === "elite" ? 0.88 : 0.76;
+        return targetClass === "elite" ? 0.90 : 0.80;
     }
     return targetClass === "elite" ? corruptionBalanceProfile.abyssalEliteSpeedMultiplier
         : corruptionBalanceProfile.abyssalRegularSpeedMultiplier;

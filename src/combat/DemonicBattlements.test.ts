@@ -27,8 +27,8 @@ const target = (
 describe("Demonic Battlements", () => {
     it.each([
         { rank: 1 as const, count: 1, range: 320, cooldownMs: 1_400, damage: 18, pierce: 0 },
-        { rank: 2 as const, count: 1, range: 350, cooldownMs: 1_150, damage: 24, pierce: 1 },
-        { rank: 3 as const, count: 2, range: 360, cooldownMs: 1_400, damage: 18, pierce: 0 },
+        { rank: 2 as const, count: 1, range: 350, cooldownMs: 1_200, damage: 22, pierce: 1 },
+        { rank: 3 as const, count: 2, range: 360, cooldownMs: 1_250, damage: 22, pierce: 0 },
     ])("odczytuje kanoniczny profil rangi $rank", ({ rank, count, range, cooldownMs, damage, pierce }) => {
         expect(getDemonicBattlementsProfile(rank, false)).toEqual({
             hellwatcherCount: count,
@@ -36,7 +36,7 @@ describe("Demonic Battlements", () => {
             cooldownMs,
             rawDamage: damage,
             additionalPierceTargets: pierce,
-            pierceDamageMultiplier: pierce === 1 ? 0.6 : 0,
+            pierceDamageMultiplier: pierce === 1 ? 0.55 : 0,
             splashRawDamage: 0,
             splashRadius: 0,
         });
@@ -94,7 +94,7 @@ describe("Demonic Battlements", () => {
         ])).toBeUndefined();
     });
 
-    it("Rank II trafia drugi cel za 60% bez duplikowania direct", () => {
+    it("Rank II trafia drugi cel za 55% bez duplikowania direct", () => {
         const runtime = new DemonicBattlementsRuntime(2, 10_000);
         runtime.advance(0, true, 2, false, gate, [target(1, 500), target(2, 500, 540)]);
         const impact = runtime.advance(100, true, 2, false, gate, [
@@ -102,8 +102,8 @@ describe("Demonic Battlements", () => {
         ]).impacts[0];
 
         expect(impact?.hits).toEqual([
-            expect.objectContaining({ targetId: 1, damage: 24, kind: "battlements-direct" }),
-            expect.objectContaining({ targetId: 2, damage: 14.4, kind: "battlements-pierce" }),
+            expect.objectContaining({ targetId: 1, damage: 22, kind: "battlements-direct" }),
+            expect.objectContaining({ targetId: 2, damage: 12.1, kind: "battlements-pierce" }),
         ]);
     });
 
@@ -114,7 +114,7 @@ describe("Demonic Battlements", () => {
             .impacts[0];
 
         expect(impact?.hits).toEqual([
-            expect.objectContaining({ targetId: 1, damage: 24, kind: "battlements-direct" }),
+            expect.objectContaining({ targetId: 1, damage: 22, kind: "battlements-direct" }),
         ]);
     });
 
@@ -129,8 +129,8 @@ describe("Demonic Battlements", () => {
 
         expect(impact?.radius).toBe(45);
         expect(impact?.hits).toEqual([
-            expect.objectContaining({ targetId: 0, damage: 24, sourceId: "gate_battlements" }),
-            expect.objectContaining({ targetId: 2, damage: 14.4 }),
+            expect.objectContaining({ targetId: 0, damage: 22, sourceId: "gate_battlements" }),
+            expect.objectContaining({ targetId: 2, damage: 12.1 }),
             expect.objectContaining({ targetId: 3, damage: 12, kind: "battlements-splash" }),
         ]);
     });

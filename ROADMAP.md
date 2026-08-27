@@ -122,7 +122,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 72 — korekta Crimson i Abyssal Dominion
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Corruption wspiera specjalizację bez tworzenia nieśmiertelności lub niemal zatrzymanej hordy.
 - Kryteria akceptacji: regen, death heal, cooldown, redukcja obrażeń, area multipliers i speed multipliers odpowiadają tabeli PRD 005; progi oraz `+20%` attack speed pozostają bez zmian.
 - Zakres: Crimson Dominion i globalne prędkości Abyssal Dominion.
@@ -132,7 +132,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 73 — osłabienie Soul Furnace
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Soul Furnace ratuje Wrota, ale nie kasuje stałej presji.
 - Kryteria akceptacji: healing/throttle wynosi `.25%/800`, `.35%/700`, `.50%/600`; Ward cap R3 `6%`, Ascended `10%`, decay `1.5%/s`, Ascended delay `5 s`; Ward-only hit nadal może wywołać Flames.
 - Zakres: healing, Ward cap i decay Soul Furnace.
@@ -142,7 +142,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 74 — monotoniczne Demonic Battlements
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Rank III Battlements jest jednoznacznym rozwinięciem, a Rank II zachowuje niszę przebicia.
 - Kryteria akceptacji: R2 ma `22 damage / 1200 ms / 55% pierce`, R3 dwa pociski `22 damage / 1250 ms`, R1 i Ascended splash pozostają bez zmian.
 - Zakres: wyłącznie profile R2–R3 Demonic Battlements.
@@ -152,7 +152,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 75 — ograniczenie Brand of Ruin
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: uniwersalny mnożnik Brand nie wypiera sytuacyjnych kart Gate.
 - Kryteria akceptacji: rangi używają `×1.07/×1.10/×1.13`, a kolejność przeciw bossowi to raw → Brand → source scalar → pozostałe modyfikatory → HP.
 - Zakres: mnożniki Brand oraz jawna kolejność obliczeń z boss scalarem.

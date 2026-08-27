@@ -12,11 +12,11 @@ const gate = { x: 100, y: 100, width: 300, height: 300 };
 
 describe("Brand of Ruin", () => {
     it("odczytuje kanoniczne profile rang", () => {
-        expect(getBrandOfRuinProfile(1)).toMatchObject({ radius: 150, damageTakenMultiplier: 1.08 });
-        expect(getBrandOfRuinProfile(2)).toMatchObject({ radius: 190, damageTakenMultiplier: 1.12 });
+        expect(getBrandOfRuinProfile(1)).toMatchObject({ radius: 150, damageTakenMultiplier: 1.07 });
+        expect(getBrandOfRuinProfile(2)).toMatchObject({ radius: 190, damageTakenMultiplier: 1.10 });
         expect(getBrandOfRuinProfile(3)).toEqual({
             radius: 230,
-            damageTakenMultiplier: 1.16,
+            damageTakenMultiplier: 1.13,
             explosionRawDamage: 24,
             explosionRadius: 60,
             procCooldownMs: 300,
@@ -36,8 +36,17 @@ describe("Brand of Ruin", () => {
             BrandDamageSource.LeviathanAutonomous,
             BrandDamageSource.GateUpgrade,
         ]) {
-            expect(resolveBrandOfRuinDamage(1, gate, gabriel, { damage: 100, source })).toBeCloseTo(108);
+            expect(resolveBrandOfRuinDamage(1, gate, gabriel, { damage: 100, source })).toBeCloseTo(107);
         }
+    });
+
+    it("stosuje Brand przed scalarem źródła bossa i pozostałymi mnożnikami", () => {
+        expect(resolveBrandOfRuinDamage(1, gate, gate, {
+            damage: 100,
+            source: BrandDamageSource.LeviathanAutonomous,
+            bossSourceScalar: 0.55,
+            remainingDamageMultiplier: 0.8,
+        })).toBeCloseTo(100 * 1.07 * 0.55 * 0.8);
     });
 
     it("wyklucza enemy environment, eksplozję Brand i cele poza promieniem", () => {

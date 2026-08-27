@@ -165,16 +165,16 @@ describe("RunSession", () => {
 
         expect(session.recordSoulFurnaceDeath(1, 220)).toMatchObject({
             triggered: true,
-            gateHp: 642.275,
-            healed: 2.275,
+            gateHp: 641.625,
+            healed: 1.625,
         });
         expect(session.recordSoulFurnaceDeath(2, 0).triggered).toBe(false);
-        expect(session.getSnapshot()).toMatchObject({ souls: soulsBefore, gateHp: 642.275 });
+        expect(session.getSnapshot()).toMatchObject({ souls: soulsBefore, gateHp: 641.625 });
 
-        session.advance(600);
+        session.advance(800);
         expect(session.recordSoulFurnaceDeath(3, 221).triggered).toBe(false);
         expect(session.recordSoulFurnaceDeath(4, 220).triggered).toBe(true);
-        session.advance(600);
+        session.advance(800);
         expect(session.recordSoulFurnaceDeath(1, 0).triggered).toBe(false);
     });
 
@@ -188,12 +188,12 @@ describe("RunSession", () => {
         expect(session.resolveCombatOutcome({ gate: 3 }, false)).toEqual({ gateDamageAccepted: true });
         expect(session.getSnapshot()).toMatchObject({
             gateHp: 650,
-            gateFortifications: { soulWardHp: 1.875, soulWardMaxHp: 52, soulWardAbsorbed: 3 },
+            gateFortifications: { soulWardHp: 0.25, soulWardMaxHp: 39, soulWardAbsorbed: 3 },
         });
         expect(session.damageGate(3)).toBe(true);
         expect(session.getSnapshot()).toMatchObject({
-            gateHp: 648.875,
-            gateFortifications: { soulWardHp: 0, soulWardAbsorbed: 4.875 },
+            gateHp: 647.25,
+            gateFortifications: { soulWardHp: 0, soulWardAbsorbed: 3.25 },
         });
         expect(session.damageGate(0)).toBe(false);
 
@@ -213,11 +213,11 @@ describe("RunSession", () => {
         session.recordSoulFurnaceDeath(1, 0);
         session.setPaused(true);
         session.advance(10_000);
-        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(3.25);
 
         session.setPaused(false);
         session.advance(4_000);
-        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(3.25);
         session.advance(1_000);
         expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(0);
     });
@@ -856,7 +856,7 @@ describe("RunSession", () => {
         session.damageLeviathan(100);
         session.updateCorruption(0.05, "active");
         session.chooseCorruptionSpecialization("crimson-dominion");
-        expect(session.applyCrimsonRegeneration(2500)).toBe(5);
+        expect(session.applyCrimsonRegeneration(2_000)).toBe(3);
 
         session.updateCorruption(0.05, "suppressed");
         expect(session.applyCrimsonRegeneration(2500)).toBe(0);
@@ -872,11 +872,11 @@ describe("RunSession", () => {
         session.updateCorruption(0.4, "active");
 
         session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 315, gateHp: 500 });
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 312, gateHp: 500 });
 
         session.updateCorruption(0.4, "suppressed");
         session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 215, gateHp: 400 });
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 212, gateHp: 400 });
     });
 
     it("Hell Claims All nie kończy runu, zachowuje moce po czyszczeniu i zapisuje maksimum", () => {
@@ -886,10 +886,10 @@ describe("RunSession", () => {
         expect(session.chooseCorruptionSpecialization("crimson-dominion")).toBe(true);
         expect(session.getResult()).toBeUndefined();
         expect(session.getSnapshot().corruption.bonusState).toBe("active");
-        expect(session.applyCrimsonRegeneration(1_000)).toBe(4);
+        expect(session.applyCrimsonRegeneration(1_000)).toBe(2.5);
 
         session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 334, gateHp: 500 });
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 324.5, gateHp: 500 });
         session.updateCorruption(0.25, "inactive");
         expect(session.getSnapshot().corruption).toMatchObject({
             currentCoverage: 0.25,
