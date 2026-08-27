@@ -8,6 +8,9 @@ describe("Gate Upgrades", () => {
         expect(new Set(gateUpgrades.map((definition) => definition.id))).toHaveLength(9);
         expect(gateUpgrades.every((definition) => definition.ranks.map((rank) => rank.rank).join() === "1,2,3"))
             .toBe(true);
+        expect(gateUpgrades.map(({ category }) => category)).toEqual([
+            "damage", "damage", "control", "sustain", "damage", "control", "damage", "damage", "damage",
+        ]);
         expect(isGateUpgradeId("soul_furnace")).toBe(true);
         expect(isGateUpgradeId("unknown")).toBe(false);
     });

@@ -134,9 +134,9 @@ const desktopPhases: readonly CrusadePhaseDefinition[] = [
     },
     {
         ...phaseTimes[4],
-        spawnIntervalMs: { minimum: 1_300, maximum: 1_550 },
-        regularGroupSize: { minimum: 6, maximum: 7 },
-        openingWaveSize: 14,
+        spawnIntervalMs: { minimum: 1_350, maximum: 1_650 },
+        regularGroupSize: { minimum: 5, maximum: 6 },
+        openingWaveSize: 12,
         speedMultiplier: 1.07,
         spawns: [
             { role: "crusader", weight: 1 },
@@ -150,9 +150,9 @@ const desktopPhases: readonly CrusadePhaseDefinition[] = [
     },
     {
         ...phaseTimes[5],
-        spawnIntervalMs: { minimum: 1_050, maximum: 1_300 },
-        regularGroupSize: { minimum: 7, maximum: 9 },
-        openingWaveSize: 20,
+        spawnIntervalMs: { minimum: 1_150, maximum: 1_400 },
+        regularGroupSize: { minimum: 6, maximum: 8 },
+        openingWaveSize: 16,
         speedMultiplier: 1.10,
         spawns: [
             { role: "crusader", weight: 1 },
@@ -200,8 +200,8 @@ const mobilePhases: readonly CrusadePhaseDefinition[] = [
         ],
     },
     {
-        ...phaseTimes[4], spawnIntervalMs: { minimum: 1_450, maximum: 1_750 },
-        regularGroupSize: { minimum: 5, maximum: 6 }, openingWaveSize: 11, speedMultiplier: 1.07,
+        ...phaseTimes[4], spawnIntervalMs: { minimum: 1_500, maximum: 1_800 },
+        regularGroupSize: { minimum: 4, maximum: 5 }, openingWaveSize: 10, speedMultiplier: 1.07,
         spawns: [
             { role: "crusader", weight: 1 }, { role: "longbowman", weight: 3 },
             { role: "templar", weight: 2 }, { role: "priest", weight: 1 },
@@ -210,8 +210,8 @@ const mobilePhases: readonly CrusadePhaseDefinition[] = [
         ],
     },
     {
-        ...phaseTimes[5], spawnIntervalMs: { minimum: 1_200, maximum: 1_450 },
-        regularGroupSize: { minimum: 6, maximum: 7 }, openingWaveSize: 15, speedMultiplier: 1.10,
+        ...phaseTimes[5], spawnIntervalMs: { minimum: 1_300, maximum: 1_550 },
+        regularGroupSize: { minimum: 5, maximum: 6 }, openingWaveSize: 13, speedMultiplier: 1.10,
         spawns: [
             { role: "crusader", weight: 1 }, { role: "longbowman", weight: 3 },
             { role: "templar", weight: 2 }, { role: "priest", weight: 1 },
@@ -229,9 +229,9 @@ export const crusadeProfiles: Readonly<Record<CrusadeProfileId, readonly Crusade
 export const crusadePhases = crusadeProfiles.desktop;
 
 export const lastCrusadePeakWaves = [
-    { scheduledAtMs: 750_000, desktopSize: 16, mobileSize: 12 },
-    { scheduledAtMs: 790_000, desktopSize: 18, mobileSize: 14 },
-    { scheduledAtMs: 815_000, desktopSize: 20, mobileSize: 16 },
+    { scheduledAtMs: 750_000, desktopSize: 14, mobileSize: 10 },
+    { scheduledAtMs: 790_000, desktopSize: 16, mobileSize: 12 },
+    { scheduledAtMs: 815_000, desktopSize: 18, mobileSize: 14 },
 ] as const;
 
 export const lastCrusadePeakTimesMs = lastCrusadePeakWaves.map((wave) => wave.scheduledAtMs);

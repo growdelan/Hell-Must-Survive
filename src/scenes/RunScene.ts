@@ -53,8 +53,10 @@ import type { GateDamageHit, GateDamageSourceId } from "../combat/GateDamage";
 import {
     BrandDamageSource,
     BrandOfRuinRuntime,
+    getBossDamageSourceScalar,
     isBrandOfRuinMarked,
     resolveBrandOfRuinDamage,
+    withBrandOfRuinAttribution,
 } from "../combat/BrandOfRuin";
 import { HellfireMoatRuntime, getHellfireMoatProfile, type HellfireMoatHit } from "../combat/HellfireMoat";
 import {
@@ -1988,12 +1990,18 @@ export class RunScene extends Phaser.Scene {
                 hit.damage,
                 BrandDamageSource.GateUpgrade,
                 hit.sourceId,
+                true,
             );
             const currentHp = gabriel.battle.snapshot.hp;
-            const amplifiedHit = this.withBrandAttribution(
+            const baseDamageDealt = Math.min(
+                currentHp,
+                Math.max(0, hit.damage) * getBossDamageSourceScalar(BrandDamageSource.GateUpgrade),
+            );
+            const amplifiedHit = withBrandOfRuinAttribution(
                 hit,
                 amplifiedDamage,
-                Math.min(currentHp, Math.max(0, hit.damage)),
+                baseDamageDealt,
+                Math.min(currentHp, amplifiedDamage),
             );
             this.gateRunSummaryState.damage.apply(currentHp, amplifiedHit, (hp, damage) => {
                 this.damageGabriel(damage, false, undefined, "gate");
@@ -2014,9 +2022,15 @@ export class RunScene extends Phaser.Scene {
             hit.sourceId,
         );
         const hpWithoutBrand = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+        const hpWithBrand = applyEnemyDamage(enemy.role, enemy.hp, amplifiedDamage);
         const resolution = this.gateRunSummaryState.damage.apply(
             enemy.hp,
-            this.withBrandAttribution(hit, amplifiedDamage, enemy.hp - hpWithoutBrand),
+            withBrandOfRuinAttribution(
+                hit,
+                amplifiedDamage,
+                enemy.hp - hpWithoutBrand,
+                enemy.hp - hpWithBrand,
+            ),
             (hp, damage) => applyEnemyDamage(enemy.role, hp, damage),
         );
         enemy.hp = resolution.hp;
@@ -2039,28 +2053,19 @@ export class RunScene extends Phaser.Scene {
         damage: number,
         source: BrandDamageSource,
         sourceId?: GateDamageSourceId,
+        boss = false,
     ): number {
         return resolveBrandOfRuinDamage(
             this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0,
             gateBounds,
             target,
-            { damage, source, ...(sourceId === undefined ? {} : { sourceId }) },
+            {
+                damage,
+                source,
+                ...(sourceId === undefined ? {} : { sourceId }),
+                ...(boss ? { bossSourceScalar: getBossDamageSourceScalar(source) } : {}),
+            },
         );
-    }
-
-    private withBrandAttribution<Hit extends GateDamageHit>(
-        hit: Hit,
-        amplifiedDamage: number,
-        baseDamageDealt: number,
-    ): Hit {
-        const bonusDamage = Math.max(0, amplifiedDamage - hit.damage);
-        return {
-            ...hit,
-            damage: amplifiedDamage,
-            ...(bonusDamage > 0
-                ? { bonusSourceId: "gate_brand_amplification" as const, baseDamageDealt }
-                : {}),
-        };
     }
 
     private applyLeviathanDamage(
@@ -2453,7 +2458,7 @@ export class RunScene extends Phaser.Scene {
         const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, damage);
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2491,7 +2496,7 @@ export class RunScene extends Phaser.Scene {
         }
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2562,7 +2567,7 @@ export class RunScene extends Phaser.Scene {
         }
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2708,7 +2713,7 @@ export class RunScene extends Phaser.Scene {
         const hasTentacledBrood = this.session.getUpgradeRank("tentacled-brood") > 0;
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage, false, hit.pull);
+                this.damageGabriel(hit.damage, false, hit.pull, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -3343,7 +3348,7 @@ export class RunScene extends Phaser.Scene {
             corruption.stage,
         )) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.CorruptionEnvironment);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -3403,7 +3408,7 @@ export class RunScene extends Phaser.Scene {
         }
         for (const hit of effect.hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.CorruptionEnvironment);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -3800,7 +3805,9 @@ export class RunScene extends Phaser.Scene {
         execution = false,
         displacement?: { x: number; y: number },
         source: "build" | "gate" | "debug" = "build",
-        buildDamageSource: BrandDamageSource.LeviathanDirect | BrandDamageSource.LeviathanAutonomous
+        buildDamageSource: BrandDamageSource.LeviathanDirect
+            | BrandDamageSource.LeviathanAutonomous
+            | BrandDamageSource.CorruptionEnvironment
             = BrandDamageSource.LeviathanAutonomous,
     ): void {
         const gabriel = this.gabriel;
@@ -3812,11 +3819,14 @@ export class RunScene extends Phaser.Scene {
         }
         const previousHp = gabriel.battle.snapshot.hp;
         const resolvedDamage = source === "build"
-            ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource)
+            ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource, undefined, true)
             : damage;
         const result = gabriel.battle.applyDamage(resolvedDamage, execution, displacement);
         if (source === "build") {
-            const baseDamageDealt = Math.min(previousHp, Math.max(0, damage));
+            const baseDamageDealt = Math.min(
+                previousHp,
+                Math.max(0, damage) * getBossDamageSourceScalar(buildDamageSource),
+            );
             this.gateRunSummaryState.damage.recordAttributedDamage(
                 "gate_brand_amplification",
                 Math.max(0, previousHp - result.hp - baseDamageDealt),

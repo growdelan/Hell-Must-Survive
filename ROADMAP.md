@@ -162,7 +162,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 76 — kategorie pierwszego Gate Draftu
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: pierwszy draft nie oferuje trzech kart rozwiązujących ten sam typ problemu.
 - Kryteria akceptacji: karty mają tag `damage`, `control` lub `sustain`, a pierwszy draft składa się z damage, control/sustain i wildcardu; kolejne zachowują owned/new/wildcard, bez gwarancji Furnace.
 - Zakres: metadane definicji Gate i polityka pierwszej oferty.
@@ -172,7 +172,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 77 — wygładzenie końcowych fal
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: po ograniczeniu dominujących buildów końcówka eskaluje cięższym składem bez nadmiernego wzrostu napływu.
 - Kryteria akceptacji: Holy, Last i peak waves mają dokładne profile desktop/mobile z kontraktu PRD 005; fazy do 9:00, wagi ról i capy pozostają bez zmian.
 - Zakres: group size, interval i opening Holy/Last oraz rozmiary trzech peak waves.
@@ -182,7 +182,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 78 — dwufazowy Gabriel
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Gabriel przeżywa wystarczająco długo, by wykorzystać obie fazy, a autonomiczne źródła nie omijają testu bossa.
 - Kryteria akceptacji: HP wynosi `7500`, faza druga `3750`, ataki `110/82/150/48`, a source scalars `1.00` body-bound, `0.55` spawned autonomous, `0.75` Gate i `1.00` Corruption environment.
 - Zakres: statystyki Gabriela, klasy źródeł i pipeline obrażeń; telegraphy, cooldowny, purge i eskorty bez zmian.
@@ -192,7 +192,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 79 — wzmocnienie czytelnych ataków przeciwników
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: dobrze zapowiadane ataki mają odczuwalny koszt bez skracania czasu reakcji.
 - Kryteria akceptacji: Longbow `24`, Priest tick `14`, Exorcist tick `15`, Paladin charge `60`, Siege przeciw Lewiatanowi `60`; telegraphy, geometria, slow, suppression i Siege przeciw Wrotom pozostają bez zmian.
 - Zakres: wyłącznie raw damage pięciu istniejących umiejętności.

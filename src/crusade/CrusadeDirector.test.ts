@@ -103,16 +103,16 @@ describe("CrusadeDirector", () => {
                 [[4, 5], [1_850, 2_150], 8, [3, 2, 2, 1, 0, 0, 0, 0]],
                 [[4, 5], [1_900, 2_200], 8, [3, 2, 3, 1, 1, 1, 0, 0]],
                 [[5, 6], [1_600, 1_900], 0, [2, 2, 3, 1, 1, 2, 0, 0]],
-                [[6, 7], [1_300, 1_550], 14, [0, 1, 3, 2, 1, 2, 2, 1]],
-                [[7, 9], [1_050, 1_300], 20, [0, 1, 3, 2, 1, 2, 3, 2]],
+                [[5, 6], [1_350, 1_650], 12, [0, 1, 3, 2, 1, 2, 2, 1]],
+                [[6, 8], [1_150, 1_400], 16, [0, 1, 3, 2, 1, 2, 3, 2]],
             ],
             mobile: [
                 [[2, 3], [2_100, 2_500], 6, [3, 1, 0, 0, 0, 0, 0, 0]],
                 [[3, 4], [1_950, 2_250], 7, [2, 2, 3, 1, 0, 0, 0, 0]],
                 [[3, 4], [2_000, 2_300], 7, [2, 2, 3, 1, 1, 1, 0, 0]],
                 [[4, 5], [1_750, 2_050], 0, [1, 1, 3, 1, 2, 1, 0, 0]],
-                [[5, 6], [1_450, 1_750], 11, [0, 1, 3, 2, 1, 2, 2, 1]],
-                [[6, 7], [1_200, 1_450], 15, [0, 1, 3, 2, 1, 2, 3, 2]],
+                [[4, 5], [1_500, 1_800], 10, [0, 1, 3, 2, 1, 2, 2, 1]],
+                [[5, 6], [1_300, 1_550], 13, [0, 1, 3, 2, 1, 2, 3, 2]],
             ],
         } as const;
         const roleOrder = [
@@ -140,7 +140,7 @@ describe("CrusadeDirector", () => {
                     && spawn.groupKind === "opening-wave",
             ).length);
 
-            expect(openingCounts).toEqual(profileId === "desktop" ? [6, 8, 8, 0, 14, 20] : [6, 7, 7, 0, 11, 15]);
+            expect(openingCounts).toEqual(profileId === "desktop" ? [6, 8, 8, 0, 12, 16] : [6, 7, 7, 0, 10, 13]);
             expect(schedule.filter((spawn) => spawn.groupKind === "opening-wave").every(
                 (spawn) => spawn.phaseId === "first-crusade"
                     ? spawn.scheduledAtMs === 500
@@ -266,7 +266,7 @@ describe("CrusadeDirector", () => {
         }
     });
 
-    it("używa fal szczytowych P0 bez fali nakładającej się na wejście Gabriela", () => {
+    it("używa docelowych fal szczytowych bez fali nakładającej się na wejście Gabriela", () => {
         for (const profileId of ["desktop", "mobile"] as const) {
             const schedule = collectSchedule(0x51f15e, [840_000], profileId);
             const peaks = schedule.filter((spawn) => spawn.groupKind === "peak-wave");

@@ -2,6 +2,7 @@ import type { GateFortificationSnapshot } from "../run/GateFortificationState";
 import {
     gateUpgrades,
     type AnyGateUpgradeDefinition,
+    type GateUpgradeCategory,
     type GateUpgradeId,
     type GateUpgradeRank,
 } from "./GateUpgrades";
@@ -19,6 +20,7 @@ export interface GateParameterChange {
 export interface GateDraftCard {
     readonly id: GateUpgradeId;
     readonly name: string;
+    readonly category: GateUpgradeCategory;
     readonly role: string;
     readonly description: string;
     readonly kind: GateDraftCardKind;
@@ -37,7 +39,17 @@ export function createGateDraftOffer(
     const newCandidates = random.shuffle(legal.filter((definition) => snapshot.upgrades[definition.id] === undefined));
 
     if (snapshot.draftsCompleted === 0) {
-        return Object.freeze(newCandidates.slice(0, 3).map((definition) => createGateDraftCard(definition, 0)));
+        const selected: AnyGateUpgradeDefinition[] = [];
+        addCandidate(selected, newCandidates.filter(({ category }) => category === "damage"));
+        addCandidate(selected, newCandidates.filter(({ category }) => category === "control" || category === "sustain"));
+        while (selected.length < 3) {
+            const previousLength = selected.length;
+            addCandidate(selected, newCandidates);
+            if (selected.length === previousLength) {
+                break;
+            }
+        }
+        return Object.freeze(selected.map((definition) => createGateDraftCard(definition, 0)));
     }
 
     const ownedCandidates = random.shuffle(legal.filter((definition) => snapshot.upgrades[definition.id] !== undefined));
@@ -85,6 +97,7 @@ function createGateDraftCard(
     return Object.freeze({
         id: definition.id,
         name: definition.name,
+        category: definition.category,
         role: definition.role,
         description: nextDefinition.description,
         kind: currentRank === 0 ? "new" : "upgrade",

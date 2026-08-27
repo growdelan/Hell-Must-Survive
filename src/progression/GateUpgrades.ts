@@ -12,6 +12,7 @@ export const gateUpgradeIds = [
 
 export type GateUpgradeId = typeof gateUpgradeIds[number];
 export type GateUpgradeRank = 1 | 2 | 3;
+export type GateUpgradeCategory = "damage" | "control" | "sustain";
 
 interface GateRankParameters {
     readonly hellfire_moat: {
@@ -139,6 +140,7 @@ export interface GateAscendedDefinition<Id extends GateUpgradeId = GateUpgradeId
 export interface GateUpgradeDefinition<Id extends GateUpgradeId = GateUpgradeId> {
     readonly id: Id;
     readonly name: string;
+    readonly category: GateUpgradeCategory;
     readonly role: string;
     readonly description: string;
     readonly ranks: readonly [GateRankDefinition<Id>, GateRankDefinition<Id>, GateRankDefinition<Id>];
@@ -179,6 +181,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "hellfire_moat",
         name: "Hellfire Moat",
+        category: "damage",
         role: "Area denial / kara za dotarcie do Wrót",
         description: "Piekielna fosa zadaje ciągłe surowe obrażenia wrogom blisko Wrót.",
         ranks: [
@@ -191,6 +194,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "infernal_artillery",
         name: "Infernal Artillery",
+        category: "damage",
         role: "Ranged damage / egzekucja priorytetowych celów",
         description: "Wrota wystrzeliwują kule piekielnego ognia w priorytetowe cele.",
         ranks: [
@@ -203,6 +207,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "chains_of_damnation",
         name: "Chains of Damnation",
+        category: "control",
         role: "Crowd control / odzyskiwanie przestrzeni",
         description: "Łańcuchy ranią i przyciągają napastników Wrót.",
         ranks: [
@@ -215,6 +220,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "soul_furnace",
         name: "Soul Furnace",
+        category: "sustain",
         role: "Sustain Wrót",
         description: "Śmierci w pobliżu leczą Wrota bez zużywania Souls.",
         ranks: [
@@ -227,6 +233,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "flames_of_retaliation",
         name: "Flames of Retaliation",
+        category: "damage",
         role: "Retaliation / kara dla gate attackers",
         description: "Bezpośredni cios we Wrota wywołuje piekielny odwet.",
         ranks: [
@@ -239,6 +246,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "infernal_pulse",
         name: "Infernal Pulse",
+        category: "control",
         role: "Panic reset / obrona bliskiego pola",
         description: "Wrota okresowo wyrzucają falę obrażeń i odrzucenia.",
         ranks: [
@@ -251,6 +259,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "demonic_battlements",
         name: "Demonic Battlements",
+        category: "damage",
         role: "Stałe wsparcie DPS",
         description: "Niezniszczalne Hellwatchery ostrzeliwują cele blisko Wrót.",
         ranks: [
@@ -263,6 +272,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "maw_beneath_gate",
         name: "Maw Beneath the Gate",
+        category: "damage",
         role: "Okresowa egzekucja / anty-fodder",
         description: "Paszcza po 650 ms rozgryza wskazany obszar pod Wrotami.",
         ranks: [
@@ -275,6 +285,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "brand_of_ruin",
         name: "Brand of Ruin",
+        category: "damage",
         role: "Synergy z aktywną obroną Lewiatana",
         description: "Przeklęci wrogowie otrzymują więcej obrażeń od Lewiatana i Wrót.",
         ranks: [
