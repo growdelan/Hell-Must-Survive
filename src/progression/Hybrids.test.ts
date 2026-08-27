@@ -60,6 +60,9 @@ describe("efekty hybryd", () => {
         system.spawn("hellspawn", { x: 0, y: 0 });
         expect(system.spawnFromDevour({ x: 0, y: 0 })).toBeUndefined();
         expect(system.getActive()).toHaveLength(4);
+
+        const aboveTargetChance = new BroodSystem({ maxActive: 4 }, 7168);
+        expect(aboveTargetChance.spawnFromDevour({ x: 0, y: 0 })).toBeUndefined();
     });
 
     it("Tentacled Brood zakaża trafienie, a idempotentna śmierć rodzi najwyżej jednego Hellspawna i jedne Souls", () => {

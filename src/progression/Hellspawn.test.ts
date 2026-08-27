@@ -23,12 +23,12 @@ const fullRanks: HellspawnRanks = {
 
 describe("ścieżka Hellspawn", () => {
     it("stosuje wartości P0 wyłącznie dla pierwszych rang źródeł i kolców", () => {
-        expect(getBroodWithinChance(1)).toBe(0.28);
+        expect([1, 2, 3].map(getBroodWithinChance)).toEqual([0.25, 0.38, 0.50]);
         expect(getBroodWithinChance(2)).toBe(0.38);
         expect(getBroodmotherIntervalMs(1)).toBe(6500);
         expect(getBroodmotherIntervalMs(2)).toBe(5000);
-        expect(getInfernalSpinesProfile(1)).toMatchObject({ damage: 38, range: 145 });
-        expect(getInfernalSpinesProfile(2)).toMatchObject({ damage: 48, range: 165 });
+        expect(getInfernalSpinesProfile(1)).toMatchObject({ damage: 40, cooldownMs: 2200, range: 145, targetCount: 1 });
+        expect(getInfernalSpinesProfile(2)).toMatchObject({ damage: 48, cooldownMs: 1650, range: 165, targetCount: 2 });
     });
 
     it("każda z pięciu kart ma trzy stopniowane rangi efektu", () => {
@@ -36,7 +36,7 @@ describe("ścieżka Hellspawn", () => {
         system.setBuild(fullRanks, false);
 
         expect(system.getActiveLimit()).toBe(16);
-        expect(getInfernalSpinesProfile(3)).toMatchObject({ targetCount: 4, damage: 64 });
+        expect(getInfernalSpinesProfile(3)).toMatchObject({ targetCount: 3, damage: 58, cooldownMs: 1350 });
         expect(getInfernalSpinesProfile(3)!.range).toBeGreaterThan(getInfernalSpinesProfile(1)!.range);
         const spawned = system.handleEnemyDeath({ x: 0, y: 0 }, 10, "standard");
         expect(spawned.filter((entity) => entity.kind === "parasite")).toHaveLength(3);
@@ -159,7 +159,7 @@ describe("ścieżka Hellspawn", () => {
         const suppressed = () => true;
 
         expect(system.advance(1, { x: 0, y: 0 }, target, () => false, suppressed).hits).toHaveLength(1);
-        expect(system.advance(999, { x: 0, y: 0 }, target, () => false, suppressed).hits).toEqual([]);
+        expect(system.advance(1142, { x: 0, y: 0 }, target, () => false, suppressed).hits).toEqual([]);
         expect(system.advance(1, { x: 0, y: 0 }, target, () => false, suppressed).hits).toHaveLength(1);
         system.advance(9_999, { x: 0, y: 0 }, [], () => false, suppressed);
         expect(system.getActive()).toEqual([]);
@@ -220,7 +220,7 @@ describe("ścieżka Hellspawn", () => {
             hp: 100,
         })), 3);
 
-        expect(hits.map((hit) => hit.targetId)).toEqual([1, 2, 3, 4]);
+        expect(hits.map((hit) => hit.targetId)).toEqual([1, 2, 3]);
     });
 
     it("Infernal Spines ma jawne wysunięcie i schowanie dłuższe niż pojedyncza klatka", () => {

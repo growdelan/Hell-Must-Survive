@@ -82,7 +82,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 68 — ekonomia Souls PRD 005
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: wdrożyć pierwszy wiążący profil tempa poziomów z PRD 005.
 - Kryteria akceptacji: `soulsRewardMultiplier = 0.20`, a koszt poziomu wynosi `65 + 28 × (currentLevel - 1)`; ledger i zerowa strata przez limit orbów pozostają bez zmian.
 - Zakres: profil nagród oraz formuła kosztu poziomu.
@@ -92,7 +92,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 69 — krzywa Gluttony
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: zachować bliską egzekucję i sustain przy ograniczonej konwersji na elitę oraz bossa.
 - Kryteria akceptacji: Feast, Second Mouth, Endless Maw i Brood Feast odpowiadają tabelom PRD 005; Rupture używa wartości `34/52/76` z M62.
 - Zakres: wyłącznie wartości wymienionych zdolności Gluttony i hybrydy Brood Feast.
@@ -102,7 +102,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 70 — krzywa Abyss
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Abyss zachowuje zasięg i kontrolę bez najwyższego automatycznego burstu single-target.
 - Kryteria akceptacji: Grasp ma `36/1850`, `46/1580`, `58/1350`; Eyes daje `7%` na rangę; kolejne ramiona przeciw bossowi zadają `40%`; Beneath ma `7000 ms` i damage `160/210/120`.
 - Zakres: Grasp, Eyes, boss multi-arm i Beneath All Things.
@@ -112,7 +112,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 71 — krzywa Hellspawn
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: Hellspawn zachowuje kill-chain i presję mapy bez skoku jednej rangi i nadmiernej mocy pojedynczego miniona.
 - Kryteria akceptacji: Spines ma profile `40/2200/1`, `48/1650/2`, `58/1350/3`; Brood szanse `0.25/0.38/0.50`; Hellspawn atakuje za `16` co `800 ms`.
 - Zakres: Infernal Spines, Brood Within i atak jednostki Hellspawn.

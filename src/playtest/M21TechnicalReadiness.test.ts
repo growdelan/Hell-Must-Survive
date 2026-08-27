@@ -32,7 +32,7 @@ describe("techniczna bramka Milestone 21", () => {
 
     it("utrzymuje level-up, obie porażki, zwycięstwo i świeży restart", () => {
         const levelUp = new RunSession(undefined, 21);
-        levelUp.collectSouls(40);
+        levelUp.collectSouls(65);
         expect(levelUp.getSnapshot()).toMatchObject({ phase: "levelUp", level: 2 });
         expect(levelUp.chooseUpgrade(levelUp.getUpgradeOffer()[0]!.id)).toBe(true);
         expect(levelUp.getSnapshot().phase).toBe("playing");

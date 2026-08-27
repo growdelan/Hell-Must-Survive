@@ -3,7 +3,7 @@ import type { WorldPoint } from "../combat/Combat";
 
 export const gluttonyAwakeningThreshold = 4;
 export const gluttonyAscendantThreshold = 10;
-export const endlessMawCooldownMs = 4800;
+export const endlessMawCooldownMs = 5200;
 export const endlessMawRadius = 260;
 export const bottomlessDevourThreshold = 6;
 
@@ -27,7 +27,7 @@ export interface CorruptionPlacementRequest extends WorldPoint {
     readonly source: "ruptured-belly";
 }
 
-const feastHealing = [12, 20, 30] as const;
+const feastHealing = [10, 18, 26] as const;
 const bottomlessMaxHpGain = [16, 24, 32] as const;
 const bottomlessMaxHpCap = [120, 210, 300] as const;
 const ruptureProfiles: readonly RuptureProfile[] = [
@@ -36,9 +36,9 @@ const ruptureProfiles: readonly RuptureProfile[] = [
     { radius: 150, damage: 76, corruptionRadius: 150 },
 ];
 const secondMouthProfiles: readonly SecondMouthProfile[] = [
-    { cooldownMs: 3300, range: 145, maxTargets: 1, damage: 42 },
-    { cooldownMs: 2800, range: 155, maxTargets: 1, damage: 48 },
-    { cooldownMs: 2100, range: 185, maxTargets: 2, damage: 62 },
+    { cooldownMs: 3000, range: 145, maxTargets: 1, damage: 44 },
+    { cooldownMs: 2500, range: 155, maxTargets: 1, damage: 54 },
+    { cooldownMs: 2000, range: 185, maxTargets: 2, damage: 66 },
 ];
 
 export function getFeastHealing(rank: number, targetClass: DevourTargetClass): number {
@@ -141,8 +141,8 @@ export function resolveEndlessMaw(
 ): DevourHit[] {
     const damageByClass: Readonly<Record<DevourTargetClass, number>> = {
         regular: Number.POSITIVE_INFINITY,
-        elite: 280,
-        boss: 160,
+        elite: 220,
+        boss: 120,
     };
     return targets
         .filter((target) => target.hp > 0

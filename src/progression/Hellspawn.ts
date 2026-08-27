@@ -84,7 +84,7 @@ export interface BroodDefeatResolution {
 }
 
 export function getBroodWithinChance(rank: number): number {
-    return [0, 0.28, 0.38, 0.55][clampRank(rank)]!;
+    return [0, 0.25, 0.38, 0.50][clampRank(rank)]!;
 }
 
 export function getBroodmotherIntervalMs(rank: number): number | undefined {
@@ -220,7 +220,7 @@ export class BroodSystem {
     }
 
     public spawnFromDevour(origin: WorldPoint, birthsSuppressed = false): BroodEntitySnapshot | undefined {
-        if (birthsSuppressed || this.random.next() >= 0.5) {
+        if (birthsSuppressed || this.random.next() >= 0.45) {
             return undefined;
         }
         return this.spawn("larva", origin);
@@ -281,7 +281,7 @@ export class BroodSystem {
                                 ? corruptionBalanceProfile.impDamage * finiteMultiplier(
                                     isSuppressed(slot) ? 1 : impDamageMultiplier,
                                 )
-                                : 20,
+                                : 16,
                         provenance: slot.kind === "imp" ? "corruptionImp" : "hellspawnAttack",
                         infects: slot.kind === "parasite" && this.random.next() < infectChance,
                     });
@@ -292,7 +292,7 @@ export class BroodSystem {
                     }
                     slot.attackCooldownMs = slot.kind === "imp"
                         ? corruptionBalanceProfile.impAttackCooldownMs
-                        : 700;
+                        : 800;
                 }
             }
             if (slot.remainingMs <= 0) {
@@ -399,10 +399,10 @@ export function getInfernalSpinesProfile(rank: number): InfernalSpinesProfile | 
         return undefined;
     }
     return {
-        cooldownMs: [0, 2300, 1750, 1250][safeRank]!,
+        cooldownMs: [0, 2200, 1650, 1350][safeRank]!,
         range: [0, 145, 165, 210][safeRank]!,
-        damage: [0, 38, 48, 64][safeRank]!,
-        targetCount: [0, 1, 2, 4][safeRank]!,
+        damage: [0, 40, 48, 58][safeRank]!,
+        targetCount: [0, 1, 2, 3][safeRank]!,
     };
 }
 

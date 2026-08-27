@@ -213,7 +213,7 @@ export const hellspawnUpgrades: readonly UpgradeDefinition[] = [
         descriptions: [
             "Pojedynczy kolec okresowo przebija pobliskiego wroga.",
             "Dłuższe kolce trafiają dwa cele.",
-            "Korona kolców szybko przebija do czterech celów.",
+            "Korona kolców szybko przebija do trzech celów.",
         ],
         core: true,
         effect: "infernalSpines",

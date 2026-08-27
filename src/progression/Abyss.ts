@@ -3,7 +3,7 @@ import type { DevourTarget, DevourTargetClass } from "./DevouringMaw";
 
 export const abyssAwakeningThreshold = 4;
 export const abyssAscendantThreshold = 10;
-export const beneathAllThingsCooldownMs = 6200;
+export const beneathAllThingsCooldownMs = 7000;
 export const beneathAllThingsAcquisitionRange = 420;
 export const beneathAllThingsRadius = 140;
 
@@ -53,8 +53,8 @@ export interface AbyssVisualProfile {
     readonly eyeCount: number;
 }
 
-const graspDamage = [38, 48, 64] as const;
-const graspCooldownMs = [1800, 1520, 1220] as const;
+const graspDamage = [36, 46, 58] as const;
+const graspCooldownMs = [1850, 1580, 1350] as const;
 const tentacleBaseRange = 210;
 const reachDistance = [0, 70, 140, 210] as const;
 const pullDistance = [0, 34, 50, 68] as const;
@@ -70,7 +70,7 @@ export function getTentacleProfile(ranks: AbyssRanks): TentacleProfile | undefin
     const tentacleCount = 1 + armRank;
     return {
         damage: graspDamage[graspRank - 1]!,
-        cooldownMs: Math.round(graspCooldownMs[graspRank - 1]! * (1 - eyesRank * 0.1)),
+        cooldownMs: Math.round(graspCooldownMs[graspRank - 1]! * (1 - eyesRank * 0.07)),
         range: tentacleBaseRange + reachDistance[clampRank(ranks.reach)]!,
         tentacleCount,
         independentTargetCount: Math.min(tentacleCount, Math.max(1, armRank) + eyesRank),
@@ -130,8 +130,10 @@ export function resolveTentacleAttack(
         let bestEffectiveDamage = 0;
         for (const legalTarget of legalTargets) {
             const target = legalTarget.target;
-            const assignedDamage = (assignments.get(target.id)?.strikes ?? 0) * profile.damage;
-            const effectiveDamage = Math.min(profile.damage, Math.max(0, target.hp - assignedDamage));
+            const assignedStrikes = assignments.get(target.id)?.strikes ?? 0;
+            const assignedDamage = getTentacleDamage(profile.damage, assignedStrikes, target.targetClass);
+            const nextDamage = getTentacleDamage(profile.damage, assignedStrikes + 1, target.targetClass) - assignedDamage;
+            const effectiveDamage = Math.min(nextDamage, Math.max(0, target.hp - assignedDamage));
             if (effectiveDamage > bestEffectiveDamage) {
                 candidate = legalTarget;
                 bestEffectiveDamage = effectiveDamage;
@@ -157,7 +159,7 @@ export function resolveTentacleAttack(
         return {
             targetId: target.id,
             targetClass: target.targetClass,
-            damage: Math.min(target.hp, profile.damage * strikes),
+            damage: Math.min(target.hp, getTentacleDamage(profile.damage, strikes, target.targetClass)),
             strikeCount: strikes,
             pull: canPull
                 ? displacementTowards(target, origin, profile.pullDistance * pullResistance(target.targetClass))
@@ -184,7 +186,7 @@ export function resolveBeneathAllThings(
             ? { target: candidate, count }
             : best;
     }, { target: alive[0]!, count: 0 }).target;
-    const damage: Readonly<Record<DevourTargetClass, number>> = { regular: 180, elite: 260, boss: 180 };
+    const damage: Readonly<Record<DevourTargetClass, number>> = { regular: 160, elite: 210, boss: 120 };
 
     const hits = alive
         .filter((target) => distanceSquared(center, target) <= (beneathAllThingsRadius * multiplier) ** 2)
@@ -204,6 +206,15 @@ export function resolveBeneathAllThings(
 
 function pullResistance(targetClass: DevourTargetClass): number {
     return targetClass === "regular" ? 1 : targetClass === "elite" ? 0.3 : 0;
+}
+
+function getTentacleDamage(baseDamage: number, strikeCount: number, targetClass: DevourTargetClass): number {
+    if (strikeCount <= 0) {
+        return 0;
+    }
+    return targetClass === "boss"
+        ? baseDamage * (1 + (strikeCount - 1) * 0.4)
+        : baseDamage * strikeCount;
 }
 
 function displacementTowards(origin: WorldPoint, target: WorldPoint, distance: number): WorldPoint {
