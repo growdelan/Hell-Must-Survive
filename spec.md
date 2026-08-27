@@ -125,6 +125,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Przeciwnicy kierują się bezpośrednio do celu zgodnie z rolą; ograniczona separacja zapobiega pełnemu nakładaniu bez kosztownej symulacji tłumu.
 - Siedem ludzkich ról używa bazowej szerokości prezentacji 56 px, czyli około połowy wysokości bazowego Lewiatana, przy niezmienionych indywidualnych hitboxach; Gabriel i machina oblężnicza zachowują odrębne, większe kontrakty rozmiaru.
 - Wrota używają prezentacji i prostokątnego korpusu `300×300`, ośmiu miejsc ataku wokół obwodu oraz bazowych 650 HP.
+- Presja do Inquisition narasta przez mniejsze, rozdzielone grupy i zachowaną rampę napastników Wrót: First Crusade ma opening `4/3`, grupy `2–3/1–2` i interwały `3,5–4,2/3,7–4,4 s`, a Consecrated Host opening `5/4`, grupy `2–3` i interwały `2,8–3,4/3,2–3,8 s` na desktop/mobile. Limit napastników rośnie od `2` do `5/4`; od `6:00` wracają niezmienione profile faz.
 - Dyrektor krucjaty generuje seedowane regularne grupy, fale otwierające i trzy fale szczytowe `The Last Crusade`; P0 dodaje przejście 6:00–6:30, limity ról i fazowe limity atakujących Wrota, a intensywność i wagi zależą od profilu desktop/mobile.
 - Longbowman, Priest, Exorcist, Paladin i machina używają typowanych, telegrafowanych zdolności dystansowych lub obszarowych; pierwszy cooldown jest seedowany, starty tej samej roli są rozszczepiane przez scheduler, spowolnienia nie mnożą się, a pociski i strefy są poolowane.
 - Leviathan jest kontenerem modułów wizualnych. Jego logiczny hitbox i statystyki nie rosną automatycznie ze skalą grafiki.
@@ -300,6 +301,11 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Konsekwencje: izolację strumieni i cztery oferty sprawdzają testy deterministyczne; nowy run i replay nadal używają tego samego root seeda.
 - Dotyczy PRD / milestone'u: PRD 004; Milestone 45.
 
+- Decyzja: łagodzić pierwsze sześć minut głównie przez mniejsze opening waves, regularne grupy i dłuższe interwały, zachowując rampę napastników Wrót jako bezpiecznik.
+- Uzasadnienie: sama rampa nie ograniczyła liczby mobów na ekranie; nagrany run zakończył się zniszczeniem Wrót w `2:20` mimo aktywnej obrony, poziomu 7 i 224 zabójstw.
+- Konsekwencje: średnie tempo rośnie od około `0,65/0,37` wroga/s w First Crusade przez `0,81/0,71` w Consecrated Host do niezmienionego Inquisition na desktop/mobile; role, prędkość, statystyki, Souls i upgrade'y pozostają bez zmian.
+- Dotyczy PRD / milestone'u: follow-up balansu po PRD 005; Milestone 80.
+
 ## Dokumenty szczegółowe
 
 Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów zamiast kopiować ich pełną treść:
@@ -335,6 +341,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - PRD 003 wymaga zwykłej walidacji repozytoryjnej zmian gameplayowych. Ręczna ocena balansu przez użytkownika nie jest milestone'em ani bramką ukończenia implementacji.
 - PRD 004 wymaga testów deterministycznych ofert, izolacji RNG, pojedynczej opening wave po opróżnieniu kolejki każdego z czterech draftów, wszystkich rang i immunitetów dziewięciu runtime'ów, trwałego Ascension przy 90% oraz smoke desktop/mobile i ekranu wyniku.
 - PRD 005 wymaga wyłącznie istniejącej walidacji `./scripts/verify.sh` oraz review zakresu względem kontraktu; wskazane w analizie nowe testy, trace, telemetria i ręczne bramki nie należą do planu.
+- Milestone 80 rozszerza istniejące testy profili dyrektora i resolvera limitów, a manualny playtest po implementacji wykonuje wyłącznie użytkownik; Codex nie uruchamia runu.
 
 ## Otwarte decyzje i TODO
 
@@ -353,5 +360,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-26.
-- Aktualny zakres obowiązywania: ukończony build `v0.5.0` obejmujący PRD 000–004 oraz planowany przyrost PRD 005 z Milestone'ów 61–79.
+- Ostatnia aktualizacja: 2026-08-27.
+- Aktualny zakres obowiązywania: ukończony build `v0.5.0`, ukończony przyrost PRD 005 z Milestone'ów 61–79 oraz planowana korekta startu w Milestone 80.

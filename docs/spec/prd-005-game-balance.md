@@ -161,9 +161,24 @@ soulsRequiredForLevel = 65 + 28 × (currentLevel - 1)
 
 Magnet, prędkość i zasady zachowania wartości Souls pozostają bez zmian. Gabrielowa nagroda po zwycięstwie nie jest zmieniana w tym przyroście.
 
+## Rewizja M80 — pierwsze sześć minut
+
+Poniższe wartości zastępują wcześniejsze profile dwóch pierwszych faz z PRD 003 i wcześniejszą deklarację PRD 005 o ich niezmienności:
+
+| Faza/profil | Grupa | Interwał | Opening | Średnie tempo regularne |
+| --- | --- | --- | --- | --- |
+| First desktop | `2–3` | `3,5–4,2 s` | `4` | około `0,65` wroga/s |
+| First mobile | `1–2` | `3,7–4,4 s` | `3` | około `0,37` wroga/s |
+| Consecrated desktop | `2–3` | `2,8–3,4 s` | `5` | około `0,81` wroga/s |
+| Consecrated mobile | `2–3` | `3,2–3,8 s` | `4` | około `0,71` wroga/s |
+
+Opening First Crusade jest uwalniany po `500 ms` z placementem `initial-assault`. Opening Consecrated Host jest uwalniany dokładnie raz przy `3:00`, po Gate Drafcie. Wagi ról i mnożniki prędkości obu faz pozostają bez zmian.
+
+Rampa `gateAttackers` pozostaje dodatkowym bezpiecznikiem: `2` do `0:45`, `3` do `3:00`, `4` do `4:30`, następnie `5` desktop/`4` mobile do `6:00`. Od `6:00` obowiązują wcześniejsze limity i profile Inquisition oraz wszystkich późniejszych faz.
+
 ## Końcowe fale
 
-Fazy do 9:00 pozostają bez zmian.
+Fazy od `6:00` do `9:00` pozostają bez zmian.
 
 | Faza/profil | Grupa | Interwał | Opening |
 | --- | --- | --- | --- |

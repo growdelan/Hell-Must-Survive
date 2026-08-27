@@ -55,15 +55,18 @@ describe("CrusadeDirector", () => {
         }
     });
 
-    it("rozpoczyna pierwszą fazę bliską falą sześciu ludzi po pół sekundy", () => {
-        const opening = collectSchedule(19, [499, 500]);
+    it("rozpoczyna pierwszą fazę mniejszą bliską falą po pół sekundy", () => {
+        for (const profileId of ["desktop", "mobile"] as const) {
+            const opening = collectSchedule(19, [499, 500], profileId);
+            const expectedSize = profileId === "desktop" ? 4 : 3;
 
-        expect(opening).toHaveLength(6);
-        expect(opening.every((spawn) => spawn.scheduledAtMs === 500)).toBe(true);
-        expect(opening.every((spawn) => spawn.phaseId === "first-crusade")).toBe(true);
-        expect(opening.every((spawn) => spawn.groupKind === "opening-wave")).toBe(true);
-        expect(opening.every((spawn) => spawn.placement === "initial-assault")).toBe(true);
-        expect(new Set(opening.map((spawn) => spawn.edge))).toEqual(new Set(["top", "right", "bottom", "left"]));
+            expect(opening).toHaveLength(expectedSize);
+            expect(opening.every((spawn) => spawn.scheduledAtMs === 500)).toBe(true);
+            expect(opening.every((spawn) => spawn.phaseId === "first-crusade")).toBe(true);
+            expect(opening.every((spawn) => spawn.groupKind === "opening-wave")).toBe(true);
+            expect(opening.every((spawn) => spawn.placement === "initial-assault")).toBe(true);
+            expect(new Set(opening.map((spawn) => spawn.edge)).size).toBe(expectedSize);
+        }
     });
 
     it("tworzy skupione regularne grupy o wymaganych liczebnościach i interwałach", () => {
@@ -99,16 +102,16 @@ describe("CrusadeDirector", () => {
     it("używa dokładnych profili grup, interwałów, otwarć, prędkości i wag ról", () => {
         const expected = {
             desktop: [
-                [[3, 4], [2_000, 2_400], 6, [3, 1, 0, 0, 0, 0, 0, 0]],
-                [[4, 5], [1_850, 2_150], 8, [3, 2, 2, 1, 0, 0, 0, 0]],
+                [[2, 3], [3_500, 4_200], 4, [3, 1, 0, 0, 0, 0, 0, 0]],
+                [[2, 3], [2_800, 3_400], 5, [3, 2, 2, 1, 0, 0, 0, 0]],
                 [[4, 5], [1_900, 2_200], 8, [3, 2, 3, 1, 1, 1, 0, 0]],
                 [[5, 6], [1_600, 1_900], 0, [2, 2, 3, 1, 1, 2, 0, 0]],
                 [[5, 6], [1_350, 1_650], 12, [0, 1, 3, 2, 1, 2, 2, 1]],
                 [[6, 8], [1_150, 1_400], 16, [0, 1, 3, 2, 1, 2, 3, 2]],
             ],
             mobile: [
-                [[2, 3], [2_100, 2_500], 6, [3, 1, 0, 0, 0, 0, 0, 0]],
-                [[3, 4], [1_950, 2_250], 7, [2, 2, 3, 1, 0, 0, 0, 0]],
+                [[1, 2], [3_700, 4_400], 3, [3, 1, 0, 0, 0, 0, 0, 0]],
+                [[2, 3], [3_200, 3_800], 4, [2, 2, 3, 1, 0, 0, 0, 0]],
                 [[3, 4], [2_000, 2_300], 7, [2, 2, 3, 1, 1, 1, 0, 0]],
                 [[4, 5], [1_750, 2_050], 0, [1, 1, 3, 1, 2, 1, 0, 0]],
                 [[4, 5], [1_500, 1_800], 10, [0, 1, 3, 2, 1, 2, 2, 1]],
@@ -140,7 +143,7 @@ describe("CrusadeDirector", () => {
                     && spawn.groupKind === "opening-wave",
             ).length);
 
-            expect(openingCounts).toEqual(profileId === "desktop" ? [6, 8, 8, 0, 12, 16] : [6, 7, 7, 0, 10, 13]);
+            expect(openingCounts).toEqual(profileId === "desktop" ? [4, 5, 8, 0, 12, 16] : [3, 4, 7, 0, 10, 13]);
             expect(schedule.filter((spawn) => spawn.groupKind === "opening-wave").every(
                 (spawn) => spawn.phaseId === "first-crusade"
                     ? spawn.scheduledAtMs === 500
@@ -158,7 +161,7 @@ describe("CrusadeDirector", () => {
 
         expect(firstRoles).toEqual(new Set(["penitent", "crusader"]));
         expect(secondRoles).toEqual(new Set(["penitent", "crusader", "longbowman", "templar"]));
-        expect(secondPhase.filter((spawn) => spawn.scheduledAtMs === 180_000)).toHaveLength(8);
+        expect(secondPhase.filter((spawn) => spawn.scheduledAtMs === 180_000)).toHaveLength(5);
     });
 
     it("zapowiada przejście bez zatrzymywania ani resetowania harmonogramu", () => {
@@ -174,27 +177,31 @@ describe("CrusadeDirector", () => {
     });
 
     it("przygotowuje granicę bez announcementu i opening wave, a zatwierdza ją dokładnie raz", () => {
-        const director = new CrusadeDirector(new SeededRandom(31));
-        director.prepareAdvance(179_999);
-        const prepared = director.prepareAdvance(180_000);
+        for (const profileId of ["desktop", "mobile"] as const) {
+            const director = new CrusadeDirector(new SeededRandom(31), profileId);
+            director.prepareAdvance(179_999);
+            const prepared = director.prepareAdvance(180_000);
 
-        expect(prepared.preparedTransition).toMatchObject({
-            startsAtMs: 180_000,
-            phase: { name: "The Consecrated Host" },
-        });
-        expect(prepared.announcement).toBeUndefined();
-        expect(prepared.spawns.some((spawn) => spawn.groupKind === "opening-wave"
-            && spawn.scheduledAtMs === 180_000)).toBe(false);
-        expect(director.prepareAdvance(180_000).spawns).toEqual([]);
+            expect(prepared.preparedTransition).toMatchObject({
+                startsAtMs: 180_000,
+                phase: { name: "The Consecrated Host" },
+            });
+            expect(prepared.announcement).toBeUndefined();
+            expect(prepared.spawns.some((spawn) => spawn.groupKind === "opening-wave"
+                && spawn.scheduledAtMs === 180_000)).toBe(false);
+            expect(director.prepareAdvance(180_000).spawns).toEqual([]);
 
-        const committed = director.commitPreparedTransition();
-        expect(committed).toMatchObject({
-            announcement: "THE CONSECRATED HOST",
-            phase: { name: "The Consecrated Host" },
-        });
-        expect(committed!.spawns.filter((spawn) => spawn.groupKind === "opening-wave")).toHaveLength(8);
-        expect(director.commitPreparedTransition()).toBeUndefined();
-        expect(director.prepareAdvance(180_000).spawns).toEqual([]);
+            const committed = director.commitPreparedTransition();
+            expect(committed).toMatchObject({
+                announcement: "THE CONSECRATED HOST",
+                phase: { name: "The Consecrated Host" },
+            });
+            expect(committed!.spawns.filter((spawn) => spawn.groupKind === "opening-wave")).toHaveLength(
+                profileId === "desktop" ? 5 : 4,
+            );
+            expect(director.commitPreparedTransition()).toBeUndefined();
+            expect(director.prepareAdvance(180_000).spawns).toEqual([]);
+        }
     });
 
     it("przy dużym skoku przygotowuje tylko pierwszą oczekującą granicę", () => {
@@ -252,15 +259,14 @@ describe("CrusadeDirector", () => {
         ]));
     });
 
-    it("spłaszcza tempo na wejściu The Inquisition i zwiększa je w późniejszych fazach", () => {
+    it("zwiększa tempo od First Crusade przez Consecrated Host do Inquisition i później", () => {
         for (const phases of Object.values(crusadeProfiles)) {
             const rates = phases.map((phase) => {
                 const averageGroup = (phase.regularGroupSize.minimum + phase.regularGroupSize.maximum) / 2;
                 const averageInterval = (phase.spawnIntervalMs.minimum + phase.spawnIntervalMs.maximum) / 2;
                 return averageGroup * 60_000 / averageInterval;
             });
-            expect(rates[2]).toBeLessThanOrEqual(rates[1]!);
-            for (let index = 3; index < rates.length; index += 1) {
+            for (let index = 1; index < rates.length; index += 1) {
                 expect(rates[index]).toBeGreaterThan(rates[index - 1]!);
             }
         }
@@ -301,7 +307,9 @@ describe("CrusadeDirector", () => {
             );
             expect(director.advance(363_499).spawns).toHaveLength(0);
             const firstRegular = director.advance(363_500).spawns;
-            expect(firstRegular).toHaveLength(profileId === "desktop" ? 5 : 4);
+            const inquisition = getCrusadePhase(360_000, profileId);
+            expect(firstRegular.length).toBeGreaterThanOrEqual(inquisition.regularGroupSize.minimum);
+            expect(firstRegular.length).toBeLessThanOrEqual(inquisition.regularGroupSize.maximum);
             expect(firstRegular.every((spawn) => spawn.groupKind === "regular")).toBe(true);
             expect(firstRegular.every((spawn) => spawn.scheduledAtMs === 363_500)).toBe(true);
 
@@ -375,7 +383,7 @@ describe("CrusadeDirector", () => {
 
     it("opróżnia backlog warstwowo i nie usuwa requestów blokowanych przez cap profilu", () => {
         for (const profileId of ["desktop", "mobile"] as const) {
-            const boundaryMs = 180_000;
+            const boundaryMs = 360_000;
             const enemyLimit = profileId === "desktop" ? 96 : 60;
             const director = new CrusadeDirector(new SeededRandom(18), profileId);
             const gate = new CrusadePhasePopulationGate(profileId);
@@ -385,13 +393,14 @@ describe("CrusadeDirector", () => {
 
             expect(initial).toHaveLength(3);
             expect(gate.release(boundaryMs + 5_001, enemyLimit, enemyLimit, [])).toHaveLength(0);
-            const firstLayer = gate.release(boundaryMs + 7_500, enemyLimit - 2, enemyLimit, []);
-            expect(firstLayer).toHaveLength(2);
-            expect(gate.release(boundaryMs + 7_501, 0, enemyLimit, [])).toHaveLength(0);
-
             const phase = getCrusadePhase(boundaryMs, profileId);
+            const firstReleaseAtMs = boundaryMs + 5_001 + phase.spawnIntervalMs.minimum;
+            const firstLayer = gate.release(firstReleaseAtMs, enemyLimit - 2, enemyLimit, []);
+            expect(firstLayer).toHaveLength(2);
+            expect(gate.release(firstReleaseAtMs + 1, 0, enemyLimit, [])).toHaveLength(0);
+
             const secondLayer = gate.release(
-                boundaryMs + 7_500 + phase.spawnIntervalMs.minimum,
+                firstReleaseAtMs + phase.spawnIntervalMs.minimum,
                 0,
                 enemyLimit,
                 [],

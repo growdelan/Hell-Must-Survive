@@ -79,9 +79,9 @@ const phaseTimes = [
 const desktopPhases: readonly CrusadePhaseDefinition[] = [
     {
         ...phaseTimes[0],
-        spawnIntervalMs: { minimum: 2_000, maximum: 2_400 },
-        regularGroupSize: { minimum: 3, maximum: 4 },
-        openingWaveSize: 6,
+        spawnIntervalMs: { minimum: 3_500, maximum: 4_200 },
+        regularGroupSize: { minimum: 2, maximum: 3 },
+        openingWaveSize: 4,
         speedMultiplier: 1,
         spawns: [
             { role: "penitent", weight: 3 },
@@ -90,9 +90,9 @@ const desktopPhases: readonly CrusadePhaseDefinition[] = [
     },
     {
         ...phaseTimes[1],
-        spawnIntervalMs: { minimum: 1_850, maximum: 2_150 },
-        regularGroupSize: { minimum: 4, maximum: 5 },
-        openingWaveSize: 8,
+        spawnIntervalMs: { minimum: 2_800, maximum: 3_400 },
+        regularGroupSize: { minimum: 2, maximum: 3 },
+        openingWaveSize: 5,
         speedMultiplier: 1.02,
         spawns: [
             { role: "penitent", weight: 3 },
@@ -168,13 +168,13 @@ const desktopPhases: readonly CrusadePhaseDefinition[] = [
 
 const mobilePhases: readonly CrusadePhaseDefinition[] = [
     {
-        ...phaseTimes[0], spawnIntervalMs: { minimum: 2_100, maximum: 2_500 },
-        regularGroupSize: { minimum: 2, maximum: 3 }, openingWaveSize: 6, speedMultiplier: 1,
+        ...phaseTimes[0], spawnIntervalMs: { minimum: 3_700, maximum: 4_400 },
+        regularGroupSize: { minimum: 1, maximum: 2 }, openingWaveSize: 3, speedMultiplier: 1,
         spawns: [{ role: "penitent", weight: 3 }, { role: "crusader", weight: 1 }],
     },
     {
-        ...phaseTimes[1], spawnIntervalMs: { minimum: 1_950, maximum: 2_250 },
-        regularGroupSize: { minimum: 3, maximum: 4 }, openingWaveSize: 7, speedMultiplier: 1.02,
+        ...phaseTimes[1], spawnIntervalMs: { minimum: 3_200, maximum: 3_800 },
+        regularGroupSize: { minimum: 2, maximum: 3 }, openingWaveSize: 4, speedMultiplier: 1.02,
         spawns: [
             { role: "penitent", weight: 2 }, { role: "crusader", weight: 2 },
             { role: "longbowman", weight: 3 }, { role: "templar", weight: 1 },
