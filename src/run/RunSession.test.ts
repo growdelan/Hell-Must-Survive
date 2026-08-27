@@ -18,7 +18,67 @@ function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]):
     }];
 }
 
+const leadingPathDefinitions: readonly UpgradeDefinition[] = [
+    { id: "test-gluttony", name: "Test Gluttony", path: "gluttony", maxRank: 3, descriptions: ["1", "2", "3"], core: true, effect: "devour" },
+    { id: "test-abyss", name: "Test Abyss", path: "abyss", maxRank: 3, descriptions: ["1", "2", "3"], core: true, effect: "tentacle" },
+    { id: "test-hellspawn", name: "Test Hellspawn", path: "hellspawn", maxRank: 3, descriptions: ["1", "2", "3"], core: true, effect: "infernalSpines" },
+];
+
 describe("RunSession", () => {
+    it("przy remisie chroni ostatnio wybraną bazową ścieżkę", () => {
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: { "test-gluttony": 1 },
+        }, 4600, leadingPathDefinitions);
+        session.collectSouls(163);
+
+        expect(session.chooseUpgrade("test-abyss")).toBe(true);
+        expect(session.getUpgradeOffer()[0]?.path).toBe("abyss");
+    });
+
+    it("bez historii rozstrzyga remis deterministycznie streamem ofert", () => {
+        const createTiedOffer = (seed: number): readonly string[] => {
+            const session = new RunSession({
+                leviathanMaxHp: 420,
+                gateMaxHp: 650,
+                initialUpgradeRanks: { "test-gluttony": 1, "test-abyss": 1 },
+            }, seed, leadingPathDefinitions, seed);
+            session.collectSouls(97);
+            return session.getUpgradeOffer().map(({ id }) => id);
+        };
+
+        expect(createTiedOffer(4610)).toEqual(createTiedOffer(4610));
+        expect(new Set([1, 10_000].map((seed) => createTiedOffer(seed)[0]))).toEqual(
+            new Set(["test-gluttony", "test-abyss"]),
+        );
+    });
+
+    it("wybór hybrydy nie zastępuje historii bazowej ścieżki", () => {
+        const hybridDefinitions: readonly UpgradeDefinition[] = [
+            ...leadingPathDefinitions.slice(0, 2),
+            {
+                id: "test-hybrid",
+                name: "Test Hybrid",
+                path: "gluttony",
+                maxRank: 1,
+                descriptions: ["1"],
+                requiredPathPoints: {},
+                effect: "feedingTentacles",
+            },
+        ];
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: { "test-gluttony": 1 },
+        }, 4620, hybridDefinitions);
+        session.collectSouls(291);
+
+        expect(session.chooseUpgrade("test-abyss")).toBe(true);
+        expect(session.chooseUpgrade("test-hybrid")).toBe(true);
+        expect(session.getUpgradeOffer()[0]?.path).toBe("abyss");
+    });
+
     it("odtwarza cztery Gate Drafty i przyjmuje wyłącznie kartę z bieżącej oferty", () => {
         const first = new RunSession(undefined, 4500);
         const replay = new RunSession(undefined, 4500);

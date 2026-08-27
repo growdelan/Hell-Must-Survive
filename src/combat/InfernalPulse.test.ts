@@ -25,9 +25,9 @@ const target = (
 
 describe("Infernal Pulse", () => {
     it.each([
-        { rank: 1 as const, cooldownMs: 14_000, radius: 180, damage: 20, regular: 85, elite: 20 },
-        { rank: 2 as const, cooldownMs: 12_000, radius: 200, damage: 35, regular: 105, elite: 30 },
-        { rank: 3 as const, cooldownMs: 10_000, radius: 220, damage: 50, regular: 125, elite: 40 },
+        { rank: 1 as const, cooldownMs: 14_000, radius: 70, damage: 20, regular: 85, elite: 20 },
+        { rank: 2 as const, cooldownMs: 12_000, radius: 100, damage: 35, regular: 105, elite: 30 },
+        { rank: 3 as const, cooldownMs: 10_000, radius: 130, damage: 50, regular: 125, elite: 40 },
     ])("odczytuje kanoniczny profil rangi $rank", ({ rank, cooldownMs, radius, damage, regular, elite }) => {
         expect(getInfernalPulseProfile(rank, false)).toEqual({
             cooldownMs,
@@ -41,22 +41,28 @@ describe("Infernal Pulse", () => {
     it("stosuje komplet riderów Ascended", () => {
         expect(getInfernalPulseProfile(3, true)).toEqual({
             cooldownMs: 8_000,
-            radius: 240,
+            radius: 150,
             rawDamage: 65,
             regularKnockbackPx: 125,
             eliteKnockbackPx: 40,
         });
     });
 
-    it("trafia wszystkie żywe cele w promieniu i respektuje cooldown oraz pauzę", () => {
+    it("trafia żywe cele przy boku i narożniku obrysu oraz respektuje cooldown i pauzę", () => {
         const runtime = new InfernalPulseRuntime();
-        const targets = [target(2, 680), target(1, 600), target(3, 681), target(4, 620, { hp: 0 })];
+        const targets = [
+            target(2, 720),
+            target(1, 600),
+            target(3, 699, { y: 699 }),
+            target(4, 620, { hp: 0 }),
+            target(5, 200),
+        ];
 
         expect(runtime.advance(0, true, 1, false, gate, world, targets)?.effects.map(({ targetId }) => targetId))
-            .toEqual([1, 2]);
+            .toEqual([1, 2, 3]);
         expect(runtime.advance(20_000, false, 1, false, gate, world, targets)).toBeUndefined();
         expect(runtime.advance(13_999, true, 1, false, gate, world, targets)).toBeUndefined();
-        expect(runtime.advance(1, true, 1, false, gate, world, targets)?.effects).toHaveLength(2);
+        expect(runtime.advance(1, true, 1, false, gate, world, targets)?.effects).toHaveLength(3);
     });
 
     it("odpycha regularnego pełnym dystansem, a elitę osłabionym", () => {

@@ -242,11 +242,11 @@ export const gateUpgrades = deepFreeze([
         role: "Panic reset / obrona bliskiego pola",
         description: "Wrota okresowo wyrzucają falę obrażeń i odrzucenia.",
         ranks: [
-            { rank: 1, description: "Co 14 s, promień 180 i 20 raw damage.", parameters: { cooldownMs: 14000, radius: 180, rawDamage: 20, regularKnockbackPx: 85, eliteKnockbackPx: 20 } },
-            { rank: 2, description: "Co 12 s, promień 200 i 35 raw damage.", parameters: { cooldownMs: 12000, radius: 200, rawDamage: 35, regularKnockbackPx: 105, eliteKnockbackPx: 30 } },
-            { rank: 3, description: "Co 10 s, promień 220 i 50 raw damage.", parameters: { cooldownMs: 10000, radius: 220, rawDamage: 50, regularKnockbackPx: 125, eliteKnockbackPx: 40 } },
+            { rank: 1, description: "Co 14 s, zasięg 70 od obrysu Wrót i 20 raw damage.", parameters: { cooldownMs: 14000, radius: 70, rawDamage: 20, regularKnockbackPx: 85, eliteKnockbackPx: 20 } },
+            { rank: 2, description: "Co 12 s, zasięg 100 od obrysu Wrót i 35 raw damage.", parameters: { cooldownMs: 12000, radius: 100, rawDamage: 35, regularKnockbackPx: 105, eliteKnockbackPx: 30 } },
+            { rank: 3, description: "Co 10 s, zasięg 130 od obrysu Wrót i 50 raw damage.", parameters: { cooldownMs: 10000, radius: 130, rawDamage: 50, regularKnockbackPx: 125, eliteKnockbackPx: 40 } },
         ],
-        ascended: { description: "Cooldown ×0,80, promień +20 i +15 raw damage.", parameters: { cooldownMultiplier: 0.8, radiusBonus: 20, rawDamageBonus: 15 } },
+        ascended: { description: "Cooldown ×0,80, zasięg +20 i +15 raw damage.", parameters: { cooldownMultiplier: 0.8, radiusBonus: 20, rawDamageBonus: 15 } },
     },
     {
         id: "demonic_battlements",

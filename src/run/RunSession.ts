@@ -175,6 +175,7 @@ export class RunSession {
     private readonly hybridOfferDeadlines = new Map<string, number>();
     private readonly offeredHybridIds = new Set<string>();
     private offersPrepared = 0;
+    private lastBaseUpgradePath: UpgradePath | undefined;
     private lastUnlockedUpgradeNames: readonly string[] = [];
     private devouredEnemies = 0;
     private bottomlessProgress = 0;
@@ -415,7 +416,11 @@ export class RunSession {
 
         const legalBefore = new Set(this.getLegalDefinitions().map((definition) => definition.id));
         this.upgradeRanks.set(upgradeId, (this.upgradeRanks.get(upgradeId) ?? 0) + 1);
-        const selectedPath = this.upgradeDefinitions.find((definition) => definition.id === upgradeId)?.path;
+        const selectedDefinition = this.upgradeDefinitions.find((definition) => definition.id === upgradeId);
+        const selectedPath = selectedDefinition?.path;
+        if (selectedDefinition !== undefined && !isHybridUpgrade(selectedDefinition)) {
+            this.lastBaseUpgradePath = selectedDefinition.path;
+        }
         this.refreshTransformations();
         const gluttonyPoints = this.getPathPoints("gluttony");
         const abyssPoints = this.getPathPoints("abyss");
@@ -715,7 +720,17 @@ export class RunSession {
     private getLeadingPath(pathPoints: Readonly<Record<UpgradePath, number>>): UpgradePath | undefined {
         const paths = ["gluttony", "abyss", "hellspawn"] as const;
         const highest = Math.max(...paths.map((path) => pathPoints[path]));
-        return highest > 0 ? paths.find((path) => pathPoints[path] === highest) : undefined;
+        if (highest <= 0) {
+            return undefined;
+        }
+        const tiedPaths = paths.filter((path) => pathPoints[path] === highest);
+        if (tiedPaths.length === 1) {
+            return tiedPaths[0];
+        }
+        if (this.lastBaseUpgradePath !== undefined && tiedPaths.includes(this.lastBaseUpgradePath)) {
+            return this.lastBaseUpgradePath;
+        }
+        return tiedPaths[Math.floor(this.random.next() * tiedPaths.length)];
     }
 
     private isEnded(): boolean {

@@ -62,7 +62,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 66 — geometria Infernal Pulse
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: panic reset obejmuje przeciwników przy każdym boku i narożniku Wrót.
 - Kryteria akceptacji: selekcja używa dystansu od obrysu Wrót `70/100/130`, Ascended dodaje `20`, a cooldown, damage i knockback pozostają bez zmian.
 - Zakres: wybór celów Infernal Pulse i wspólna geometria obrysu.
@@ -72,7 +72,7 @@ Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. PRD 005 p
 
 ### Milestone 67 — neutralne rozstrzyganie leading path
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: remis punktów ścieżek nie faworyzuje Gluttony przez kolejność danych.
 - Kryteria akceptacji: remis wybiera ostatnio wybraną bazową ścieżkę, a bez historii używa deterministycznego streamu `offers`; hybryda nie zmienia historii.
 - Zakres: stan ostatniej bazowej ścieżki i `getLeadingPath()`.

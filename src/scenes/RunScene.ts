@@ -158,6 +158,7 @@ import {
 } from "../progression/Gluttony";
 import { deriveSeed, resolveRunSeed, type RunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
+import { getInfernalPulseVisualGeometry } from "../presentation/InfernalPulsePresentation";
 import {
     characterTextureKeys,
     corruptionTerrainTextureKeys,
@@ -345,9 +346,9 @@ interface RetaliationBurstVisual {
 }
 
 interface InfernalPulseVisual {
-    readonly image: Phaser.GameObjects.Image;
+    readonly image?: Phaser.GameObjects.Image;
     remainingMs: number;
-    radius: number;
+    range: number;
 }
 
 interface MawVisual {
@@ -620,12 +621,14 @@ export class RunScene extends Phaser.Scene {
                 diameter: 0,
             }),
         );
-        this.infernalPulseVisual = this.proceduralArt ? undefined : {
-            image: this.add.image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
-                .setDepth(3.72)
-                .setVisible(false),
+        const infernalPulseImage = this.proceduralArt ? undefined : this.add
+            .image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
+            .setDepth(3.72)
+            .setVisible(false);
+        this.infernalPulseVisual = {
+            ...(infernalPulseImage === undefined ? {} : { image: infernalPulseImage }),
             remainingMs: 0,
-            radius: 0,
+            range: 0,
         };
         this.hellwatcherVisuals = this.proceduralArt ? [] : Array.from(
             { length: 2 },
@@ -1507,7 +1510,7 @@ export class RunScene extends Phaser.Scene {
                 targets: burst.effects.length,
                 damage: burst.effects.map(({ hit }) => hit.damage),
                 knockedBack: burst.effects.filter(({ knockbackDistance }) => knockbackDistance > 0).length,
-                ringVisible: this.infernalPulseVisual?.image.visible ?? false,
+                ringVisible: (this.infernalPulseVisual?.remainingMs ?? 0) > 0,
             }));
         }
     }
@@ -1745,18 +1748,16 @@ export class RunScene extends Phaser.Scene {
         this.infernalPulseRuntime.recordKnockback();
     }
 
-    private showInfernalPulse(radius: number): void {
-        if (this.infernalPulseVisual !== undefined) {
-            this.infernalPulseVisual.remainingMs = infernalPulseVfxDurationMs;
-            this.infernalPulseVisual.radius = radius;
-            this.infernalPulseVisual.image
-                .setPosition(gatePosition.x, gatePosition.y)
-                .setDisplaySize(120, 120)
-                .setAlpha(0.95)
-                .setVisible(true);
+    private showInfernalPulse(range: number): void {
+        if (this.infernalPulseVisual === undefined) {
             return;
         }
-        this.attackGraphics.lineStyle(12, 0xff5a24, 0.9).strokeCircle(gatePosition.x, gatePosition.y, radius);
+        this.infernalPulseVisual.remainingMs = infernalPulseVfxDurationMs;
+        this.infernalPulseVisual.range = range;
+        this.infernalPulseVisual.image
+            ?.setDisplaySize(120, 120)
+            .setAlpha(0.35)
+            .setVisible(true);
     }
 
     private advanceInfernalPulseVisual(deltaMs: number): void {
@@ -1766,12 +1767,22 @@ export class RunScene extends Phaser.Scene {
         }
         visual.remainingMs = Math.max(0, visual.remainingMs - Math.max(0, deltaMs));
         if (visual.remainingMs <= 0) {
-            visual.image.setVisible(false);
+            visual.image?.setVisible(false);
             return;
         }
         const progress = 1 - visual.remainingMs / infernalPulseVfxDurationMs;
-        const diameter = 120 + (visual.radius * 2 - 120) * progress;
-        visual.image.setDisplaySize(diameter, diameter).setAlpha(0.95 * (1 - progress));
+        const geometry = getInfernalPulseVisualGeometry(gateBounds, visual.range, progress);
+        const flashSize = 120 + (gateBodyContract.width - 120) * progress;
+        visual.image?.setDisplaySize(flashSize, flashSize).setAlpha(0.35 * (1 - progress));
+        this.attackGraphics
+            .lineStyle(12, 0xff5a24, 0.95 * (1 - progress))
+            .strokeRoundedRect(
+                geometry.x,
+                geometry.y,
+                geometry.width,
+                geometry.height,
+                geometry.cornerRadius,
+            );
     }
 
     private resolveFlamesOfRetaliation(attackerIds: readonly number[], activeTimeMs: number): void {

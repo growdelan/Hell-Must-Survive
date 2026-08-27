@@ -12,7 +12,7 @@ describe("Gate Upgrades", () => {
         expect(isGateUpgradeId("unknown")).toBe(false);
     });
 
-    it("odwzorowuje wszystkie kanoniczne wartości rang z PRD 004", () => {
+    it("odwzorowuje wszystkie aktualne kanoniczne wartości rang", () => {
         expect(gateUpgrades.map((definition) => definition.ranks.map((rank) => rank.parameters))).toEqual([
             [
                 { radius: 90, rawDamagePerSecond: 12, tickMs: 500, burnDurationMs: 0, burnDamageMultiplier: 0 },
@@ -40,9 +40,9 @@ describe("Gate Upgrades", () => {
                 { attackerCooldownMs: 750, directRawDamage: 30, splashRawDamage: 18, splashRadius: 60 },
             ],
             [
-                { cooldownMs: 14000, radius: 180, rawDamage: 20, regularKnockbackPx: 85, eliteKnockbackPx: 20 },
-                { cooldownMs: 12000, radius: 200, rawDamage: 35, regularKnockbackPx: 105, eliteKnockbackPx: 30 },
-                { cooldownMs: 10000, radius: 220, rawDamage: 50, regularKnockbackPx: 125, eliteKnockbackPx: 40 },
+                { cooldownMs: 14000, radius: 70, rawDamage: 20, regularKnockbackPx: 85, eliteKnockbackPx: 20 },
+                { cooldownMs: 12000, radius: 100, rawDamage: 35, regularKnockbackPx: 105, eliteKnockbackPx: 30 },
+                { cooldownMs: 10000, radius: 130, rawDamage: 50, regularKnockbackPx: 125, eliteKnockbackPx: 40 },
             ],
             [
                 { hellwatcherCount: 1, range: 320, cooldownMs: 1400, rawDamage: 18, additionalPierceTargets: 0, pierceDamageMultiplier: 0 },

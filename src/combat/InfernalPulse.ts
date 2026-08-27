@@ -1,7 +1,7 @@
 import { getGateUpgradeDefinition, type GateUpgradeRank } from "../progression/GateUpgrades";
 import type { WorldPoint } from "./Combat";
 import { DamageSource, type GateDamageHit } from "./GateDamage";
-import type { GateBounds } from "./LateEnemyBehaviors";
+import { distanceToGateOutline, type GateBounds } from "./LateEnemyBehaviors";
 
 export interface InfernalPulseTarget extends WorldPoint {
     readonly id: number;
@@ -121,7 +121,7 @@ export class InfernalPulseRuntime {
 
         const profile = getInfernalPulseProfile(rank, ascended);
         const selected = targets
-            .filter((target) => target.hp > 0 && Math.hypot(target.x - gate.x, target.y - gate.y) <= profile.radius)
+            .filter((target) => target.hp > 0 && distanceToGateOutline(target, gate) <= profile.radius)
             .sort((left, right) => left.id - right.id);
         if (selected.length === 0) {
             return undefined;
