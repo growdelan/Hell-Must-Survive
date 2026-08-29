@@ -1,6 +1,7 @@
-import type { EnemyRole, WorldPoint } from "../combat/Combat";
+import type { WorldPoint } from "../combat/Combat";
+import type { TargetClass } from "../combat/TargetClassification";
 
-export type DevourTargetClass = "regular" | "elite" | "boss";
+export type DevourTargetClass = TargetClass;
 
 export interface DevourTarget extends WorldPoint {
     readonly id: number;
@@ -15,6 +16,18 @@ export interface DevourHit {
     readonly executed: boolean;
 }
 
+export interface DevourVictim {
+    readonly targetId: number;
+    readonly targetClass: DevourTargetClass;
+}
+
+export type DevourBatchSource = "devour" | "feedingTentacles";
+
+export interface DevourBatch {
+    readonly source: DevourBatchSource;
+    readonly victims: readonly DevourVictim[];
+}
+
 export interface DevourProfile {
     readonly cooldownMs: number;
     readonly range: number;
@@ -22,10 +35,6 @@ export interface DevourProfile {
     readonly maxTargets: number;
     readonly eliteDamage: number;
     readonly bossDamage: number;
-}
-
-export function getDevourTargetClass(role: EnemyRole): DevourTargetClass {
-    return role === "paladin" || role === "siege-engine" ? "elite" : "regular";
 }
 
 const profiles: readonly DevourProfile[] = [

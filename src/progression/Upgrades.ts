@@ -78,9 +78,9 @@ export const gluttonyUpgrades: readonly UpgradeDefinition[] = [
         path: "gluttony",
         maxRank: 3,
         descriptions: [
-            "Co 4 pożarte ofiary trwale zwiększają maksymalne HP.",
-            "Progi dają większy przyrost maksymalnego HP.",
-            "Największy przyrost zachowuje aktualną proporcję HP.",
+            "Co 6 pożartych ofiar daje +16 max HP, maksymalnie +120.",
+            "Co 6 pożartych ofiar daje +24 max HP, maksymalnie +210.",
+            "Co 6 pożartych ofiar daje +32 max HP, maksymalnie +300.",
         ],
         prerequisite: { upgradeIds: ["devouring-maw"], mode: "all", label: "DEVOURING MAW" },
         effect: "maxHp",
@@ -213,7 +213,7 @@ export const hellspawnUpgrades: readonly UpgradeDefinition[] = [
         descriptions: [
             "Pojedynczy kolec okresowo przebija pobliskiego wroga.",
             "Dłuższe kolce trafiają dwa cele.",
-            "Korona kolców szybko przebija do czterech celów.",
+            "Korona kolców szybko przebija do trzech celów.",
         ],
         core: true,
         effect: "infernalSpines",

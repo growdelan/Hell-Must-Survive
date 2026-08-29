@@ -26,8 +26,8 @@ describe("specjalizacje Corruption przy Blood Soil", () => {
         expect(Object.keys(corruptionChoicePayload)).toEqual(["options"]);
     });
 
-    it("Crimson nalicza 0,4% maksymalnego HP/s tylko dla aktywnego bonusu", () => {
-        expect(getCrimsonRegeneration(500, 2500, "crimson-dominion", "active")).toBe(5);
+    it("Crimson nalicza 0,3% maksymalnego HP/s tylko dla aktywnego bonusu", () => {
+        expect(getCrimsonRegeneration(500, 2_000, "crimson-dominion", "active")).toBe(3);
         expect(getCrimsonRegeneration(500, 2500, "crimson-dominion", "suppressed")).toBe(0);
         expect(getCrimsonRegeneration(500, 2500, "abyssal-dominion", "active")).toBe(0);
     });
@@ -79,12 +79,12 @@ describe("specjalizacje Corruption przy Blood Soil", () => {
 });
 
 describe("specjalizacje Corruption przy Living Hell", () => {
-    it("Crimson zwiększa powierzchnię o 35% i leczy 0,5% najwyżej raz na 500 ms", () => {
+    it("Crimson zwiększa powierzchnię o 30% i leczy 0,35% najwyżej raz na 750 ms", () => {
         const radiusMultiplier = getCrimsonStainRadiusMultiplier("crimson-dominion", "living-hell", true);
-        expect(radiusMultiplier ** 2).toBeCloseTo(1.35);
+        expect(radiusMultiplier ** 2).toBeCloseTo(1.30);
         expect(getCrimsonStainRadiusMultiplier("crimson-dominion", "living-hell", false)).toBe(1);
-        expect(resolveCrimsonDeathHealing(600, 2_000, 1_499, "crimson-dominion", "living-hell", true)).toBe(3);
-        expect(resolveCrimsonDeathHealing(600, 2_000, 1_501, "crimson-dominion", "living-hell", true)).toBe(0);
+        expect(resolveCrimsonDeathHealing(2_000, 2_000, 1_250, "crimson-dominion", "living-hell", true)).toBe(7);
+        expect(resolveCrimsonDeathHealing(2_000, 2_000, 1_251, "crimson-dominion", "living-hell", true)).toBe(0);
         expect(resolveCrimsonDeathHealing(600, 2_000, 1_000, "crimson-dominion", "living-hell", false)).toBe(0);
     });
 
@@ -106,7 +106,7 @@ describe("specjalizacje Corruption przy Living Hell", () => {
 describe("specjalizacje Corruption przy Infernal Growth", () => {
     it("Crimson redukuje wyłącznie aktywne obrażenia Lewiatana od progu 40%", () => {
         expect(getCrimsonLeviathanDamageMultiplier("crimson-dominion", "living-hell", "active")).toBe(1);
-        expect(getCrimsonLeviathanDamageMultiplier("crimson-dominion", "infernal-growth", "active")).toBe(0.85);
+        expect(getCrimsonLeviathanDamageMultiplier("crimson-dominion", "infernal-growth", "active")).toBe(0.88);
         expect(getCrimsonLeviathanDamageMultiplier("crimson-dominion", "infernal-growth", "suppressed")).toBe(1);
         expect(getCrimsonLeviathanDamageMultiplier("abyssal-dominion", "infernal-growth", "active")).toBe(1);
     });
@@ -114,21 +114,21 @@ describe("specjalizacje Corruption przy Infernal Growth", () => {
 
 describe("specjalizacje Corruption przy Hell Claims All", () => {
     it("Crimson używa dokładnych finałowych wartości i nadal podlega tłumieniu", () => {
-        expect(getCrimsonRegeneration(500, 1_000, "crimson-dominion", "active", "hell-claims-all")).toBe(4);
+        expect(getCrimsonRegeneration(500, 1_000, "crimson-dominion", "active", "hell-claims-all")).toBe(2.5);
         expect(getCrimsonRegeneration(500, 1_000, "crimson-dominion", "suppressed", "hell-claims-all")).toBe(0);
-        expect(getCrimsonStainRadiusMultiplier("crimson-dominion", "hell-claims-all", true) ** 2).toBeCloseTo(1.7);
+        expect(getCrimsonStainRadiusMultiplier("crimson-dominion", "hell-claims-all", true) ** 2).toBeCloseTo(1.55);
         expect(resolveCrimsonDeathHealing(
             600, 2_000, 1_000, "crimson-dominion", "hell-claims-all", true,
-        )).toBe(6);
+        )).toBe(3.6);
         expect(getCrimsonLeviathanDamageMultiplier(
             "crimson-dominion", "hell-claims-all", "active",
-        )).toBe(0.7);
+        )).toBe(0.78);
         expect(getCrimsonLeviathanDamageMultiplier(
             "crimson-dominion", "hell-claims-all", "suppressed",
         )).toBe(1);
     });
 
-    it("Abyssal używa +30% zasięgu i mnożników prędkości 0,76/0,88 bez wpływu na bossa", () => {
+    it("Abyssal używa +30% zasięgu i mnożników prędkości 0,80/0,90 bez wpływu na bossa", () => {
         expect(getDirectAttackRangeMultiplier(
             "abyssal-dominion", "active", "hell-claims-all",
         )).toBe(1.3);
@@ -137,10 +137,10 @@ describe("specjalizacje Corruption przy Hell Claims All", () => {
         )).toBe(1);
         expect(getAbyssalEnemySpeedMultiplier(
             "regular", "abyssal-dominion", "hell-claims-all", true,
-        )).toBe(0.76);
+        )).toBe(0.80);
         expect(getAbyssalEnemySpeedMultiplier(
             "elite", "abyssal-dominion", "hell-claims-all", true,
-        )).toBe(0.88);
+        )).toBe(0.90);
         expect(getAbyssalEnemySpeedMultiplier(
             "boss", "abyssal-dominion", "hell-claims-all", true,
         )).toBe(1);

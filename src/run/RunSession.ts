@@ -10,10 +10,17 @@ import {
     type UpgradeDefinition,
     type UpgradePath,
 } from "../progression/Upgrades";
-import { getBottomlessMaxHpGain, getFeastHealing, gluttonyAscendantThreshold, gluttonyAwakeningThreshold } from "../progression/Gluttony";
+import {
+    bottomlessDevourThreshold,
+    getBottomlessMaxHpCap,
+    getBottomlessMaxHpGain,
+    getFeastHealing,
+    gluttonyAscendantThreshold,
+    gluttonyAwakeningThreshold,
+} from "../progression/Gluttony";
 import { abyssAscendantThreshold, abyssAwakeningThreshold } from "../progression/Abyss";
 import { hellspawnAscendantThreshold, hellspawnAwakeningThreshold } from "../progression/Hellspawn";
-import type { DevourTargetClass } from "../progression/DevouringMaw";
+import type { DevourBatch } from "../progression/DevouringMaw";
 import {
     soulFurnaceHealingSourceId,
     SoulFurnaceRuntime,
@@ -79,6 +86,9 @@ export interface RunSnapshot {
     readonly hellspawnAwakened: boolean;
     readonly ascendantPath?: UpgradePath;
     readonly devouredEnemies: number;
+    readonly bottomlessDevoursTowardNext: number;
+    readonly bottomlessBonusMaxHp: number;
+    readonly bottomlessBonusCap: number;
     readonly corruption: CorruptionSnapshot;
     readonly gateFortifications: GateFortificationSnapshot & SoulFurnaceSnapshot;
     readonly lossReason?: LossReason;
@@ -165,9 +175,11 @@ export class RunSession {
     private readonly hybridOfferDeadlines = new Map<string, number>();
     private readonly offeredHybridIds = new Set<string>();
     private offersPrepared = 0;
+    private lastBaseUpgradePath: UpgradePath | undefined;
     private lastUnlockedUpgradeNames: readonly string[] = [];
     private devouredEnemies = 0;
     private bottomlessProgress = 0;
+    private bottomlessBonusMaxHp = 0;
     private gluttonyAwakened = false;
     private abyssAwakened = false;
     private hellspawnAwakened = false;
@@ -322,22 +334,31 @@ export class RunSession {
         return resolution;
     }
 
-    public recordDevoured(targetClass: DevourTargetClass): DevourReward {
-        if (this.isEnded()) {
+    public recordDevourBatch(batch: DevourBatch): DevourReward {
+        if (this.isEnded() || batch.victims.length === 0) {
             return { healed: 0, maxHpGained: 0 };
         }
 
-        this.devouredEnemies += 1;
         const previousHp = this.leviathanHp;
-        this.healLeviathan(getFeastHealing(this.getUpgradeRank("feast-of-flesh"), targetClass));
-
         let maxHpGained = 0;
-        const bottomlessRank = this.getUpgradeRank("bottomless-stomach");
-        if (bottomlessRank > 0) {
-            this.bottomlessProgress += 1;
-            if (this.bottomlessProgress % 4 === 0) {
-                maxHpGained = getBottomlessMaxHpGain(bottomlessRank);
-                this.increaseLeviathanMaxHp(maxHpGained);
+        for (const victim of batch.victims) {
+            this.devouredEnemies += 1;
+            this.healLeviathan(getFeastHealing(this.getUpgradeRank("feast-of-flesh"), victim.targetClass));
+
+            const bottomlessRank = this.getUpgradeRank("bottomless-stomach");
+            const bottomlessCap = getBottomlessMaxHpCap(bottomlessRank);
+            if (bottomlessRank > 0 && this.bottomlessBonusMaxHp < bottomlessCap) {
+                this.bottomlessProgress += 1;
+                if (this.bottomlessProgress >= bottomlessDevourThreshold) {
+                    this.bottomlessProgress -= bottomlessDevourThreshold;
+                    const gained = Math.min(
+                        getBottomlessMaxHpGain(bottomlessRank),
+                        bottomlessCap - this.bottomlessBonusMaxHp,
+                    );
+                    this.bottomlessBonusMaxHp += gained;
+                    maxHpGained += gained;
+                    this.increaseLeviathanMaxHp(gained);
+                }
             }
         }
 
@@ -395,7 +416,11 @@ export class RunSession {
 
         const legalBefore = new Set(this.getLegalDefinitions().map((definition) => definition.id));
         this.upgradeRanks.set(upgradeId, (this.upgradeRanks.get(upgradeId) ?? 0) + 1);
-        const selectedPath = this.upgradeDefinitions.find((definition) => definition.id === upgradeId)?.path;
+        const selectedDefinition = this.upgradeDefinitions.find((definition) => definition.id === upgradeId);
+        const selectedPath = selectedDefinition?.path;
+        if (selectedDefinition !== undefined && !isHybridUpgrade(selectedDefinition)) {
+            this.lastBaseUpgradePath = selectedDefinition.path;
+        }
         this.refreshTransformations();
         const gluttonyPoints = this.getPathPoints("gluttony");
         const abyssPoints = this.getPathPoints("abyss");
@@ -535,6 +560,9 @@ export class RunSession {
             hellspawnAwakened: this.hellspawnAwakened,
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
             devouredEnemies: this.devouredEnemies,
+            bottomlessDevoursTowardNext: this.bottomlessProgress,
+            bottomlessBonusMaxHp: this.bottomlessBonusMaxHp,
+            bottomlessBonusCap: getBottomlessMaxHpCap(this.getUpgradeRank("bottomless-stomach")),
             corruption: this.corruption.getSnapshot(),
             gateFortifications: Object.freeze({
                 ...gateFortifications,
@@ -692,7 +720,17 @@ export class RunSession {
     private getLeadingPath(pathPoints: Readonly<Record<UpgradePath, number>>): UpgradePath | undefined {
         const paths = ["gluttony", "abyss", "hellspawn"] as const;
         const highest = Math.max(...paths.map((path) => pathPoints[path]));
-        return highest > 0 ? paths.find((path) => pathPoints[path] === highest) : undefined;
+        if (highest <= 0) {
+            return undefined;
+        }
+        const tiedPaths = paths.filter((path) => pathPoints[path] === highest);
+        if (tiedPaths.length === 1) {
+            return tiedPaths[0];
+        }
+        if (this.lastBaseUpgradePath !== undefined && tiedPaths.includes(this.lastBaseUpgradePath)) {
+            return this.lastBaseUpgradePath;
+        }
+        return tiedPaths[Math.floor(this.random.next() * tiedPaths.length)];
     }
 
     private isEnded(): boolean {

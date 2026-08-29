@@ -7,7 +7,33 @@ export enum BrandDamageSource {
     LeviathanDirect = "leviathan-direct",
     LeviathanAutonomous = "leviathan-autonomous",
     GateUpgrade = "gate-upgrade",
-    EnemyEnvironment = "enemy-environment",
+    CorruptionEnvironment = "corruption-environment",
+}
+
+export type BossDamageSourceClass =
+    | "body-bound"
+    | "spawned-autonomous"
+    | "gate"
+    | "corruption-environment";
+
+export const bossDamageSourceScalars: Readonly<Record<BossDamageSourceClass, number>> = Object.freeze({
+    "body-bound": 1,
+    "spawned-autonomous": 0.55,
+    gate: 0.75,
+    "corruption-environment": 1,
+});
+
+export function getBossDamageSourceClass(source: BrandDamageSource): BossDamageSourceClass {
+    switch (source) {
+        case BrandDamageSource.LeviathanDirect: return "body-bound";
+        case BrandDamageSource.LeviathanAutonomous: return "spawned-autonomous";
+        case BrandDamageSource.GateUpgrade: return "gate";
+        case BrandDamageSource.CorruptionEnvironment: return "corruption-environment";
+    }
+}
+
+export function getBossDamageSourceScalar(source: BrandDamageSource): number {
+    return bossDamageSourceScalars[getBossDamageSourceClass(source)];
 }
 
 export interface BrandOfRuinProfile {
@@ -22,6 +48,8 @@ export interface BrandOfRuinDamage {
     readonly damage: number;
     readonly source: BrandDamageSource;
     readonly sourceId?: GateDamageSourceId;
+    readonly bossSourceScalar?: number;
+    readonly remainingDamageMultiplier?: number;
 }
 
 export interface BrandOfRuinTarget extends WorldPoint {
@@ -46,7 +74,7 @@ export function isBrandOfRuinEligibleSource(
     source: BrandDamageSource,
     sourceId?: GateDamageSourceId,
 ): boolean {
-    return source !== BrandDamageSource.EnemyEnvironment && sourceId !== "gate_brand_explosion";
+    return source !== BrandDamageSource.CorruptionEnvironment && sourceId !== "gate_brand_explosion";
 }
 
 export function isBrandOfRuinMarked(
@@ -67,11 +95,36 @@ export function resolveBrandOfRuinDamage(
     hit: BrandOfRuinDamage,
 ): number {
     const safeDamage = Number.isFinite(hit.damage) ? Math.max(0, hit.damage) : 0;
-    if (rank === 0 || !isBrandOfRuinMarked(rank, gate, target)
-        || !isBrandOfRuinEligibleSource(hit.source, hit.sourceId)) {
-        return safeDamage;
-    }
-    return safeDamage * getBrandOfRuinProfile(rank).damageTakenMultiplier;
+    const brandMultiplier = rank !== 0 && isBrandOfRuinMarked(rank, gate, target)
+        && isBrandOfRuinEligibleSource(hit.source, hit.sourceId)
+        ? getBrandOfRuinProfile(rank).damageTakenMultiplier
+        : 1;
+    const bossSourceScalar = safeMultiplier(hit.bossSourceScalar);
+    const remainingDamageMultiplier = safeMultiplier(hit.remainingDamageMultiplier);
+    return safeDamage * brandMultiplier * bossSourceScalar * remainingDamageMultiplier;
+}
+
+export function withBrandOfRuinAttribution<Hit extends GateDamageHit>(
+    hit: Hit,
+    amplifiedDamage: number,
+    baseDamageDealt: number,
+    totalDamageDealt: number,
+): Hit {
+    const safeTotalDamageDealt = Number.isFinite(totalDamageDealt) ? Math.max(0, totalDamageDealt) : 0;
+    const safeBaseDamageDealt = Number.isFinite(baseDamageDealt)
+        ? Math.max(0, Math.min(safeTotalDamageDealt, baseDamageDealt))
+        : 0;
+    return {
+        ...hit,
+        damage: amplifiedDamage,
+        ...(safeTotalDamageDealt > safeBaseDamageDealt
+            ? { bonusSourceId: "gate_brand_amplification" as const, baseDamageDealt: safeBaseDamageDealt }
+            : {}),
+    };
+}
+
+function safeMultiplier(multiplier: number | undefined): number {
+    return multiplier === undefined ? 1 : Number.isFinite(multiplier) ? Math.max(0, multiplier) : 0;
 }
 
 export class BrandOfRuinRuntime {

@@ -29,11 +29,21 @@ const roleLimits = (
 const pressurePhases: readonly PressurePhase[] = [
     {
         startTimeMs: 0,
+        desktop: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 2 },
+        mobile: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 2 },
+    },
+    {
+        startTimeMs: 45_000,
+        desktop: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 3 },
+        mobile: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 3 },
+    },
+    {
+        startTimeMs: 180_000,
         desktop: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 4 },
         mobile: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 4 },
     },
     {
-        startTimeMs: 180_000,
+        startTimeMs: 270_000,
         desktop: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 5 },
         mobile: { roles: roleLimits(0, 0, 0, 0), gateAttackers: 4 },
     },

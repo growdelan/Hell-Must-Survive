@@ -18,7 +18,67 @@ function singleGluttonyUpgrade(id: string, effect: UpgradeDefinition["effect"]):
     }];
 }
 
+const leadingPathDefinitions: readonly UpgradeDefinition[] = [
+    { id: "test-gluttony", name: "Test Gluttony", path: "gluttony", maxRank: 3, descriptions: ["1", "2", "3"], core: true, effect: "devour" },
+    { id: "test-abyss", name: "Test Abyss", path: "abyss", maxRank: 3, descriptions: ["1", "2", "3"], core: true, effect: "tentacle" },
+    { id: "test-hellspawn", name: "Test Hellspawn", path: "hellspawn", maxRank: 3, descriptions: ["1", "2", "3"], core: true, effect: "infernalSpines" },
+];
+
 describe("RunSession", () => {
+    it("przy remisie chroni ostatnio wybraną bazową ścieżkę", () => {
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: { "test-gluttony": 1 },
+        }, 4600, leadingPathDefinitions);
+        session.collectSouls(300);
+
+        expect(session.chooseUpgrade("test-abyss")).toBe(true);
+        expect(session.getUpgradeOffer()[0]?.path).toBe("abyss");
+    });
+
+    it("bez historii rozstrzyga remis deterministycznie streamem ofert", () => {
+        const createTiedOffer = (seed: number): readonly string[] => {
+            const session = new RunSession({
+                leviathanMaxHp: 420,
+                gateMaxHp: 650,
+                initialUpgradeRanks: { "test-gluttony": 1, "test-abyss": 1 },
+            }, seed, leadingPathDefinitions, seed);
+            session.collectSouls(158);
+            return session.getUpgradeOffer().map(({ id }) => id);
+        };
+
+        expect(createTiedOffer(4610)).toEqual(createTiedOffer(4610));
+        expect(new Set([1, 10_000].map((seed) => createTiedOffer(seed)[0]))).toEqual(
+            new Set(["test-gluttony", "test-abyss"]),
+        );
+    });
+
+    it("wybór hybrydy nie zastępuje historii bazowej ścieżki", () => {
+        const hybridDefinitions: readonly UpgradeDefinition[] = [
+            ...leadingPathDefinitions.slice(0, 2),
+            {
+                id: "test-hybrid",
+                name: "Test Hybrid",
+                path: "gluttony",
+                maxRank: 1,
+                descriptions: ["1"],
+                requiredPathPoints: {},
+                effect: "feedingTentacles",
+            },
+        ];
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: { "test-gluttony": 1 },
+        }, 4620, hybridDefinitions);
+        session.collectSouls(500);
+
+        expect(session.chooseUpgrade("test-abyss")).toBe(true);
+        expect(session.chooseUpgrade("test-hybrid")).toBe(true);
+        expect(session.getUpgradeOffer()[0]?.path).toBe("abyss");
+    });
+
     it("odtwarza cztery Gate Drafty i przyjmuje wyłącznie kartę z bieżącej oferty", () => {
         const first = new RunSession(undefined, 4500);
         const replay = new RunSession(undefined, 4500);
@@ -52,15 +112,15 @@ describe("RunSession", () => {
         const gateFirst = new RunSession(undefined, 4510);
         const gateControl = new RunSession(undefined, 4510);
         gateFirst.prepareGateDraft();
-        gateFirst.collectSouls(40);
-        gateControl.collectSouls(40);
+        gateFirst.collectSouls(65);
+        gateControl.collectSouls(65);
 
         expect(gateFirst.getUpgradeOffer().map(({ id }) => id))
             .toEqual(gateControl.getUpgradeOffer().map(({ id }) => id));
 
         const offersFirst = new RunSession(undefined, 4520);
         const offersControl = new RunSession(undefined, 4520);
-        offersFirst.collectSouls(40);
+        offersFirst.collectSouls(65);
         offersFirst.chooseUpgrade(offersFirst.getUpgradeOffer()[0]!.id);
         offersFirst.prepareGateDraft();
         offersControl.prepareGateDraft();
@@ -105,16 +165,16 @@ describe("RunSession", () => {
 
         expect(session.recordSoulFurnaceDeath(1, 220)).toMatchObject({
             triggered: true,
-            gateHp: 642.275,
-            healed: 2.275,
+            gateHp: 641.625,
+            healed: 1.625,
         });
         expect(session.recordSoulFurnaceDeath(2, 0).triggered).toBe(false);
-        expect(session.getSnapshot()).toMatchObject({ souls: soulsBefore, gateHp: 642.275 });
+        expect(session.getSnapshot()).toMatchObject({ souls: soulsBefore, gateHp: 641.625 });
 
-        session.advance(600);
+        session.advance(800);
         expect(session.recordSoulFurnaceDeath(3, 221).triggered).toBe(false);
         expect(session.recordSoulFurnaceDeath(4, 220).triggered).toBe(true);
-        session.advance(600);
+        session.advance(800);
         expect(session.recordSoulFurnaceDeath(1, 0).triggered).toBe(false);
     });
 
@@ -128,12 +188,12 @@ describe("RunSession", () => {
         expect(session.resolveCombatOutcome({ gate: 3 }, false)).toEqual({ gateDamageAccepted: true });
         expect(session.getSnapshot()).toMatchObject({
             gateHp: 650,
-            gateFortifications: { soulWardHp: 1.875, soulWardMaxHp: 52, soulWardAbsorbed: 3 },
+            gateFortifications: { soulWardHp: 0.25, soulWardMaxHp: 39, soulWardAbsorbed: 3 },
         });
         expect(session.damageGate(3)).toBe(true);
         expect(session.getSnapshot()).toMatchObject({
-            gateHp: 648.875,
-            gateFortifications: { soulWardHp: 0, soulWardAbsorbed: 4.875 },
+            gateHp: 647.25,
+            gateFortifications: { soulWardHp: 0, soulWardAbsorbed: 3.25 },
         });
         expect(session.damageGate(0)).toBe(false);
 
@@ -153,11 +213,11 @@ describe("RunSession", () => {
         session.recordSoulFurnaceDeath(1, 0);
         session.setPaused(true);
         session.advance(10_000);
-        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(3.25);
 
         session.setPaused(false);
         session.advance(4_000);
-        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(4.875);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(3.25);
         session.advance(1_000);
         expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(0);
     });
@@ -213,7 +273,7 @@ describe("RunSession", () => {
 
     it("zaczyna od trzech rdzeni i raportuje karty zalegalizowane przez pierwszy wybór", () => {
         const devour = new RunSession(undefined, 3301);
-        devour.collectSouls(40);
+        devour.collectSouls(65);
         expect(devour.getUpgradeOffer().map((card) => card.id).sort()).toEqual([
             "devouring-maw",
             "grasp-of-the-abyss",
@@ -227,7 +287,7 @@ describe("RunSession", () => {
         ]);
 
         const spines = new RunSession(undefined, 3302);
-        spines.collectSouls(40);
+        spines.collectSouls(65);
         expect(spines.chooseUpgrade("infernal-spines")).toBe(true);
         expect(spines.getLastUnlockedUpgradeNames()).toEqual([]);
     });
@@ -335,7 +395,7 @@ describe("RunSession", () => {
 
     it("zwraca niezmienny, kompletny wynik z seedem, buildem, statystykami i HP", () => {
         const session = new RunSession(undefined, 123);
-        session.collectSouls(40);
+        session.collectSouls(65);
         session.chooseUpgrade(session.getUpgradeOffer()[0]!.id);
         session.recordEnemyDefeated();
         session.defeatBoss();
@@ -460,8 +520,8 @@ describe("RunSession", () => {
     it("dwa typowe dropy Souls uruchamiają pierwszy level-up i zatrzymują timer", () => {
         const session = new RunSession(undefined, 21);
         session.advance(20_000);
-        session.collectSouls(20);
-        session.collectSouls(20);
+        session.collectSouls(32);
+        session.collectSouls(33);
         session.advance(40_000);
 
         expect(session.getSnapshot()).toMatchObject({ phase: "levelUp", level: 2, activeTimeMs: 20_000 });
@@ -481,7 +541,7 @@ describe("RunSession", () => {
         expect(session.getSnapshot()).toMatchObject({ pendingLevelUps: 0, phase: "playing" });
     });
 
-    it("używa progów 35, 66 i 97 oraz zachowuje nadmiar Souls", () => {
+    it("używa progów 65, 93 i 121 oraz zachowuje nadmiar Souls", () => {
         const session = new RunSession(undefined, 12);
 
         session.collectSouls(197);
@@ -489,16 +549,16 @@ describe("RunSession", () => {
         expect(session.getSnapshot()).toMatchObject({
             level: 3,
             pendingLevelUps: 2,
-            souls: 96,
-            soulsForNextLevel: 97,
+            souls: 39,
+            soulsForNextLevel: 121,
         });
     });
 
     it("odtwarza oferty dla tego samego seeda i nalicza rangi", () => {
         const first = new RunSession(undefined, 99);
         const second = new RunSession(undefined, 99);
-        first.collectSouls(40);
-        second.collectSouls(40);
+        first.collectSouls(65);
+        second.collectSouls(65);
 
         expect(first.getUpgradeOffer().map((card) => card.id)).toEqual(second.getUpgradeOffer().map((card) => card.id));
         const chosen = first.getUpgradeOffer()[0]!;
@@ -516,9 +576,9 @@ describe("RunSession", () => {
             effect: "future" as const,
         }];
         const session = new RunSession(undefined, 1, definition);
-        session.collectSouls(40);
+        session.collectSouls(65);
         session.chooseUpgrade("single");
-        session.collectSouls(60);
+        session.collectSouls(93);
 
         expect(session.getSnapshot()).toMatchObject({ phase: "playing", pendingLevelUps: 0 });
         expect(session.getUpgradeOffer()).toEqual([]);
@@ -526,28 +586,72 @@ describe("RunSession", () => {
 
     it("leczy za pożarcie bez przekraczania maksymalnego HP", () => {
         const session = new RunSession(undefined, 1, singleGluttonyUpgrade("feast-of-flesh", "feast"));
-        session.collectSouls(40);
+        session.collectSouls(65);
         session.chooseUpgrade("feast-of-flesh");
-        session.damageLeviathan(5);
+        session.damageLeviathan(100);
 
-        const reward = session.recordDevoured("regular");
+        const reward = session.recordDevourBatch({ source: "devour", victims: [
+            { targetId: 1, targetClass: "regular" },
+            { targetId: 2, targetClass: "regular" },
+            { targetId: 3, targetClass: "regular" },
+        ] });
 
-        expect(reward.healed).toBe(5);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 420, leviathanMaxHp: 420 });
+        expect(reward.healed).toBe(30);
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 350, leviathanMaxHp: 420 });
     });
 
-    it("Bottomless Stomach co cztery ofiary zwiększa max HP i zachowuje proporcję HP", () => {
+    it("Bottomless Stomach co sześć ofiar zwiększa max HP i zachowuje proporcję HP", () => {
         const session = new RunSession(undefined, 1, singleGluttonyUpgrade("bottomless-stomach", "maxHp"));
-        session.collectSouls(40);
+        session.collectSouls(65);
         session.chooseUpgrade("bottomless-stomach");
         session.damageLeviathan(210);
-        session.recordDevoured("regular");
-        session.recordDevoured("regular");
-        session.recordDevoured("regular");
-        const reward = session.recordDevoured("regular");
+        const reward = session.recordDevourBatch({ source: "devour", victims: [
+            { targetId: 1, targetClass: "regular" },
+            { targetId: 2, targetClass: "regular" },
+            { targetId: 3, targetClass: "regular" },
+            { targetId: 4, targetClass: "regular" },
+            { targetId: 5, targetClass: "regular" },
+            { targetId: 6, targetClass: "regular" },
+        ] });
 
-        expect(reward.maxHpGained).toBe(20);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 220, leviathanMaxHp: 440 });
+        expect(reward.maxHpGained).toBe(16);
+        expect(session.getSnapshot()).toMatchObject({
+            leviathanHp: 218,
+            leviathanMaxHp: 436,
+            bottomlessDevoursTowardNext: 0,
+            bottomlessBonusMaxHp: 16,
+            bottomlessBonusCap: 120,
+        });
+    });
+
+    it("Bottomless Stomach respektuje cap rangi, a awans nie nalicza bonusu wstecz", () => {
+        const definitions = singleGluttonyUpgrade("bottomless-stomach", "maxHp");
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: { "bottomless-stomach": 1 },
+        }, 1, definitions);
+        session.damageLeviathan(210);
+        session.recordDevourBatch({ source: "devour", victims: Array.from({ length: 60 }, (_, index) => ({
+            targetId: index + 1,
+            targetClass: "regular" as const,
+        })) });
+
+        expect(session.getSnapshot()).toMatchObject({
+            leviathanHp: 270,
+            leviathanMaxHp: 540,
+            bottomlessBonusMaxHp: 120,
+            bottomlessBonusCap: 120,
+        });
+
+        session.collectSouls(1_000);
+        expect(session.chooseUpgrade("bottomless-stomach")).toBe(true);
+        expect(session.getSnapshot()).toMatchObject({
+            leviathanHp: 270,
+            leviathanMaxHp: 540,
+            bottomlessBonusMaxHp: 120,
+            bottomlessBonusCap: 210,
+        });
     });
 
     it("przyspieszony seedowany build osiąga progi 4 i 10 oraz nie blokuje dalszych kart", () => {
@@ -752,7 +856,7 @@ describe("RunSession", () => {
         session.damageLeviathan(100);
         session.updateCorruption(0.05, "active");
         session.chooseCorruptionSpecialization("crimson-dominion");
-        expect(session.applyCrimsonRegeneration(2500)).toBe(5);
+        expect(session.applyCrimsonRegeneration(2_000)).toBe(3);
 
         session.updateCorruption(0.05, "suppressed");
         expect(session.applyCrimsonRegeneration(2500)).toBe(0);
@@ -768,11 +872,11 @@ describe("RunSession", () => {
         session.updateCorruption(0.4, "active");
 
         session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 315, gateHp: 500 });
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 312, gateHp: 500 });
 
         session.updateCorruption(0.4, "suppressed");
         session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 215, gateHp: 400 });
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 212, gateHp: 400 });
     });
 
     it("Hell Claims All nie kończy runu, zachowuje moce po czyszczeniu i zapisuje maksimum", () => {
@@ -782,10 +886,10 @@ describe("RunSession", () => {
         expect(session.chooseCorruptionSpecialization("crimson-dominion")).toBe(true);
         expect(session.getResult()).toBeUndefined();
         expect(session.getSnapshot().corruption.bonusState).toBe("active");
-        expect(session.applyCrimsonRegeneration(1_000)).toBe(4);
+        expect(session.applyCrimsonRegeneration(1_000)).toBe(2.5);
 
         session.resolveCombatOutcome({ leviathan: 100, gate: 100 }, false);
-        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 334, gateHp: 500 });
+        expect(session.getSnapshot()).toMatchObject({ leviathanHp: 324.5, gateHp: 500 });
         session.updateCorruption(0.25, "inactive");
         expect(session.getSnapshot().corruption).toMatchObject({
             currentCoverage: 0.25,

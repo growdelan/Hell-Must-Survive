@@ -10,6 +10,7 @@ import {
     rangedMovementTowardsBand,
 } from "./Combat";
 import { applyEnemyDamage, enemyDefinitions, getEnemyDisplayWidth, isEliteEnemyRole } from "./EnemyDefinitions";
+import { resolveTargetClass } from "./TargetClassification";
 
 describe("obrażenia", () => {
     it("ogranicza HP do zera i ignoruje niedodatnie obrażenia", () => {
@@ -84,9 +85,21 @@ describe("targetowanie", () => {
         expect(enemyDefinitions["siege-engine"].attackCooldownMs).toBeGreaterThan(enemyDefinitions.templar.attackCooldownMs);
     });
 
-    it("klasyfikuje Templara, Paladyna i Siege Engine jako elity", () => {
+    it("używa wspólnej klasyfikacji wszystkich ról i Gabriela", () => {
         expect(Object.keys(enemyDefinitions).filter((role) => isEliteEnemyRole(role as keyof typeof enemyDefinitions)))
             .toEqual(["templar", "paladin", "siege-engine"]);
+        expect(Object.keys(enemyDefinitions).map((role) => [role, resolveTargetClass(role as keyof typeof enemyDefinitions)]))
+            .toEqual([
+                ["penitent", "regular"],
+                ["crusader", "regular"],
+                ["longbowman", "regular"],
+                ["templar", "elite"],
+                ["priest", "regular"],
+                ["exorcist", "regular"],
+                ["paladin", "elite"],
+                ["siege-engine", "elite"],
+            ]);
+        expect(resolveTargetClass("gabriel")).toBe("boss");
     });
 
     it("używa deterministycznych bazowych prędkości PRD 001", () => {

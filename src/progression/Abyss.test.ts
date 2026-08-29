@@ -21,7 +21,9 @@ describe("ścieżka Abyss", () => {
         expect(evolved.tentacleCount).toBe(4);
         expect(evolved.independentTargetCount).toBe(4);
         expect(evolved.pullTargetCount).toBe(4);
-        expect(base).toMatchObject({ damage: 38, cooldownMs: 1800 });
+        expect(base).toMatchObject({ damage: 36, cooldownMs: 1850 });
+        expect(getTentacleProfile({ ...fullRanks, manyArmed: 0, eyes: 0 })).toMatchObject({ damage: 58, cooldownMs: 1350 });
+        expect(getTentacleProfile({ ...fullRanks, manyArmed: 0 })).toMatchObject({ cooldownMs: 1067 });
     });
 
     it("rozdziela macki między cele i nie marnuje uderzeń na słaby cel", () => {
@@ -45,7 +47,7 @@ describe("ścieżka Abyss", () => {
 
         expect(hits).toMatchObject([
             { targetId: 1, damage: 45, strikeCount: 1 },
-            { targetId: 2, damage: 64, strikeCount: 1 },
+            { targetId: 2, damage: 58, strikeCount: 1 },
         ]);
     });
 
@@ -57,8 +59,8 @@ describe("ścieżka Abyss", () => {
         ], ranks);
 
         expect(hits).toMatchObject([
-            { targetId: 1, damage: 64, strikeCount: 1 },
-            { targetId: 2, damage: 64, strikeCount: 1 },
+            { targetId: 1, damage: 58, strikeCount: 1 },
+            { targetId: 2, damage: 58, strikeCount: 1 },
         ]);
     });
 
@@ -80,7 +82,15 @@ describe("ścieżka Abyss", () => {
 
         expect(regularPull).toBe(68);
         expect(elitePull).toBeCloseTo(20.4);
-        expect(hits[2]).toMatchObject({ targetClass: "boss", damage: 64, pull: { x: 0, y: 0 } });
+        expect(hits[2]).toMatchObject({ targetClass: "boss", damage: 58, pull: { x: 0, y: 0 } });
+
+        const bossHits = resolveTentacleAttack({ x: 0, y: 0 }, [
+            { id: 1, x: 30, y: 0, hp: 5000, targetClass: "boss" },
+        ], { grasp: 3, manyArmed: 3, drag: 0, reach: 0, eyes: 0 });
+
+        expect(bossHits).toHaveLength(1);
+        expect(bossHits[0]).toMatchObject({ targetId: 1, strikeCount: 4 });
+        expect(bossHits[0]!.damage).toBeCloseTo(127.6);
     });
 
     it("Beneath All Things wybiera gęstą grupę i respektuje odporność bossa", () => {
@@ -94,7 +104,9 @@ describe("ścieżka Abyss", () => {
         const hits = resolution.hits;
         expect(resolution.center).toEqual({ x: 300, y: 0 });
         expect(hits.map((hit) => hit.targetId)).toEqual([1, 2, 3]);
-        expect(hits.find((hit) => hit.targetId === 3)).toMatchObject({ damage: 180, pull: { x: 0, y: 0 } });
+        expect(hits.find((hit) => hit.targetId === 1)).toMatchObject({ damage: 100 });
+        expect(hits.find((hit) => hit.targetId === 2)).toMatchObject({ damage: 210 });
+        expect(hits.find((hit) => hit.targetId === 3)).toMatchObject({ damage: 120, pull: { x: 0, y: 0 } });
         expect(Math.hypot(hits.find((hit) => hit.targetId === 2)!.pull.x, hits.find((hit) => hit.targetId === 2)!.pull.y))
             .toBeCloseTo(31.5);
     });

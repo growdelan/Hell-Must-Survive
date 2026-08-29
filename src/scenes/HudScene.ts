@@ -582,8 +582,14 @@ export class HudScene extends Phaser.Scene {
         }
         this.lastTransformation = transformation;
         this.upgradesText.setText([transformation, ...Object.entries(snapshot.upgradeRanks)
-            .map(([id, rank]) => `${upgradeNames[id] ?? id}  ${rank}/${id === "feeding-tentacles"
-                || id === "brood-feast" || id === "tentacled-brood" ? 1 : 3}`)
+            .map(([id, rank]) => {
+                const rankLabel = `${upgradeNames[id] ?? id}  ${rank}/${id === "feeding-tentacles"
+                    || id === "brood-feast" || id === "tentacled-brood" ? 1 : 3}`;
+                return id === "bottomless-stomach"
+                    ? `${rankLabel}  •  DEVOUR ${snapshot.bottomlessDevoursTowardNext}/6`
+                        + `  •  HP +${snapshot.bottomlessBonusMaxHp}/${snapshot.bottomlessBonusCap}`
+                    : rankLabel;
+            })
         ].join("\n"));
     }
 

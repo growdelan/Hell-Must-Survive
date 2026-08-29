@@ -15,20 +15,26 @@ describe("podgląd ewolucji Corruption", () => {
     });
 
     it("publikuje skróty zgodne z pełnymi wartościami specjalizacji", () => {
-        expect(corruptionChoicePayload.options.map(({ id, evolution }) => ({ id, evolution }))).toEqual([
+        expect(corruptionChoicePayload.options.map(({ id, description, evolution }) => ({
+            id,
+            description,
+            evolution,
+        }))).toEqual([
             {
                 id: "crimson-dominion",
+                description: "5%  Regen. 0,3% HP/s\nna Corruption.",
                 evolution: [
-                    { threshold: 20, description: "Plamy +35%; śmierć:\n+0,5% HP co 500 ms." },
-                    { threshold: 40, description: "Otrzymywane obrażenia ×0,85." },
+                    { threshold: 20, description: "Plamy +30%; śmierć:\n+0,35% HP co 750 ms." },
+                    { threshold: 40, description: "Otrzymywane obrażenia ×0,88." },
                     {
                         threshold: 70,
-                        description: "Globalnie poza Exorcism:\nregen. 0,8%; plamy +70%;\nleczenie 1%; otrzym. ×0,70.",
+                        description: "Globalnie poza Exorcism:\nregen. 0,5%; plamy +55%;\nleczenie 0,6%; otrzym. ×0,78.",
                     },
                 ],
             },
             {
                 id: "abyssal-dominion",
+                description: "5%  Zasięg ataków +15%\nna Corruption.",
                 evolution: [
                     { threshold: 20, description: "Ruch: zwykli ×0,88;\nelity ×0,94." },
                     {
@@ -37,12 +43,13 @@ describe("podgląd ewolucji Corruption", () => {
                     },
                     {
                         threshold: 70,
-                        description: "Globalnie poza Exorcism:\nzasięg +30%; ruch ×0,76/0,88;\nszczelina 80; przyciąg. 120/40.",
+                        description: "Globalnie poza Exorcism:\nzasięg +30%; ruch ×0,80/0,90;\nszczelina 80; przyciąg. 120/40.",
                     },
                 ],
             },
             {
                 id: "infernal-brood",
+                description: "5%  Ogień 6 obrażeń/s\nna Corruption.",
                 evolution: [
                     { threshold: 20, description: "Śmierć: 15% na Impa\nna 8 s." },
                     { threshold: 40, description: "Kolce/2,5 s: 32 obrażenia;\nzasięg 90." },

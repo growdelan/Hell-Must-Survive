@@ -3,20 +3,25 @@ import { describe, expect, it } from "vitest";
 import {
     BrandOfRuinRuntime,
     BrandDamageSource,
+    bossDamageSourceScalars,
+    getBossDamageSourceClass,
+    getBossDamageSourceScalar,
     getBrandOfRuinProfile,
     isBrandOfRuinMarked,
     resolveBrandOfRuinDamage,
+    withBrandOfRuinAttribution,
 } from "./BrandOfRuin";
+import { DamageSource, GateDamagePipeline } from "./GateDamage";
 
 const gate = { x: 100, y: 100, width: 300, height: 300 };
 
 describe("Brand of Ruin", () => {
     it("odczytuje kanoniczne profile rang", () => {
-        expect(getBrandOfRuinProfile(1)).toMatchObject({ radius: 150, damageTakenMultiplier: 1.08 });
-        expect(getBrandOfRuinProfile(2)).toMatchObject({ radius: 190, damageTakenMultiplier: 1.12 });
+        expect(getBrandOfRuinProfile(1)).toMatchObject({ radius: 150, damageTakenMultiplier: 1.07 });
+        expect(getBrandOfRuinProfile(2)).toMatchObject({ radius: 190, damageTakenMultiplier: 1.10 });
         expect(getBrandOfRuinProfile(3)).toEqual({
             radius: 230,
-            damageTakenMultiplier: 1.16,
+            damageTakenMultiplier: 1.13,
             explosionRawDamage: 24,
             explosionRadius: 60,
             procCooldownMs: 300,
@@ -36,14 +41,69 @@ describe("Brand of Ruin", () => {
             BrandDamageSource.LeviathanAutonomous,
             BrandDamageSource.GateUpgrade,
         ]) {
-            expect(resolveBrandOfRuinDamage(1, gate, gabriel, { damage: 100, source })).toBeCloseTo(108);
+            expect(resolveBrandOfRuinDamage(1, gate, gabriel, { damage: 100, source })).toBeCloseTo(107);
         }
     });
 
-    it("wyklucza enemy environment, eksplozję Brand i cele poza promieniem", () => {
+    it("stosuje Brand przed scalarem źródła bossa i pozostałymi mnożnikami", () => {
+        expect(resolveBrandOfRuinDamage(1, gate, gate, {
+            damage: 100,
+            source: BrandDamageSource.LeviathanAutonomous,
+            bossSourceScalar: getBossDamageSourceScalar(BrandDamageSource.LeviathanAutonomous),
+            remainingDamageMultiplier: 0.8,
+        })).toBeCloseTo(100 * 1.07 * 0.55 * 0.8);
+    });
+
+    it("klasyfikuje wszystkie źródła obrażeń bossa i przypisuje im docelowe scalary", () => {
+        expect(bossDamageSourceScalars).toEqual({
+            "body-bound": 1,
+            "spawned-autonomous": 0.55,
+            gate: 0.75,
+            "corruption-environment": 1,
+        });
+        expect([
+            BrandDamageSource.LeviathanDirect,
+            BrandDamageSource.LeviathanAutonomous,
+            BrandDamageSource.GateUpgrade,
+            BrandDamageSource.CorruptionEnvironment,
+        ].map((source) => [getBossDamageSourceClass(source), getBossDamageSourceScalar(source)]))
+            .toEqual([
+                ["body-bound", 1],
+                ["spawned-autonomous", 0.55],
+                ["gate", 0.75],
+                ["corruption-environment", 1],
+            ]);
+    });
+
+    it("przypisuje Gate i Brand damage po scalarze bossa, także przy lethal overkillu", () => {
+        for (const currentHp of [1_000, 80]) {
+            const rawDamage = 100;
+            const baseDamage = rawDamage * getBossDamageSourceScalar(BrandDamageSource.GateUpgrade);
+            const amplifiedDamage = resolveBrandOfRuinDamage(3, gate, gate, {
+                damage: rawDamage,
+                source: BrandDamageSource.GateUpgrade,
+                bossSourceScalar: getBossDamageSourceScalar(BrandDamageSource.GateUpgrade),
+            });
+            const pipeline = new GateDamagePipeline();
+            const hit = withBrandOfRuinAttribution({
+                targetId: 0,
+                damage: rawDamage,
+                source: DamageSource.GateUpgrade,
+                sourceId: "gate_moat",
+            }, amplifiedDamage, Math.min(currentHp, baseDamage), Math.min(currentHp, amplifiedDamage));
+
+            pipeline.apply(currentHp, hit, (hp, damage) => Math.max(0, hp - damage));
+
+            expect(pipeline.getDamageBySource()).toEqual(currentHp === 1_000
+                ? { gate_moat: 75, gate_brand_amplification: 9.75 }
+                : { gate_moat: 75, gate_brand_amplification: 5 });
+        }
+    });
+
+    it("wyklucza środowisko Corruption, eksplozję Brand i cele poza promieniem", () => {
         expect(resolveBrandOfRuinDamage(3, gate, gate, {
             damage: 100,
-            source: BrandDamageSource.EnemyEnvironment,
+            source: BrandDamageSource.CorruptionEnvironment,
         })).toBe(100);
         expect(resolveBrandOfRuinDamage(3, gate, gate, {
             damage: 24,

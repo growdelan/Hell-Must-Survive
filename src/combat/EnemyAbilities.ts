@@ -56,7 +56,7 @@ export interface EnemyAbilityExecution {
 export const enemyAbilityDefinitions = {
     longbowman: {
         role: "longbowman", telegraphMs: 850, cooldownMs: 1_900,
-        effect: { kind: "projectile", speed: 600, damage: 18 },
+        effect: { kind: "projectile", speed: 600, damage: 24 },
     },
     priestSupport: {
         role: "priest", telegraphMs: 1_200, cooldownMs: 6_500,
@@ -68,27 +68,27 @@ export const enemyAbilityDefinitions = {
     priestConsecration: {
         role: "priest", telegraphMs: 1_200, cooldownMs: 6_500,
         effect: {
-            kind: "zone", radius: 150, durationMs: 2_600, tickMs: 850, damage: 10,
+            kind: "zone", radius: 150, durationMs: 2_600, tickMs: 850, damage: 14,
             speedMultiplier: 0.82, suppressesCorruption: false, suppressesBrood: false,
         },
     },
     exorcist: {
         role: "exorcist", telegraphMs: 1_400, cooldownMs: 8_000,
         effect: {
-            kind: "zone", radius: 190, durationMs: 3_200, tickMs: 900, damage: 11,
+            kind: "zone", radius: 190, durationMs: 3_200, tickMs: 900, damage: 15,
             speedMultiplier: 0.80, suppressesCorruption: true, suppressesBrood: true,
         },
     },
     paladin: {
         role: "paladin", telegraphMs: 850, cooldownMs: 5_500,
         effect: {
-            kind: "charge-impact", speed: 620, radius: 110, damage: 48,
+            kind: "charge-impact", speed: 620, radius: 110, damage: 60,
             speedMultiplier: 0.75, slowDurationMs: 1_000,
         },
     },
     siegeEngine: {
         role: "siege-engine", telegraphMs: 1_300, cooldownMs: 4_400,
-        effect: { kind: "siege-impact", gateDamage: 78, radius: 180, leviathanDamage: 50 },
+        effect: { kind: "siege-impact", gateDamage: 78, radius: 180, leviathanDamage: 60 },
     },
 } as const satisfies Readonly<Record<string, EnemyAbilityDefinition>>;
 

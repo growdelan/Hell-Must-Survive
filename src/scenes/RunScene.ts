@@ -17,6 +17,7 @@ import {
     getEnemyDisplayWidth,
     isEliteEnemyRole,
 } from "../combat/EnemyDefinitions";
+import { resolveTargetClass } from "../combat/TargetClassification";
 import {
     CategorizedTimedEffectPool,
     EnemyAbilityScheduler,
@@ -52,8 +53,10 @@ import type { GateDamageHit, GateDamageSourceId } from "../combat/GateDamage";
 import {
     BrandDamageSource,
     BrandOfRuinRuntime,
+    getBossDamageSourceScalar,
     isBrandOfRuinMarked,
     resolveBrandOfRuinDamage,
+    withBrandOfRuinAttribution,
 } from "../combat/BrandOfRuin";
 import { HellfireMoatRuntime, getHellfireMoatProfile, type HellfireMoatHit } from "../combat/HellfireMoat";
 import {
@@ -136,12 +139,19 @@ import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
 import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
-import { getDevourProfile, getDevourTargetClass, resolveDevour, type DevourTargetClass } from "../progression/DevouringMaw";
+import {
+    getDevourProfile,
+    resolveDevour,
+    type DevourBatch,
+    type DevourBatchSource,
+    type DevourTargetClass,
+} from "../progression/DevouringMaw";
 import {
     createRuptureCorruptionRequest,
     endlessMawCooldownMs,
     endlessMawRadius,
     getDevourAttackMode,
+    getRuptureBatchDamage,
     getRuptureProfile,
     getSecondMouthProfile,
     resolveEndlessMaw,
@@ -150,6 +160,7 @@ import {
 } from "../progression/Gluttony";
 import { deriveSeed, resolveRunSeed, type RunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
+import { getInfernalPulseVisualGeometry } from "../presentation/InfernalPulsePresentation";
 import {
     characterTextureKeys,
     corruptionTerrainTextureKeys,
@@ -179,7 +190,7 @@ import {
     type EnemyDeathProvenance,
     type HellspawnRanks,
 } from "../progression/Hellspawn";
-import { resolveHybridTentacleHit } from "../progression/Hybrids";
+import { FeedingTentaclesRuntime } from "../progression/Hybrids";
 import {
     CrusadeDirector,
     CrusadePhasePopulationGate,
@@ -337,9 +348,9 @@ interface RetaliationBurstVisual {
 }
 
 interface InfernalPulseVisual {
-    readonly image: Phaser.GameObjects.Image;
+    readonly image?: Phaser.GameObjects.Image;
     remainingMs: number;
-    radius: number;
+    range: number;
 }
 
 interface MawVisual {
@@ -467,6 +478,7 @@ export class RunScene extends Phaser.Scene {
     private pendingCrimsonDeathHealing = 0;
     private pendingUpgradeUnlock: UpgradeUnlockedPayload | undefined;
     private tentacleCooldownMs = 0;
+    private feedingTentaclesRuntime = new FeedingTentaclesRuntime();
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
     private broodVisuals: Array<Phaser.GameObjects.Arc | Phaser.GameObjects.Image> = [];
@@ -611,12 +623,14 @@ export class RunScene extends Phaser.Scene {
                 diameter: 0,
             }),
         );
-        this.infernalPulseVisual = this.proceduralArt ? undefined : {
-            image: this.add.image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
-                .setDepth(3.72)
-                .setVisible(false),
+        const infernalPulseImage = this.proceduralArt ? undefined : this.add
+            .image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
+            .setDepth(3.72)
+            .setVisible(false);
+        this.infernalPulseVisual = {
+            ...(infernalPulseImage === undefined ? {} : { image: infernalPulseImage }),
             remainingMs: 0,
-            radius: 0,
+            range: 0,
         };
         this.hellwatcherVisuals = this.proceduralArt ? [] : Array.from(
             { length: 2 },
@@ -1005,6 +1019,7 @@ export class RunScene extends Phaser.Scene {
         this.secondMouthCooldownMs = 0;
         this.devourAttackNumber = 0;
         this.tentacleCooldownMs = 0;
+        this.feedingTentaclesRuntime = new FeedingTentaclesRuntime();
         this.beneathCooldownMs = 0;
         this.broodSystem = new BroodSystem({
             maxActive: this.session.getBroodLimit(),
@@ -1091,6 +1106,7 @@ export class RunScene extends Phaser.Scene {
         this.tentacleCooldownMs = cooldowns.tentacles;
         this.beneathCooldownMs = cooldowns["beneath-all-things"];
         this.infernalSpinesCooldownMs = cooldowns["infernal-spines"];
+        this.feedingTentaclesRuntime.advance(delta);
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
@@ -1496,7 +1512,7 @@ export class RunScene extends Phaser.Scene {
                 targets: burst.effects.length,
                 damage: burst.effects.map(({ hit }) => hit.damage),
                 knockedBack: burst.effects.filter(({ knockbackDistance }) => knockbackDistance > 0).length,
-                ringVisible: this.infernalPulseVisual?.image.visible ?? false,
+                ringVisible: (this.infernalPulseVisual?.remainingMs ?? 0) > 0,
             }));
         }
     }
@@ -1578,7 +1594,7 @@ export class RunScene extends Phaser.Scene {
                 x: this.gabriel.image.x,
                 y: this.gabriel.image.y,
                 hp: this.gabriel.battle.snapshot.hp,
-                targetClass: "boss" as const,
+                targetClass: resolveTargetClass("gabriel"),
             }]),
         ];
         const advance = this.mawBeneathGateRuntime.advance(
@@ -1734,18 +1750,16 @@ export class RunScene extends Phaser.Scene {
         this.infernalPulseRuntime.recordKnockback();
     }
 
-    private showInfernalPulse(radius: number): void {
-        if (this.infernalPulseVisual !== undefined) {
-            this.infernalPulseVisual.remainingMs = infernalPulseVfxDurationMs;
-            this.infernalPulseVisual.radius = radius;
-            this.infernalPulseVisual.image
-                .setPosition(gatePosition.x, gatePosition.y)
-                .setDisplaySize(120, 120)
-                .setAlpha(0.95)
-                .setVisible(true);
+    private showInfernalPulse(range: number): void {
+        if (this.infernalPulseVisual === undefined) {
             return;
         }
-        this.attackGraphics.lineStyle(12, 0xff5a24, 0.9).strokeCircle(gatePosition.x, gatePosition.y, radius);
+        this.infernalPulseVisual.remainingMs = infernalPulseVfxDurationMs;
+        this.infernalPulseVisual.range = range;
+        this.infernalPulseVisual.image
+            ?.setDisplaySize(120, 120)
+            .setAlpha(0.35)
+            .setVisible(true);
     }
 
     private advanceInfernalPulseVisual(deltaMs: number): void {
@@ -1755,12 +1769,22 @@ export class RunScene extends Phaser.Scene {
         }
         visual.remainingMs = Math.max(0, visual.remainingMs - Math.max(0, deltaMs));
         if (visual.remainingMs <= 0) {
-            visual.image.setVisible(false);
+            visual.image?.setVisible(false);
             return;
         }
         const progress = 1 - visual.remainingMs / infernalPulseVfxDurationMs;
-        const diameter = 120 + (visual.radius * 2 - 120) * progress;
-        visual.image.setDisplaySize(diameter, diameter).setAlpha(0.95 * (1 - progress));
+        const geometry = getInfernalPulseVisualGeometry(gateBounds, visual.range, progress);
+        const flashSize = 120 + (gateBodyContract.width - 120) * progress;
+        visual.image?.setDisplaySize(flashSize, flashSize).setAlpha(0.35 * (1 - progress));
+        this.attackGraphics
+            .lineStyle(12, 0xff5a24, 0.95 * (1 - progress))
+            .strokeRoundedRect(
+                geometry.x,
+                geometry.y,
+                geometry.width,
+                geometry.height,
+                geometry.cornerRadius,
+            );
     }
 
     private resolveFlamesOfRetaliation(attackerIds: readonly number[], activeTimeMs: number): void {
@@ -1966,12 +1990,18 @@ export class RunScene extends Phaser.Scene {
                 hit.damage,
                 BrandDamageSource.GateUpgrade,
                 hit.sourceId,
+                true,
             );
             const currentHp = gabriel.battle.snapshot.hp;
-            const amplifiedHit = this.withBrandAttribution(
+            const baseDamageDealt = Math.min(
+                currentHp,
+                Math.max(0, hit.damage) * getBossDamageSourceScalar(BrandDamageSource.GateUpgrade),
+            );
+            const amplifiedHit = withBrandOfRuinAttribution(
                 hit,
                 amplifiedDamage,
-                Math.min(currentHp, Math.max(0, hit.damage)),
+                baseDamageDealt,
+                Math.min(currentHp, amplifiedDamage),
             );
             this.gateRunSummaryState.damage.apply(currentHp, amplifiedHit, (hp, damage) => {
                 this.damageGabriel(damage, false, undefined, "gate");
@@ -1992,9 +2022,15 @@ export class RunScene extends Phaser.Scene {
             hit.sourceId,
         );
         const hpWithoutBrand = applyEnemyDamage(enemy.role, enemy.hp, hit.damage);
+        const hpWithBrand = applyEnemyDamage(enemy.role, enemy.hp, amplifiedDamage);
         const resolution = this.gateRunSummaryState.damage.apply(
             enemy.hp,
-            this.withBrandAttribution(hit, amplifiedDamage, enemy.hp - hpWithoutBrand),
+            withBrandOfRuinAttribution(
+                hit,
+                amplifiedDamage,
+                enemy.hp - hpWithoutBrand,
+                enemy.hp - hpWithBrand,
+            ),
             (hp, damage) => applyEnemyDamage(enemy.role, hp, damage),
         );
         enemy.hp = resolution.hp;
@@ -2017,28 +2053,19 @@ export class RunScene extends Phaser.Scene {
         damage: number,
         source: BrandDamageSource,
         sourceId?: GateDamageSourceId,
+        boss = false,
     ): number {
         return resolveBrandOfRuinDamage(
             this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0,
             gateBounds,
             target,
-            { damage, source, ...(sourceId === undefined ? {} : { sourceId }) },
+            {
+                damage,
+                source,
+                ...(sourceId === undefined ? {} : { sourceId }),
+                ...(boss ? { bossSourceScalar: getBossDamageSourceScalar(source) } : {}),
+            },
         );
-    }
-
-    private withBrandAttribution<Hit extends GateDamageHit>(
-        hit: Hit,
-        amplifiedDamage: number,
-        baseDamageDealt: number,
-    ): Hit {
-        const bonusDamage = Math.max(0, amplifiedDamage - hit.damage);
-        return {
-            ...hit,
-            damage: amplifiedDamage,
-            ...(bonusDamage > 0
-                ? { bonusSourceId: "gate_brand_amplification" as const, baseDamageDealt }
-                : {}),
-        };
     }
 
     private applyLeviathanDamage(
@@ -2394,17 +2421,15 @@ export class RunScene extends Phaser.Scene {
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
-                const devoured = enemy.hp > 0 && hit.executed;
+                const wasAlive = enemy.hp > 0;
                 enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, hit.executed, BrandDamageSource.LeviathanDirect);
                 enemy.hitFlashMs = 180;
-                if (devoured) {
+                if (wasAlive && hit.executed && enemy.hp <= 0) {
                     devouredEnemies.push(enemy);
                 }
             }
         }
-        for (const enemy of devouredEnemies) {
-            this.recordDevourKill(enemy, "devour");
-        }
+        this.recordDevourBatch(devouredEnemies, "devour");
         if (attackMode === "endlessMaw") {
             this.attackGraphics.fillStyle(0xf23d44, 0.34)
                 .fillCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius * rangeMultiplier);
@@ -2424,15 +2449,16 @@ export class RunScene extends Phaser.Scene {
         this.devourCooldownMs = attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs;
     }
 
-    private performRupture(): void {
+    private performRupture(batch: DevourBatch): void {
         const profile = getRuptureProfile(this.session.getUpgradeRank("ruptured-belly"));
-        if (profile === undefined) {
+        if (profile === undefined || batch.victims.length === 0) {
             return;
         }
-        const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, profile.damage);
+        const damage = getRuptureBatchDamage(profile.damage, batch.victims.length);
+        const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, damage);
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2470,7 +2496,7 @@ export class RunScene extends Phaser.Scene {
         }
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2541,7 +2567,7 @@ export class RunScene extends Phaser.Scene {
         }
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2687,14 +2713,14 @@ export class RunScene extends Phaser.Scene {
         const hasTentacledBrood = this.session.getUpgradeRank("tentacled-brood") > 0;
         for (const hit of hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage, false, hit.pull);
+                this.damageGabriel(hit.damage, false, hit.pull, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy === undefined || enemy.hp <= 0) {
                 continue;
             }
-            const resolution = resolveHybridTentacleHit(
+            const resolution = this.feedingTentaclesRuntime.resolveHit(
                 hit,
                 enemy.hp,
                 hasFeedingTentacles,
@@ -2704,7 +2730,7 @@ export class RunScene extends Phaser.Scene {
             enemy.broodInfected ||= resolution.infected;
             enemy.hitFlashMs = isBeneath ? 260 : 160;
             enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
-            if (resolution.devoured) {
+            if (resolution.devoured && enemy.hp <= 0) {
                 devouredEnemies.push(enemy);
             }
             affected.push(enemy);
@@ -2721,8 +2747,8 @@ export class RunScene extends Phaser.Scene {
                 .lineTo(enemy.image.x, enemy.image.y)
                 .strokePath();
         }
+        this.recordDevourBatch(devouredEnemies, "feedingTentacles");
         for (const enemy of devouredEnemies) {
-            this.recordDevourKill(enemy, "feedingTentacles");
             this.attackGraphics.lineStyle(9, 0xd43e51, 0.9).lineBetween(
                 enemy.image.x,
                 enemy.image.y,
@@ -2738,17 +2764,26 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private recordDevourKill(enemy: EnemyEntity, provenance: "devour" | "feedingTentacles"): void {
-        enemy.deathProvenance = provenance;
-        this.session.recordDevoured(enemy.targetClass);
-        this.performRupture();
+    private recordDevourBatch(enemies: readonly EnemyEntity[], source: DevourBatchSource): void {
+        if (enemies.length === 0) {
+            return;
+        }
+        const batch: DevourBatch = {
+            source,
+            victims: enemies.map((enemy) => ({ targetId: enemy.id, targetClass: enemy.targetClass })),
+        };
+        for (const enemy of enemies) {
+            enemy.deathProvenance = batch.source;
+        }
+        this.session.recordDevourBatch(batch);
+        this.performRupture(batch);
         if (this.session.getUpgradeRank("brood-feast") > 0) {
             this.syncBroodBuild();
             const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-            this.broodSystem.spawnFromDevour(
-                this.leviathan,
-                this.isBroodSuppressedAt(this.leviathan, activeTimeMs),
-            );
+            const birthsSuppressed = this.isBroodSuppressedAt(this.leviathan, activeTimeMs);
+            for (const _victim of batch.victims) {
+                this.broodSystem.spawnFromDevour(this.leviathan, birthsSuppressed);
+            }
         }
     }
 
@@ -2789,7 +2824,7 @@ export class RunScene extends Phaser.Scene {
                 x: this.gabriel.image.x,
                 y: this.gabriel.image.y,
                 hp: this.gabriel.battle.snapshot.hp,
-                targetClass: "elite" as const,
+                targetClass: resolveTargetClass("gabriel"),
             }]),
         ];
     }
@@ -3313,7 +3348,7 @@ export class RunScene extends Phaser.Scene {
             corruption.stage,
         )) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.CorruptionEnvironment);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -3360,7 +3395,7 @@ export class RunScene extends Phaser.Scene {
                 x: this.gabriel.image.x,
                 y: this.gabriel.image.y,
                 hp: this.gabriel.battle.snapshot.hp,
-                targetClass: "boss" as const,
+                targetClass: resolveTargetClass("gabriel"),
             }]),
         ];
     }
@@ -3373,7 +3408,7 @@ export class RunScene extends Phaser.Scene {
         }
         for (const hit of effect.hits) {
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage);
+                this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.CorruptionEnvironment);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -3770,7 +3805,9 @@ export class RunScene extends Phaser.Scene {
         execution = false,
         displacement?: { x: number; y: number },
         source: "build" | "gate" | "debug" = "build",
-        buildDamageSource: BrandDamageSource.LeviathanDirect | BrandDamageSource.LeviathanAutonomous
+        buildDamageSource: BrandDamageSource.LeviathanDirect
+            | BrandDamageSource.LeviathanAutonomous
+            | BrandDamageSource.CorruptionEnvironment
             = BrandDamageSource.LeviathanAutonomous,
     ): void {
         const gabriel = this.gabriel;
@@ -3782,11 +3819,14 @@ export class RunScene extends Phaser.Scene {
         }
         const previousHp = gabriel.battle.snapshot.hp;
         const resolvedDamage = source === "build"
-            ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource)
+            ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource, undefined, true)
             : damage;
         const result = gabriel.battle.applyDamage(resolvedDamage, execution, displacement);
         if (source === "build") {
-            const baseDamageDealt = Math.min(previousHp, Math.max(0, damage));
+            const baseDamageDealt = Math.min(
+                previousHp,
+                Math.max(0, damage) * getBossDamageSourceScalar(buildDamageSource),
+            );
             this.gateRunSummaryState.damage.recordAttributedDamage(
                 "gate_brand_amplification",
                 Math.max(0, previousHp - result.hp - baseDamageDealt),
@@ -3836,7 +3876,7 @@ export class RunScene extends Phaser.Scene {
             hp: definition.maxHp,
             attackCooldownMs: 300,
             hitFlashMs: 0,
-            targetClass: getDevourTargetClass(role),
+            targetClass: resolveTargetClass(role),
             soulsValue: definition.soulsValue,
             broodInfected: false,
             deathProvenance: "standard",

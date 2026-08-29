@@ -36,12 +36,10 @@ describe("Sir Gabriel", () => {
         expect(result).toMatchObject({ hp: gabrielMaxHp - 100, executed: false, displacement: { x: 0, y: 0 } });
     });
 
-    it("przechodzi do drugiej fazy tylko raz poniżej połowy HP i dodaje promień do cyklu", () => {
+    it("przechodzi do drugiej fazy tylko raz przy 3750 HP i dodaje promień do cyklu", () => {
         const battle = new GabrielBattle();
 
-        expect(battle.applyDamage(gabrielMaxHp / 2)).toMatchObject({ enteredPhaseTwo: false });
-        expect(battle.snapshot.phase).toBe(1);
-        expect(battle.applyDamage(1)).toMatchObject({ enteredPhaseTwo: true });
+        expect(battle.applyDamage(gabrielMaxHp / 2)).toMatchObject({ enteredPhaseTwo: true, hp: 3_750 });
         expect(battle.snapshot.phase).toBe(2);
         expect([0, 1, 2, 3].map((index) => getGabrielAttack(index, 2))).toEqual([
             "charge", "wide-strike", "beam", "aura",
@@ -50,9 +48,9 @@ describe("Sir Gabriel", () => {
     });
 
     it("używa nowych parametrów obu faz bez skracania telegrafów", () => {
-        expect(gabrielMaxHp).toBe(3_000);
+        expect(gabrielMaxHp).toBe(7_500);
         expect(gabrielAttackCooldownMs).toEqual({ 1: 2_200, 2: 1_500 });
-        expect(gabrielAttackDamage).toEqual({ charge: 70, "wide-strike": 54, beam: 86, aura: 36 });
+        expect(gabrielAttackDamage).toEqual({ charge: 110, "wide-strike": 82, beam: 150, aura: 48 });
         expect(gabrielAttackTelegraphMs).toEqual({
             charge: 1_200,
             "wide-strike": 1_000,

@@ -1,7 +1,7 @@
 import type { EnemyRole, WorldPoint } from "./Combat";
 
 export const gabrielSpawnTimeMs = 840_000;
-export const gabrielMaxHp = 3_000;
+export const gabrielMaxHp = 7_500;
 export const gabrielRadius = 46;
 export const gabrielEscortCount = 4;
 export const gabrielEscortIntervalMs = 35_000;
@@ -38,10 +38,10 @@ export const gabrielAttackTelegraphMs: Readonly<Record<GabrielAttack, number>> =
 });
 
 export const gabrielAttackDamage: Readonly<Record<GabrielAttack, number>> = Object.freeze({
-    charge: 70,
-    "wide-strike": 54,
-    beam: 86,
-    aura: 36,
+    charge: 110,
+    "wide-strike": 82,
+    beam: 150,
+    aura: 48,
 });
 
 export const gabrielEscortRoles: readonly EnemyRole[] = Object.freeze([
@@ -82,7 +82,7 @@ export class GabrielBattle {
         if (Number.isFinite(damage) && damage > 0 && this.hp > 0) {
             this.hp = Math.max(0, this.hp - damage);
         }
-        if (this.hp > 0 && this.hp < gabrielMaxHp / 2) {
+        if (this.hp > 0 && this.hp <= gabrielMaxHp / 2) {
             this.phase = 2;
         }
         return {

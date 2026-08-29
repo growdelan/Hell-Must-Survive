@@ -1,13 +1,13 @@
 import { getGateUpgradeDefinition, type GateUpgradeRank } from "../progression/GateUpgrades";
 import type { EnemyRole, WorldPoint } from "./Combat";
-import { isEliteEnemyRole } from "./EnemyDefinitions";
 import { DamageSource, type GateDamageHit } from "./GateDamage";
 import { distanceToGateOutline, type GateBounds } from "./LateEnemyBehaviors";
+import { resolveTargetClass, type TargetClass } from "./TargetClassification";
 
 export interface MawBeneathGateTarget extends WorldPoint {
     readonly id: number;
     readonly hp: number;
-    readonly targetClass: "regular" | "elite" | "boss";
+    readonly targetClass: TargetClass;
 }
 
 export interface MawBeneathGateProfile {
@@ -98,8 +98,8 @@ export function getMawTarSpeedMultiplier(
     return target.targetClass === "elite" ? tar.eliteSpeedMultiplier : tar.regularSpeedMultiplier;
 }
 
-export function getMawTargetClass(role: EnemyRole): "regular" | "elite" {
-    return isEliteEnemyRole(role) ? "elite" : "regular";
+export function getMawTargetClass(role: EnemyRole): TargetClass {
+    return resolveTargetClass(role);
 }
 
 export function createMawDevourHit(targetId: number, hp: number): GateDamageHit {

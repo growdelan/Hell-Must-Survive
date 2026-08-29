@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { BroodDefeatResolver, BroodSystem } from "./Hellspawn";
-import { resolveHybridTentacleHit } from "./Hybrids";
+import { FeedingTentaclesRuntime, resolveHybridTentacleHit } from "./Hybrids";
 
 describe("efekty hybryd", () => {
     it("Feeding Tentacles przekazuje regular do Devour, lecz elicie zostawia tylko obrażenia i osłabiony pull", () => {
@@ -24,6 +24,29 @@ describe("efekty hybryd", () => {
         expect(elite).toMatchObject({ damage: 40, devoured: false, pull: { x: -10.2, y: 0 } });
     });
 
+    it("Feeding Tentacles egzekwuje najwyżej jeden regularny cel na volley i respektuje wspólny cooldown", () => {
+        const runtime = new FeedingTentaclesRuntime();
+        const hit = (targetId: number) => ({
+            targetId,
+            targetClass: "regular" as const,
+            damage: 40,
+            strikeCount: 1,
+            pull: { x: -34, y: 0 },
+        });
+
+        expect(runtime.resolveHit(hit(1), 120, true, true)).toMatchObject({ devoured: true, infected: true });
+        expect(runtime.resolveHit(hit(2), 120, true, true)).toMatchObject({
+            damage: 40,
+            devoured: false,
+            infected: true,
+            pull: { x: -34, y: 0 },
+        });
+        runtime.advance(1249);
+        expect(runtime.resolveHit(hit(3), 120, true, false).devoured).toBe(false);
+        runtime.advance(1);
+        expect(runtime.resolveHit(hit(4), 120, true, false).devoured).toBe(true);
+    });
+
     it("Brood Feast może przetrawić pożarty cel w Hellspawna i respektuje wspólny limit", () => {
         const system = new BroodSystem({ maxActive: 4 }, 1);
         const larva = system.spawnFromDevour({ x: 10, y: 20 });
@@ -37,6 +60,9 @@ describe("efekty hybryd", () => {
         system.spawn("hellspawn", { x: 0, y: 0 });
         expect(system.spawnFromDevour({ x: 0, y: 0 })).toBeUndefined();
         expect(system.getActive()).toHaveLength(4);
+
+        const aboveTargetChance = new BroodSystem({ maxActive: 4 }, 7168);
+        expect(aboveTargetChance.spawnFromDevour({ x: 0, y: 0 })).toBeUndefined();
     });
 
     it("Tentacled Brood zakaża trafienie, a idempotentna śmierć rodzi najwyżej jednego Hellspawna i jedne Souls", () => {

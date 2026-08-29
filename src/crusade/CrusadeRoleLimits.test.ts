@@ -31,9 +31,11 @@ function request(
 
 describe("limity ról krucjaty", () => {
     it("używa pełnej tabeli na każdej granicy fazy dla desktopu i mobile", () => {
-        const boundaries = [0, 180_000, 360_000, 390_000, 540_000, 720_000] as const;
+        const boundaries = [0, 45_000, 180_000, 270_000, 360_000, 390_000, 540_000, 720_000] as const;
         const expected = {
             desktop: [
+                [[0, 0, 0, 0], 2],
+                [[0, 0, 0, 0], 3],
                 [[0, 0, 0, 0], 4],
                 [[0, 0, 0, 0], 5],
                 [[2, 2, 0, 0], 6],
@@ -42,6 +44,8 @@ describe("limity ról krucjaty", () => {
                 [[4, 4, 4, 2], 8],
             ],
             mobile: [
+                [[0, 0, 0, 0], 2],
+                [[0, 0, 0, 0], 3],
                 [[0, 0, 0, 0], 4],
                 [[0, 0, 0, 0], 4],
                 [[1, 1, 0, 0], 5],
@@ -166,11 +170,30 @@ describe("limity ról krucjaty", () => {
         }));
         const gate = { x: 0, y: 0, width: 300, height: 300 };
 
-        expect(assignGateAttackPoints(
-            candidates,
-            gate,
-            getCrusadePressureLimits(0, "desktop").gateAttackers,
-        ).size).toBe(4);
+        const expectedRamp = {
+            desktop: [
+                [44_999, 2], [45_000, 3],
+                [179_999, 3], [180_000, 4],
+                [269_999, 4], [270_000, 5],
+                [359_999, 5], [360_000, 6],
+            ],
+            mobile: [
+                [44_999, 2], [45_000, 3],
+                [179_999, 3], [180_000, 4],
+                [269_999, 4], [270_000, 4],
+                [359_999, 4], [360_000, 5],
+            ],
+        } as const;
+
+        for (const profileId of ["desktop", "mobile"] as const) {
+            for (const [activeTimeMs, expectedLimit] of expectedRamp[profileId]) {
+                expect(assignGateAttackPoints(
+                    candidates,
+                    gate,
+                    getCrusadePressureLimits(activeTimeMs, profileId).gateAttackers,
+                ).size).toBe(expectedLimit);
+            }
+        }
         expect(assignGateAttackPoints(
             candidates,
             gate,

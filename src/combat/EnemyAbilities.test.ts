@@ -29,7 +29,7 @@ describe("kontrakt zdolności wrogów", () => {
         expect(telegraph).toMatchObject({ phase: "telegraph", resolvesAtMs: 1_850, target: { x: 120, y: 80 } });
         expect(executeEnemyAbility(telegraph, 1_849)).toBeUndefined();
         expect(executeEnemyAbility(telegraph, 1_850)).toMatchObject({
-            phase: "active", target: { x: 120, y: 80 }, effect: { kind: "projectile", speed: 600, damage: 18 },
+            phase: "active", target: { x: 120, y: 80 }, effect: { kind: "projectile", speed: 600, damage: 24 },
         });
     });
 
@@ -46,20 +46,20 @@ describe("kontrakt zdolności wrogów", () => {
         expect(enemyAbilityDefinitions.priestConsecration).toMatchObject({
             telegraphMs: 1_200,
             cooldownMs: 6_500,
-            effect: { radius: 150, durationMs: 2_600, tickMs: 850, damage: 10, speedMultiplier: 0.82 },
+            effect: { radius: 150, durationMs: 2_600, tickMs: 850, damage: 14, speedMultiplier: 0.82 },
         });
         expect(enemyAbilityDefinitions.exorcist).toMatchObject({
             telegraphMs: 1_400,
             cooldownMs: 8_000,
             effect: {
-                radius: 190, durationMs: 3_200, tickMs: 900, damage: 11, speedMultiplier: 0.8,
+                radius: 190, durationMs: 3_200, tickMs: 900, damage: 15, speedMultiplier: 0.8,
                 suppressesCorruption: true, suppressesBrood: true,
             },
         });
         expect(enemyAbilityDefinitions.paladin.effect).toMatchObject({
-            speed: 620, radius: 110, damage: 48, speedMultiplier: 0.75, slowDurationMs: 1_000,
+            speed: 620, radius: 110, damage: 60, speedMultiplier: 0.75, slowDurationMs: 1_000,
         });
-        expect(enemyAbilityDefinitions.siegeEngine.effect).toMatchObject({ gateDamage: 78, radius: 180, leviathanDamage: 50 });
+        expect(enemyAbilityDefinitions.siegeEngine.effect).toMatchObject({ gateDamage: 78, radius: 180, leviathanDamage: 60 });
     });
 
     it("naprzemiennie wybiera wsparcie i konsekrację Priesta", () => {
@@ -234,7 +234,7 @@ describe("resolvery efektów", () => {
     });
 
     it("ostrzał zawsze rani Wrota, a Lewiatana tylko w promieniu eksplozji", () => {
-        expect(resolveSiegeImpact({ x: 0, y: 0 }, { x: 180, y: 0 })).toEqual({ gateDamage: 78, leviathanDamage: 50 });
+        expect(resolveSiegeImpact({ x: 0, y: 0 }, { x: 180, y: 0 })).toEqual({ gateDamage: 78, leviathanDamage: 60 });
         expect(resolveSiegeImpact({ x: 0, y: 0 }, { x: 181, y: 0 })).toEqual({ gateDamage: 78, leviathanDamage: 0 });
     });
 

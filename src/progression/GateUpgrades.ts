@@ -12,6 +12,7 @@ export const gateUpgradeIds = [
 
 export type GateUpgradeId = typeof gateUpgradeIds[number];
 export type GateUpgradeRank = 1 | 2 | 3;
+export type GateUpgradeCategory = "damage" | "control" | "sustain";
 
 interface GateRankParameters {
     readonly hellfire_moat: {
@@ -139,6 +140,7 @@ export interface GateAscendedDefinition<Id extends GateUpgradeId = GateUpgradeId
 export interface GateUpgradeDefinition<Id extends GateUpgradeId = GateUpgradeId> {
     readonly id: Id;
     readonly name: string;
+    readonly category: GateUpgradeCategory;
     readonly role: string;
     readonly description: string;
     readonly ranks: readonly [GateRankDefinition<Id>, GateRankDefinition<Id>, GateRankDefinition<Id>];
@@ -179,6 +181,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "hellfire_moat",
         name: "Hellfire Moat",
+        category: "damage",
         role: "Area denial / kara za dotarcie do Wrót",
         description: "Piekielna fosa zadaje ciągłe surowe obrażenia wrogom blisko Wrót.",
         ranks: [
@@ -191,6 +194,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "infernal_artillery",
         name: "Infernal Artillery",
+        category: "damage",
         role: "Ranged damage / egzekucja priorytetowych celów",
         description: "Wrota wystrzeliwują kule piekielnego ognia w priorytetowe cele.",
         ranks: [
@@ -203,6 +207,7 @@ export const gateUpgrades = deepFreeze([
     {
         id: "chains_of_damnation",
         name: "Chains of Damnation",
+        category: "control",
         role: "Crowd control / odzyskiwanie przestrzeni",
         description: "Łańcuchy ranią i przyciągają napastników Wrót.",
         ranks: [
@@ -215,18 +220,20 @@ export const gateUpgrades = deepFreeze([
     {
         id: "soul_furnace",
         name: "Soul Furnace",
+        category: "sustain",
         role: "Sustain Wrót",
         description: "Śmierci w pobliżu leczą Wrota bez zużywania Souls.",
         ranks: [
-            { rank: 1, description: "Promień 220, leczenie 0,35% max HP co 600 ms.", parameters: { radius: 220, healMaxHpRatio: 0.0035, throttleMs: 600, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.01 } },
-            { rank: 2, description: "Promień 260, leczenie 0,55% max HP co 500 ms.", parameters: { radius: 260, healMaxHpRatio: 0.0055, throttleMs: 500, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.01 } },
-            { rank: 3, description: "Promień 300, leczenie 0,75% max HP co 400 ms i Soul Ward do 8% max HP.", parameters: { radius: 300, healMaxHpRatio: 0.0075, throttleMs: 400, soulWardMaxHpRatio: 0.08, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.01 } },
+            { rank: 1, description: "Promień 220, leczenie 0,25% max HP co 800 ms.", parameters: { radius: 220, healMaxHpRatio: 0.0025, throttleMs: 800, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.015 } },
+            { rank: 2, description: "Promień 260, leczenie 0,35% max HP co 700 ms.", parameters: { radius: 260, healMaxHpRatio: 0.0035, throttleMs: 700, soulWardMaxHpRatio: 0, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.015 } },
+            { rank: 3, description: "Promień 300, leczenie 0,50% max HP co 600 ms i Soul Ward do 6% max HP.", parameters: { radius: 300, healMaxHpRatio: 0.005, throttleMs: 600, soulWardMaxHpRatio: 0.06, soulWardDecayDelayMs: 4000, soulWardDecayMaxHpRatioPerSecond: 0.015 } },
         ],
-        ascended: { description: "Soul Ward rośnie do 15% max HP i zaczyna zanikać po 6 s.", parameters: { soulWardMaxHpRatio: 0.15, soulWardDecayDelayMs: 6000 } },
+        ascended: { description: "Soul Ward rośnie do 10% max HP i zaczyna zanikać po 5 s.", parameters: { soulWardMaxHpRatio: 0.10, soulWardDecayDelayMs: 5000 } },
     },
     {
         id: "flames_of_retaliation",
         name: "Flames of Retaliation",
+        category: "damage",
         role: "Retaliation / kara dla gate attackers",
         description: "Bezpośredni cios we Wrota wywołuje piekielny odwet.",
         ranks: [
@@ -239,30 +246,33 @@ export const gateUpgrades = deepFreeze([
     {
         id: "infernal_pulse",
         name: "Infernal Pulse",
+        category: "control",
         role: "Panic reset / obrona bliskiego pola",
         description: "Wrota okresowo wyrzucają falę obrażeń i odrzucenia.",
         ranks: [
-            { rank: 1, description: "Co 14 s, promień 180 i 20 raw damage.", parameters: { cooldownMs: 14000, radius: 180, rawDamage: 20, regularKnockbackPx: 85, eliteKnockbackPx: 20 } },
-            { rank: 2, description: "Co 12 s, promień 200 i 35 raw damage.", parameters: { cooldownMs: 12000, radius: 200, rawDamage: 35, regularKnockbackPx: 105, eliteKnockbackPx: 30 } },
-            { rank: 3, description: "Co 10 s, promień 220 i 50 raw damage.", parameters: { cooldownMs: 10000, radius: 220, rawDamage: 50, regularKnockbackPx: 125, eliteKnockbackPx: 40 } },
+            { rank: 1, description: "Co 14 s, zasięg 70 od obrysu Wrót i 20 raw damage.", parameters: { cooldownMs: 14000, radius: 70, rawDamage: 20, regularKnockbackPx: 85, eliteKnockbackPx: 20 } },
+            { rank: 2, description: "Co 12 s, zasięg 100 od obrysu Wrót i 35 raw damage.", parameters: { cooldownMs: 12000, radius: 100, rawDamage: 35, regularKnockbackPx: 105, eliteKnockbackPx: 30 } },
+            { rank: 3, description: "Co 10 s, zasięg 130 od obrysu Wrót i 50 raw damage.", parameters: { cooldownMs: 10000, radius: 130, rawDamage: 50, regularKnockbackPx: 125, eliteKnockbackPx: 40 } },
         ],
-        ascended: { description: "Cooldown ×0,80, promień +20 i +15 raw damage.", parameters: { cooldownMultiplier: 0.8, radiusBonus: 20, rawDamageBonus: 15 } },
+        ascended: { description: "Cooldown ×0,80, zasięg +20 i +15 raw damage.", parameters: { cooldownMultiplier: 0.8, radiusBonus: 20, rawDamageBonus: 15 } },
     },
     {
         id: "demonic_battlements",
         name: "Demonic Battlements",
+        category: "damage",
         role: "Stałe wsparcie DPS",
         description: "Niezniszczalne Hellwatchery ostrzeliwują cele blisko Wrót.",
         ranks: [
             { rank: 1, description: "Jeden Hellwatcher: zasięg 320, 18 damage co 1,4 s.", parameters: { hellwatcherCount: 1, range: 320, cooldownMs: 1400, rawDamage: 18, additionalPierceTargets: 0, pierceDamageMultiplier: 0 } },
-            { rank: 2, description: "Jeden Hellwatcher: zasięg 350, 24 damage co 1,15 s i jedno przebicie za 60%.", parameters: { hellwatcherCount: 1, range: 350, cooldownMs: 1150, rawDamage: 24, additionalPierceTargets: 1, pierceDamageMultiplier: 0.6 } },
-            { rank: 3, description: "Dwa Hellwatchery: zasięg 360, 18 damage co 1,4 s.", parameters: { hellwatcherCount: 2, range: 360, cooldownMs: 1400, rawDamage: 18, additionalPierceTargets: 0, pierceDamageMultiplier: 0 } },
+            { rank: 2, description: "Jeden Hellwatcher: zasięg 350, 22 damage co 1,2 s i jedno przebicie za 55%.", parameters: { hellwatcherCount: 1, range: 350, cooldownMs: 1200, rawDamage: 22, additionalPierceTargets: 1, pierceDamageMultiplier: 0.55 } },
+            { rank: 3, description: "Dwa Hellwatchery: zasięg 360, 22 damage co 1,25 s.", parameters: { hellwatcherCount: 2, range: 360, cooldownMs: 1250, rawDamage: 22, additionalPierceTargets: 0, pierceDamageMultiplier: 0 } },
         ],
         ascended: { description: "Każdy bolt zadaje 12 splash damage w promieniu 45.", parameters: { splashRawDamage: 12, splashRadius: 45 } },
     },
     {
         id: "maw_beneath_gate",
         name: "Maw Beneath the Gate",
+        category: "damage",
         role: "Okresowa egzekucja / anty-fodder",
         description: "Paszcza po 650 ms rozgryza wskazany obszar pod Wrotami.",
         ranks: [
@@ -275,12 +285,13 @@ export const gateUpgrades = deepFreeze([
     {
         id: "brand_of_ruin",
         name: "Brand of Ruin",
+        category: "damage",
         role: "Synergy z aktywną obroną Lewiatana",
         description: "Przeklęci wrogowie otrzymują więcej obrażeń od Lewiatana i Wrót.",
         ranks: [
-            { rank: 1, description: "Promień 150 i +8% otrzymywanych obrażeń.", parameters: { radius: 150, damageTakenMultiplier: 1.08 } },
-            { rank: 2, description: "Promień 190 i +12% otrzymywanych obrażeń.", parameters: { radius: 190, damageTakenMultiplier: 1.12 } },
-            { rank: 3, description: "Promień 230 i +16% otrzymywanych obrażeń.", parameters: { radius: 230, damageTakenMultiplier: 1.16 } },
+            { rank: 1, description: "Promień 150 i +7% otrzymywanych obrażeń.", parameters: { radius: 150, damageTakenMultiplier: 1.07 } },
+            { rank: 2, description: "Promień 190 i +10% otrzymywanych obrażeń.", parameters: { radius: 190, damageTakenMultiplier: 1.10 } },
+            { rank: 3, description: "Promień 230 i +13% otrzymywanych obrażeń.", parameters: { radius: 230, damageTakenMultiplier: 1.13 } },
         ],
         ascended: { description: "Śmierć przeklętego wybucha za 24 damage w promieniu 60, maksymalnie co 300 ms.", parameters: { explosionRawDamage: 24, explosionRadius: 60, procCooldownMs: 300 } },
     },

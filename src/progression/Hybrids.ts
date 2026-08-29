@@ -8,6 +8,36 @@ export interface HybridTentacleResolution {
     readonly infected: boolean;
 }
 
+export const feedingTentaclesCooldownMs = 1250;
+
+export class FeedingTentaclesRuntime {
+    private cooldownRemainingMs = 0;
+
+    public advance(deltaMs: number): void {
+        if (Number.isFinite(deltaMs) && deltaMs > 0) {
+            this.cooldownRemainingMs = Math.max(0, this.cooldownRemainingMs - deltaMs);
+        }
+    }
+
+    public resolveHit(
+        hit: TentacleHit,
+        targetHp: number,
+        hasFeedingTentacles: boolean,
+        hasTentacledBrood: boolean,
+    ): HybridTentacleResolution {
+        const resolution = resolveHybridTentacleHit(
+            hit,
+            targetHp,
+            hasFeedingTentacles && this.cooldownRemainingMs <= 0,
+            hasTentacledBrood,
+        );
+        if (resolution.devoured) {
+            this.cooldownRemainingMs = feedingTentaclesCooldownMs;
+        }
+        return resolution;
+    }
+}
+
 export function resolveHybridTentacleHit(
     hit: TentacleHit,
     targetHp: number,

@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { getDevourProfile, getDevourTargetClass, resolveDevour } from "./DevouringMaw";
+import { getDevourProfile, resolveDevour } from "./DevouringMaw";
 
 describe("Devouring Maw", () => {
-    it("traktuje bazowe role Penitent i Crusader jako zwykłe cele", () => {
-        expect(getDevourTargetClass("penitent")).toBe("regular");
-        expect(getDevourTargetClass("crusader")).toBe("regular");
-    });
-
     it("zwiększa zasięg, liczbę celów i częstotliwość przez trzy rangi", () => {
         const first = getDevourProfile(1)!;
         const second = getDevourProfile(2)!;

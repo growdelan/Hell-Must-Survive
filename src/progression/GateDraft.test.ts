@@ -6,18 +6,42 @@ import { gateUpgradeIds, type GateUpgradeId, type GateUpgradeRank } from "./Gate
 import { SeededRandom } from "./SeededRandom";
 
 describe("GateDraft", () => {
-    it("tworzy w pierwszym drafcie trzy różne nowe karty Rank I z pełnym payloadem", () => {
-        const offer = createGateDraftOffer(snapshot({}), new SeededRandom(45));
+    it("tworzy pierwszy draft z damage, control/sustain i wildcardem bez gwarancji Furnace", () => {
+        let offerWithoutFurnace = false;
+        for (let seed = 1; seed <= 100; seed += 1) {
+            const offer = createGateDraftOffer(snapshot({}), new SeededRandom(seed));
 
-        expect(offer).toHaveLength(3);
-        expect(new Set(offer.map(({ id }) => id))).toHaveLength(3);
-        expect(offer.every((card) => card.kind === "new" && card.currentRank === 0 && card.nextRank === 1)).toBe(true);
-        expect(offer.every((card) => card.parameterChanges.length > 0)).toBe(true);
+            expect(offer).toHaveLength(3);
+            expect(new Set(offer.map(({ id }) => id))).toHaveLength(3);
+            expect(offer.some(({ category }) => category === "damage")).toBe(true);
+            expect(offer.some(({ category }) => category === "control" || category === "sustain")).toBe(true);
+            expect(offer.every((card) => card.kind === "new" && card.currentRank === 0 && card.nextRank === 1)).toBe(true);
+            expect(offer.every((card) => card.parameterChanges.length > 0)).toBe(true);
+            offerWithoutFurnace ||= offer.every(({ id }) => id !== "soul_furnace");
+        }
+        expect(offerWithoutFurnace).toBe(true);
+
+        const offer = createGateDraftOffer(snapshot({}), new SeededRandom(45));
         expect(offer.every((card) => card.parameterChanges.every((change) =>
             change.difference === change.next - change.current))).toBe(true);
         expect(Object.isFrozen(offer)).toBe(true);
         expect(Object.isFrozen(offer[0])).toBe(true);
         expect(Object.isFrozen(offer[0]!.parameterChanges)).toBe(true);
+    });
+
+    it("uzupełnia pierwszy draft wildcardami bez duplikatów przy uszczuplonej puli", () => {
+        const offer = createGateDraftOffer(snapshot({
+            hellfire_moat: 3,
+            infernal_artillery: 3,
+            flames_of_retaliation: 3,
+            demonic_battlements: 3,
+            maw_beneath_gate: 3,
+            brand_of_ruin: 3,
+        }), new SeededRandom(12));
+
+        expect(offer).toHaveLength(3);
+        expect(new Set(offer.map(({ id }) => id))).toHaveLength(3);
+        expect(offer.map(({ category }) => category).sort()).toEqual(["control", "control", "sustain"]);
     });
 
     it("gwarantuje rozwój posiadanej i nową kartę, a Rank III zawsze wyklucza", () => {
