@@ -1,5 +1,5 @@
 export const balanceRunSchemaVersion = 1 as const;
-export const balanceRevision = "prd-005-m86-v1";
+export const balanceRevision = "prd-005-m86-v2";
 
 export type BalanceRunStatus = "active" | "won" | "lost" | "incomplete";
 export type BalanceObjective = "leviathan" | "gate";

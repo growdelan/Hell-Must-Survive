@@ -8,7 +8,7 @@
 
 ## Zakres i wyłączenia
 
-PRD 005 koryguje klasyfikację celów, nieograniczone sprzężenia Devour, krzywe trzech ścieżek, Corruption, Gate Fortifications, ekonomię Souls, końcowe fale, Gabriela i obrażenia wybranych telegraphów. Rewizja M86 rozszerza ten kontrakt o jeden kontrolowany eksperyment po pierwszej serii lokalnej telemetrii.
+PRD 005 koryguje klasyfikację celów, nieograniczone sprzężenia Devour, krzywe trzech ścieżek, Corruption, Gate Fortifications, ekonomię Souls, końcowe fale, Gabriela i obrażenia wybranych telegraphów. Rewizja M86 rozszerza ten kontrakt o kontrolowane strojenie po kolejnych seriach lokalnej telemetrii.
 
 Poza zakresem pierwotnych M61–M79 pozostają:
 
@@ -195,28 +195,37 @@ Dla pełnej szóstki mediana czasu końca wynosi `7:41`, zakres `6:34,7–10:15,
 
 Telemetria wskazuje na powtarzalne przeciążenie głównego celu od wejścia Inquisition, ale próbka nie dowodzi jeszcze pełnego balansu seedów ani buildów. Nie uzasadnia jednoczesnej zmiany tempa grup, ról, obrażeń, progresji ani fortyfikacji.
 
-### Kandydat jednej zmiany
+### Wynik kandydata v1
 
-Kandydat M86 zmienia wyłącznie desktopowy `gateAttackers` z `6` na `5` od `6:00` do `9:00`. Profil mobile pozostaje `5` w tym przedziale. Limity przed `6:00` i od `9:00`, limity ról, opening, grupy, interwały, wagi, obrażenia, HP, Souls, Corruption, buildy oraz Gate Fortifications pozostają bez zmian. Kandydat używa `balanceRevision: prd-005-m86-v1`.
+Kandydat v1 zmienił desktopowy `gateAttackers` z `6` na `5` od `6:00` do `9:00` i używał `balanceRevision: prd-005-m86-v1`. Cztery ukończone runy z fingerprintem `0566a0066494a8e3` potwierdziły maksimum pięciu napastników i pełną poprawność danych, ale użyły innych seedów niż pierwsza kohorta, dlatego nie stanowią formalnego sparowanego A/B.
+
+Kierunkowo v1 nie poprawił wyniku: Wrota zostały zniszczone w `4/4` runach, mediana końca wyniosła `7:10,8`, tylko `1/4` dotarł do `9:00`, a mediana obrażeń Wrót w Inquisition wyniosła `3,428 HP/s`, czyli `6,3%` powyżej wcześniejszego baseline `3,224`. Limit pięciu był nasycony medianowo przez około `74%` snapshotów, a mediana HP Wrót na wejściu do Inquisition wynosiła tylko `246,74/650`; dwóch runów nie dało się uratować samym ograniczeniem szóstego slotu. W surowym przedziale Inquisition Longbowmani odpowiadali za około `59,5%`, a Penitenci za `40,5%` obrażeń Wrót.
+
+### Kandydat v2
+
+Kandydat v2 zachowuje `gateAttackers: 5` od `6:00` do `9:00` i zmienia jedną dodatkową wartość: wspólny `incomingGateDamageMultiplier` z `0.22` na `0.18`. Mnożnik działa na obu profilach urządzeń i we wszystkich fazach; `incomingLeviathanDamageMultiplier` pozostaje `0.16`. Grupy, interwały, openingi, wagi, limity ról, bazowe obrażenia przeciwników, HP, Souls, Corruption, buildy i Gate Fortifications pozostają bez zmian. Kandydat używa `balanceRevision: prd-005-m86-v2`.
+
+Statyczne przeskalowanie mediany v1 przez `0.18 / 0.22` daje około `2,805 HP/s`, czyli około `18,2%` poniżej v1 i `13%` poniżej pierwszego baseline. Projekcja uzasadnia eksperyment, ale nie zastępuje realnych runów, ponieważ dłuższe życie Wrót zmienia dalszy przebieg walki.
 
 ### Bramka promocji kandydata
 
-Po implementacji należy powtórzyć seedy `452740569`, `3949682250`, `316356837` i `346469187` bez przyspieszenia, zachowując możliwie tę samą politykę wyborów upgrade'ów, Corruption i Gate. Nowa kohorta musi mieć jeden fingerprint, zgodne schema/profile/`balanceRevision`, kompletne uzgodnienie i zero `unknown`.
+Po implementacji v2 należy powtórzyć seedy `3022376404`, `3697492705`, `3447125177` i `29334417` bez przyspieszenia, zachowując możliwie tę samą politykę wyborów upgrade'ów, Corruption i Gate. Odpowiadające im runy v1 są bezpośrednim baseline. `metadata.json` nowej kohorty muszą potwierdzać jeden fingerprint oraz zgodne schema/profile/`balanceRevision`; walidacja musi dawać kompletne uzgodnienie i zero `unknown`. `summary.json` służą do porównania HP, DPS i wyniku, natomiast fazowy limit napastników jest weryfikowany ze snapshotów `events.jsonl` ograniczonych do aktywnego czasu `360–540 s`.
 
 Kandydat może zostać uznany za przyjęty, gdy jednocześnie:
 
-- maksymalna liczba przypisanych napastników Wrót w Inquisition wynosi `5`;
-- mediana obrażeń Wrót na sekundę tej fazy spada o `10–25%` względem baseline `3,224 HP/s`;
+- mediana HP Wrót na wejściu do Inquisition jest wyższa niż baseline v1 `246,74 HP`, a raport pokazuje HP per seed oraz medianę i zakres obu kohort;
+- maksymalna liczba przypisanych napastników Wrót w snapshotach Inquisition `360–540 s` wynosi `5`;
+- mediana obrażeń Wrót na sekundę tej fazy spada o `10–25%` względem baseline v1 `3,428 HP/s`;
 - żaden z czterech runów nie kończy się przed `6:00`;
 - co najmniej `2/4` runów dociera do `9:00` z żywymi Wrotami;
 - najwyżej `1/4` runów kończy się śmiercią Lewiatana przed `9:00`;
-- raport pokazuje wartości każdego seeda oraz medianę i zakres, osobno dla baseline i kandydata.
+- raport pokazuje DPS i czas końca każdego seeda oraz medianę i zakres, osobno dla baseline i kandydata.
 
 Niespełnienie bramki nie upoważnia do automatycznej zmiany kolejnego parametru. Następna decyzja ma wynikać z różnic per seed i rozstrzygnąć, czy problemem pozostał napływ grup, konkretna rola lub atak, przeniesienie presji na Lewiatana albo niewystarczająca przepustowość buildu.
 
 ## Końcowe fale
 
-Regularne profile spawnów od `6:00` do `9:00` pozostają bez zmian; M86 dotyka wyłącznie opisanego wyżej desktopowego limitu napastników Wrót.
+Regularne profile spawnów od `6:00` do `9:00` pozostają bez zmian; M86 zachowuje opisany wyżej desktopowy limit napastników Wrót, a v2 dodatkowo zmniejsza wspólny mnożnik otrzymywanych obrażeń Wrót.
 
 | Faza/profil | Grupa | Interwał | Opening |
 | --- | --- | --- | --- |
