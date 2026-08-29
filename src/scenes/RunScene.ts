@@ -137,7 +137,7 @@ import {
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
-import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession } from "../run/RunSession";
+import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession, type RunSnapshot } from "../run/RunSession";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import {
     getDevourProfile,
@@ -253,7 +253,7 @@ import {
     type DevelopmentScenarioMode,
     type PlaytestScenario,
 } from "../playtest/PlaytestScenarios";
-import { availableUpgrades } from "../progression/Upgrades";
+import { availableUpgrades, isHybridUpgrade } from "../progression/Upgrades";
 import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
 import { decideSoulSpawn, getSoulPresentation, SoulLedger } from "../progression/Souls";
 import {
@@ -263,6 +263,16 @@ import {
     TransformationRecoveryQueue,
 } from "../progression/TransformationRecovery";
 import { shouldPauseForPortrait } from "../playtest/MobileOrientation";
+import { BalanceTelemetryRecorder } from "../telemetry/BalanceTelemetryRecorder";
+import { LocalBalanceTelemetrySink } from "../telemetry/BalanceTelemetrySink";
+import {
+    balanceRevision,
+    balanceRunSchemaVersion,
+    createBalanceRunKey,
+    type BalanceDamageSourceV1,
+    type BalanceSnapshotV1,
+    type ObjectiveDamagePayloadV1,
+} from "../telemetry/BalanceRunTrace";
 
 const worldWidth = 2400;
 const worldHeight = 1600;
@@ -303,6 +313,9 @@ interface EnemyEntity {
     gabrielAuraBuffMs: number;
     gateSlowRemainingMs: number;
     gateSlowMultiplier: number;
+    plannedRole: EnemyRole;
+    phaseId: string;
+    groupKind: string;
 }
 
 interface ActiveAbilityZone {
@@ -318,6 +331,7 @@ interface ActiveAbilityZone {
     readonly suppressesCorruption: boolean;
     readonly suppressesBrood: boolean;
     nextTickAtMs: number;
+    readonly source: BalanceDamageSourceV1;
 }
 
 interface EnemyProjectile {
@@ -328,6 +342,7 @@ interface EnemyProjectile {
     readonly damage: number;
     endsAtMs: number;
     hit: boolean;
+    readonly source: BalanceDamageSourceV1;
 }
 
 interface InfernalArtilleryImpactVisual {
@@ -535,6 +550,10 @@ export class RunScene extends Phaser.Scene {
     private scenarioBossBuildDamage = 0;
     private scenarioLeviathanDamageReceived = 0;
     private scenarioGateDamageReceived = 0;
+    private balanceTelemetry: BalanceTelemetryRecorder | undefined;
+    private telemetryGateAttackers = new Map<number, { readonly x: number; readonly y: number }>();
+    private telemetryCorruptionThresholds = new Set<number>();
+    private telemetryGateAscended = false;
 
     public constructor() {
         super("RunScene");
@@ -714,6 +733,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM56Smoke();
 
         this.handleOrientationChange();
+        this.startBalanceTelemetry();
         this.emitPauseState();
         this.emitSnapshot();
         this.installDevelopmentSmokeControls();
@@ -732,6 +752,7 @@ export class RunScene extends Phaser.Scene {
         const input = this.inputController.read();
         if (this.pauseReasons.isPaused) {
             this.leviathan.setVelocity(0, 0);
+            this.captureBalanceTelemetry();
             return;
         }
 
@@ -817,6 +838,7 @@ export class RunScene extends Phaser.Scene {
             this.reportDevelopmentM10Smoke();
         }
         this.emitSnapshot();
+        this.captureBalanceTelemetry();
     }
 
     private resetRunState(): void {
@@ -1069,6 +1091,10 @@ export class RunScene extends Phaser.Scene {
         this.scenarioBossBuildDamage = 0;
         this.scenarioLeviathanDamageReceived = 0;
         this.scenarioGateDamageReceived = 0;
+        this.balanceTelemetry = undefined;
+        this.telemetryGateAttackers.clear();
+        this.telemetryCorruptionThresholds.clear();
+        this.telemetryGateAscended = false;
     }
 
     private bindLifecycleEvents(): void {
@@ -1076,6 +1102,7 @@ export class RunScene extends Phaser.Scene {
         window.addEventListener("focus", this.handleFocus);
         document.addEventListener("visibilitychange", this.handleVisibilityChange);
         window.addEventListener("resize", this.handleOrientationChange);
+        window.addEventListener("pagehide", this.handlePageHide);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
     }
 
@@ -1147,6 +1174,7 @@ export class RunScene extends Phaser.Scene {
                 ? [{ id: enemy.id, role: enemy.role, position: { x: enemy.image.x, y: enemy.image.y } }]
                 : [];
         }), gateBounds, gateAttackerLimit);
+        this.telemetryGateAttackers = new Map(gateAttackers);
 
         const abilityStarts = this.prepareEnemyAbilityStarts(delta, activeTimeMs, gateAttackers);
         for (const enemy of this.enemies) {
@@ -1195,11 +1223,22 @@ export class RunScene extends Phaser.Scene {
         this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
         this.syncBroodVisuals();
         for (const { enemy, position } of pendingEnemyDeaths) {
+            this.balanceTelemetry?.record("enemy-removed", activeTimeMs, {
+                enemyId: enemy.id,
+                role: enemy.role,
+                plannedRole: enemy.plannedRole,
+                phaseId: enemy.phaseId,
+                groupKind: enemy.groupKind,
+                reason: enemy.deathProvenance,
+            });
             const resolution = this.session.recordSoulFurnaceDeath(
                 enemy.id,
                 distanceToGateOutline(position, gateBounds),
             );
             if (resolution.triggered) {
+                if (resolution.healed > 0) {
+                    this.recordObjectiveHealing("gate", "soul-furnace", resolution.healed, activeTimeMs);
+                }
                 this.renderSoulFurnaceDeath(position);
                 this.advanceSoulFurnaceVisuals(0);
                 if (this.developmentM51Smoke && !this.developmentM51SmokeReported) {
@@ -1234,10 +1273,12 @@ export class RunScene extends Phaser.Scene {
                 this.scenarioLeviathanDamageReceived += balancedLeviathanDamage;
                 this.scenarioGateDamageReceived += balancedGateDamage;
             }
+            const beforeDamage = this.session.getSnapshot();
             const resolution = this.session.resolveCombatOutcome({
                 leviathan: this.protectDevelopmentRun ? 0 : balancedLeviathanDamage,
                 gate: this.protectDevelopmentRun ? 0 : balancedGateDamage,
             }, false);
+            this.recordObjectiveDamage(enemyAttacks, gabrielDamage, beforeDamage, this.session.getSnapshot());
             if (resolution.gateDamageAccepted && !hasRunEnded(this.session.getResult())) {
                 const attackerIds = enemyAttacks.flatMap((attack) => attack.target === "gate"
                     && attack.attackerId !== undefined && scaleIncomingDamage(
@@ -1282,8 +1323,13 @@ export class RunScene extends Phaser.Scene {
             }
         }
         if (!hasRunEnded(this.session.getResult())) {
+            const hpBeforeHealing = this.session.getSnapshot().leviathanHp;
             this.session.healLeviathan(this.pendingCrimsonDeathHealing);
             this.session.applyCrimsonRegeneration(delta);
+            const healed = this.session.getSnapshot().leviathanHp - hpBeforeHealing;
+            if (healed > 0) {
+                this.recordObjectiveHealing("leviathan", "crimson", healed, activeTimeMs);
+            }
         }
         this.pendingCrimsonDeathHealing = 0;
         const gateHp = this.session.getSnapshot().gateHp;
@@ -2775,7 +2821,12 @@ export class RunScene extends Phaser.Scene {
         for (const enemy of enemies) {
             enemy.deathProvenance = batch.source;
         }
+        const beforeHp = this.session.getSnapshot().leviathanHp;
         this.session.recordDevourBatch(batch);
+        const healed = this.session.getSnapshot().leviathanHp - beforeHp;
+        if (healed > 0) {
+            this.recordObjectiveHealing("leviathan", source, healed, this.session.getSnapshot().activeTimeMs);
+        }
         this.performRupture(batch);
         if (this.session.getUpgradeRank("brood-feast") > 0) {
             this.syncBroodBuild();
@@ -2965,10 +3016,12 @@ export class RunScene extends Phaser.Scene {
             if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, definition.attackRange)) {
                 return [];
             }
-            return [{ target: "gate", damage: definition.gateDamage, attackerId: enemy.id }];
+            return [this.createEnemyAttack(enemy, "gate", definition.gateDamage,
+                enemy.role === "longbowman" ? "ranged" : "melee", `${enemy.role}-basic`)];
         } else if (!this.isLeviathanProtected(activeTimeMs)) {
             this.leviathanProtectionMs = 280;
-            return [{ target: "leviathan", damage: definition.leviathanDamage }];
+            return [this.createEnemyAttack(enemy, "leviathan", definition.leviathanDamage,
+                enemy.role === "longbowman" ? "ranged" : "melee", `${enemy.role}-basic`)];
         }
 
         return [];
@@ -3011,7 +3064,9 @@ export class RunScene extends Phaser.Scene {
                     enemy.abilityTarget = undefined;
                     return {
                         handled: true,
-                        attacks: hits ? [{ target: "leviathan", damage: effect.damage }] : [],
+                        attacks: hits ? [this.createEnemyAttack(
+                            enemy, "leviathan", effect.damage, "melee", "paladin-charge",
+                        )] : [],
                     };
                 }
                 return { handled: true, attacks: [] };
@@ -3193,7 +3248,7 @@ export class RunScene extends Phaser.Scene {
     ): readonly EnemyAttack[] {
         const effect = execution.effect;
         if (effect.kind === "projectile") {
-            this.spawnEnemyProjectile(enemy.image, execution.target, effect.speed, effect.damage, execution.executedAtMs);
+            this.spawnEnemyProjectile(enemy, execution.target, effect.speed, effect.damage, execution.executedAtMs);
             return [];
         }
         if (effect.kind === "support") {
@@ -3214,6 +3269,7 @@ export class RunScene extends Phaser.Scene {
                 suppressesCorruption: effect.suppressesCorruption,
                 suppressesBrood: effect.suppressesBrood,
                 nextTickAtMs: execution.executedAtMs + effect.tickMs,
+                source: this.createDamageSource(enemy, "zone", `${execution.role}-${effect.kind}`),
             }, execution.executedAtMs, getAbilityZoneLimit(execution.executedAtMs, this.performanceProfile.id)
                 ?? this.performanceProfile.activeZoneLimit);
             return [];
@@ -3230,29 +3286,30 @@ export class RunScene extends Phaser.Scene {
             this.leviathanProtectionMs = 280;
         }
         return [
-            { target: "gate", damage: impact.gateDamage, attackerId: enemy.id },
+            this.createEnemyAttack(enemy, "gate", impact.gateDamage, "siege-impact", "siege-impact"),
             ...(hitsLeviathan
-                ? [{ target: "leviathan" as const, damage: impact.leviathanDamage }]
+                ? [this.createEnemyAttack(enemy, "leviathan", impact.leviathanDamage, "siege-impact", "siege-impact")]
                 : []),
         ];
     }
 
     private spawnEnemyProjectile(
-        origin: { readonly x: number; readonly y: number },
+        enemy: EnemyEntity,
         target: { readonly x: number; readonly y: number },
         speed: number,
         damage: number,
         activeTimeMs: number,
     ): void {
-        const velocity = velocityTowardsTarget(origin, target, speed);
+        const velocity = velocityTowardsTarget(enemy.image, target, speed);
         this.enemyProjectilePool.acquire({
-            x: origin.x,
-            y: origin.y,
+            x: enemy.image.x,
+            y: enemy.image.y,
             velocityX: velocity.x,
             velocityY: velocity.y,
             damage,
             endsAtMs: activeTimeMs + 1_200,
             hit: false,
+            source: this.createDamageSource(enemy, "projectile", `${enemy.role}-projectile`),
         }, activeTimeMs);
     }
 
@@ -3270,7 +3327,16 @@ export class RunScene extends Phaser.Scene {
                 projectile.hit = true;
                 projectile.endsAtMs = activeTimeMs;
                 this.leviathanProtectionMs = 280;
-                attacks.push({ target: "leviathan", damage: projectile.damage });
+                attacks.push({
+                    target: "leviathan",
+                    damage: projectile.damage,
+                    attackerId: typeof projectile.source.attackerId === "number" ? projectile.source.attackerId : undefined,
+                    sourceKind: projectile.source.kind === "gabriel" ? "projectile" : projectile.source.kind,
+                    attackId: projectile.source.attackId,
+                    role: projectile.source.role as EnemyRole,
+                    phaseId: projectile.source.phaseId,
+                    groupKind: projectile.source.groupKind,
+                });
             }
         }
         return attacks;
@@ -3297,7 +3363,16 @@ export class RunScene extends Phaser.Scene {
             zone.nextTickAtMs = tick.nextTickAtMs;
             if (tick.appliesDamage) {
                 this.leviathanProtectionMs = 280;
-                attacks.push({ target: "leviathan", damage: zone.damage });
+                attacks.push({
+                    target: "leviathan",
+                    damage: zone.damage,
+                    attackerId: typeof zone.source.attackerId === "number" ? zone.source.attackerId : undefined,
+                    sourceKind: "zone",
+                    attackId: zone.source.attackId,
+                    role: zone.source.role as EnemyRole,
+                    phaseId: zone.source.phaseId,
+                    groupKind: zone.source.groupKind,
+                });
             }
         }
         return attacks;
@@ -3488,6 +3563,10 @@ export class RunScene extends Phaser.Scene {
         const update = this.crusadeDirector.prepareAdvance(activeTimeMs);
         this.applyCrusadeDirectorUpdate(update);
         if (update.preparedTransition !== undefined) {
+            this.balanceTelemetry?.record("phase-prepared", activeTimeMs, {
+                phaseId: update.preparedTransition.phase.id,
+                startsAtMs: update.preparedTransition.startsAtMs,
+            });
             this.openGateDraft(update.preparedTransition.phase.name);
         }
     }
@@ -3521,7 +3600,10 @@ export class RunScene extends Phaser.Scene {
                 continue;
             }
             const position = this.resolveSpawnPosition(spawn);
-            this.spawnEnemy(spawn.role, position.x, position.y);
+            this.spawnEnemy(spawn.role, position.x, position.y, {
+                spawn,
+                plannedRole: spawn.plannedRole ?? spawn.role,
+            });
         }
     }
 
@@ -3533,6 +3615,7 @@ export class RunScene extends Phaser.Scene {
         this.phaseModalQueue.enqueue("gateDraft");
         this.pauseReasons.set("gateDraft", true);
         const payload: GateDraftOfferPayload = { cards: this.session.getGateDraftOffer(), phaseName };
+        this.balanceTelemetry?.record("gate-draft-opened", this.session.getSnapshot().activeTimeMs, payload);
         this.registry.set(registryKeys.gateDraftOffer, payload);
         this.game.events.emit(gameEvents.gateDraftOfferChanged, payload);
         this.emitAudioCue("gate-draft");
@@ -3540,9 +3623,15 @@ export class RunScene extends Phaser.Scene {
     }
 
     private readonly handleGateUpgradeChosen = (upgradeId: string): void => {
+        const before = this.session.getSnapshot().gateFortifications;
         if (!this.session.chooseGateUpgrade(upgradeId)) {
             return;
         }
+        this.balanceTelemetry?.record("gate-upgrade-selected", this.session.getSnapshot().activeTimeMs, {
+            upgradeId,
+            before,
+            after: this.session.getSnapshot().gateFortifications,
+        });
         this.gateDraftSelectionHandoff.begin();
         this.registry.remove(registryKeys.gateDraftOffer);
         this.game.events.emit(gameEvents.gateDraftOfferChanged, { cards: [], phaseName: "" });
@@ -3604,6 +3693,14 @@ export class RunScene extends Phaser.Scene {
         const committed = this.crusadeDirector.commitPreparedTransition();
         if (committed !== undefined && !hasRunEnded(this.session.getResult())) {
             this.applyCrusadeDirectorUpdate(committed);
+            this.balanceTelemetry?.record("phase-committed", this.session.getSnapshot().activeTimeMs, {
+                phaseId: committed.phase.id,
+            });
+            this.balanceTelemetry?.record(
+                "snapshot",
+                this.session.getSnapshot().activeTimeMs,
+                this.createBalanceSnapshot(),
+            );
         }
         this.pauseReasons.set("gateDraft", false);
         this.applyPauseState();
@@ -3859,7 +3956,12 @@ export class RunScene extends Phaser.Scene {
         }
     }
 
-    private spawnEnemy(role: EnemyRole, x: number, y: number): EnemyEntity {
+    private spawnEnemy(
+        role: EnemyRole,
+        x: number,
+        y: number,
+        provenance?: Readonly<{ spawn: CrusadeSpawnRequest; plannedRole: EnemyRole }>,
+    ): EnemyEntity {
         const definition = enemyDefinitions[role];
         const texture = this.proceduralArt ? `${role}-placeholder` : enemyTextureKeys[role];
         const image = this.enemyPool.get(x, y, texture) as Phaser.Physics.Arcade.Image | null;
@@ -3892,14 +3994,346 @@ export class RunScene extends Phaser.Scene {
             gabrielAuraBuffMs: 0,
             gateSlowRemainingMs: 0,
             gateSlowMultiplier: 1,
+            plannedRole: provenance?.plannedRole ?? role,
+            phaseId: provenance?.spawn.phaseId ?? this.session.getSnapshot().crusadePhaseId,
+            groupKind: provenance?.spawn.groupKind ?? "runtime",
         };
         this.enemies.push(enemy);
+        this.balanceTelemetry?.record("enemy-spawned", this.session.getSnapshot().activeTimeMs, {
+            enemyId: enemy.id,
+            role: enemy.role,
+            plannedRole: enemy.plannedRole,
+            targetClass: enemy.targetClass,
+            phaseId: enemy.phaseId,
+            groupKind: enemy.groupKind,
+            roleFallback: enemy.role !== enemy.plannedRole,
+        });
         return enemy;
     }
 
     private isPressureAbilityRole(role: EnemyRole): role is PressureAbilityRole {
         return role === "longbowman" || role === "priest" || role === "exorcist"
             || role === "paladin" || role === "siege-engine";
+    }
+
+    private createDamageSource(
+        enemy: EnemyEntity,
+        kind: BalanceDamageSourceV1["kind"],
+        attackId: string,
+    ): BalanceDamageSourceV1 {
+        return {
+            kind,
+            attackerId: enemy.id,
+            role: enemy.role,
+            attackId,
+            phaseId: enemy.phaseId,
+            groupKind: enemy.groupKind,
+        };
+    }
+
+    private createEnemyAttack(
+        enemy: EnemyEntity,
+        target: EnemyAttack["target"],
+        damage: number,
+        sourceKind: NonNullable<EnemyAttack["sourceKind"]>,
+        attackId: string,
+    ): EnemyAttack {
+        return {
+            target,
+            damage,
+            attackerId: enemy.id,
+            sourceKind,
+            attackId,
+            role: enemy.role,
+            phaseId: enemy.phaseId,
+            groupKind: enemy.groupKind,
+        };
+    }
+
+    private startBalanceTelemetry(): void {
+        if (!import.meta.env.DEV || this.developmentScenario !== undefined
+            || this.developmentRunPolicy !== undefined || this.performanceMeasurementMode !== undefined) {
+            return;
+        }
+        const parameters = new URLSearchParams(window.location.search);
+        if ([...parameters.keys()].some((key) => /^m\d+Smoke$/.test(key))) {
+            return;
+        }
+        const snapshot = this.session.getSnapshot();
+        this.balanceTelemetry = new BalanceTelemetryRecorder({
+            schemaVersion: balanceRunSchemaVersion,
+            runKey: createBalanceRunKey(),
+            runId: snapshot.runId,
+            seed: this.runSeed.root,
+            seedSource: this.replaySeed === undefined ? "random" : "replay",
+            profile: this.performanceProfile.id,
+            viewport: { width: window.innerWidth, height: window.innerHeight },
+            deviceClass: this.performanceProfile.id,
+            appVersion: __APP_VERSION__,
+            sourceRevision: __SOURCE_REVISION__,
+            sourceDirty: __SOURCE_DIRTY__,
+            sourceFingerprint: __SOURCE_FINGERPRINT__,
+            balanceRevision,
+            startedAt: new Date().toISOString(),
+            status: "active",
+            checkpointSequence: 0,
+            checkpointActiveTimeMs: 0,
+        }, new LocalBalanceTelemetrySink());
+        this.balanceTelemetry.start();
+        this.balanceTelemetry.record("phase-committed", 0, { phaseId: snapshot.crusadePhaseId });
+        this.balanceTelemetry.record("snapshot", 0, this.createBalanceSnapshot());
+    }
+
+    private captureBalanceTelemetry(): void {
+        const recorder = this.balanceTelemetry;
+        if (recorder === undefined) {
+            return;
+        }
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const snapshot = this.session.getSnapshot();
+        for (const threshold of snapshot.corruption.thresholds.filter(({ reached }) => reached)) {
+            if (!this.telemetryCorruptionThresholds.has(threshold.coverage)) {
+                this.telemetryCorruptionThresholds.add(threshold.coverage);
+                recorder.record("progression-threshold", activeTimeMs, {
+                    kind: "corruption",
+                    coverage: threshold.coverage,
+                });
+            }
+        }
+        if (!this.telemetryGateAscended && snapshot.gateFortifications.ascended) {
+            this.telemetryGateAscended = true;
+            recorder.record("progression-threshold", activeTimeMs, { kind: "gate-ascension" });
+        }
+        recorder.capture(activeTimeMs, () => this.createBalanceSnapshot());
+    }
+
+    private createBalanceSnapshot(): BalanceSnapshotV1 {
+        const snapshot = this.session.getSnapshot();
+        const ledger = this.soulLedger.getSnapshot();
+        const byRole: Record<string, number> = {};
+        const byTargetClass: Record<string, number> = {};
+        let inGateRange = 0;
+        let readyToAttackGate = 0;
+        for (const enemy of this.enemies.filter(({ hp }) => hp > 0)) {
+            byRole[enemy.role] = (byRole[enemy.role] ?? 0) + 1;
+            byTargetClass[enemy.targetClass] = (byTargetClass[enemy.targetClass] ?? 0) + 1;
+            if (this.telemetryGateAttackers.has(enemy.id)) {
+                const definition = enemyDefinitions[enemy.role];
+                if (isGateAttackInRange(this.telemetryGateAttackers, enemy.id, enemy.image, definition.attackRange)) {
+                    inGateRange += 1;
+                    if (enemy.attackCooldownMs <= 0 || enemy.role === "siege-engine" && enemy.abilityCooldownMs <= 0) {
+                        readyToAttackGate += 1;
+                    }
+                }
+            }
+        }
+        const gateDamage = this.gateRunSummaryState.damage.getDamageBySource();
+        const contributions: Record<string, number> = { ...gateDamage };
+        contributions.soulFurnaceHealing = snapshot.gateFortifications.soulFurnaceHealing;
+        contributions.soulWardAbsorbed = snapshot.gateFortifications.soulWardAbsorbed;
+        contributions.enemiesPulled = this.chainsOfDamnationRuntime.getEnemiesPulled();
+        contributions.enemiesKnockedBack = this.infernalPulseRuntime.getEnemiesKnockedBack();
+        contributions.enemiesDevoured = this.mawBeneathGateRuntime.getEnemiesDevoured();
+        const awakens = [
+            ...(snapshot.gluttonyAwakened ? ["gluttony"] : []),
+            ...(snapshot.abyssAwakened ? ["abyss"] : []),
+            ...(snapshot.hellspawnAwakened ? ["hellspawn"] : []),
+        ];
+        return {
+            phaseId: snapshot.crusadePhaseId,
+            paused: this.pauseReasons.isPaused,
+            leviathan: { hp: snapshot.leviathanHp, maxHp: snapshot.leviathanMaxHp },
+            gate: {
+                hp: snapshot.gateHp,
+                maxHp: snapshot.gateMaxHp,
+                soulWard: snapshot.gateFortifications.soulWardHp,
+            },
+            distanceToGate: distanceToGateOutline(this.leviathan, gateBounds),
+            population: {
+                byRole,
+                byTargetClass,
+                assignedToGate: this.telemetryGateAttackers.size,
+                inGateRange,
+                readyToAttackGate,
+            },
+            souls: {
+                produced: ledger.soulsProduced,
+                collected: ledger.soulsCollected,
+                remaining: ledger.soulsCurrentlyOnArena,
+                lost: ledger.soulsLost,
+            },
+            progression: {
+                level: snapshot.level,
+                pathPoints: snapshot.pathPoints,
+                upgradeRanks: snapshot.upgradeRanks,
+                awakens,
+                ...(snapshot.ascendantPath === undefined ? {} : { ascendant: snapshot.ascendantPath }),
+                corruption: {
+                    current: snapshot.corruption.currentCoverage,
+                    maximum: snapshot.corruption.maximumCoverage,
+                    stage: snapshot.corruption.stage,
+                    ...(snapshot.corruption.specialization === undefined
+                        ? {}
+                        : { specialization: snapshot.corruption.specialization }),
+                },
+                gate: {
+                    upgrades: snapshot.gateFortifications.upgrades,
+                    ascended: snapshot.gateFortifications.ascended,
+                    contributions,
+                },
+            },
+        };
+    }
+
+    private recordObjectiveDamage(
+        attacks: readonly EnemyAttack[],
+        gabrielDamage: number,
+        before: RunSnapshot,
+        after: RunSnapshot,
+    ): void {
+        const recorder = this.balanceTelemetry;
+        if (recorder === undefined) {
+            return;
+        }
+        const activeTimeMs = after.activeTimeMs;
+        const sources: Array<{ attack: EnemyAttack; source: BalanceDamageSourceV1 }> = attacks
+            .filter(({ damage }) => damage > 0)
+            .map((attack) => ({
+                attack,
+                source: {
+                    kind: attack.sourceKind ?? (attack.role === "longbowman" ? "ranged" : "melee"),
+                    attackerId: attack.attackerId ?? -1,
+                    role: attack.role ?? "unknown",
+                    attackId: attack.attackId ?? "unknown",
+                    phaseId: attack.phaseId ?? before.crusadePhaseId,
+                    groupKind: attack.groupKind ?? "runtime",
+                },
+            }));
+        if (gabrielDamage > 0) {
+            sources.push({
+                attack: { target: "leviathan", damage: gabrielDamage },
+                source: {
+                    kind: "gabriel",
+                    attackerId: "gabriel",
+                    role: "boss",
+                    attackId: this.gabriel?.attack ?? "gabriel-attack",
+                    phaseId: before.crusadePhaseId,
+                    groupKind: "boss",
+                },
+            });
+        }
+        for (const target of ["leviathan", "gate"] as const) {
+            const targetSources = sources.filter(({ attack }) => attack.target === target);
+            const nominalTotal = targetSources.reduce((total, { attack }) => total + attack.damage, 0);
+            if (nominalTotal <= 0) {
+                continue;
+            }
+            const scaledTotal = target === "gate"
+                ? scaleIncomingDamage(nominalTotal, playtestBalanceProfile.incomingGateDamageMultiplier)
+                : scaleIncomingDamage(nominalTotal, playtestBalanceProfile.incomingLeviathanDamageMultiplier);
+            const hpBefore = target === "gate" ? before.gateHp : before.leviathanHp;
+            const hpAfter = target === "gate" ? after.gateHp : after.leviathanHp;
+            const hpDamageTotal = Math.max(0, hpBefore - hpAfter);
+            const wardBefore = before.gateFortifications.soulWardHp;
+            const wardAfter = after.gateFortifications.soulWardHp;
+            const wardTotal = target === "gate" ? Math.max(0, wardBefore - wardAfter) : 0;
+            for (const { attack, source } of targetSources) {
+                const share = attack.damage / nominalTotal;
+                const scaledDamage = scaledTotal * share;
+                const payload: ObjectiveDamagePayloadV1 = {
+                    target,
+                    source,
+                    nominalDamage: attack.damage,
+                    scaledDamage,
+                    blockedDamage: Math.max(0, scaledDamage - hpDamageTotal * share - wardTotal * share),
+                    wardAbsorbed: wardTotal * share,
+                    hpDamage: hpDamageTotal * share,
+                    distanceToGate: distanceToGateOutline(this.leviathan, gateBounds),
+                    assignedToGate: typeof source.attackerId === "number" && this.telemetryGateAttackers.has(source.attackerId),
+                    inRange: typeof source.attackerId === "number" && this.telemetryGateAttackers.has(source.attackerId),
+                    ready: true,
+                };
+                recorder.record("objective-damage", activeTimeMs, payload);
+                if (payload.wardAbsorbed > 0) {
+                    recorder.record("ward-absorbed", activeTimeMs, { target, source, amount: payload.wardAbsorbed });
+                }
+            }
+        }
+    }
+
+    private recordObjectiveHealing(
+        target: "leviathan" | "gate",
+        sourceId: string,
+        amount: number,
+        activeTimeMs: number,
+    ): void {
+        this.balanceTelemetry?.record("objective-healing", activeTimeMs, { target, sourceId, amount });
+    }
+
+    private recordSoulsChanged(kind: "produced" | "collected", amount: number): void {
+        const ledger = this.soulLedger.getSnapshot();
+        this.balanceTelemetry?.record("souls-changed", this.session.getSnapshot().activeTimeMs, {
+            kind,
+            amount,
+            produced: ledger.soulsProduced,
+            collected: ledger.soulsCollected,
+            remaining: ledger.soulsCurrentlyOnArena,
+            lost: ledger.soulsLost,
+        });
+    }
+
+    private toProgressionTelemetry(snapshot: RunSnapshot): BalanceSnapshotV1["progression"] {
+        const current = this.createBalanceSnapshot().progression;
+        return {
+            ...current,
+            level: snapshot.level,
+            pathPoints: snapshot.pathPoints,
+            upgradeRanks: snapshot.upgradeRanks,
+            awakens: [
+                ...(snapshot.gluttonyAwakened ? ["gluttony"] : []),
+                ...(snapshot.abyssAwakened ? ["abyss"] : []),
+                ...(snapshot.hellspawnAwakened ? ["hellspawn"] : []),
+            ],
+            ...(snapshot.ascendantPath === undefined ? {} : { ascendant: snapshot.ascendantPath }),
+            corruption: {
+                current: snapshot.corruption.currentCoverage,
+                maximum: snapshot.corruption.maximumCoverage,
+                stage: snapshot.corruption.stage,
+                ...(snapshot.corruption.specialization === undefined
+                    ? {}
+                    : { specialization: snapshot.corruption.specialization }),
+            },
+            gate: {
+                ...current.gate,
+                upgrades: snapshot.gateFortifications.upgrades,
+                ascended: snapshot.gateFortifications.ascended,
+            },
+        };
+    }
+
+    private recordProgressionThresholds(before: RunSnapshot, after: RunSnapshot): void {
+        const activeTimeMs = after.activeTimeMs;
+        for (const path of ["gluttony", "abyss", "hellspawn"] as const) {
+            const key = `${path}Awakened` as const;
+            if (!before[key] && after[key]) {
+                this.balanceTelemetry?.record("progression-threshold", activeTimeMs, { kind: "awakens", path });
+            }
+        }
+        if (before.ascendantPath === undefined && after.ascendantPath !== undefined) {
+            this.balanceTelemetry?.record("progression-threshold", activeTimeMs, {
+                kind: "ascendant",
+                path: after.ascendantPath,
+            });
+        }
+        const selectedUpgrade = Object.keys(after.upgradeRanks).find((id) =>
+            (after.upgradeRanks[id] ?? 0) > (before.upgradeRanks[id] ?? 0)
+                && isHybridUpgrade(availableUpgrades.find((upgrade) => upgrade.id === id)!));
+        if (selectedUpgrade !== undefined) {
+            this.balanceTelemetry?.record("progression-threshold", activeTimeMs, {
+                kind: "hybrid",
+                upgradeId: selectedUpgrade,
+            });
+        }
     }
 
     private setEnemyVisualScale(enemy: EnemyEntity, multiplier: number): void {
@@ -4017,6 +4451,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         this.soulLedger.recordProduced(value);
+        this.recordSoulsChanged("produced", value);
         const decision = decideSoulSpawn(
             x,
             y,
@@ -4092,6 +4527,7 @@ export class RunScene extends Phaser.Scene {
     private collectSoulValue(value: number): void {
         this.soulLedger.recordCollected(value);
         this.session.collectSouls(value);
+        this.recordSoulsChanged("collected", value);
     }
 
     private applySoulPresentation(soul: SoulEntity): void {
@@ -4112,6 +4548,10 @@ export class RunScene extends Phaser.Scene {
         this.pauseReasons.set("levelUp", true);
         this.applyPauseState();
         const payload = { cards: this.session.getUpgradeOffer() };
+        this.balanceTelemetry?.record("upgrade-offered", this.session.getSnapshot().activeTimeMs, {
+            cards: payload.cards,
+            state: this.createBalanceSnapshot().progression,
+        });
         this.registry.set(registryKeys.upgradeOffer, payload);
         this.game.events.emit(gameEvents.upgradeOfferChanged, payload);
     }
@@ -4123,12 +4563,17 @@ export class RunScene extends Phaser.Scene {
         this.game.events.emit(gameEvents.upgradeOfferChanged, { cards: [] });
         this.registry.set(registryKeys.corruptionChoice, corruptionChoicePayload);
         this.game.events.emit(gameEvents.corruptionChoiceChanged, corruptionChoicePayload);
+        this.balanceTelemetry?.record("corruption-offered", this.session.getSnapshot().activeTimeMs, {
+            options: corruptionChoicePayload.options,
+            state: this.createBalanceSnapshot().progression.corruption,
+        });
         this.applyPauseState();
     }
 
     private readonly handleUpgradeChosen = (upgradeId: string): void => {
         const before = this.session.getSnapshot();
-        const selectedCard = this.session.getUpgradeOffer().find((card) => card.id === upgradeId);
+        const offer = [...this.session.getUpgradeOffer()];
+        const selectedCard = offer.find((card) => card.id === upgradeId);
         if (!this.session.chooseUpgrade(upgradeId)) {
             return;
         }
@@ -4139,6 +4584,13 @@ export class RunScene extends Phaser.Scene {
             });
         }
         const after = this.session.getSnapshot();
+        this.balanceTelemetry?.record("upgrade-selected", after.activeTimeMs, {
+            upgradeId,
+            offer,
+            before: this.toProgressionTelemetry(before),
+            after: this.toProgressionTelemetry(after),
+        });
+        this.recordProgressionThresholds(before, after);
         this.transformationRecoveryQueue.observe({
             gluttonyAwakened: before.gluttonyAwakened,
             abyssAwakened: before.abyssAwakened,
@@ -4193,9 +4645,15 @@ export class RunScene extends Phaser.Scene {
     };
 
     private readonly handleCorruptionSpecializationChosen = (specialization: CorruptionSpecialization): void => {
+        const before = this.session.getSnapshot();
         if (!this.session.chooseCorruptionSpecialization(specialization)) {
             return;
         }
+        this.balanceTelemetry?.record("corruption-selected", this.session.getSnapshot().activeTimeMs, {
+            specialization,
+            before: before.corruption,
+            after: this.session.getSnapshot().corruption,
+        });
         this.refreshCorruptionArtLayers();
         this.pauseReasons.set("corruptionChoice", false);
         this.registry.remove(registryKeys.corruptionChoice);
@@ -4254,7 +4712,12 @@ export class RunScene extends Phaser.Scene {
         if (batch.clearsTemporarySlows) {
             this.leviathanSlows = [];
         }
+        const beforeHp = this.session.getSnapshot().leviathanHp;
         this.session.healLeviathan(batch.healingAmount);
+        const healed = this.session.getSnapshot().leviathanHp - beforeHp;
+        if (healed > 0) {
+            this.recordObjectiveHealing("leviathan", "transformation-recovery", healed, activeTimeMs);
+        }
         this.transformationProtectionUntilMs = Math.max(
             this.transformationProtectionUntilMs,
             batch.protectionUntilMs,
@@ -4323,6 +4786,15 @@ export class RunScene extends Phaser.Scene {
             remaining: ledger.soulsCurrentlyOnArena,
             lost: ledger.soulsLost,
         });
+
+        const finalTelemetrySnapshot = this.createBalanceSnapshot();
+        this.balanceTelemetry?.record("snapshot", result.activeTimeMs, finalTelemetrySnapshot);
+        for (const [sourceId, amount] of Object.entries(finalTelemetrySnapshot.progression.gate.contributions)) {
+            if (amount > 0) {
+                this.balanceTelemetry?.record("gate-contribution", result.activeTimeMs, { sourceId, amount });
+            }
+        }
+        this.balanceTelemetry?.finish(result.outcome, result.reason, result.activeTimeMs, result);
 
         this.ended = true;
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
@@ -4809,6 +5281,10 @@ export class RunScene extends Phaser.Scene {
 
     private applyPauseState(): void {
         this.session.setPaused(this.pauseReasons.isPaused);
+        this.balanceTelemetry?.record("pause-changed", this.session.getSnapshot().activeTimeMs, {
+            paused: this.pauseReasons.isPaused,
+            reasons: this.pauseReasons.reasons,
+        });
         if (this.pauseReasons.isPaused) {
             this.physics.world.pause();
             this.leviathan?.setVelocity(0, 0);
@@ -4838,6 +5314,7 @@ export class RunScene extends Phaser.Scene {
         }
     };
     private readonly handleVisibilityChange = (): void => this.setPauseReason("blur", document.hidden);
+    private readonly handlePageHide = (): void => this.balanceTelemetry?.checkpoint();
     private readonly handleOrientationChange = (): void => {
         const navigatorWithClientHints = navigator as Navigator & {
             readonly userAgentData?: { readonly mobile?: boolean };
@@ -4908,6 +5385,7 @@ export class RunScene extends Phaser.Scene {
         window.removeEventListener("focus", this.handleFocus);
         document.removeEventListener("visibilitychange", this.handleVisibilityChange);
         window.removeEventListener("resize", this.handleOrientationChange);
+        window.removeEventListener("pagehide", this.handlePageHide);
         this.game.events.off(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.off(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         this.game.events.off(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);

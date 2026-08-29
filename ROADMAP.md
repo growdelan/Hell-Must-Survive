@@ -12,7 +12,7 @@ Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Na
 
 ### Milestone 81 — lokalny artefakt każdego runu
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** każdy zwykły interaktywny run uruchomiony lokalnie automatycznie tworzy odzyskiwalny, wersjonowany artefakt bez zmiany przebiegu gry.
 - **Kryteria akceptacji:** start runu tworzy bezpieczny `runKey`, `metadata.json` i `events.jsonl` w `.playtest/balance-runs/`; metadane zawierają schema, seed, profil, wersję, rewizję źródeł, `balanceRevision`, status i checkpoint; zwycięstwo lub porażka finalizuje status, a pozostały `active` jest rozpoznawany jako `incomplete`; collector nie działa w produkcyjnym buildzie, nie przyjmuje ścieżek klienta, niczego automatycznie nie usuwa i nie blokuje gry po błędzie.
 - **Zakres:** `BalanceRunTraceV1`, recorder i sink `Noop`/lokalny, batching, checkpoint, same-origin plugin Vite, katalog artefaktów i wpis `.gitignore`, typowanie narzędzi Node.
@@ -22,7 +22,7 @@ Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Na
 
 ### Milestone 82 — atrybucja obrażeń i presji
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** artefakt pozwala jednoznacznie wskazać, kiedy, czym i w jakim kontekście Lewiatan albo Wrota tracą HP.
 - **Kryteria akceptacji:** zwykłe ataki, siege impact, pociski, strefy i Gabriel zachowują rolę, attack/ability ID, fazę i provenance grupy od spawnu do trafienia; dodatnie obrażenia zmieniające HP nie mają `unknown`; zapis rozdziela wartość nominalną, skalowaną, zablokowaną, pochłoniętą i odjętą od HP; jednosekundowy snapshot zawiera oba HP, ward, dystans gracza od obrysu Wrót oraz populację według roli/klasy/przypisania/zasięgu/gotowości; bilans obu HP uzgadnia się do `0,01 HP`.
 - **Zakres:** provenance `CrusadeSpawnRequest → EnemyEntity → attack/projectile/zone`, typowane zdarzenia damage/sustain, snapshot presji, jawny fallback limitu roli oraz neutralna wobec gameplayu agregacja atrybucji.
@@ -32,7 +32,7 @@ Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Na
 
 ### Milestone 83 — kontekst progresji, Souls i fortyfikacji
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** trace łączy presję bojową ze stanem buildu, ekonomią Souls, Corruption i możliwościami Wrót.
 - **Kryteria akceptacji:** zapis obejmuje pełne oferty i wybory upgrade'ów, Gate Draftów i Corruption, czasy level-upów/Awakens/Ascendant/hybrydy/progów, ledger Souls, provenance spawnów i usunięć oraz damage/healing/ward/control/devour każdej fortyfikacji; snapshot na granicy każdej fazy utrwala pełny stan progresji; końcowe sumy Souls, buildu, Corruption i Gate zgadzają się z `RunResult`.
 - **Zakres:** zdarzenia decyzji i progów, snapshot ekonomii i progresji, rozszerzenie istniejących `SoulLedger`, `GateRunSummary` i typowanych granic sceny bez tworzenia drugiej prawdy domenowej.
@@ -42,7 +42,7 @@ Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Na
 
 ### Milestone 84 — walidacja i podsumowanie jednego runu
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** Codex otrzymuje mały, wiarygodny `summary.json` i nie musi czytać całego JSONL, aby znaleźć problemy jednego runu.
 - **Kryteria akceptacji:** analyzer wykrywa złą wersję, nieciągłą sekwencję, obcięty rekord, `unknown` i rozbieżności HP/Souls/Gate; podsumowanie zawiera kompletność, wynik, agregaty per faza, źródła obrażeń, pięć największych jednosekundowych strat, okresy presji, populację, dystans gracza, Souls, progresję i wkład fortyfikacji; run nieukończony jest analizowany wyłącznie do checkpointu; komenda npm działa bez uruchomionej gry i zwraca kod błędu dla niewiarygodnego artefaktu.
 - **Zakres:** czysty `BalanceRunAnalyzer`, runtime guardy, generowanie i odtwarzanie `summary.json`, narzędzie TypeScript uruchamiane przez `tsx`, osobny typecheck narzędzi.
@@ -80,3 +80,4 @@ Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Na
 - Milestone 44–60 (`done`) — Gate Draft, dziewięć fortyfikacji, Ascension przy 90% Corruption, lokalne podsumowanie wyniku, prezentacja, gotowość techniczna i zaakceptowana bramka balansu.
 - Milestone 61–79 (`done`) — klasy celów i Devour, balans ścieżek, Souls, Corruption, Gate Draft, końcowe fale, Gabriel i ataki przeciwników.
 - Milestone 80 (`done`) — rozdzielenie wczesnych grup i zaakceptowana ręczna bramka czterech runów desktop.
+- Milestone 81–84 (`done`) — lokalny lifecycle artefaktów, pełna atrybucja presji, kontekst progresji i analiza pojedynczego runu.

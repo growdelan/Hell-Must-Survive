@@ -21,6 +21,8 @@ npm run dev
 
 Gra działa na desktopie i mobile web w orientacji landscape.
 
+Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje ignorowany przez Git artefakt w `.playtest/balance-runs/`. Scenariusze automatyczne i build produkcyjny nie zapisują telemetrii.
+
 ## Sterowanie
 
 - Klawiatura: `WASD` albo strzałki; `Escape` przełącza pauzę.
@@ -36,6 +38,12 @@ Gra działa na desktopie i mobile web w orientacji landscape.
 ```
 
 Walidacja uruchamia testy Vitest, kontrolę typów TypeScript i produkcyjny build Vite.
+
+Zapisany run można ponownie przeanalizować bez uruchamiania gry:
+
+```bash
+npm run balance:analyze -- .playtest/balance-runs/<runKey>
+```
 
 W trybie deweloperskim parametr `?measureCorruptionPerformance=1` uruchamia 30-sekundowy scenariusz pomiarowy końcówki z Gabrielem i co najmniej 90% Corruption. Wynik jest wypisywany w konsoli jako `[M29_PERF]`; celem jest około 60 FPS na desktopie i minimum 30 FPS w profilu mobile.
 

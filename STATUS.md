@@ -3,27 +3,26 @@
 ## Aktualny zakres
 
 - Wydanie `v0.6.0` obejmuje ukończone PRD 000–005 i Milestone'y 0–80.
-- Na branchu `codex/strojenie` zaplanowano PRD 006 — lokalną telemetrię balansu — jako Milestone'y 81–85 ze statusem `planned`.
+- Na branchu `codex/strojenie` ukończono implementację Milestone'ów 81–84 PRD 006; M85 pozostaje `planned`.
 - PRD 006 nie stroi wartości gry. Najpierw ma automatycznie zapisywać rzeczywiste lokalne runy, przypisywać źródła presji i przygotowywać maszynowe podsumowania do analizy przez Codex.
-- Plan dzieli zakres na: lokalny artefakt runu, atrybucję obrażeń i presji, kontekst progresji/Souls/Gate, analizę jednego runu oraz porównanie serii z ręczną bramką trzech runów.
+- Lokalny dev server automatycznie zapisuje zwykłe interaktywne runy do `.playtest/balance-runs/`, finalizuje `summary.json`, a CLI `npm run balance:analyze -- <katalog-runu>` odtwarza walidację bez uruchamiania gry.
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-29: ręczna bramka M80 przeszła — 4/4 runy desktop dotarły do `6:00`; pierwszy upgrade pojawiał się w `0:25–0:45`, około `3:00` build miał 2–4 inwestycje, ekran dawał się okresowo oczyścić, a Wrota nadal wymagały aktywnej obrony.
-- 2026-08-29: `./scripts/verify.sh` przeszedł — 63 pliki, 530 testów, TypeScript i produkcyjny build Vite; niezależne review M80 zakończyło się decyzją `APPROVED`.
-- Plan PRD 006 nie zmienił kodu aplikacji; walidacja dokumentacji obejmuje `git diff --check` i kontrolę limitów kontekstu.
+- 2026-08-29: `./scripts/verify.sh` przeszedł dla M81–M84 — 66 plików, 536 testów, typecheck aplikacji i narzędzi oraz produkcyjny build Vite.
+- Testy obejmują lifecycle i fail-open recordera, bezpieczeństwo collectora, odzyskiwanie JSONL, walidację pojedynczego runu, `unknown`, checkpoint oraz agregaty summary.
+- Ciężkie i ręczne E2E zostały pominięte zgodnie z decyzją użytkownika; produkcyjny bundle nie zawiera endpointu ani aktywnego sinka telemetrii.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera technicznego przed M81.
-- Przeglądarka wymaga lokalnego collectora Vite, aby automatycznie zapisywać przewidywalne pliki w workspace; collector musi pozostać nieaktywny w produkcji i fail-open w grze.
-- Pełna atrybucja wymaga przeniesienia provenance przez zwykłe ataki, pociski, strefy i siege bez zmiany kolejności rozstrzygania obrażeń.
+- Brak blokera technicznego przed M85.
+- Pierwszy rzeczywisty pełny artefakt nie został jeszcze ręcznie sprawdzony; M85 wymaga trzech runów desktop do co najmniej `6:00`.
 - Wielkość pełnego artefaktu jest nieznana; PRD 006 nie usuwa runów automatycznie, a retencja zostanie oceniona po trzech rzeczywistych playtestach.
 - Dalsze strojenie po `6:00` pozostaje zablokowane decyzyjnie do czasu zebrania kilku zgodnych artefaktów, ale nie blokuje implementacji telemetrii.
 
 ## Następny krok
 
-Zaimplementować Milestone 81 — wersjonowany lifecycle runu, lokalny collector Vite, checkpointy i odzyskiwalny artefakt w `.playtest/balance-runs/` — bez dodawania metryk bojowych ani zmian balansu.
+Zaimplementować Milestone 85 — porównanie zgodnej serii — a następnie wykonać ręczną bramkę trzech runów desktop.
 
 ## Handoff
 

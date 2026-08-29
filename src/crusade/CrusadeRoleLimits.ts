@@ -137,7 +137,11 @@ export function resolveLimitedSpawnRequests<T extends Readonly<{ role: EnemyRole
         profileId,
         bypass,
     );
-    return requests.map((request, index) => ({ ...request, role: roles[index]! }));
+    return requests.map((request, index) => ({
+        ...request,
+        plannedRole: request.role,
+        role: roles[index]!,
+    }));
 }
 
 function isLimitedEnemyRole(role: EnemyRole): role is LimitedEnemyRole {

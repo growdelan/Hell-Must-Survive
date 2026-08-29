@@ -125,8 +125,9 @@ describe("limity ról krucjaty", () => {
 
             expect(resolved).toHaveLength(requests.length);
             expect(resolved.map((spawn) => spawn.role)).toEqual(["longbowman", "longbowman"]);
-            expect(resolved.map(({ role: _role, ...spawn }) => spawn))
+            expect(resolved.map(({ role: _role, plannedRole: _plannedRole, ...spawn }) => spawn))
                 .toEqual(requests.map(({ role: _role, ...spawn }) => spawn));
+            expect(resolved.map((spawn) => spawn.plannedRole)).toEqual(["priest", "priest"]);
         }
     });
 
