@@ -15,12 +15,15 @@ describe("prezentacja Gate Draft", () => {
         expect(gateDraftSelectionAnimationMs).toBeLessThanOrEqual(650);
     });
 
-    it("sprawdza rzeczywiste reguły 100dvh, celu dotykowego i portrait bez scrollowania", () => {
+    it("ogranicza układ portrait do wąskich ekranów i zachowuje go bez scrollowania", () => {
         const gateDraftStyles = readFileSync(new URL("../style.css", import.meta.url), "utf8");
-        const portraitStyles = gateDraftStyles.slice(gateDraftStyles.indexOf("@media (orientation: portrait)"));
+        const portraitBreakpoint = "@media (max-width: 640px), (orientation: portrait) and (max-width: 900px)";
+        const portraitStyles = gateDraftStyles.slice(gateDraftStyles.indexOf(portraitBreakpoint));
 
         expect(gateDraftStyles).toMatch(/\.gate-draft\s*\{[^}]*height:\s*100dvh[^}]*overflow:\s*hidden/s);
         expect(gateDraftStyles).toMatch(/\.gate-draft-card\s*\{[^}]*min-height:\s*48px/s);
+        expect(gateDraftStyles).toContain(portraitBreakpoint);
+        expect(gateDraftStyles).not.toContain("@media (orientation: portrait),");
         expect(portraitStyles).toMatch(/\.gate-draft__cards\s*\{[^}]*grid-template-columns:\s*1fr/s);
         expect(portraitStyles).toMatch(/\.gate-draft__cards\s*\{[^}]*grid-template-rows:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/s);
         expect(portraitStyles).toMatch(/\.gate-draft__cards\s*\{[^}]*height:\s*100%/s);

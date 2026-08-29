@@ -5,13 +5,13 @@ export const corruptionChoicePayload: CorruptionChoicePayload = Object.freeze({
         Object.freeze({
             id: "crimson-dominion",
             name: "Crimson Dominion",
-            description: "5%  Regen. 0,4% HP/s\nna Corruption.",
+            description: "5%  Regen. 0,3% HP/s\nna Corruption.",
             evolution: Object.freeze([
-                Object.freeze({ threshold: 20, description: "Plamy +35%; śmierć:\n+0,5% HP co 500 ms." }),
-                Object.freeze({ threshold: 40, description: "Otrzymywane obrażenia ×0,85." }),
+                Object.freeze({ threshold: 20, description: "Plamy +30%; śmierć:\n+0,35% HP co 750 ms." }),
+                Object.freeze({ threshold: 40, description: "Otrzymywane obrażenia ×0,88." }),
                 Object.freeze({
                     threshold: 70,
-                    description: "Globalnie poza Exorcism:\nregen. 0,8%; plamy +70%;\nleczenie 1%; otrzym. ×0,70.",
+                    description: "Globalnie poza Exorcism:\nregen. 0,5%; plamy +55%;\nleczenie 0,6%; otrzym. ×0,78.",
                 }),
             ]),
         }),
@@ -24,7 +24,7 @@ export const corruptionChoicePayload: CorruptionChoicePayload = Object.freeze({
                 Object.freeze({ threshold: 40, description: "Szczelina/3 s: 40 obrażeń;\nprzyciąg. zwykli/elity 60/20." }),
                 Object.freeze({
                     threshold: 70,
-                    description: "Globalnie poza Exorcism:\nzasięg +30%; ruch ×0,76/0,88;\nszczelina 80; przyciąg. 120/40.",
+                    description: "Globalnie poza Exorcism:\nzasięg +30%; ruch ×0,80/0,90;\nszczelina 80; przyciąg. 120/40.",
                 }),
             ]),
         }),
