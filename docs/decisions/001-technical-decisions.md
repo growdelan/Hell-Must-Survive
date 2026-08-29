@@ -107,9 +107,9 @@ Aktualne, wiążące decyzje techniczne projektu. Ich skrócony indeks znajduje 
 - Konsekwencje: Milestone 12 używa skillu `imagegen`, zapisuje assety w `public/assets` i nie usuwa debugowego fallbacku.
 - Dotyczy PRD / milestone'u: PRD 000; Milestone 1–12.
 
-- Decyzja: nie dodawać backendu, telemetrii, trwałego zapisu danych runów ani usług zewnętrznych.
+- Decyzja historyczna dla PRD 000–005: nie dodawać backendu, telemetrii, trwałego zapisu danych runów ani usług zewnętrznych.
 - Uzasadnienie: ekran wyniku potrzebuje wyłącznie lokalnego podsumowania bieżącego runu, a użytkownik wyłączył mechanizmy pomiarowe PRD 005 z planowanego przyrostu.
-- Konsekwencje: projekt nie zawiera eventów analitycznych, IndexedDB, eksportu runów, continuous-run harnessu ani transmisji sieciowej; `GateRunSummary` znika wraz z runem, a wartości PRD 005 są przyjmowane jako pierwszy profil bez bramki telemetrycznej.
+- Konsekwencje: do końca PRD 005 projekt nie zawiera eventów analitycznych, IndexedDB, eksportu runów, continuous-run harnessu ani transmisji sieciowej; od PRD 006 decyzję zastępuje wyłącznie w lokalnym środowisku deweloperskim poniższy kontrakt telemetrii, nadal bez zewnętrznego backendu i bez zapisu produkcyjnych runów.
 - Dotyczy PRD / milestone'u: PRD 000, 003–005; Milestone 1–13, 33–43 i 58–79.
 
 - Decyzja: wdrażać PRD 005 jako serię małych zmian runtime i danych, bez nowych testów opisanych w analizie oraz bez ręcznej bramki balansowej.
@@ -137,3 +137,12 @@ Aktualne, wiążące decyzje techniczne projektu. Ich skrócony indeks znajduje 
 - Konsekwencje: średnie tempo rośnie od około `0,65/0,37` wroga/s w First Crusade przez `0,81/0,71` w Consecrated Host do niezmienionego Inquisition na desktop/mobile; role, prędkość, statystyki, Souls i upgrade'y pozostają bez zmian.
 - Dotyczy PRD / milestone'u: follow-up balansu po PRD 005; Milestone 80.
 
+- Decyzja: zapisywać każdy interaktywny lokalny playtest jako wersjonowany `BalanceRunTraceV1` przez same-origin plugin serwera deweloperskiego Vite, bez collectora w statycznym buildzie produkcyjnym.
+- Uzasadnienie: przeglądarka nie może automatycznie zapisywać przewidywalnych artefaktów w workspace, a lokalny plugin Vite pozwala zachować pełną automatyzację bez chmury, konta i ręcznego eksportu.
+- Konsekwencje: recorder jest fail-open i oddzielony od `RunSession`; kolektor zapisuje `metadata.json`, append-only `events.jsonl` i `summary.json` w ignorowanym `.playtest/balance-runs/`, nie przyjmuje ścieżek klienta i nie usuwa runów automatycznie. Syntetyczny `ProgressionTrace` pozostaje osobnym kontraktem testowym.
+- Dotyczy PRD / milestone'u: PRD 006; Milestone 81–85.
+
+- Decyzja: utrzymywać kontrakty, recorder i analyzer telemetrii w TypeScript oraz uruchamiać lokalne narzędzia Node przez dev dependency `tsx` z bezpośrednio zadeklarowanym `@types/node`, bez biblioteki runtime schema.
+- Uzasadnienie: wspierany Node 20.19 nie uruchamia przenośnie plików TypeScript bez loadera, a nietypowany skrypt JavaScript duplikowałby wersjonowany schemat i agregację używaną przez grę oraz testy.
+- Konsekwencje: osobny `tsconfig` narzędzi wchodzi do repozytoryjnego typechecku; `tsx` i typy Node nie trafiają do produkcyjnego bundla, a walidacja formatu używa jawnych guardów chronionych testami.
+- Dotyczy PRD / milestone'u: PRD 006; Milestone 81 i 84–85.
