@@ -2,9 +2,8 @@
 
 ## Aktualny zakres
 
-- Branch `codex/prd-005` zawiera plan przyrostu Game Balance na podstawie [`prd/005-GAME_BALANCE_ANALYSIS.md`](prd/005-GAME_BALANCE_ANALYSIS.md).
-- Build `v0.5.0`, PRD 000–004 i Milestone'y 0–60 pozostają ukończone.
-- Milestone'y 61–79 są ukończone; Milestone 80 pozostaje `in_progress`, ponieważ jego technicznie zweryfikowana rewizja czeka na trzy nowe runy użytkownika.
+- Wydanie `v0.6.0` obejmuje PRD 000–005 i Milestone'y 0–79, w tym przyrost Game Balance na podstawie [`prd/005-GAME_BALANCE_ANALYSIS.md`](prd/005-GAME_BALANCE_ANALYSIS.md).
+- Milestone 80 pozostaje `in_progress`, ponieważ jego technicznie zweryfikowana rewizja czeka na trzy nowe runy użytkownika.
 - M80 zmniejsza openingi, grupy i częstotliwość spawnów dwóch pierwszych faz: First Crusade ma `4`, `2–3`, `3,5–4,2 s` na desktopie i `3`, `1–2`, `3,7–4,4 s` na mobile; Consecrated Host ma odpowiednio `5`, `2–3`, `2,8–3,4 s` oraz `4`, `2–3`, `3,2–3,8 s`.
 - Rampa napastników Wrót pozostaje bezpiecznikiem `2 → 3 → 4 → 5` desktop i `2 → 3 → 4 → 4` mobile do `6:00`; od Inquisition profile spawnów i limity nie zmieniają się.
 - Wspólny resolver klasyfikuje role jako `regular/elite/boss`, dzięki czemu Templar pozostaje elitą, Gabriel bossem, a Devour, Endless Maw i Beneath All Things używają spójnych adapterów.

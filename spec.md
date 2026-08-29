@@ -360,5 +360,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-27.
-- Aktualny zakres obowiązywania: ukończony build `v0.5.0`, ukończony przyrost PRD 005 z Milestone'ów 61–79 oraz planowana korekta startu w Milestone 80.
+- Ostatnia aktualizacja: 2026-08-29.
+- Aktualny zakres obowiązywania: wydanie `v0.6.0` obejmujące PRD 000–005 i Milestone'y 0–79 oraz technicznie zweryfikowaną korektę startu M80 oczekującą na ręczną bramkę użytkownika.

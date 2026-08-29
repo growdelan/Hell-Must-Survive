@@ -2,11 +2,11 @@
 
 Roadmapa opisuje możliwe do zweryfikowania przyrosty produktu. Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`.
 
-Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, `./scripts/verify.sh` przechodzi, a problemy blokujące z review zostały rozwiązane. PRD 005 nie dodaje nowych testów, telemetryki ani ręcznych bramek.
+Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, `./scripts/verify.sh` przechodzi, a problemy blokujące z review zostały rozwiązane. Pierwotne Milestone'y 61–79 PRD 005 nie dodają telemetryki ani ręcznych bramek; M80 ma osobną bramkę trzech runów użytkownika.
 
 ## Aktualny plan
 
-Ukończony build `v0.5.0` obejmuje PRD 000–004 i Milestone'y 0–60. Milestone'y 61–79 domykają plan PRD 005, a Milestone 80 jest ograniczoną korektą startu wynikającą z pierwszego manualnego playtestu po tym przyroście.
+Wydanie `v0.6.0` obejmuje PRD 000–005 i technicznie zweryfikowaną rewizję startu M80. Milestone 80 pozostaje `in_progress` wyłącznie do trzech runów manualnych użytkownika.
 
 Źródło: [`prd/005-GAME_BALANCE_ANALYSIS.md`](prd/005-GAME_BALANCE_ANALYSIS.md). Kontrakt zakresu: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 
