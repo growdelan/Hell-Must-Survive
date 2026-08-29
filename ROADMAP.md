@@ -2,63 +2,25 @@
 
 Roadmapa opisuje możliwe do zweryfikowania przyrosty produktu. Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`.
 
-Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, `./scripts/verify.sh` przechodzi, a problemy blokujące z review zostały rozwiązane. Pierwotne Milestone'y 61–79 PRD 005 nie dodają telemetryki; PRD 006 wprowadza ją jako osobny lokalny przyrost bez strojenia wartości balansu.
+Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, `./scripts/verify.sh` przechodzi, a problemy blokujące z review zostały rozwiązane. Pierwotne Milestone'y 61–79 PRD 005 nie dodają telemetryki; PRD 006 wprowadza ją jako osobny lokalny przyrost, a M86 wykorzystuje jej wyniki do jednej kontrolowanej korekty balansu.
 
 ## Aktualny plan
 
-Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Następny przyrost realizuje PRD 006 jako Milestone'y 81–85 i przygotowuje dane do osobnego strojenia po `6:00`.
+Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. M81–M84 dostarczyły lokalne artefakty i analizę jednego runu, a M85 zamknął ręczną bramkę gotowości danych. M86 wykonuje pierwszą, pojedynczą korektę presji po `6:00`.
 
-Źródło aktywnego planu: [`prd/006-lokalna-telemetria-balansu.md`](prd/006-lokalna-telemetria-balansu.md). Kontrakt zakresu: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md).
+Źródło aktywnego planu: [`prd/005-GAME_BALANCE_ANALYSIS.md`](prd/005-GAME_BALANCE_ANALYSIS.md) wraz z pierwszą serią lokalnej telemetrii. Kontrakt M86: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 
-### Milestone 81 — lokalny artefakt każdego runu
+Szczegóły ukończonych M81–M84 przeniesiono do [`docs/archive/roadmap/prd-006-milestones-81-84.md`](docs/archive/roadmap/prd-006-milestones-81-84.md).
 
-- **Status:** `done`.
-- **Cel:** każdy zwykły interaktywny run uruchomiony lokalnie automatycznie tworzy odzyskiwalny, wersjonowany artefakt bez zmiany przebiegu gry.
-- **Kryteria akceptacji:** start runu tworzy bezpieczny `runKey`, `metadata.json` i `events.jsonl` w `.playtest/balance-runs/`; metadane zawierają schema, seed, profil, wersję, rewizję źródeł, `balanceRevision`, status i checkpoint; zwycięstwo lub porażka finalizuje status, a pozostały `active` jest rozpoznawany jako `incomplete`; collector nie działa w produkcyjnym buildzie, nie przyjmuje ścieżek klienta, niczego automatycznie nie usuwa i nie blokuje gry po błędzie.
-- **Zakres:** `BalanceRunTraceV1`, recorder i sink `Noop`/lokalny, batching, checkpoint, same-origin plugin Vite, katalog artefaktów i wpis `.gitignore`, typowanie narzędzi Node.
-- **Poza zakresem:** źródła obrażeń, pełne snapshoty domenowe, summary, porównanie runów i zmiany balansu.
-- **Walidacja:** testy lifecycle start/batch/finalizacja/przerwanie/obcięty JSONL, test bezpieczeństwa ścieżki i limitu partii, test fail-open, smoke collectora w katalogu tymczasowym oraz `./scripts/verify.sh`.
-- **Ryzyka i zależności:** zapis z przeglądarki zależy od lokalnego serwera Vite; `pagehide` jest tylko best-effort, dlatego checkpoint nie może zależeć wyłącznie od końca runu.
+### Milestone 86 — kontrolowana korekta presji na Wrota w Inquisition
 
-### Milestone 82 — atrybucja obrażeń i presji
-
-- **Status:** `done`.
-- **Cel:** artefakt pozwala jednoznacznie wskazać, kiedy, czym i w jakim kontekście Lewiatan albo Wrota tracą HP.
-- **Kryteria akceptacji:** zwykłe ataki, siege impact, pociski, strefy i Gabriel zachowują rolę, attack/ability ID, fazę i provenance grupy od spawnu do trafienia; dodatnie obrażenia zmieniające HP nie mają `unknown`; zapis rozdziela wartość nominalną, skalowaną, zablokowaną, pochłoniętą i odjętą od HP; jednosekundowy snapshot zawiera oba HP, ward, dystans gracza od obrysu Wrót oraz populację według roli/klasy/przypisania/zasięgu/gotowości; bilans obu HP uzgadnia się do `0,01 HP`.
-- **Zakres:** provenance `CrusadeSpawnRequest → EnemyEntity → attack/projectile/zone`, typowane zdarzenia damage/sustain, snapshot presji, jawny fallback limitu roli oraz neutralna wobec gameplayu agregacja atrybucji.
-- **Poza zakresem:** zmiana kolejności rozstrzygania ataków, wartości mnożników, AI, limitów napastników i automatyczna diagnoza balansu.
-- **Walidacja:** minimalne testy regresyjne zwykłego ataku, wielu źródeł w jednym ticku, ochrony Lewiatana, Soul Ward, siege, projectile i zone; test identycznych seedowanych decyzji z sinkiem `Noop` i rejestrującym; `./scripts/verify.sh`.
-- **Ryzyka i zależności:** zależy od M81; obecny `EnemyAttack` i runtime pocisków/stref nie niosą pełnego provenance, a instrumentacja nie może zmienić obecnej semantyki obrażeń.
-
-### Milestone 83 — kontekst progresji, Souls i fortyfikacji
-
-- **Status:** `done`.
-- **Cel:** trace łączy presję bojową ze stanem buildu, ekonomią Souls, Corruption i możliwościami Wrót.
-- **Kryteria akceptacji:** zapis obejmuje pełne oferty i wybory upgrade'ów, Gate Draftów i Corruption, czasy level-upów/Awakens/Ascendant/hybrydy/progów, ledger Souls, provenance spawnów i usunięć oraz damage/healing/ward/control/devour każdej fortyfikacji; snapshot na granicy każdej fazy utrwala pełny stan progresji; końcowe sumy Souls, buildu, Corruption i Gate zgadzają się z `RunResult`.
-- **Zakres:** zdarzenia decyzji i progów, snapshot ekonomii i progresji, rozszerzenie istniejących `SoulLedger`, `GateRunSummary` i typowanych granic sceny bez tworzenia drugiej prawdy domenowej.
-- **Poza zakresem:** prezentacja wykresów, zmiana ofert, ekonomii, progów, rang i zachowania fortyfikacji.
-- **Walidacja:** test jednej kolejkowanej serii decyzji, Gate Draftu przed opening wave, ledgeru z koalescencją, Corruption i Gate Ascension oraz uzgodnienie kompletnego `RunResult`; `./scripts/verify.sh`.
-- **Ryzyka i zależności:** zależy od M82; część zdarzeń jest obecnie widoczna tylko w scenie, więc recorder musi obserwować wynik operacji zamiast duplikować reguły.
-
-### Milestone 84 — walidacja i podsumowanie jednego runu
-
-- **Status:** `done`.
-- **Cel:** Codex otrzymuje mały, wiarygodny `summary.json` i nie musi czytać całego JSONL, aby znaleźć problemy jednego runu.
-- **Kryteria akceptacji:** analyzer wykrywa złą wersję, nieciągłą sekwencję, obcięty rekord, `unknown` i rozbieżności HP/Souls/Gate; podsumowanie zawiera kompletność, wynik, agregaty per faza, źródła obrażeń, pięć największych jednosekundowych strat, okresy presji, populację, dystans gracza, Souls, progresję i wkład fortyfikacji; run nieukończony jest analizowany wyłącznie do checkpointu; komenda npm działa bez uruchomionej gry i zwraca kod błędu dla niewiarygodnego artefaktu.
-- **Zakres:** czysty `BalanceRunAnalyzer`, runtime guardy, generowanie i odtwarzanie `summary.json`, narzędzie TypeScript uruchamiane przez `tsx`, osobny typecheck narzędzi.
-- **Poza zakresem:** wykresy, natural-language diagnosis, porównanie serii i zmiana wartości balansu.
-- **Walidacja:** fixture kompletnego oraz przerwanego runu, celowo uszkodzone schematy i sumy, snapshot podsumowania z kontrolowanymi danymi oraz `./scripts/verify.sh`.
-- **Ryzyka i zależności:** zależy od M83; agregacja nie może ukrywać krótkich skoków ani przedstawiać niekompletnego runu jako pełnego.
-
-### Milestone 85 — porównanie serii i ręczna bramka gotowości
-
-- **Status:** `planned`.
-- **Cel:** kilka lokalnych runów daje porównywalny materiał wystarczający do zaplanowania osobnego strojenia po `6:00`.
-- **Kryteria akceptacji:** narzędzie porównuje co najmniej dwa zgodne runy i zwraca wartości indywidualne, `sampleSize`, medianę oraz zakres wyniku/czasu, HP na granicach faz, obrażeń, presji, dystansu gracza, Souls, progresji i Gate; domyślnie odrzuca mieszane schema/profile/`balanceRevision`; użytkownik rozgrywa trzy zwykłe runy desktop dochodzące co najmniej do `6:00`, wszystkie artefakty przechodzą walidację bez `unknown`, a Codex potrafi z ich summary wskazać dominujące źródła strat bez nagrania.
-- **Zakres:** porównanie wielu artefaktów, jawna obsługa małej próby, instrukcja wskazania katalogu Codexowi, pomiar rozmiaru plików i ręczna bramka trzech runów.
-- **Poza zakresem:** automatyczna retencja, notatki użytkownika, zmiana balansu i wymaganie określonego współczynnika zwycięstw.
-- **Walidacja:** test zgodnej i mieszanej serii, trzy realne runy użytkownika, `./scripts/verify.sh` oraz niezależne review całego zakresu PRD 006.
-- **Ryzyka i zależności:** zależy od M84 i czasu użytkownika na playtest; trzy runy wystarczają do wskazania hipotez, ale nie dowodzą balansu wszystkich seedów i buildów.
+- **Status:** `in_progress` — kandydat zaimplementowany i zwalidowany technicznie; pozostały niezależne review oraz ręczna bramka czterech seedów.
+- **Cel:** sprawdzić, czy pojedyncze obniżenie desktopowego limitu napastników Wrót usuwa powtarzalny skok presji od `6:00`, bez szerokiego rebalansu fal, ról, buildów albo fortyfikacji.
+- **Kryteria akceptacji:** w przedziale `6:00–9:00` profil desktop używa `gateAttackers: 5` zamiast `6`, profil mobile pozostaje `5`, a wszystkie limity przed `6:00` i od `9:00` pozostają bez zmian; `balanceRevision` otrzymuje nową wartość odróżniającą kandydata M86; testy kontraktowe potwierdzają dokładne granice czasu oraz brak zmian w rozmiarach grup, interwałach, openingach, wagach i limitach ról. Użytkownik powtarza seedy `452740569`, `3949682250`, `316356837` i `346469187` z tą samą polityką wyborów i bez przyspieszenia; cztery ukończone artefakty desktop mają jeden nowy fingerprint źródeł, zgodne schema/profile/`balanceRevision`, pełne uzgodnienie i zero `unknown`. Raport A/B pokazuje wartości każdego seeda oraz medianę i zakres; kandydat przechodzi ręczną bramkę, gdy maksymalna liczba przypisanych napastników w Inquisition wynosi `5`, mediana obrażeń Wrót na sekundę tej fazy spada o `10–25%` względem baseline `3,224 HP/s`, żaden run nie kończy się przed `6:00`, co najmniej `2/4` runów dociera do `9:00` z żywymi Wrotami, a najwyżej `1/4` kończy się śmiercią Lewiatana przed `9:00`.
+- **Zakres:** jedna wartość `gateAttackers` dla dwóch granic desktopowego Inquisition, nowa rewizja balansu, minimalne testy tabeli presji oraz ręcznie porównana czteroseedowa seria.
+- **Poza zakresem:** tempo i liczebność spawnów, opening Inquisition, wagi lub capy ról, obrażenia Penitentów i Longbowmanów, mnożniki obrażeń Wrót, HP Wrót, Gate Fortifications, ekonomia Souls, progresja, Corruption, buildy, mobile, Gluttony i fazy od `9:00`.
+- **Walidacja:** celowane testy `CrusadeRoleLimits`, deterministyczne potwierdzenie niezmienionego harmonogramu spawnów, `./scripts/verify.sh`, ręczne porównanie czterech nowych `summary.json` z odpowiadającym baseline oraz niezależne review całego diffu.
+- **Ryzyka i zależności:** zależy od czasu użytkownika na cztery playtesty; cztery seedy są eksperymentem kierunkowym, nie dowodem pełnego balansu. Zmiana może tylko przesunąć porażkę w czasie albo skierować zbyt dużo presji na Lewiatana. Niespełnienie bramki nie uruchamia automatycznie kolejnego tuningu — wymaga nowej decyzji na podstawie różnic per seed.
 
 ## Ukończone milestone'y
 
@@ -69,6 +31,8 @@ Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Na
 - [PRD 004 — Milestone 57–60](docs/archive/roadmap/prd-004-milestones-57-60.md)
 - [PRD 005 — Milestone 61–79](docs/archive/roadmap/prd-005-milestones-61-79.md)
 - [PRD 005 — Milestone 80](docs/archive/roadmap/prd-005-milestone-80.md)
+- [PRD 006 — Milestone 81–84](docs/archive/roadmap/prd-006-milestones-81-84.md)
+- [PRD 006 — Milestone 85](docs/archive/roadmap/prd-006-milestone-85.md)
 
 ### Skrócony indeks
 
@@ -80,4 +44,4 @@ Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. Na
 - Milestone 44–60 (`done`) — Gate Draft, dziewięć fortyfikacji, Ascension przy 90% Corruption, lokalne podsumowanie wyniku, prezentacja, gotowość techniczna i zaakceptowana bramka balansu.
 - Milestone 61–79 (`done`) — klasy celów i Devour, balans ścieżek, Souls, Corruption, Gate Draft, końcowe fale, Gabriel i ataki przeciwników.
 - Milestone 80 (`done`) — rozdzielenie wczesnych grup i zaakceptowana ręczna bramka czterech runów desktop.
-- Milestone 81–84 (`done`) — lokalny lifecycle artefaktów, pełna atrybucja presji, kontekst progresji i analiza pojedynczego runu.
+- Milestone 81–85 (`done`) — lokalny lifecycle artefaktów, pełna atrybucja presji, kontekst progresji, analiza pojedynczego runu i zaakceptowana ręczna bramka serii.

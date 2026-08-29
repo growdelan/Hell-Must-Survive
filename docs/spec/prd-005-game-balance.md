@@ -8,9 +8,9 @@
 
 ## Zakres i wyłączenia
 
-PRD 005 koryguje klasyfikację celów, nieograniczone sprzężenia Devour, krzywe trzech ścieżek, Corruption, Gate Fortifications, ekonomię Souls, końcowe fale, Gabriela i obrażenia wybranych telegraphów.
+PRD 005 koryguje klasyfikację celów, nieograniczone sprzężenia Devour, krzywe trzech ścieżek, Corruption, Gate Fortifications, ekonomię Souls, końcowe fale, Gabriela i obrażenia wybranych telegraphów. Rewizja M86 rozszerza ten kontrakt o jeden kontrolowany eksperyment po pierwszej serii lokalnej telemetrii.
 
-Poza zakresem pozostają:
+Poza zakresem pierwotnych M61–M79 pozostają:
 
 - nowe testy i scenariusze testowe opisane w PRD 005;
 - integracyjny combat/progression trace, mikro-symulacje, kontrolowane agenty i baseline'y A/B/C;
@@ -176,9 +176,47 @@ Opening First Crusade jest uwalniany po `500 ms` z placementem `initial-assault`
 
 Rampa `gateAttackers` pozostaje dodatkowym bezpiecznikiem: `2` do `0:45`, `3` do `3:00`, `4` do `4:30`, następnie `5` desktop/`4` mobile do `6:00`. Od `6:00` obowiązują wcześniejsze limity i profile Inquisition oraz wszystkich późniejszych faz.
 
+## Rewizja M86 — kontrolowana presja na Wrota od 6:00 do 9:00
+
+### Podstawa telemetryczna
+
+Sześć ukończonych runów desktop używa `schemaVersion: 1`, profilu `desktop` i `balanceRevision: prd-006-v1`, przechodzi walidację bez `unknown`, ale dzieli się na dwa fingerprinty źródeł. Dlatego pełna szóstka uzasadnia hipotezę, natomiast bramkę A/B należy oprzeć na czterech runach z czystego fingerprintu `93b5ad3ce6da32c3`.
+
+| Run | Seed | Fingerprint | Wynik i czas | Obrażenia Wrót/s w Inquisition |
+| --- | ---: | --- | --- | ---: |
+| `20260829082607550-1pm2xyd` | `2431574321` | `bfa9604efc55ebda` | Wrota, `7:02` | `4,999` |
+| `20260829083613965-1ohojv7` | `341286083` | `bfa9604efc55ebda` | Lewiatan, `10:15,9`; Wrota `12,22 HP` | `1,525` |
+| `20260829102607600-0b8pcqw` | `452740569` | `93b5ad3ce6da32c3` | Wrota, `7:32` | `3,511` |
+| `20260829103519643-0url30g` | `3949682250` | `93b5ad3ce6da32c3` | Wrota, `6:34,7` | `4,756` |
+| `20260829104300717-0mi18wg` | `316356837` | `93b5ad3ce6da32c3` | Wrota, `7:50` | `2,937` |
+| `20260829105219824-0ubdpou` | `346469187` | `93b5ad3ce6da32c3` | Wrota, `9:01,5` | `2,765` |
+
+Dla pełnej szóstki mediana czasu końca wynosi `7:41`, zakres `6:34,7–10:15,9`, a porażka przez Wrota występuje w `5/6` runów. Mediana obrażeń Wrót na sekundę Inquisition wynosi `3,224 HP/s`, zakres `1,525–4,999`. Czysta kohorta kończy się zniszczeniem Wrót w `4/4` runach. Jedyna śmierć Lewiatana nie przeczy problemowi Wrót, ponieważ w tym runie pozostało im tylko `12,22 HP`.
+
+Telemetria wskazuje na powtarzalne przeciążenie głównego celu od wejścia Inquisition, ale próbka nie dowodzi jeszcze pełnego balansu seedów ani buildów. Nie uzasadnia jednoczesnej zmiany tempa grup, ról, obrażeń, progresji ani fortyfikacji.
+
+### Kandydat jednej zmiany
+
+Kandydat M86 zmienia wyłącznie desktopowy `gateAttackers` z `6` na `5` od `6:00` do `9:00`. Profil mobile pozostaje `5` w tym przedziale. Limity przed `6:00` i od `9:00`, limity ról, opening, grupy, interwały, wagi, obrażenia, HP, Souls, Corruption, buildy oraz Gate Fortifications pozostają bez zmian. Kandydat używa `balanceRevision: prd-005-m86-v1`.
+
+### Bramka promocji kandydata
+
+Po implementacji należy powtórzyć seedy `452740569`, `3949682250`, `316356837` i `346469187` bez przyspieszenia, zachowując możliwie tę samą politykę wyborów upgrade'ów, Corruption i Gate. Nowa kohorta musi mieć jeden fingerprint, zgodne schema/profile/`balanceRevision`, kompletne uzgodnienie i zero `unknown`.
+
+Kandydat może zostać uznany za przyjęty, gdy jednocześnie:
+
+- maksymalna liczba przypisanych napastników Wrót w Inquisition wynosi `5`;
+- mediana obrażeń Wrót na sekundę tej fazy spada o `10–25%` względem baseline `3,224 HP/s`;
+- żaden z czterech runów nie kończy się przed `6:00`;
+- co najmniej `2/4` runów dociera do `9:00` z żywymi Wrotami;
+- najwyżej `1/4` runów kończy się śmiercią Lewiatana przed `9:00`;
+- raport pokazuje wartości każdego seeda oraz medianę i zakres, osobno dla baseline i kandydata.
+
+Niespełnienie bramki nie upoważnia do automatycznej zmiany kolejnego parametru. Następna decyzja ma wynikać z różnic per seed i rozstrzygnąć, czy problemem pozostał napływ grup, konkretna rola lub atak, przeniesienie presji na Lewiatana albo niewystarczająca przepustowość buildu.
+
 ## Końcowe fale
 
-Fazy od `6:00` do `9:00` pozostają bez zmian.
+Regularne profile spawnów od `6:00` do `9:00` pozostają bez zmian; M86 dotyka wyłącznie opisanego wyżej desktopowego limitu napastników Wrót.
 
 | Faza/profil | Grupa | Interwał | Opening |
 | --- | --- | --- | --- |

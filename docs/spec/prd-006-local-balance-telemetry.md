@@ -23,7 +23,7 @@ Kontrakt nie zmienia wartości balansu ani zachowania produkcyjnego buildu. Nie 
 | `BalanceTelemetrySink` | Asynchroniczna granica zapisu; implementacja `Noop` obsługuje produkcję i awarię, a lokalna implementacja używa tego samego originu Vite. |
 | `BalanceRunTraceV1` | Wersjonowany kontrakt metadanych, envelope zdarzeń, snapshotów i statusu runu. |
 | `BalanceCollectorPlugin` | Lokalny plugin serwera Vite przyjmujący wyłącznie dozwolone operacje runu i zapisujący artefakty w workspace. |
-| `BalanceRunAnalyzer` | Czysta logika walidacji, uzgadniania sum, agregacji faz i porównania wielu zgodnych runów. |
+| `BalanceRunAnalyzer` | Czysta logika walidacji, uzgadniania sum i agregacji pojedynczego runu do zwartego `summary.json`. |
 | `BalanceRunSummaryV1` | Zwarte maszynowe podsumowanie przeznaczone do bezpośredniej analizy przez Codex. |
 
 ### Przepływ
@@ -34,7 +34,7 @@ Kontrakt nie zmienia wartości balansu ani zachowania produkcyjnego buildu. Nie 
 4. Sink wysyła uporządkowane partie do lokalnego endpointu Vite. Kolektor dopisuje je do JSONL i atomowo aktualizuje checkpoint.
 5. Wynik finalizuje status `won` albo `lost` i generuje `summary.json`. `pagehide` próbuje wysłać końcowy checkpoint, ale nie jest jedyną ochroną przed utratą danych.
 6. Artefakt pozostawiony jako `active` po utracie poprzedniej sesji jest przez walidator klasyfikowany jako `incomplete`, z zachowaniem ostatniego spójnego checkpointu.
-7. Narzędzie repozytoryjne waliduje jeden run albo porównuje wskazaną serię bez uruchamiania gry.
+7. Narzędzie repozytoryjne waliduje jeden run bez uruchamiania gry; Codex porównuje małą serię bezpośrednio z poprawnie zwalidowanych `summary.json`.
 
 ## Artefakty lokalne
 
@@ -60,7 +60,7 @@ PRD 006 nie usuwa artefaktów automatycznie. Retencja zostanie ustalona dopiero 
 - wall-clock rozpoczęcia tylko do uporządkowania lokalnych plików oraz aktywny czas do wszystkich analiz gameplayu;
 - status `active`, `won`, `lost` albo `incomplete`, wynik i przyczynę zakończenia, jeśli istnieją.
 
-Porównanie domyślnie odrzuca runy o różnym `schemaVersion`, profilu albo `balanceRevision`. Narzędzie może pokazać różnice metadanych, ale nie scala ich w jedną statystykę bez jawnego przełącznika.
+Porównanie nie może scalać runów o różnym `schemaVersion`, profilu albo `balanceRevision`. Fingerprint źródeł również wyznacza osobne kohorty, nawet gdy pozostałe pola są zgodne.
 
 ## Model zdarzeń
 
@@ -127,9 +127,9 @@ Snapshot zapisuje dokładną odległość zamiast narzucać arbitralną kategori
 
 Raport rozdziela obserwację od wniosku. Narzędzie wylicza fakty i rankingi, ale nie ogłasza automatycznie zmiany balansu.
 
-## Porównanie runów
+## Ręczne porównanie runów
 
-Narzędzie porównawcze przyjmuje co najmniej dwa artefakty i zwraca JSON zawierający wartości każdego runu oraz medianę i zakres dla zgodnej serii. Porównuje wynik i czas końca, HP na granicach faz, główne źródła obrażeń, presję na Wrota, dystans gracza, Souls, progresję i fortyfikacje.
+Po zamknięciu M85 dedykowany comparator wielu artefaktów nie jest częścią bieżącego zakresu. Codex odczytuje `summary.json` co najmniej dwóch zgodnych runów i raportuje wartości każdego runu oraz medianę i zakres wyniku i czasu końca, HP na granicach faz, głównych źródeł obrażeń, presji na Wrota, dystansu gracza, Souls, progresji i fortyfikacji.
 
 Mała próba pozostaje jawna; raport zawsze podaje `sampleSize` i nie ukrywa pojedynczych wartości za samą średnią. Run nieukończony może być analizowany do ostatniego checkpointu, lecz nie jest liczony do statystyki zwycięstw.
 
@@ -139,7 +139,7 @@ Mała próba pozostaje jawna; raport zawsze podaje `sampleSize` i nie ukrywa poj
 - Lokalny collector jest pluginem Vite używającym wyłącznie API Vite oraz wbudowanych modułów Node do HTTP, plików, ścieżek i hashowania.
 - Dev dependency `tsx` uruchamia typowane narzędzie analizy na wspieranym Node `20.19+`; `@types/node` zapewnia bezpośrednio deklarowane typy narzędzi.
 - Osobny `tsconfig` narzędzi jest częścią repozytoryjnego typechecku. Runtime schema używa własnych jawnych guardów i nie dodaje biblioteki walidacyjnej.
-- Skrypt npm obsługuje walidację jednego runu i porównanie wielu ścieżek; nie wymaga działającego serwera gry.
+- Skrypt npm obsługuje walidację jednego runu; nie wymaga działającego serwera gry. Porównanie małej serii nie wymaga osobnego runtime ani formatu wyjściowego.
 
 Nowe zależności są wyłącznie deweloperskie, nie trafiają do produkcyjnego bundla i eliminują konieczność utrzymywania nietypowanego duplikatu schematu w JavaScript.
 
@@ -167,5 +167,6 @@ Nowe zależności są wyłącznie deweloperskie, nie trafiają do produkcyjnego 
 - Brak automatycznej retencji w PRD 006; rozmiar jest mierzony w ręcznej bramce końcowej.
 - Notatki użytkownika do runu pozostają poza zakresem pierwszej wersji.
 - Wymagana kompletność atrybucji dodatnich obrażeń podstawowych celów wynosi 100%; `unknown` jest widoczny, ale blokuje wiarygodny raport.
+- M85 został zamknięty po ręcznej analizie sześciu ukończonych runów. Dedykowany comparator pozostaje poza zakresem, dopóki wielkość serii nie uczyni ręcznego workflow realnym problemem.
 - TODO po zebraniu pierwszej serii: ustalić, czy potrzebna jest rotacja, kompresja JSONL albo opcjonalne notatki.
 - Dalsze strojenie po `6:00` jest osobnym zakresem opartym na co najmniej kilku zgodnych artefaktach; PRD 006 nie zawiera kandydatów nowych wartości balansu.
