@@ -2,38 +2,40 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.6.0` obejmuje ukończone PRD 000–005 i Milestone'y 0–80.
-- Na branchu `codex/strojenie` ukończono implementację Milestone'ów 81–84 PRD 006, a M85 zamknięto decyzją użytkownika po ręcznej analizie sześciu ukończonych runów.
-- PRD 006 nie stroi wartości gry. Najpierw ma automatycznie zapisywać rzeczywiste lokalne runy, przypisywać źródła presji i przygotowywać maszynowe podsumowania do analizy przez Codex.
-- Lokalny dev server automatycznie zapisuje zwykłe interaktywne runy do `.playtest/balance-runs/`, finalizuje `summary.json`, a CLI `npm run balance:analyze -- <katalog-runu>` odtwarza walidację bez uruchamiania gry.
-- Zebrano dziesięć ukończonych i poprawnie zwalidowanych runów desktop oraz jeden przerwany artefakt `active`, pominięty w analizie wyniku. Kohort nie wolno scalać bez zgodnego fingerprintu i `balanceRevision`.
-- Kandydat M86 v1 utrzymał `gateAttackers: 5`, ale cztery nowe niesparowane runy zakończyły się zniszczeniem Wrót; mediana końca wyniosła `7:10,8`, tylko `1/4` dotarł do `9:00`, a mediana obrażeń Wrót w Inquisition wzrosła do `3,428 HP/s`.
-- Kandydat M86 v2 zachowuje limit `5`, zmienia `incomingGateDamageMultiplier 0.22 → 0.18` i używa `balanceRevision: prd-005-m86-v2`. Spawny, role, bazowe obrażenia przeciwników, Souls, progresja i obrażenia Lewiatana pozostają bez zmian. Milestone pozostaje `in_progress` do ręcznej bramki A/B.
+- Wydanie `v0.6.0` obejmuje ukończone PRD 000–005 i Milestone'y 0–80; M81–M85 dostarczyły oraz zaakceptowały lokalną telemetrię balansu.
+- Lokalny dev server automatycznie zapisuje interaktywne runy do `.playtest/balance-runs/`, finalizuje `summary.json`, a `npm run balance:analyze -- <katalog-runu>` waliduje pojedynczy artefakt bez uruchamiania gry.
+- Milestone 86 pozostaje `in_progress`. V1 ograniczył desktopowy `gateAttackers` do `5`, v2 zmniejszył wspólny `incomingGateDamageMultiplier 0.22 → 0.18`, a v3 ogranicza `longbowman.gateDamage 13 → 10` przy niezmienionych obrażeniach przeciw Lewiatanowi.
+- Użytkownik zrezygnował z powtarzania wskazanych seedów. Ręczne bramki kolejnych kandydatów używają czterech nowych, wewnętrznie zgodnych runów desktop bez wymogu konkretnych lub unikalnych seedów.
+
+## Wynik kohorty v2
+
+- Cztery ukończone runy v2 mają fingerprint `cdd676df973b654b`, rewizję `prd-005-m86-v2`, profil desktop i seed `1739911113`; wszystkie przechodzą walidację bez błędów, luk, obcięcia i `unknown`.
+- V2 poprawił medianę HP Wrót przy `6:00` z `246,74` do `307,74` (`+24,7%`), medianę końca z `7:10,8` do `7:43,9` i dał pierwsze zwycięstwo.
+- Mediana DPS Wrót w Inquisition nie spadła: `3,428 → 3,439 HP/s`; tylko `1/4` runów dotarł do `9:00`, a pozostałe trzy zakończyły się zniszczeniem Wrót.
+- Limit pięciu napastników działa. Longbowmani odpowiadają za około `66%` obrażeń Wrót w Inquisition, dlatego v3 zmienia tę rolę zamiast ponownie osłabiać wszystkie źródła obrażeń.
+- Statyczne przeliczenie hitów v2 dla `longbowman.gateDamage: 10` daje medianę HP przy `6:00` około `332,04` i medianę DPS Inquisition około `2,915`, czyli `15,2%` poniżej v2. Projekcja nie zastępuje realnych runów.
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-29: `./scripts/verify.sh` przeszedł dla M81–M84 — 66 plików, 536 testów, typecheck aplikacji i narzędzi oraz produkcyjny build Vite.
-- Testy obejmują lifecycle i fail-open recordera, bezpieczeństwo collectora, odzyskiwanie JSONL, walidację pojedynczego runu, `unknown`, checkpoint oraz agregaty summary.
-- Ciężkie i ręczne E2E zostały pominięte zgodnie z decyzją użytkownika; produkcyjny bundle nie zawiera endpointu ani aktywnego sinka telemetrii.
-- 2026-08-29: read-only analiza sześciu ukończonych `summary.json` potwierdziła `5/6` porażek przez Wrota, medianę końca `7:41` i medianę obrażeń Wrót w Inquisition `3,224 HP/s`; surowe `events.jsonl` nie były potrzebne do weryfikacji głównej hipotezy.
 - 2026-08-29: po implementacji M86 v2 celowane testy `BalanceProfile`, `CrusadeRoleLimits` i `CrusadeDirector` przeszły `38/38`; pełne `./scripts/verify.sh` przeszło — 66 plików, 536 testów, oba typechecki i build produkcyjny.
 - 2026-08-29: niezależne review M86 v2 po poprawkach zakończyło się `APPROVED`, bez findings krytycznych, ważnych ani drobnych.
-- 2026-08-29: M85 zaakceptowano jako ręczną bramkę danych. Dedykowany comparator wielu artefaktów nie istnieje i został jawnie usunięty z bieżącego zakresu; CLI nadal waliduje pojedynczy run.
+- 2026-08-29: ponowna walidacja CLI wszystkich czterech artefaktów v2 przeszła z pełnym uzgodnieniem HP, Souls i Gate oraz zerem `unknown`.
+- 2026-08-29: celowane testy v3 `Combat`, `BalanceProfile`, `CrusadeRoleLimits` i `CrusadeDirector` przeszły `55/55`; pełne `./scripts/verify.sh` przeszło — 66 plików, 537 testów, oba typechecki i build produkcyjny.
+- 2026-08-29: niezależne review całego diffu v3 zakończyło się `APPROVED`, bez findings krytycznych, ważnych ani drobnych.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera technicznego; findings z pierwszego review zostały poprawione i zatwierdzone, a przed zamknięciem M86 pozostaje ręczna bramka czterech seedów.
-- Bezpośrednim baseline dla v2 są cztery runy v1 z fingerprintem `0566a0066494a8e3`; wcześniejszych fingerprintów nie wolno scalać z nimi w statystyce A/B.
-- Mnożnik `0.18` działa we wszystkich fazach i na obu profilach urządzeń. Może przenieść część porażek na Lewiatana albo nadmiernie ułatwić mobile; desktopowa bramka nie potwierdzi pełnego balansu mobile.
-- M86 zależy od czterech powtórzeń seedów przez użytkownika. Mała próbka może tylko potwierdzić kierunek korekty, nie pełny balans wszystkich seedów i buildów.
+- Brak blokera technicznego. M86 wymaga jeszcze ręcznej bramki czterech nowych runów.
+- Wszystkie runy v2 mają jeden seed i różne decyzje progresji, więc pokazują wrażliwość na build i sposób gry, a nie rozrzut trudności seedów.
+- Dwa runy bez Soul Furnace weszły w Inquisition tylko z `170,30` i `203,06 HP`; v3 może nie usunąć zależności od przepustowości buildu lub sustainu Wrót.
+- Korekta Longbowmana działa także po `9:00` i na mobile. Desktopowa bramka nie potwierdzi pełnego balansu późnych faz ani profilu mobile.
 
 ## Następny krok
 
-Powtórzyć bez przyspieszenia seedy `3022376404`, `3697492705`, `3447125177` i `29334417`, zachowując możliwie tę samą politykę wyborów. Porównać v2 z odpowiadającymi runami v1 i rozstrzygnąć ręczną bramkę M86.
+Rozegrać cztery nowe zwykłe runy desktop bez przyspieszenia i bez wymogu konkretnych seedów, a następnie porównać je z kohortą v2 według bramki M86.
 
 ## Handoff
 
-- Źródło wymagań: [`prd/006-lokalna-telemetria-balansu.md`](prd/006-lokalna-telemetria-balansu.md).
-- Kontrakt techniczny: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md).
 - Aktywny plan i kryteria M86: [`ROADMAP.md`](ROADMAP.md).
-- Kontrakt kandydata balansu M86: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md); PRD 006 nadal nie zmienia wartości gry.
+- Kontrakt balansu i raport v1/v2: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+- Kontrakt telemetrii: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md).

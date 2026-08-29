@@ -205,27 +205,42 @@ Kierunkowo v1 nie poprawił wyniku: Wrota zostały zniszczone w `4/4` runach, me
 
 Kandydat v2 zachowuje `gateAttackers: 5` od `6:00` do `9:00` i zmienia jedną dodatkową wartość: wspólny `incomingGateDamageMultiplier` z `0.22` na `0.18`. Mnożnik działa na obu profilach urządzeń i we wszystkich fazach; `incomingLeviathanDamageMultiplier` pozostaje `0.16`. Grupy, interwały, openingi, wagi, limity ról, bazowe obrażenia przeciwników, HP, Souls, Corruption, buildy i Gate Fortifications pozostają bez zmian. Kandydat używa `balanceRevision: prd-005-m86-v2`.
 
-Statyczne przeskalowanie mediany v1 przez `0.18 / 0.22` daje około `2,805 HP/s`, czyli około `18,2%` poniżej v1 i `13%` poniżej pierwszego baseline. Projekcja uzasadnia eksperyment, ale nie zastępuje realnych runów, ponieważ dłuższe życie Wrót zmienia dalszy przebieg walki.
+Użytkownik zrezygnował z wymogu sparowanego powtórzenia seedów i zaakceptował analizę czterech kolejnych naturalnych runów. Wszystkie artefakty v2 używają `schemaVersion: 1`, profilu desktop, fingerprintu `cdd676df973b654b`, rewizji v2 i jednego seeda `1739911113`; walidacja każdego runu daje zero błędów, przerw, luk sekwencji i `unknown`. Różne wybory progresji sprawiają, że seria opisuje wrażliwość na build i politykę gracza, a nie rozrzut seedów.
 
-### Bramka promocji kandydata
+| Run | HP Wrót przy `6:00` | Wynik i czas | Obrażenia Wrót/s w Inquisition |
+| --- | ---: | --- | ---: |
+| `20260829182258665-0i391am` | `412,43` | Wrota, `8:31,4` | `3,797` |
+| `20260829183434157-0dxuxfo` | `491,53` | Zwycięstwo, `14:42,1` | `1,183` |
+| `20260829185347833-1epuyoq` | `170,30` | Wrota, `6:50,5` | `3,282` |
+| `20260829190143272-0fz9koa` | `203,06` | Wrota, `6:56,5` | `3,596` |
 
-Po implementacji v2 należy powtórzyć seedy `3022376404`, `3697492705`, `3447125177` i `29334417` bez przyspieszenia, zachowując możliwie tę samą politykę wyborów upgrade'ów, Corruption i Gate. Odpowiadające im runy v1 są bezpośrednim baseline. `metadata.json` nowej kohorty muszą potwierdzać jeden fingerprint oraz zgodne schema/profile/`balanceRevision`; walidacja musi dawać kompletne uzgodnienie i zero `unknown`. `summary.json` służą do porównania HP, DPS i wyniku, natomiast fazowy limit napastników jest weryfikowany ze snapshotów `events.jsonl` ograniczonych do aktywnego czasu `360–540 s`.
+V2 poprawił medianę HP Wrót przy wejściu do Inquisition z `246,74` do `307,74` (`+24,7%`), medianę czasu końca z `7:10,8` do `7:43,9` i po raz pierwszy dał zwycięstwo. Mediana obrażeń przed `6:00` spadła z `416,13` do `375,57` (`-9,7%`). Nie poprawił jednak głównej presji w Inquisition: mediana wynosi `3,439 HP/s` wobec `3,428` w v1, tylko `1/4` runów dociera do `9:00`, a trzy kończą się zniszczeniem Wrót. Maksimum `assignedToGate` pozostaje prawidłowo ograniczone do `5`. Longbowmani odpowiadają za około `66%` obrażeń Wrót w Inquisition wobec około `59,5%` w v1, dlatego następna iteracja koryguje konkretną rolę zamiast ponownie obniżać wspólny mnożnik.
+
+### Kandydat v3
+
+Kandydat v3 zachowuje `gateAttackers: 5` i `incomingGateDamageMultiplier: 0.18`, lecz zmienia bazowe `longbowman.gateDamage` z `13` na `10`. `longbowman.leviathanDamage` oraz `penitent.gateDamage` pozostają `13`. Nie zmieniają się spawny, wagi, limity ról, cooldown, targetowanie, HP, Souls, progresja, Corruption ani Gate Fortifications. Kandydat używa `balanceRevision: prd-005-m86-v3`.
+
+Statyczne przeliczenie faktycznych hitów v2 przy niezmienionych czasach i zachowaniu przeciwników daje medianę HP Wrót przy `6:00` około `332,04` oraz medianę DPS Inquisition około `2,915`, czyli `15,2%` poniżej v2 i `15,0%` poniżej v1. Jest to uzasadnienie parametru, nie prognoza wyniku runów: dłuższe życie Wrót zmienia późniejszą liczbę przeciwników, leczenie i decyzje gracza.
+
+### Bramka promocji kandydata v3
+
+Bramka używa czterech nowych ukończonych runów desktop bez wymogu wskazanych, unikalnych ani powtarzanych seedów. `metadata.json` muszą potwierdzać jeden fingerprint oraz zgodne schema/profile/`balanceRevision`, a walidacja ma dać pełne uzgodnienie i zero `unknown`. `summary.json` służą do porównania HP, DPS i wyniku, natomiast limit napastników jest weryfikowany ze snapshotów `events.jsonl` w aktywnym czasie `360–540 s`.
 
 Kandydat może zostać uznany za przyjęty, gdy jednocześnie:
 
-- mediana HP Wrót na wejściu do Inquisition jest wyższa niż baseline v1 `246,74 HP`, a raport pokazuje HP per seed oraz medianę i zakres obu kohort;
-- maksymalna liczba przypisanych napastników Wrót w snapshotach Inquisition `360–540 s` wynosi `5`;
-- mediana obrażeń Wrót na sekundę tej fazy spada o `10–25%` względem baseline v1 `3,428 HP/s`;
+- mediana HP Wrót na wejściu do Inquisition jest wyższa niż v2 `307,74 HP`, a raport pokazuje wartości jednostkowe, medianę i zakres;
+- maksymalna liczba przypisanych napastników Wrót w snapshotach Inquisition wynosi `5`;
+- mediana obrażeń Wrót na sekundę tej fazy spada o `10–25%` względem v2 `3,439 HP/s`;
 - żaden z czterech runów nie kończy się przed `6:00`;
 - co najmniej `2/4` runów dociera do `9:00` z żywymi Wrotami;
 - najwyżej `1/4` runów kończy się śmiercią Lewiatana przed `9:00`;
-- raport pokazuje DPS i czas końca każdego seeda oraz medianę i zakres, osobno dla baseline i kandydata.
+- raport pokazuje DPS i czas końca każdego runu oraz medianę i zakres osobno dla v2 i v3.
 
-Niespełnienie bramki nie upoważnia do automatycznej zmiany kolejnego parametru. Następna decyzja ma wynikać z różnic per seed i rozstrzygnąć, czy problemem pozostał napływ grup, konkretna rola lub atak, przeniesienie presji na Lewiatana albo niewystarczająca przepustowość buildu.
+Niespełnienie bramki nie upoważnia do automatycznej zmiany kolejnego parametru. Następna decyzja ma rozstrzygnąć, czy pozostała presja wynika z buildów bez sustainu Wrót, napływu grup, innego konkretnego ataku albo przeniesienia zagrożenia na Lewiatana.
 
 ## Końcowe fale
 
-Regularne profile spawnów od `6:00` do `9:00` pozostają bez zmian; M86 zachowuje opisany wyżej desktopowy limit napastników Wrót, a v2 dodatkowo zmniejsza wspólny mnożnik otrzymywanych obrażeń Wrót.
+Regularne profile spawnów od `6:00` do `9:00` pozostają bez zmian; M86 zachowuje opisany wyżej desktopowy limit napastników Wrót i mnożnik v2, a v3 dodatkowo ogranicza podstawowy atak Longbowmana przeciw Wrotom.
 
 | Faza/profil | Grupa | Interwał | Opening |
 | --- | --- | --- | --- |

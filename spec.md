@@ -75,10 +75,11 @@
 ### Kontrolowane strojenie M86
 
 - Pierwsza seria obejmuje sześć ukończonych, poprawnie zwalidowanych runów desktop; `5/6` kończy się zniszczeniem Wrót, a cztery runy z aktualnego czystego fingerprintu kończą się tak w `4/4` przypadków.
-- Pełnej szóstki nie wolno scalać w jedną kohortę porównawczą, ponieważ dwa starsze runy mają inny fingerprint źródeł. Powtórzenie A/B używa czterech seedów aktualnego fingerprintu i raportuje wartości jednostkowe, medianę oraz zakres.
+- Pełnej szóstki nie wolno scalać w jedną kohortę porównawczą, ponieważ dwa starsze runy mają inny fingerprint źródeł. Kolejne iteracje używają osobnych, wewnętrznie zgodnych kohort i raportują wartości jednostkowe, medianę oraz zakres bez wymogu powtarzania seedów.
 - Kandydat M86 v1 utrzymał desktopowy limit `gateAttackers: 5` od `6:00` do `9:00`, lecz cztery niesparowane runy zakończyły się zniszczeniem Wrót i nie wykazały spadku mediany obrażeń.
-- Kandydat M86 v2 zachowuje limit `5` oraz zmienia `incomingGateDamageMultiplier: 0.22 → 0.18` we wszystkich fazach i profilach urządzeń, bez zmiany obrażeń Lewiatana, spawnów, Souls ani progresji.
-- Kandydat używa `balanceRevision: prd-005-m86-v2` i jest przyjmowany dopiero po ręcznej bramce czterech seedów sparowanych z runami v1, opisanej w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+- Kandydat M86 v2 zachował limit `5` oraz zmienił `incomingGateDamageMultiplier: 0.22 → 0.18`. Cztery runy poprawiły medianę HP Wrót przy `6:00` o `24,7%` i dały pierwsze zwycięstwo, lecz mediana DPS Inquisition pozostała bez poprawy, a tylko `1/4` dotarł do `9:00`.
+- Kandydat M86 v3 zachowuje mnożnik `0.18`, zmienia wyłącznie bazowe obrażenia Longbowmana przeciw Wrotom `13 → 10`, nie zmienia jego obrażeń przeciw Lewiatanowi i używa `balanceRevision: prd-005-m86-v3`.
+- V3 jest przyjmowany dopiero po ręcznej bramce czterech nowych ukończonych runów desktop, opisanej w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md); seedy nie muszą być wskazane, unikalne ani powtarzane.
 - Wynik tej małej serii jest dowodem kierunkowym, nie potwierdzeniem pełnego balansu wszystkich seedów, buildów ani profilu mobile. Kolejne strojenie wymaga osobnej decyzji.
 - M85 został zamknięty po ręcznej analizie sześciu ukończonych runów; planowany comparator wielu artefaktów nie został zaimplementowany i pozostaje poza zakresem, dopóki ręczny workflow jest wystarczający.
 
@@ -205,7 +206,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - Gate Fortifications mają osobny stan i domenę RNG, a przejścia faz respektują kolejkę modali.
 - M80 łagodzi pierwsze sześć minut danymi spawnów, zachowując rampę napastników Wrót.
 - Realne runy używają osobnego, wersjonowanego `BalanceRunTraceV1`; lokalny analyzer TypeScript jest uruchamiany przez dev dependency `tsx`, a format nie zależy od biblioteki walidacyjnej runtime.
-- M86 zachowuje zasadę jednej dodatkowej zmiany na iterację: po nieskutecznym limicie v1 kandydat v2 utrzymuje cap `5`, zmienia wyłącznie wspólny mnożnik obrażeń Wrót i wymaga nowego `balanceRevision` oraz sparowanej serii A/B przed promocją.
+- M86 zachowuje zasadę jednej dodatkowej zmiany na iterację: po częściowej poprawie wspólnego mnożnika v2 kandydat v3 utrzymuje cap `5` i mnożnik `0.18`, zmienia wyłącznie obrażenia Longbowmana przeciw Wrotom oraz wymaga nowego `balanceRevision` i osobnej zgodnej kohorty przed promocją.
 
 ## Dokumenty szczegółowe
 
@@ -245,7 +246,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - PRD 005 wymaga wyłącznie istniejącej walidacji `./scripts/verify.sh` oraz review zakresu względem kontraktu; wskazane w analizie nowe testy, trace, telemetria i ręczne bramki nie należą do planu.
 - Milestone 80 rozszerza istniejące testy profili dyrektora i resolvera limitów; ręczna bramka użytkownika przeszła w 4/4 runach do `6:00`, z potwierdzonym tempem upgrade'ów, okresowym czyszczeniem ekranu i aktywną obroną Wrót.
 - PRD 006 wymaga wersjonowanego schematu, odzyskiwalnego lokalnego zapisu, pełnej atrybucji obrażeń podstawowych celów, uzgodnienia HP/Souls/Gate, testu neutralności RNG i walidacji jednego runu. Ręczna bramka M85 została zaakceptowana na sześciu ukończonych runach; dedykowany comparator nie jest wymagany.
-- M86 wymaga dokładnego testu granic `gateAttackers`, wartości obu mnożników obrażeń, niezmienności profili krucjaty, nowej rewizji balansu, pełnego `./scripts/verify.sh` oraz czterech sparowanych runów bez `unknown`. Bramka v2 porównuje także HP Wrót na wejściu do Inquisition, odczytuje spójność kohorty z `metadata.json` i fazowe maksimum napastników ze snapshotów `events.jsonl`; kryteria promocji są wiążące wyłącznie dla kandydata v2.
+- M86 wymaga dokładnego testu granic `gateAttackers`, wartości obu mnożników obrażeń, obrażeń Longbowmana przeciw obu celom, niezmienności profili krucjaty, nowej rewizji balansu, pełnego `./scripts/verify.sh` oraz czterech zgodnych runów bez `unknown`. Bramka v3 porównuje HP Wrót na wejściu do Inquisition i DPS tej fazy z kohortą v2, odczytuje spójność z `metadata.json` oraz fazowe maksimum napastników ze snapshotów `events.jsonl`; nie wymaga powtarzania seedów.
 
 ## Otwarte decyzje i TODO
 
