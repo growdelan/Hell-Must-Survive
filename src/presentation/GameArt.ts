@@ -2,10 +2,16 @@ import type { EnemyRole } from "../combat/Combat";
 import { gateUpgradeIds, type GateUpgradeId } from "../progression/GateUpgrades";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
 
-export interface GameArtAsset {
+export interface GameArtImageAsset {
     readonly key: string;
     readonly path: string;
 }
+
+export interface GameArtSpriteSheetAsset extends GameArtImageAsset {
+    readonly frameConfig: Readonly<{ frameWidth: number; frameHeight: number }>;
+}
+
+export type GameArtAsset = GameArtImageAsset | GameArtSpriteSheetAsset;
 
 const assetRoot = "assets";
 
@@ -20,6 +26,13 @@ export const characterTextureKeys = {
     paladin: "art-character-paladin",
     "siege-engine": "art-character-siege-engine",
     gabriel: "art-character-gabriel",
+} as const;
+
+export const leviathanAnimationTextureKey = "art-character-leviathan-animation-v1";
+
+export const leviathanVfxTextureKeys = {
+    gluttony: "art-vfx-leviathan-gluttony-v1",
+    abyss: "art-vfx-leviathan-abyss-v1",
 } as const;
 
 export const enemyTextureKeys: Readonly<Record<EnemyRole, string>> = {
@@ -183,6 +196,24 @@ const gateAscensionAssets: readonly GameArtAsset[] = [
     },
 ];
 
+export const leviathanAnimationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([
+    {
+        key: leviathanAnimationTextureKey,
+        path: `${assetRoot}/characters/animated/leviathan-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    },
+    {
+        key: leviathanVfxTextureKeys.gluttony,
+        path: `${assetRoot}/fx/leviathan/gluttony-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    },
+    {
+        key: leviathanVfxTextureKeys.abyss,
+        path: `${assetRoot}/fx/leviathan/abyss-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    },
+]);
+
 export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...gateDraftAssets,
     ...gateRuntimeAssets,
@@ -197,7 +228,12 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...corruptionTerrainAssets,
     ...corruptionChoiceAssets,
     ...gateFortificationArtAssets,
+    ...leviathanAnimationAssets,
 ]);
+
+export function isSpriteSheetAsset(asset: GameArtAsset): asset is GameArtSpriteSheetAsset {
+    return "frameConfig" in asset;
+}
 
 export function shouldUseProceduralArt(isDevelopment: boolean, search: string): boolean {
     return isDevelopment && new URLSearchParams(search).get("proceduralArt") === "1";

@@ -137,6 +137,7 @@ import {
 import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
+import { RunEndRecordingGuard } from "../run/RunEndRecordingGuard";
 import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession, type RunSnapshot } from "../run/RunSession";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import {
@@ -160,6 +161,15 @@ import {
 } from "../progression/Gluttony";
 import { deriveSeed, resolveRunSeed, type RunSeed } from "../progression/SeededRandom";
 import { LeviathanPresentation } from "../presentation/LeviathanPresentation";
+import {
+    LeviathanAnimator,
+    registerLeviathanAnimations,
+    resolveLeviathanShowcaseOptions,
+    type LeviathanAnimationState,
+    type LeviathanShowcase,
+    type LeviathanShowcaseOptions,
+} from "../presentation/LeviathanAnimation";
+import { LeviathanActionVfx } from "../presentation/LeviathanActionVfx";
 import { getInfernalPulseVisualGeometry } from "../presentation/InfernalPulsePresentation";
 import {
     characterTextureKeys,
@@ -168,6 +178,7 @@ import {
     gateBodyContract,
     gateRuntimeTextureKeys,
     getScaledCircleBody,
+    leviathanAnimationTextureKey,
     shouldUseProceduralArt,
     worldTextureKeys,
 } from "../presentation/GameArt";
@@ -428,7 +439,7 @@ export class RunScene extends Phaser.Scene {
     private replaySeed: number | undefined;
     private runSeed!: RunSeed;
     private inputController!: GameInputController;
-    private leviathan!: Phaser.Physics.Arcade.Image;
+    private leviathan!: Phaser.Physics.Arcade.Sprite;
     private gate!: Phaser.Physics.Arcade.Image;
     private pauseKey!: Phaser.Input.Keyboard.Key;
     private pauseReasons!: PauseReasons;
@@ -480,6 +491,13 @@ export class RunScene extends Phaser.Scene {
     private secondMouthCooldownMs = 0;
     private devourAttackNumber = 0;
     private leviathanPresentation!: LeviathanPresentation;
+    private leviathanAnimator: LeviathanAnimator | undefined;
+    private leviathanActionVfx: LeviathanActionVfx | undefined;
+    private presentationShowcase: LeviathanShowcase | undefined;
+    private presentationShowcaseOptions: LeviathanShowcaseOptions | undefined;
+    private presentationShowcaseEvent: Phaser.Time.TimerEvent | undefined;
+    private finishingRun = false;
+    private readonly runEndRecording = new RunEndRecordingGuard();
     private corruptionGrid!: CorruptionGrid;
     private corruptionTexture: Phaser.GameObjects.RenderTexture | undefined;
     private corruptionMaskGraphics: Phaser.GameObjects.Graphics | undefined;
@@ -686,17 +704,23 @@ export class RunScene extends Phaser.Scene {
                 .setDepth(4.1)
                 .setVisible(false),
         );
-        this.leviathan = this.physics.add.image(
+        if (!this.proceduralArt) {
+            registerLeviathanAnimations(this);
+        }
+        this.leviathan = this.physics.add.sprite(
             gatePosition.x,
             gatePosition.y + 250,
-            this.proceduralArt ? "leviathan-placeholder" : characterTextureKeys.leviathan,
+            this.proceduralArt ? "leviathan-placeholder" : leviathanAnimationTextureKey,
         );
         if (this.proceduralArt) {
             this.leviathan.setCircle(42, 14, 14);
         } else {
-            this.setRasterCircle(this.leviathan, 112, 42);
+            this.setAnimatedLeviathanBody(this.leviathan);
         }
         this.leviathan.setCollideWorldBounds(true).setDepth(3);
+        this.leviathanAnimator = this.proceduralArt ? undefined : new LeviathanAnimator(this.leviathan);
+        this.leviathanAnimator?.update(0, false);
+        this.leviathanActionVfx = this.proceduralArt ? undefined : new LeviathanActionVfx(this);
         this.leviathanPresentation = new LeviathanPresentation(this, this.leviathan, !this.proceduralArt);
         registerGateBodyColliders(
             (body, gate) => this.physics.add.collider(body, gate),
@@ -731,6 +755,7 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM54Smoke();
         this.installDevelopmentM55Smoke();
         this.installDevelopmentM56Smoke();
+        this.installPresentationShowcase();
 
         this.handleOrientationChange();
         this.startBalanceTelemetry();
@@ -740,7 +765,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     public update(_time: number, delta: number): void {
-        if (this.ended) {
+        if (this.ended || this.finishingRun) {
             return;
         }
 
@@ -781,6 +806,10 @@ export class RunScene extends Phaser.Scene {
             movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
         );
         this.updateCombat(activeDelta);
+        this.leviathanAnimator?.update(
+            this.session.getSnapshot().activeTimeMs,
+            !movementLocked && (input.x !== 0 || input.y !== 0),
+        );
         if (hasRunEnded(this.session.getResult())) {
             this.finishRunIfNeeded();
             return;
@@ -853,6 +882,8 @@ export class RunScene extends Phaser.Scene {
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
         this.developmentRunPolicy = resolveDevelopmentRunPolicy(import.meta.env.DEV, window.location.search);
         this.developmentScenario = this.developmentScenarioMode?.scenario;
+        this.presentationShowcaseOptions = resolveLeviathanShowcaseOptions(import.meta.env.DEV, window.location.search);
+        this.presentationShowcase = this.presentationShowcaseOptions?.showcase;
         this.performanceMeasurementMode = resolvePerformanceMeasurementMode(
             import.meta.env.DEV,
             window.location.search,
@@ -864,7 +895,8 @@ export class RunScene extends Phaser.Scene {
             navigator.maxTouchPoints,
             Math.min(window.innerWidth, window.innerHeight),
         );
-        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true || measuresLateGamePerformance;
+        this.protectDevelopmentRun = this.developmentRunPolicy?.protectsRun === true
+            || measuresLateGamePerformance || this.presentationShowcase !== undefined;
         const antiCampingUpgradeIds = getAntiCampingPresetUpgradeIds(this.developmentScenarioMode);
         const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
             ? availableUpgrades
@@ -873,11 +905,13 @@ export class RunScene extends Phaser.Scene {
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
             gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
-            ...(this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
-                ? { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }
-                : measuresLateGamePerformance
-                    ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
-                    : {}),
+            ...(this.getPresentationShowcaseRanks() !== undefined
+                ? { initialUpgradeRanks: this.getPresentationShowcaseRanks() }
+                : this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
+                    ? { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }
+                    : measuresLateGamePerformance
+                        ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
+                        : {}),
         }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
         if (measuresGatePerformance) {
             this.session.applyGateUpgrade("hellfire_moat");
@@ -1035,6 +1069,8 @@ export class RunScene extends Phaser.Scene {
         this.transformationRecoveryVfxRadius = 0;
         this.transformationRecoveryQueue = new TransformationRecoveryQueue();
         this.ended = false;
+        this.finishingRun = false;
+        this.runEndRecording.reset();
         this.devourCooldownMs = 0;
         this.facing = { x: 0, y: -1 };
         this.developmentKeys = [];
@@ -1278,7 +1314,12 @@ export class RunScene extends Phaser.Scene {
                 leviathan: this.protectDevelopmentRun ? 0 : balancedLeviathanDamage,
                 gate: this.protectDevelopmentRun ? 0 : balancedGateDamage,
             }, false);
-            this.recordObjectiveDamage(enemyAttacks, gabrielDamage, beforeDamage, this.session.getSnapshot());
+            const afterDamage = this.session.getSnapshot();
+            this.recordObjectiveDamage(enemyAttacks, gabrielDamage, beforeDamage, afterDamage);
+            if (afterDamage.leviathanHp < beforeDamage.leviathanHp) {
+                this.leviathanAnimator?.trigger("hit", afterDamage.activeTimeMs);
+                this.emitAudioCue("leviathan-hit");
+            }
             if (resolution.gateDamageAccepted && !hasRunEnded(this.session.getResult())) {
                 const attackerIds = enemyAttacks.flatMap((attack) => attack.target === "gate"
                     && attack.attackerId !== undefined && scaleIncomingDamage(
@@ -2458,6 +2499,14 @@ export class RunScene extends Phaser.Scene {
             return;
         }
 
+        this.leviathanAnimator?.trigger("attack", this.session.getSnapshot().activeTimeMs);
+        this.leviathanActionVfx?.playGluttony(
+            "devour",
+            this.leviathan,
+            Math.atan2(this.facing.y, this.facing.x),
+            attackMode === "endlessMaw" ? endlessMawRadius * rangeMultiplier * 2 : profile!.range * rangeMultiplier * 1.35,
+        );
+        this.emitAudioCue("gluttony-attack");
         this.devourAttackNumber += 1;
         const devouredEnemies: EnemyEntity[] = [];
         for (const hit of hits) {
@@ -2476,12 +2525,12 @@ export class RunScene extends Phaser.Scene {
             }
         }
         this.recordDevourBatch(devouredEnemies, "devour");
-        if (attackMode === "endlessMaw") {
+        if (this.leviathanActionVfx === undefined && attackMode === "endlessMaw") {
             this.attackGraphics.fillStyle(0xf23d44, 0.34)
                 .fillCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius * rangeMultiplier);
             this.attackGraphics.lineStyle(12, 0xffbf69, 0.78)
                 .strokeCircle(this.leviathan.x, this.leviathan.y, endlessMawRadius * rangeMultiplier);
-        } else {
+        } else if (this.leviathanActionVfx === undefined) {
             const angle = Math.atan2(this.facing.y, this.facing.x);
             this.attackGraphics.fillStyle(0xd43e51, 0.28).slice(
                 this.leviathan.x,
@@ -2501,6 +2550,8 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         const damage = getRuptureBatchDamage(profile.damage, batch.victims.length);
+        this.leviathanActionVfx?.playGluttony("rupture", this.leviathan, 0, profile.radius * 2);
+        this.emitAudioCue("gluttony-impact");
         const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, damage);
         for (const hit of hits) {
             if (hit.targetId === 0) {
@@ -2513,8 +2564,10 @@ export class RunScene extends Phaser.Scene {
                 enemy.hitFlashMs = 150;
             }
         }
-        this.attackGraphics.fillStyle(0xb90f31, 0.24).fillCircle(this.leviathan.x, this.leviathan.y, profile.radius);
-        this.attackGraphics.lineStyle(5, 0xff5362, 0.7).strokeCircle(this.leviathan.x, this.leviathan.y, profile.radius);
+        if (this.leviathanActionVfx === undefined) {
+            this.attackGraphics.fillStyle(0xb90f31, 0.24).fillCircle(this.leviathan.x, this.leviathan.y, profile.radius);
+            this.attackGraphics.lineStyle(5, 0xff5362, 0.7).strokeCircle(this.leviathan.x, this.leviathan.y, profile.radius);
+        }
         const corruptionRequest = createRuptureCorruptionRequest(
             this.leviathan,
             this.session.getUpgradeRank("ruptured-belly"),
@@ -2540,24 +2593,39 @@ export class RunScene extends Phaser.Scene {
         if (hits.length === 0) {
             return;
         }
+        this.leviathanAnimator?.trigger("attack", this.session.getSnapshot().activeTimeMs);
+        this.emitAudioCue("gluttony-attack");
         for (const hit of hits) {
             if (hit.targetId === 0) {
                 this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.LeviathanDirect);
+                if (this.gabriel !== undefined) {
+                    this.showSecondMouthHit(this.gabriel.image);
+                }
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
                 enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
                 enemy.hitFlashMs = 130;
-                this.attackGraphics.lineStyle(7, 0xc83648, 0.86).lineBetween(
-                    this.leviathan.x,
-                    this.leviathan.y,
-                    enemy.image.x,
-                    enemy.image.y,
-                );
+                this.showSecondMouthHit(enemy.image);
             }
         }
         this.secondMouthCooldownMs = profile.cooldownMs;
+    }
+
+    private showSecondMouthHit(target: Phaser.Types.Math.Vector2Like): void {
+        const targetX = target.x ?? this.leviathan.x;
+        const targetY = target.y ?? this.leviathan.y;
+        const angle = Phaser.Math.Angle.Between(this.leviathan.x, this.leviathan.y, targetX, targetY);
+        this.leviathanActionVfx?.playGluttony("second-mouth", target, angle, 135);
+        if (this.leviathanActionVfx === undefined) {
+            this.attackGraphics.lineStyle(7, 0xc83648, 0.86).lineBetween(
+                this.leviathan.x,
+                this.leviathan.y,
+                targetX,
+                targetY,
+            );
+        }
     }
 
     private performTentacleAttack(): void {
@@ -2757,9 +2825,23 @@ export class RunScene extends Phaser.Scene {
         const devouredEnemies: EnemyEntity[] = [];
         const hasFeedingTentacles = this.session.getUpgradeRank("feeding-tentacles") > 0;
         const hasTentacledBrood = this.session.getUpgradeRank("tentacled-brood") > 0;
+        this.leviathanAnimator?.trigger("attack", this.session.getSnapshot().activeTimeMs);
+        this.emitAudioCue(isBeneath ? "abyss-pull" : "abyss-attack");
         for (const hit of hits) {
             if (hit.targetId === 0) {
                 this.damageGabriel(hit.damage, false, hit.pull, "build", BrandDamageSource.LeviathanDirect);
+                if (this.gabriel !== undefined) {
+                    const angle = Phaser.Math.Angle.Between(
+                        this.leviathan.x,
+                        this.leviathan.y,
+                        this.gabriel.image.x,
+                        this.gabriel.image.y,
+                    );
+                    for (let strikeIndex = 0; strikeIndex < hit.strikeCount; strikeIndex += 1) {
+                        const spread = (strikeIndex - (hit.strikeCount - 1) / 2) * 0.12;
+                        this.leviathanActionVfx?.playAbyss(isBeneath ? "pull" : "strike", this.gabriel.image, angle + spread, 220);
+                    }
+                }
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2783,26 +2865,38 @@ export class RunScene extends Phaser.Scene {
 
             const corruptionSource = this.corruptionGrid.findNearestCorruptedPoint(enemy.image, 180);
             const source = corruptionSource ?? this.leviathan;
-            this.attackGraphics.lineStyle(
-                isBeneath ? 13 : 5 + hit.strikeCount * 2,
-                isBeneath ? 0x2b073f : 0x7443a8,
-                isBeneath ? 0.9 : 0.82,
-            ).beginPath()
-                .moveTo(source.x, source.y)
-                .lineTo((source.x + enemy.image.x) / 2 + (hit.targetId % 2 === 0 ? 22 : -22), (source.y + enemy.image.y) / 2)
-                .lineTo(enemy.image.x, enemy.image.y)
-                .strokePath();
+            const action = resolution.devoured ? "feeding" : isBeneath || resolution.pull.x !== 0 || resolution.pull.y !== 0
+                ? "pull" : "strike";
+            const angle = Phaser.Math.Angle.Between(source.x, source.y, enemy.image.x, enemy.image.y);
+            const displaySize = Phaser.Math.Clamp(distanceBetween(source, enemy.image) * 1.35, 150, 300);
+            for (let strikeIndex = 0; strikeIndex < hit.strikeCount; strikeIndex += 1) {
+                const spread = (strikeIndex - (hit.strikeCount - 1) / 2) * 0.12;
+                this.leviathanActionVfx?.playAbyss(action, enemy.image, angle + spread, displaySize);
+            }
+            if (this.leviathanActionVfx === undefined) {
+                this.attackGraphics.lineStyle(
+                    isBeneath ? 13 : 5 + hit.strikeCount * 2,
+                    isBeneath ? 0x2b073f : 0x7443a8,
+                    isBeneath ? 0.9 : 0.82,
+                ).beginPath()
+                    .moveTo(source.x, source.y)
+                    .lineTo((source.x + enemy.image.x) / 2 + (hit.targetId % 2 === 0 ? 22 : -22), (source.y + enemy.image.y) / 2)
+                    .lineTo(enemy.image.x, enemy.image.y)
+                    .strokePath();
+            }
         }
         this.recordDevourBatch(devouredEnemies, "feedingTentacles");
-        for (const enemy of devouredEnemies) {
-            this.attackGraphics.lineStyle(9, 0xd43e51, 0.9).lineBetween(
-                enemy.image.x,
-                enemy.image.y,
-                this.leviathan.x,
-                this.leviathan.y,
-            );
+        if (this.leviathanActionVfx === undefined) {
+            for (const enemy of devouredEnemies) {
+                this.attackGraphics.lineStyle(9, 0xd43e51, 0.9).lineBetween(
+                    enemy.image.x,
+                    enemy.image.y,
+                    this.leviathan.x,
+                    this.leviathan.y,
+                );
+            }
         }
-        if (isBeneath && affected.length > 0 && effectCenter !== undefined) {
+        if (this.leviathanActionVfx === undefined && isBeneath && affected.length > 0 && effectCenter !== undefined) {
             this.attackGraphics.fillStyle(0x160522, 0.58)
                 .fillCircle(effectCenter.x, effectCenter.y, effectRadius);
             this.attackGraphics.lineStyle(7, 0x9a62d0, 0.78)
@@ -2821,11 +2915,17 @@ export class RunScene extends Phaser.Scene {
         for (const enemy of enemies) {
             enemy.deathProvenance = batch.source;
         }
-        const beforeHp = this.session.getSnapshot().leviathanHp;
+        const beforeSnapshot = this.session.getSnapshot();
         this.session.recordDevourBatch(batch);
-        const healed = this.session.getSnapshot().leviathanHp - beforeHp;
+        const afterSnapshot = this.session.getSnapshot();
+        const healed = afterSnapshot.leviathanHp - beforeSnapshot.leviathanHp;
         if (healed > 0) {
-            this.recordObjectiveHealing("leviathan", source, healed, this.session.getSnapshot().activeTimeMs);
+            this.recordObjectiveHealing("leviathan", source, healed, afterSnapshot.activeTimeMs);
+            this.leviathanActionVfx?.playGluttony("heal", this.leviathan, 0, 165);
+            this.emitAudioCue("gluttony-heal");
+        } else if (afterSnapshot.leviathanMaxHp > beforeSnapshot.leviathanMaxHp) {
+            this.leviathanActionVfx?.playGluttony("heal", this.leviathan, 0, 190);
+            this.emitAudioCue("gluttony-heal");
         }
         this.performRupture(batch);
         if (this.session.getUpgradeRank("brood-feast") > 0) {
@@ -2900,12 +3000,7 @@ export class RunScene extends Phaser.Scene {
         );
         if (target?.id === 0 && this.gabriel !== undefined) {
             this.damageGabriel(30, false, undefined, "build", BrandDamageSource.LeviathanDirect);
-            this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
-                this.leviathan.x,
-                this.leviathan.y,
-                this.gabriel.image.x,
-                this.gabriel.image.y,
-            );
+            this.showLeviathanBasicAttack(this.gabriel.image);
             this.attackCooldownMs = leviathanBaseAttackCooldownMs;
             return;
         }
@@ -2916,13 +3011,24 @@ export class RunScene extends Phaser.Scene {
 
         enemy.hp = this.applyLeviathanDamage(enemy, 30, false, BrandDamageSource.LeviathanDirect);
         enemy.hitFlashMs = 120;
-        this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
-            this.leviathan.x,
-            this.leviathan.y,
-            enemy.image.x,
-            enemy.image.y,
-        );
+        this.showLeviathanBasicAttack(enemy.image);
         this.attackCooldownMs = leviathanBaseAttackCooldownMs;
+    }
+
+    private showLeviathanBasicAttack(target: Phaser.Types.Math.Vector2Like): void {
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        this.leviathanAnimator?.trigger("attack", activeTimeMs);
+        if (this.leviathanActionVfx !== undefined) {
+            this.leviathanActionVfx.playBasicStrike(this.leviathan, target);
+        } else {
+            this.attackGraphics.lineStyle(8, 0xe95835, 0.9).lineBetween(
+                this.leviathan.x,
+                this.leviathan.y,
+                target.x ?? this.leviathan.x,
+                target.y ?? this.leviathan.y,
+            );
+        }
+        this.emitAudioCue("leviathan-attack");
     }
 
     private updateEnemy(
@@ -4051,7 +4157,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     private startBalanceTelemetry(): void {
-        if (!import.meta.env.DEV || this.developmentScenario !== undefined
+        if (!import.meta.env.DEV || this.developmentScenario !== undefined || this.presentationShowcase !== undefined
             || this.developmentRunPolicy !== undefined || this.performanceMeasurementMode !== undefined) {
             return;
         }
@@ -4760,7 +4866,7 @@ export class RunScene extends Phaser.Scene {
         return Math.max(this.leviathanProtectionMs, this.transformationProtectionUntilMs - activeTimeMs);
     }
 
-    private finishRunIfNeeded(): boolean {
+    private finishRunIfNeeded(skipDeathAnimation = false): boolean {
         const sessionResult = this.session.getResult();
         if (sessionResult === undefined) {
             return false;
@@ -4787,18 +4893,19 @@ export class RunScene extends Phaser.Scene {
             lost: ledger.soulsLost,
         });
 
-        const finalTelemetrySnapshot = this.createBalanceSnapshot();
-        this.balanceTelemetry?.record("snapshot", result.activeTimeMs, finalTelemetrySnapshot);
-        for (const [sourceId, amount] of Object.entries(finalTelemetrySnapshot.progression.gate.contributions)) {
-            if (amount > 0) {
-                this.balanceTelemetry?.record("gate-contribution", result.activeTimeMs, { sourceId, amount });
+        const shouldRecordRunEnd = this.runEndRecording.claim();
+        if (shouldRecordRunEnd) {
+            const finalTelemetrySnapshot = this.createBalanceSnapshot();
+            this.balanceTelemetry?.record("snapshot", result.activeTimeMs, finalTelemetrySnapshot);
+            for (const [sourceId, amount] of Object.entries(finalTelemetrySnapshot.progression.gate.contributions)) {
+                if (amount > 0) {
+                    this.balanceTelemetry?.record("gate-contribution", result.activeTimeMs, { sourceId, amount });
+                }
             }
+            this.balanceTelemetry?.finish(result.outcome, result.reason, result.activeTimeMs, result);
         }
-        this.balanceTelemetry?.finish(result.outcome, result.reason, result.activeTimeMs, result);
 
-        this.ended = true;
-        this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
-        if (this.developmentScenario !== undefined) {
+        if (shouldRecordRunEnd && this.developmentScenario !== undefined) {
             const validation = this.developmentScenarioMode?.kind === "validation";
             const evidencePolicy = getDevelopmentScenarioEvidencePolicy(this.developmentScenarioMode!);
             console.info("[M13_SCENARIO]", JSON.stringify({
@@ -4833,7 +4940,7 @@ export class RunScene extends Phaser.Scene {
                     pathPoints: result.build.pathPoints,
                 },
             }));
-        } else if (this.developmentNormalValidation) {
+        } else if (shouldRecordRunEnd && this.developmentNormalValidation) {
             console.info("[M13_NORMAL]", JSON.stringify({
                 outcome: result.outcome,
                 reason: result.reason,
@@ -4851,6 +4958,20 @@ export class RunScene extends Phaser.Scene {
                 },
             }));
         }
+        if (!skipDeathAnimation && sessionResult.reason === "leviathan-destroyed" && !this.proceduralArt) {
+            this.finishingRun = true;
+            this.physics.world.pause();
+            const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+            this.leviathanAnimator?.trigger("death", activeTimeMs);
+            this.leviathanAnimator?.update(activeTimeMs, false);
+            this.time.delayedCall(480, () => {
+                this.finishingRun = false;
+                this.finishRunIfNeeded(true);
+            });
+            return true;
+        }
+        this.ended = true;
+        this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
         this.physics.world.pause();
         this.scene.stop("HudScene");
         this.scene.start("ResultScene", { result });
@@ -5267,11 +5388,21 @@ export class RunScene extends Phaser.Scene {
         graphics.destroy();
     }
 
-    private setRasterCircle(image: Phaser.Physics.Arcade.Image, displayWidth: number, worldRadius: number): void {
+    private setRasterCircle(
+        image: Phaser.Physics.Arcade.Image | Phaser.Physics.Arcade.Sprite,
+        displayWidth: number,
+        worldRadius: number,
+    ): void {
         const displayHeight = displayWidth * image.height / image.width;
         image.setDisplaySize(displayWidth, displayHeight);
         const body = getScaledCircleBody(image.width, image.height, image.displayWidth, worldRadius);
         image.setCircle(body.radius, body.offsetX, body.offsetY);
+    }
+
+    private setAnimatedLeviathanBody(sprite: Phaser.Physics.Arcade.Sprite): void {
+        sprite.setDisplaySize(112, 149);
+        const body = getScaledCircleBody(256, 256, 112, 42);
+        sprite.setCircle(body.radius, body.offsetX, body.offsetY);
     }
 
     private setPauseReason(reason: PauseReason, active: boolean): void {
@@ -5288,8 +5419,12 @@ export class RunScene extends Phaser.Scene {
         if (this.pauseReasons.isPaused) {
             this.physics.world.pause();
             this.leviathan?.setVelocity(0, 0);
+            this.leviathanAnimator?.setPaused(true);
+            this.leviathanActionVfx?.setPaused(true);
         } else {
             this.physics.world.resume();
+            this.leviathanAnimator?.setPaused(false);
+            this.leviathanActionVfx?.setPaused(false);
         }
         this.emitPauseState();
         this.emitSnapshot();
@@ -5335,6 +5470,72 @@ export class RunScene extends Phaser.Scene {
             }));
         }
     };
+
+    private getPresentationShowcaseRanks(): Readonly<Record<string, number>> | undefined {
+        const rank = this.presentationShowcaseOptions?.rank ?? 3;
+        if (this.presentationShowcase === "gluttony") {
+            return {
+                "devouring-maw": rank,
+                "feast-of-flesh": rank,
+                "bottomless-stomach": rank,
+                "ruptured-belly": rank,
+                "second-mouth": rank,
+            };
+        }
+        if (this.presentationShowcase === "abyss") {
+            return {
+                ...(this.presentationShowcaseOptions?.hybrid
+                    ? { "devouring-maw": rank, "feeding-tentacles": 1 }
+                    : {}),
+                "grasp-of-the-abyss": rank,
+                "many-armed-horror": rank,
+                "drag-them-below": rank,
+                "abyssal-reach": rank,
+                "eyes-of-the-deep": rank,
+            };
+        }
+        return undefined;
+    }
+
+    private installPresentationShowcase(): void {
+        const showcase = this.presentationShowcase;
+        if (showcase === undefined || this.proceduralArt) {
+            return;
+        }
+        if (showcase.startsWith("leviathan-")) {
+            this.leviathanAnimator?.force(showcase.slice("leviathan-".length) as LeviathanAnimationState);
+            this.leviathanAnimator?.update(this.session.getSnapshot().activeTimeMs, showcase === "leviathan-move");
+        } else {
+            this.leviathanAnimator?.force("attack");
+            let sequence = 0;
+            const playFamily = (): void => {
+                if (this.pauseReasons.isPaused) {
+                    return;
+                }
+                if (showcase === "gluttony") {
+                    const actions = ["devour", "rupture", "heal", "second-mouth"] as const;
+                    const action = actions[sequence++ % actions.length]!;
+                    this.leviathanActionVfx?.playGluttony(action, this.leviathan, 0, action === "rupture" ? 250 : 190);
+                    this.emitAudioCue(action === "heal" ? "gluttony-heal"
+                        : action === "rupture" ? "gluttony-impact" : "gluttony-attack");
+                } else {
+                    const actions = this.presentationShowcaseOptions?.hybrid
+                        ? ["strike", "pull", "feeding"] as const
+                        : ["strike", "pull"] as const;
+                    const action = actions[sequence++ % actions.length]!;
+                    const tentacleCount = 1 + (this.presentationShowcaseOptions?.rank ?? 3);
+                    for (let index = 0; index < tentacleCount; index += 1) {
+                        const spread = (index - (tentacleCount - 1) / 2) * 0.16;
+                        this.leviathanActionVfx?.playAbyss(action, this.leviathan, -Math.PI / 4 + spread, 220);
+                    }
+                    this.emitAudioCue(action === "strike" ? "abyss-attack" : "abyss-pull");
+                }
+            };
+            playFamily();
+            this.presentationShowcaseEvent = this.time.addEvent({ delay: 1_100, loop: true, callback: playFamily });
+        }
+        console.info("[PRESENTATION_SHOWCASE]", JSON.stringify({ showcase }));
+    }
 
     private installDevelopmentSmokeControls(): void {
         if (!import.meta.env.DEV) {
@@ -5395,6 +5596,11 @@ export class RunScene extends Phaser.Scene {
             key.removeAllListeners();
         }
         this.developmentKeys = [];
+        this.presentationShowcaseEvent?.remove(false);
+        this.presentationShowcaseEvent = undefined;
+        this.leviathanActionVfx?.destroy();
+        this.leviathanActionVfx = undefined;
+        this.leviathanAnimator = undefined;
         this.corruptionMaskGraphics?.destroy();
         this.corruptionMaskGraphics = undefined;
         this.corruptionArtLayers = [];

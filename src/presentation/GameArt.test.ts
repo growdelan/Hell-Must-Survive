@@ -12,6 +12,10 @@ import {
     gateBodyContract,
     gateFortificationArtAssets,
     gameArtAssets,
+    isSpriteSheetAsset,
+    leviathanAnimationAssets,
+    leviathanAnimationTextureKey,
+    leviathanVfxTextureKeys,
     getScaledCircleBody,
     getCorruptionChoiceTextureKey,
     getUpgradeCardTextureKey,
@@ -30,7 +34,19 @@ describe("katalog rasterowej oprawy", () => {
 
     it("mapuje komplet ośmiu ról, Lewiatana i Gabriela", () => {
         expect(Object.keys(enemyTextureKeys)).toHaveLength(8);
-        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/characters/"))).toHaveLength(10);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/characters/")
+            && !asset.path.includes("/animated/"))).toHaveLength(10);
+    });
+
+    it("kataloguje animację Lewiatana i dwie paczki VFX jako sprite sheety 4×4", () => {
+        expect(leviathanAnimationAssets).toHaveLength(3);
+        expect(leviathanAnimationAssets.map((asset) => asset.key)).toEqual([
+            leviathanAnimationTextureKey,
+            leviathanVfxTextureKeys.gluttony,
+            leviathanVfxTextureKeys.abyss,
+        ]);
+        expect(leviathanAnimationAssets.every((asset) => isSpriteSheetAsset(asset)
+            && asset.frameConfig.frameWidth === 256 && asset.frameConfig.frameHeight === 256)).toBe(true);
     });
 
     it("zapewnia osobny moduł i ikonę dla wszystkich 18 upgrade'ów", () => {
@@ -160,7 +176,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(89);
+        expect(gameArtAssets).toHaveLength(92);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

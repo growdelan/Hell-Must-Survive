@@ -49,6 +49,8 @@ W trybie deweloperskim parametr `?measureCorruptionPerformance=1` uruchamia 30-s
 
 Parametr `?measureGatePerformance=1` uruchamia wariant M59 z Gabrielem, co najmniej 90% Corruption, Ascension i czterema aktywnymi fortyfikacjami Rank I. Po 30 sekundach reprezentatywnego stanu konsola wypisuje raport `[M59_PERF]` dla tego samego celu 60/30 FPS.
 
+Animacje Lewiatana można obejrzeć bez rozgrywania pełnego runu przez parametr deweloperski `?presentationShowcase=<wariant>`. Dostępne warianty to `leviathan-idle`, `leviathan-move`, `leviathan-attack`, `leviathan-hit`, `leviathan-death`, `gluttony` i `abyss`. Dla rodzin upgrade'ów `presentationRank=1|2|3` wybiera rangę, a `presentationHybrid=1` dodaje Feeding Tentacles do showcase Abyss.
+
 ## Build produkcyjny
 
 ```bash

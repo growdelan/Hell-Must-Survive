@@ -2,34 +2,30 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.6.1` obejmuje ukończone PRD 000–005 i Milestone'y 0–86, w tym lokalną telemetrię oraz zaakceptowane strojenie M86 v4.
-- Lokalny dev server automatycznie zapisuje interaktywne runy do `.playtest/balance-runs/`, finalizuje `summary.json`, a `npm run balance:analyze -- <katalog-runu>` waliduje pojedynczy artefakt bez uruchamiania gry.
-- Milestone 86 jest `done`; obowiązują kontrakt pierwszego Gate Draftu i rewizja telemetrii `prd-005-m86-v4` opisane w dokumentach handoff.
-
-## Wynik promocji v4
-
-- Formalna macierz sześciu z siedmiu poprawnie zwalidowanych runów przeszła: Pulse i Furnace osiągnęły `9:00` w `2/2` prób, kontrola odrzucająca odpowiedź w `1/2`, a jeden run zakończył się zwycięstwem.
-- Mediany kohorty wyniosły `467,66 HP` Wrót przy `6:00`, `1,525` DPS Inquisition i `10:05` czasu końca. Pełne wyniki pozostają w raporcie balansu.
+- Wydanie `v0.6.1` oraz Milestone'y 0–86 są ukończone. Implementacja M87–M89 dostarczyła wspólny runtime prezentacji oraz oprawę Lewiatana, Gluttony i Abyss, ale oczekuje na ręczny smoke desktop/mobile.
+- Rasterowy Lewiatan ma idle/move/attack/hit/death, priorytet stanów i bezpieczną pauzę; akcje Gluttony/Abyss używają limitowanych puli sprite VFX oraz limitowanych rodzin proceduralnego audio.
+- Deweloperski `presentationShowcase` obejmuje pięć stanów aktora oraz rodziny `gluttony` i `abyss`; geometryczne efekty tych akcji pozostały wyłącznie w proceduralnym fallbacku.
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-30: po kompakcji `spec.md` pełne `./scripts/verify.sh` przeszło — 66 plików, 537 testów, oba typechecki i build produkcyjny; kontrola linków dokumentacji i `git diff --check` również przeszły.
-- 2026-08-30: wcześniej celowane testy v4 przeszły `35/35`, review zakończyło się `APPROVED`, wszystkie siedem artefaktów przeszło walidację CLI, a formalna bramka sześciu runów została zaakceptowana.
+- 2026-08-30: po poprawkach z review M87–M89 pełne `./scripts/verify.sh` przeszło — 69 plików, 546 testów, oba typechecki i build produkcyjny; `git diff --check` również przeszedł.
+- Ciężkie/długie E2E oraz ręczny smoke desktop/mobile zostały pominięte zgodnie z poleceniem użytkownika i pozostają do jego manualnej weryfikacji.
 
 ## Aktywne ryzyka i blokery
 
-- Brak aktywnego blokera i brak zaplanowanego milestone'u.
-- `Chains of Damnation` pozostaje kartą kontroli i legalnym wildcardem, ale nie jest traktowane jako samodzielna odpowiedź defensywna pierwszego draftu.
-- Mała, niesparowana próbka miesza wpływ seedów, buildów i sposobu gry. Desktopowa bramka nie potwierdza profilu mobile ani pełnego balansu późnych faz.
-- Pulse w obu próbach ostatecznie zakończył się zniszczeniem Wrót, a ofensywny wildcard przeszedł próg `9:00` z małym zapasem; dalszy tuning wymaga nowego zakresu i danych.
+- Brak aktywnego blokera.
+- Ręczny smoke powinien potwierdzić kadrowanie arkuszy 4×4, czytelność nakładających się macek i miks cue na desktopie oraz mobile.
+- Zaakceptowane usunięcie czytelnych telegraphów może podnieść trudność bez zmiany wartości mechanicznych; ewentualny rebalans pozostaje poza PRD 007.
+- Pełny zakres obejmuje wiele rodzin assetów, więc kompletność musi być prowadzona przez macierz, a VFX, preload i polifonia audio kontrolowane pod profilem mobile.
+- Obecne ryzyka balansu M86 pozostają aktualne, lecz PRD 007 nie zmienia liczb ani zasad Gate Draftu.
 
 ## Następny krok
 
-Ustalić kolejny przyrost produktowy albo przygotować nowe PRD; nie ma bieżącej implementacji do kontynuowania.
+Wykonać ręczny smoke M87–M89 dla rang I–III, hybrydy Feeding Tentacles, pauzy, restartu i kadrowania desktop/mobile; po pozytywnym wyniku oznaczyć milestone'y jako `done`.
 
 ## Handoff
 
 - Plan i indeks ukończonych prac: [`ROADMAP.md`](ROADMAP.md).
-- Wynik M86: [`docs/archive/roadmap/prd-005-milestone-86.md`](docs/archive/roadmap/prd-005-milestone-86.md).
-- Kontrakt i raport balansu: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
-- Kontrakt telemetrii: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md).
+- Wymagania PRD 007: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md).
+- Macierz i kontrakt prezentacji: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md).
+- Architektura bazowa: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md).

@@ -9,6 +9,13 @@ export type AudioCue =
     | "phase-change"
     | "siege"
     | "boss"
+    | "leviathan-attack"
+    | "leviathan-hit"
+    | "gluttony-attack"
+    | "gluttony-impact"
+    | "gluttony-heal"
+    | "abyss-attack"
+    | "abyss-pull"
     | "win"
     | "loss";
 
@@ -54,6 +61,31 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
         { frequency: 82, offsetSeconds: 0, durationSeconds: 0.8, gain: 0.12, wave: "sawtooth" },
         { frequency: 123, offsetSeconds: 0.22, durationSeconds: 0.68, gain: 0.09, wave: "square" },
     ],
+    "leviathan-attack": [
+        { frequency: 128, offsetSeconds: 0, durationSeconds: 0.11, gain: 0.055, wave: "sawtooth" },
+        { frequency: 240, offsetSeconds: 0.025, durationSeconds: 0.08, gain: 0.035, wave: "triangle" },
+    ],
+    "leviathan-hit": [{ frequency: 74, offsetSeconds: 0, durationSeconds: 0.14, gain: 0.07, wave: "square" }],
+    "gluttony-attack": [
+        { frequency: 92, offsetSeconds: 0, durationSeconds: 0.2, gain: 0.075, wave: "sawtooth" },
+        { frequency: 58, offsetSeconds: 0.08, durationSeconds: 0.18, gain: 0.055, wave: "square" },
+    ],
+    "gluttony-impact": [
+        { frequency: 62, offsetSeconds: 0, durationSeconds: 0.2, gain: 0.08, wave: "sawtooth" },
+        { frequency: 124, offsetSeconds: 0.02, durationSeconds: 0.12, gain: 0.04, wave: "triangle" },
+    ],
+    "gluttony-heal": [
+        { frequency: 180, offsetSeconds: 0, durationSeconds: 0.16, gain: 0.04, wave: "sine" },
+        { frequency: 270, offsetSeconds: 0.08, durationSeconds: 0.18, gain: 0.035, wave: "sine" },
+    ],
+    "abyss-attack": [
+        { frequency: 116, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.06, wave: "triangle" },
+        { frequency: 72, offsetSeconds: 0.05, durationSeconds: 0.2, gain: 0.045, wave: "sawtooth" },
+    ],
+    "abyss-pull": [
+        { frequency: 150, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.05, wave: "sine" },
+        { frequency: 64, offsetSeconds: 0.04, durationSeconds: 0.24, gain: 0.055, wave: "triangle" },
+    ],
     win: [
         { frequency: 262, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.07, wave: "triangle" },
         { frequency: 392, offsetSeconds: 0.2, durationSeconds: 0.22, gain: 0.08, wave: "triangle" },
@@ -79,10 +111,26 @@ interface UnlockTarget {
     removeEventListener(type: string, listener: EventListener, options?: EventListenerOptions): void;
 }
 
+const maximumFrameGain = 0.18;
+
+function getCueFamily(cue: AudioCue): string {
+    if (cue.startsWith("gluttony-")) return "gluttony";
+    if (cue.startsWith("abyss-")) return "abyss";
+    if (cue.startsWith("leviathan-")) return "leviathan";
+    return cue;
+}
+
+function getCuePriority(cue: AudioCue): number {
+    return cue.endsWith("impact") || cue.endsWith("heal") || cue.endsWith("hit") || cue.endsWith("pull") ? 2 : 1;
+}
+
 export class ProceduralAudioController {
     private context: AudioContext | undefined;
     private unlocked = false;
-    private readonly lastPlayedAt = new Map<AudioCue, number>();
+    private destroyed = false;
+    private flushScheduled = false;
+    private readonly pendingCues = new Map<string, AudioCue>();
+    private readonly lastPlayedAt = new Map<string, number>();
 
     public constructor(
         private readonly events: EventSource,
@@ -95,6 +143,8 @@ export class ProceduralAudioController {
     }
 
     public destroy(): void {
+        this.destroyed = true;
+        this.pendingCues.clear();
         this.events.off("audio-cue", this.handleCue);
         this.unlockTarget.removeEventListener("pointerdown", this.unlock);
         this.unlockTarget.removeEventListener("keydown", this.unlock);
@@ -117,15 +167,47 @@ export class ProceduralAudioController {
 
     private readonly handleCue = (cue: AudioCue): void => {
         const context = this.context;
-        if (!this.unlocked || context === undefined || context.state !== "running" || cuePlans[cue] === undefined) {
+        if (this.destroyed || !this.unlocked || context === undefined
+            || context.state !== "running" || cuePlans[cue] === undefined) {
+            return;
+        }
+        const family = getCueFamily(cue);
+        const pending = this.pendingCues.get(family);
+        if (pending === undefined || getCuePriority(cue) > getCuePriority(pending)) {
+            this.pendingCues.set(family, cue);
+        }
+        if (!this.flushScheduled) {
+            this.flushScheduled = true;
+            queueMicrotask(this.flushPendingCues);
+        }
+    };
+
+    private readonly flushPendingCues = (): void => {
+        this.flushScheduled = false;
+        const context = this.context;
+        if (this.destroyed || !this.unlocked || context === undefined || context.state !== "running") {
+            this.pendingCues.clear();
             return;
         }
         const now = context.currentTime;
-        const cooldown = cue === "souls" ? 0.035 : cue === "gate-damage" ? 0.16 : 0;
-        if (now - (this.lastPlayedAt.get(cue) ?? -Infinity) < cooldown) {
-            return;
+        const cues = [...this.pendingCues.entries()].flatMap(([family, cue]) => {
+            const cooldown = cue === "souls" ? 0.035
+                : cue === "gate-damage" ? 0.16
+                    : family === "leviathan" ? 0.06
+                        : family === "gluttony" || family === "abyss" ? 0.09 : 0;
+            return now - (this.lastPlayedAt.get(family) ?? -Infinity) < cooldown ? [] : [{ family, cue }];
+        });
+        this.pendingCues.clear();
+        const requestedGain = cues.reduce((total, { cue }) => total
+            + cuePlans[cue].reduce((cueTotal, step) => cueTotal + step.gain, 0), 0);
+        const gainScale = requestedGain > 0 ? Math.min(1, maximumFrameGain / requestedGain) : 1;
+        for (const { family, cue } of cues) {
+            this.lastPlayedAt.set(family, now);
+            this.playCue(context, cue, now, gainScale);
         }
-        this.lastPlayedAt.set(cue, now);
+    };
+
+    private playCue(context: AudioContext, cue: AudioCue, now: number, gainScale: number): void {
         for (const step of cuePlans[cue]) {
             const oscillator = context.createOscillator();
             const gain = context.createGain();
@@ -135,11 +217,11 @@ export class ProceduralAudioController {
             oscillator.frequency.setValueAtTime(step.frequency, startsAt);
             oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, step.frequency * 0.82), endsAt);
             gain.gain.setValueAtTime(0.0001, startsAt);
-            gain.gain.exponentialRampToValueAtTime(step.gain, startsAt + 0.015);
+            gain.gain.exponentialRampToValueAtTime(step.gain * gainScale, startsAt + 0.015);
             gain.gain.exponentialRampToValueAtTime(0.0001, endsAt);
             oscillator.connect(gain).connect(context.destination);
             oscillator.start(startsAt);
             oscillator.stop(endsAt + 0.01);
         }
-    };
+    }
 }
