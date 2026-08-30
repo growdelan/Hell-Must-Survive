@@ -19,6 +19,9 @@ import {
     gateUpgradeTextureKeys,
     gateBodyContract,
     gateFortificationArtAssets,
+    gabrielActionTextureKey,
+    gabrielAnimationTextureKey,
+    gabrielPresentationAssets,
     gameArtAssets,
     isSpriteSheetAsset,
     leviathanAnimationAssets,
@@ -40,11 +43,12 @@ describe("katalog rasterowej oprawy", () => {
         expect(gateBodyContract).toEqual({ width: 300, height: 300, isCircle: false });
     });
 
-    it("mapuje komplet ośmiu ról, Lewiatana i Gabriela", () => {
+    it("mapuje komplet animowanych ról i pozostawia statycznego Lewiatana dla HUD", () => {
         expect(Object.keys(enemyTextureKeys)).toHaveLength(8);
         expect(enemyTextureKeys).toEqual(enemyAnimationTextureKeys);
         expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/characters/")
-            && !asset.path.includes("/animated/"))).toHaveLength(10);
+            && !asset.path.includes("/animated/"))).toHaveLength(9);
+        expect(gameArtAssets.some((asset) => asset.path === "assets/characters/gabriel.png")).toBe(false);
     });
 
     it("kataloguje osiem arkuszy animacji standardowych przeciwników", () => {
@@ -69,6 +73,21 @@ describe("katalog rasterowej oprawy", () => {
             path: "assets/fx/enemies/crusade-actions-sheet-v1.png",
             frameConfig: { frameWidth: 256, frameHeight: 256 },
         }]);
+    });
+
+    it("kataloguje osobne arkusze animacji i akcji Gabriela", () => {
+        expect(gabrielPresentationAssets).toEqual([
+            {
+                key: gabrielAnimationTextureKey,
+                path: "assets/characters/animated/gabriel-sheet-v1.png",
+                frameConfig: { frameWidth: 256, frameHeight: 320 },
+            },
+            {
+                key: gabrielActionTextureKey,
+                path: "assets/fx/enemies/gabriel-actions-sheet-v1.png",
+                frameConfig: { frameWidth: 256, frameHeight: 256 },
+            },
+        ]);
     });
 
     it("kataloguje cztery arkusze pomiotu i wspólny arkusz jego akcji", () => {
@@ -224,7 +243,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(105);
+        expect(gameArtAssets).toHaveLength(106);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

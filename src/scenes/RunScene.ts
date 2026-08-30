@@ -177,6 +177,14 @@ import {
 } from "../presentation/EnemyAnimation";
 import { EnemyActionVfx } from "../presentation/EnemyActionVfx";
 import {
+    GabrielAnimator,
+    gabrielDeathPresentationMs,
+    registerGabrielAnimations,
+    shouldDelayGabrielDefeatPresentation,
+    type GabrielAnimationState,
+} from "../presentation/GabrielAnimation";
+import { GabrielActionVfx } from "../presentation/GabrielActionVfx";
+import {
     BroodAnimator,
     getBroodDisplayWidth,
     registerBroodAnimations,
@@ -190,13 +198,13 @@ import {
 } from "../presentation/BroodActionVfx";
 import { getInfernalPulseVisualGeometry } from "../presentation/InfernalPulsePresentation";
 import {
-    characterTextureKeys,
     broodAnimationTextureKeys,
     corruptionTerrainTextureKeys,
     enemyTextureKeys,
     gateBodyContract,
     gateRuntimeTextureKeys,
     getScaledCircleBody,
+    gabrielAnimationTextureKey,
     leviathanAnimationTextureKey,
     shouldUseProceduralArt,
     worldTextureKeys,
@@ -236,6 +244,7 @@ import {
 } from "../crusade/CrusadeRoleLimits";
 import { SeededRandom } from "../progression/SeededRandom";
 import {
+    advanceGabrielAttackTelegraph,
     advanceGabrielPhaseTwoPurge,
     GabrielBattle,
     GabrielDefeatFinalizer,
@@ -246,17 +255,15 @@ import {
     gabrielAuraAttackCooldownMultiplier,
     gabrielAuraBuffDurationMs,
     gabrielAuraSpeedMultiplier,
-    gabrielBeamHalfWidth,
-    gabrielChargeHalfWidth,
     gabrielCorruptionClearRadius,
     gabrielDefeatCorruptionRadius,
     gabrielMaxHp,
+    gabrielPhaseTwoPurgeTelegraphMs,
     gabrielRadius,
     gabrielSoulsValue,
     gabrielWideStrikeRadius,
     gabrielSpawnTimeMs,
     getGabrielAttack,
-    getGabrielLaneEnd,
     isPointInBeam,
     isPointInChargeLane,
     isPointInWideStrike,
@@ -438,7 +445,8 @@ interface DevelopmentM10SmokeState {
 
 interface GabrielEntity {
     readonly battle: GabrielBattle;
-    readonly image: Phaser.Physics.Arcade.Image;
+    readonly image: Phaser.Physics.Arcade.Sprite;
+    readonly animator: GabrielAnimator | undefined;
     readonly healthText: Phaser.GameObjects.Text;
     attackSequence: number;
     cooldownMs: number;
@@ -515,10 +523,12 @@ export class RunScene extends Phaser.Scene {
     private leviathanAnimator: LeviathanAnimator | undefined;
     private leviathanActionVfx: LeviathanActionVfx | undefined;
     private enemyActionVfx: EnemyActionVfx | undefined;
+    private gabrielActionVfx: GabrielActionVfx | undefined;
     private presentationShowcase: LeviathanShowcase | undefined;
     private presentationShowcaseOptions: LeviathanShowcaseOptions | undefined;
     private presentationShowcaseEvent: Phaser.Time.TimerEvent | undefined;
     private presentationShowcaseEnemyAnimator: EnemyAnimator | undefined;
+    private presentationShowcaseGabrielAnimator: GabrielAnimator | undefined;
     private presentationShowcaseBroodAnimators: BroodAnimator[] = [];
     private finishingRun = false;
     private readonly runEndRecording = new RunEndRecordingGuard();
@@ -739,6 +749,7 @@ export class RunScene extends Phaser.Scene {
             registerLeviathanAnimations(this);
             registerEnemyAnimations(this);
             registerBroodAnimations(this);
+            registerGabrielAnimations(this);
         }
         this.leviathan = this.physics.add.sprite(
             gatePosition.x,
@@ -766,6 +777,7 @@ export class RunScene extends Phaser.Scene {
             this.performanceProfile.enemyProjectileLimit,
             this.performanceProfile.activeZoneLimit * 2,
         );
+        this.gabrielActionVfx = this.proceduralArt ? undefined : new GabrielActionVfx(this);
         this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.proceduralArt
             ? this.add.circle(0, 0, 8, 0x9f5b30).setDepth(2.6).setVisible(false)
             : this.add.sprite(0, 0, broodAnimationTextureKeys.larva).setDepth(2.6).setVisible(false));
@@ -1200,6 +1212,7 @@ export class RunScene extends Phaser.Scene {
         }> = [];
         this.attackGraphics.clear();
         this.enemyActionVfx?.beginFrame();
+        this.gabrielActionVfx?.beginFrame();
         this.advanceSoulFurnaceVisuals(delta);
         this.advanceRetaliationBurstVisuals(delta);
         this.advanceInfernalPulseVisual(delta);
@@ -3992,10 +4005,10 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         this.gateRunSummaryState.captureGateHpAtGabriel(this.session.getSnapshot().gateHp);
-        const image = this.physics.add.image(
+        const image = this.physics.add.sprite(
             gatePosition.x,
             130,
-            this.proceduralArt ? "gabriel-placeholder" : characterTextureKeys.gabriel,
+            this.proceduralArt ? "gabriel-placeholder" : gabrielAnimationTextureKey,
         );
         if (this.proceduralArt) {
             image.setCircle(gabrielRadius);
@@ -4004,6 +4017,10 @@ export class RunScene extends Phaser.Scene {
         }
         image.setCollideWorldBounds(true).setDepth(3);
         this.physics.add.collider(image, this.gate);
+        const animator = this.proceduralArt ? undefined : new GabrielAnimator(image);
+        animator?.reset();
+        animator?.trigger("entry", this.session.getSnapshot().activeTimeMs, 650);
+        animator?.update(this.session.getSnapshot().activeTimeMs, false);
         const healthText = this.add.text(image.x, image.y - 78, "", {
             align: "center",
             color: "#fff0bd",
@@ -4016,6 +4033,7 @@ export class RunScene extends Phaser.Scene {
         this.gabriel = {
             battle: new GabrielBattle(),
             image,
+            animator,
             healthText,
             attackSequence: 0,
             cooldownMs: gabrielAttackCooldownMs[1],
@@ -4027,12 +4045,13 @@ export class RunScene extends Phaser.Scene {
             entryEscortPending: true,
             lastEscortAtMs: Number.NEGATIVE_INFINITY,
         };
+        this.gabrielActionVfx?.play("entry", image, 240);
         this.retryGabrielEntryEscort();
         if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
             console.info("[M11_SMOKE]", JSON.stringify({ event: "gabriel-spawned", activeTimeMs: this.session.getSnapshot().activeTimeMs }));
         }
         this.game.events.emit(gameEvents.crusadePhaseAnnounced, { name: "SIR GABRIEL, THE UNBROKEN" });
-        this.emitAudioCue("boss");
+        this.emitAudioCue("gabriel-event");
     }
 
     private updateGabriel(delta: number): number {
@@ -4044,11 +4063,19 @@ export class RunScene extends Phaser.Scene {
         gabriel.healthText.setPosition(gabriel.image.x, gabriel.image.y - 78)
             .setText(`GABRIEL — FAZA ${snapshot.phase}\n${Math.ceil(snapshot.hp)} / ${snapshot.maxHp}`);
         if (snapshot.defeated) {
-            gabriel.image.setVelocity(0, 0).setTint(0x5d4a3c).setAlpha(0.45);
+            gabriel.image.setVelocity(0, 0);
             return 0;
         }
         this.retryGabrielEntryEscort();
         if (snapshot.phase === 2 && !gabriel.phaseTwoHandled) {
+            if (gabriel.phaseTwoPurgeMs === undefined) {
+                gabriel.animator?.trigger(
+                    "phase-two",
+                    this.session.getSnapshot().activeTimeMs,
+                    gabrielPhaseTwoPurgeTelegraphMs,
+                );
+                this.emitAudioCue("gabriel-event");
+            }
             this.renderGabrielPhaseTwoPurgeTelegraph(gabriel);
             const purge = advanceGabrielPhaseTwoPurge(gabriel.phaseTwoPurgeMs, delta);
             gabriel.phaseTwoPurgeMs = purge.remainingMs;
@@ -4056,6 +4083,8 @@ export class RunScene extends Phaser.Scene {
                 gabriel.phaseTwoHandled = true;
                 this.clearCorruption(gabriel.image, gabrielCorruptionClearRadius);
                 const escortCount = this.summonGabrielEscort("phase-two").spawnedCount;
+                this.gabrielActionVfx?.play("purge", gabriel.image, gabrielCorruptionClearRadius * 2);
+                this.emitAudioCue("gabriel-impact");
                 this.cameras.main.flash(500, 255, 242, 170, false);
                 if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("m11Smoke") === "1") {
                     console.info("[M11_SMOKE]", JSON.stringify({
@@ -4070,8 +4099,10 @@ export class RunScene extends Phaser.Scene {
         if (gabriel.telegraphMs > 0 && gabriel.attack !== undefined) {
             this.renderGabrielTelegraph(gabriel);
             gabriel.image.setVelocity(0, 0);
-            gabriel.telegraphMs -= delta;
-            if (gabriel.telegraphMs <= 0) {
+            gabriel.animator?.update(this.session.getSnapshot().activeTimeMs, false);
+            const telegraph = advanceGabrielAttackTelegraph(gabriel.telegraphMs, delta);
+            gabriel.telegraphMs = telegraph.remainingMs;
+            if (telegraph.resolve) {
                 return this.resolveGabrielAttack(gabriel);
             }
             return 0;
@@ -4081,39 +4112,34 @@ export class RunScene extends Phaser.Scene {
             gabriel.attack = getGabrielAttack(gabriel.attackSequence++, snapshot.phase);
             gabriel.target = { x: this.leviathan.x, y: this.leviathan.y };
             gabriel.telegraphMs = gabrielAttackTelegraphMs[gabriel.attack];
+            gabriel.animator?.trigger(
+                gabriel.attack,
+                this.session.getSnapshot().activeTimeMs,
+                gabriel.telegraphMs,
+            );
+            this.emitAudioCue("gabriel-attack");
             return 0;
         }
         const velocity = velocityTowardsTarget(gabriel.image, this.leviathan, 68);
         gabriel.image.setVelocity(velocity.x, velocity.y);
+        gabriel.animator?.update(this.session.getSnapshot().activeTimeMs, velocity.x !== 0 || velocity.y !== 0);
         return 0;
     }
 
     private renderGabrielTelegraph(gabriel: GabrielEntity): void {
         const attack = gabriel.attack!;
-        const laneEnd = getGabrielLaneEnd(gabriel.image, gabriel.target);
-        if (attack === "charge") {
-            this.attackGraphics.lineStyle(gabrielChargeHalfWidth * 2, 0xffd45d, 0.36).lineBetween(
-                gabriel.image.x, gabriel.image.y, laneEnd.x, laneEnd.y,
-            );
-        } else if (attack === "wide-strike") {
-            this.attackGraphics.fillStyle(0xffcf6b, 0.16).fillCircle(gabriel.image.x, gabriel.image.y, gabrielWideStrikeRadius);
-            this.attackGraphics.lineStyle(8, 0xffdf7d, 0.8)
-                .strokeCircle(gabriel.image.x, gabriel.image.y, gabrielWideStrikeRadius);
-        } else if (attack === "beam") {
-            this.attackGraphics.lineStyle(gabrielBeamHalfWidth * 2, 0xfff3b0, 0.42).lineBetween(
-                gabriel.image.x, gabriel.image.y, laneEnd.x, laneEnd.y,
-            );
-        } else {
-            this.attackGraphics.fillStyle(0xffe98c, 0.13).fillCircle(gabriel.image.x, gabriel.image.y, gabrielAuraRadius);
-            this.attackGraphics.lineStyle(7, 0xffe98c, 0.78).strokeCircle(gabriel.image.x, gabriel.image.y, gabrielAuraRadius);
-        }
+        const radius = attack === "wide-strike" ? gabrielWideStrikeRadius : gabrielAuraRadius;
+        const progress = 1 - Math.max(0, gabriel.telegraphMs) / gabrielAttackTelegraphMs[attack];
+        this.gabrielActionVfx?.renderTelegraph(attack, gabriel.image, gabriel.target, progress, radius);
     }
 
     private renderGabrielPhaseTwoPurgeTelegraph(gabriel: GabrielEntity): void {
-        this.attackGraphics.fillStyle(0xfff3b0, 0.12)
-            .fillCircle(gabriel.image.x, gabriel.image.y, gabrielCorruptionClearRadius);
-        this.attackGraphics.lineStyle(8, 0xfff3b0, 0.82)
-            .strokeCircle(gabriel.image.x, gabriel.image.y, gabrielCorruptionClearRadius);
+        const remainingMs = gabriel.phaseTwoPurgeMs ?? gabrielPhaseTwoPurgeTelegraphMs;
+        this.gabrielActionVfx?.renderPurge(
+            gabriel.image,
+            gabrielCorruptionClearRadius,
+            1 - remainingMs / gabrielPhaseTwoPurgeTelegraphMs,
+        );
     }
 
     private retryGabrielEntryEscort(): void {
@@ -4129,15 +4155,23 @@ export class RunScene extends Phaser.Scene {
         const attack = gabriel.attack!;
         let damage = 0;
         if (attack === "charge") {
+            const angle = Phaser.Math.Angle.Between(
+                gabriel.image.x, gabriel.image.y, gabriel.target.x, gabriel.target.y,
+            );
             if (isPointInChargeLane(this.leviathan, gabriel.image, gabriel.target)) {
                 damage = gabrielAttackDamage[attack];
             }
             gabriel.image.setPosition(gabriel.target.x, gabriel.target.y);
+            this.gabrielActionVfx?.play("charge", gabriel.image, 190, angle);
         } else if (attack === "wide-strike") {
             const facing = { x: gabriel.target.x - gabriel.image.x, y: gabriel.target.y - gabriel.image.y };
             damage = isPointInWideStrike(this.leviathan, gabriel.image, facing) ? gabrielAttackDamage[attack] : 0;
+            this.gabrielActionVfx?.play("wide-strike", gabriel.image, gabrielWideStrikeRadius * 2);
         } else if (attack === "beam") {
             damage = isPointInBeam(this.leviathan, gabriel.image, gabriel.target) ? gabrielAttackDamage[attack] : 0;
+            this.gabrielActionVfx?.play("beam", gabriel.target, 210, Phaser.Math.Angle.Between(
+                gabriel.image.x, gabriel.image.y, gabriel.target.x, gabriel.target.y,
+            ));
         } else {
             for (const enemy of this.enemies) {
                 if (distanceBetween(enemy.image, gabriel.image) <= gabrielAuraRadius) {
@@ -4145,7 +4179,9 @@ export class RunScene extends Phaser.Scene {
                 }
             }
             damage = distanceBetween(this.leviathan, gabriel.image) <= gabrielAuraRadius ? gabrielAttackDamage[attack] : 0;
+            this.gabrielActionVfx?.play("aura", gabriel.image, gabrielAuraRadius * 2);
         }
+        this.emitAudioCue("gabriel-impact");
         gabriel.attack = undefined;
         gabriel.cooldownMs = gabrielAttackCooldownMs[gabriel.battle.snapshot.phase];
         return damage;
@@ -4174,6 +4210,10 @@ export class RunScene extends Phaser.Scene {
         for (const [index, role] of resolvedRoles.entries()) {
             const angle = index * Math.PI * 2 / resolution.roles.length;
             this.spawnEnemy(role, gabriel.image.x + Math.cos(angle) * 150, gabriel.image.y + Math.sin(angle) * 150);
+        }
+        if (resolvedRoles.length > 0) {
+            this.gabrielActionVfx?.play("escort", gabriel.image, 300);
+            this.emitAudioCue("gabriel-event");
         }
         return { attempted: resolution.attempted, spawnedCount: resolvedRoles.length };
     }
@@ -4213,7 +4253,9 @@ export class RunScene extends Phaser.Scene {
         if (source === "build" && this.isGameplayValidation()) {
             this.scenarioBossBuildDamage += previousHp - result.hp;
         }
-        gabriel.image.setTint(result.enteredPhaseTwo ? 0xffffff : 0xffee9a);
+        if (result.hp > 0 && !result.enteredPhaseTwo) {
+            gabriel.animator?.trigger("hit", this.session.getSnapshot().activeTimeMs);
+        }
     }
 
     private resolveSpawnPosition(spawn: CrusadeSpawnRequest): { readonly x: number; readonly y: number } {
@@ -5181,6 +5223,25 @@ export class RunScene extends Phaser.Scene {
             });
             return true;
         }
+        const defeatedGabriel = this.gabriel;
+        if (defeatedGabriel !== undefined && shouldDelayGabrielDefeatPresentation(
+            sessionResult.reason,
+            skipDeathAnimation,
+            this.proceduralArt,
+        )) {
+            this.finishingRun = true;
+            this.physics.world.pause();
+            const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+            defeatedGabriel.animator?.trigger("death", activeTimeMs);
+            defeatedGabriel.animator?.update(activeTimeMs, false);
+            this.gabrielActionVfx?.play("death", defeatedGabriel.image, 260);
+            this.emitAudioCue("gabriel-event");
+            this.time.delayedCall(gabrielDeathPresentationMs, () => {
+                this.finishingRun = false;
+                this.finishRunIfNeeded(true);
+            });
+            return true;
+        }
         this.ended = true;
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
         this.physics.world.pause();
@@ -5638,6 +5699,9 @@ export class RunScene extends Phaser.Scene {
             this.presentationShowcaseBroodAnimators.forEach((animator) => animator.setPaused(true));
             this.enemyActionVfx?.setPaused(true);
             this.broodActionVfx?.setPaused(true);
+            this.gabriel?.animator?.setPaused(true);
+            this.presentationShowcaseGabrielAnimator?.setPaused(true);
+            this.gabrielActionVfx?.setPaused(true);
         } else {
             this.physics.world.resume();
             this.leviathanAnimator?.setPaused(false);
@@ -5648,6 +5712,9 @@ export class RunScene extends Phaser.Scene {
             this.presentationShowcaseBroodAnimators.forEach((animator) => animator.setPaused(false));
             this.enemyActionVfx?.setPaused(false);
             this.broodActionVfx?.setPaused(false);
+            this.gabriel?.animator?.setPaused(false);
+            this.presentationShowcaseGabrielAnimator?.setPaused(false);
+            this.gabrielActionVfx?.setPaused(false);
         }
         this.emitPauseState();
         this.emitSnapshot();
@@ -5787,6 +5854,44 @@ export class RunScene extends Phaser.Scene {
             };
             playState();
             this.presentationShowcaseEvent = this.time.addEvent({ delay: 900, loop: true, callback: playState });
+        } else if (showcase === "gabriel") {
+            const sprite = this.add.sprite(
+                this.leviathan.x + 210,
+                this.leviathan.y - 50,
+                gabrielAnimationTextureKey,
+            ).setDisplaySize(164, 205).setDepth(3);
+            const animator = new GabrielAnimator(sprite);
+            this.presentationShowcaseGabrielAnimator = animator;
+            animator.reset();
+            const states: readonly GabrielAnimationState[] = [
+                "entry", "idle", "move", "charge", "wide-strike", "aura", "beam", "hit", "phase-two", "death",
+            ];
+            let sequence = 0;
+            const playGabriel = (): void => {
+                if (this.pauseReasons.isPaused) return;
+                const state = states[sequence++ % states.length]!;
+                animator.reset();
+                animator.force(state);
+                animator.update(this.session.getSnapshot().activeTimeMs, state === "move");
+                if (state === "entry") {
+                    this.gabrielActionVfx?.play("entry", sprite, 260);
+                    this.gabrielActionVfx?.play("escort", { x: sprite.x, y: sprite.y + 65 }, 300);
+                    this.emitAudioCue("gabriel-event");
+                } else if (state === "phase-two") {
+                    this.gabrielActionVfx?.play("purge", sprite, 520);
+                    this.emitAudioCue("gabriel-event");
+                } else if (state === "death") {
+                    this.gabrielActionVfx?.play("death", sprite, 250);
+                    this.emitAudioCue("gabriel-event");
+                } else if (state === "charge" || state === "wide-strike" || state === "aura" || state === "beam") {
+                    const diameter = state === "wide-strike" ? 420 : state === "aura" ? 480 : 240;
+                    this.gabrielActionVfx?.play(state, { x: sprite.x - 110, y: sprite.y + 20 }, diameter);
+                    this.emitAudioCue("gabriel-attack");
+                    this.time.delayedCall(90, () => this.emitAudioCue("gabriel-impact"));
+                }
+            };
+            playGabriel();
+            this.presentationShowcaseEvent = this.time.addEvent({ delay: 1_050, loop: true, callback: playGabriel });
         } else if (showcase === "brood") {
             const kinds: readonly BroodKind[] = ["larva", "parasite", "hellspawn", "imp"];
             const sprites = kinds.map((kind, index) => {
@@ -5921,6 +6026,7 @@ export class RunScene extends Phaser.Scene {
         this.presentationShowcaseEvent?.remove(false);
         this.presentationShowcaseEvent = undefined;
         this.presentationShowcaseEnemyAnimator = undefined;
+        this.presentationShowcaseGabrielAnimator = undefined;
         this.presentationShowcaseBroodAnimators = [];
         this.leviathanActionVfx?.destroy();
         this.leviathanActionVfx = undefined;
@@ -5928,6 +6034,8 @@ export class RunScene extends Phaser.Scene {
         this.enemyActionVfx = undefined;
         this.broodActionVfx?.destroy();
         this.broodActionVfx = undefined;
+        this.gabrielActionVfx?.destroy();
+        this.gabrielActionVfx = undefined;
         this.leviathanAnimator = undefined;
         this.corruptionMaskGraphics?.destroy();
         this.corruptionMaskGraphics = undefined;

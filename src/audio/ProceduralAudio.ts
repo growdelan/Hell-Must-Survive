@@ -24,6 +24,9 @@ export type AudioCue =
     | "hellspawn-birth"
     | "hellspawn-attack"
     | "hellspawn-impact"
+    | "gabriel-event"
+    | "gabriel-attack"
+    | "gabriel-impact"
     | "win"
     | "loss";
 
@@ -126,6 +129,18 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
         { frequency: 68, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.065, wave: "square" },
         { frequency: 204, offsetSeconds: 0.02, durationSeconds: 0.1, gain: 0.03, wave: "triangle" },
     ],
+    "gabriel-event": [
+        { frequency: 196, offsetSeconds: 0, durationSeconds: 0.3, gain: 0.065, wave: "triangle" },
+        { frequency: 392, offsetSeconds: 0.08, durationSeconds: 0.34, gain: 0.055, wave: "sine" },
+    ],
+    "gabriel-attack": [
+        { frequency: 146, offsetSeconds: 0, durationSeconds: 0.2, gain: 0.06, wave: "sawtooth" },
+        { frequency: 438, offsetSeconds: 0.04, durationSeconds: 0.16, gain: 0.045, wave: "triangle" },
+    ],
+    "gabriel-impact": [
+        { frequency: 73, offsetSeconds: 0, durationSeconds: 0.24, gain: 0.075, wave: "square" },
+        { frequency: 292, offsetSeconds: 0.025, durationSeconds: 0.18, gain: 0.045, wave: "triangle" },
+    ],
     win: [
         { frequency: 262, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.07, wave: "triangle" },
         { frequency: 392, offsetSeconds: 0.2, durationSeconds: 0.22, gain: 0.08, wave: "triangle" },
@@ -163,6 +178,7 @@ function getCueFamily(cue: AudioCue): string {
     if (cue === "hellspawn-attack") return "hellspawn-execution";
     if (cue === "hellspawn-impact") return "hellspawn-result";
     if (cue === "hellspawn-birth") return "hellspawn-birth";
+    if (cue.startsWith("gabriel-")) return "gabriel";
     return cue;
 }
 
@@ -241,7 +257,8 @@ export class ProceduralAudioController {
                 : cue === "gate-damage" ? 0.16
                     : family === "leviathan" ? 0.06
                         : family === "gluttony" || family === "abyss" || family.startsWith("hellspawn-") ? 0.09
-                            : family === "infantry" || family === "ranged-support" || family === "heavy" ? 0.08 : 0;
+                            : family === "infantry" || family === "ranged-support" || family === "heavy" ? 0.08
+                                : family === "gabriel" ? 0.1 : 0;
             return now - (this.lastPlayedAt.get(family) ?? -Infinity) < cooldown ? [] : [{ family, cue }];
         });
         this.pendingCues.clear();

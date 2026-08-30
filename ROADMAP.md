@@ -102,7 +102,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 96 — Sir Gabriel
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** nadać bossowi pełną oprawę wejścia, walki, przejścia fazy i śmierci.
 - **Zakres:** entry, idle/move/hit/death, charge, wide-strike, aura, beam, escort, phase-two purge i rodzinne audio.
 - **Kryteria akceptacji:** cztery ataki i purge są odrębne; stare geometryczne telegraphy znikają; sekwencja, `telegraphMs`, obrażenia, immunitety, escort i wynik runu pozostają bez zmian.

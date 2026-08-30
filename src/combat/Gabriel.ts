@@ -69,6 +69,11 @@ export interface GabrielPhaseTwoPurgeUpdate {
     readonly resolve: boolean;
 }
 
+export interface GabrielAttackTelegraphUpdate {
+    readonly remainingMs: number;
+    readonly resolve: boolean;
+}
+
 export class GabrielBattle {
     private hp = gabrielMaxHp;
     private phase: GabrielPhase = 1;
@@ -142,6 +147,19 @@ export function advanceGabrielPhaseTwoPurge(
     const safeDeltaMs = Number.isFinite(deltaMs) ? Math.max(0, deltaMs) : 0;
     const nextRemainingMs = Math.max(0, remainingMs - safeDeltaMs);
     return { remainingMs: nextRemainingMs, resolve: nextRemainingMs === 0 };
+}
+
+export function advanceGabrielAttackTelegraph(
+    remainingMs: number,
+    deltaMs: number,
+): GabrielAttackTelegraphUpdate {
+    const safeRemainingMs = Number.isFinite(remainingMs) ? Math.max(0, remainingMs) : 0;
+    const safeDeltaMs = Number.isFinite(deltaMs) ? Math.max(0, deltaMs) : 0;
+    const nextRemainingMs = Math.max(0, safeRemainingMs - safeDeltaMs);
+    return {
+        remainingMs: nextRemainingMs,
+        resolve: safeRemainingMs > 0 && nextRemainingMs === 0,
+    };
 }
 
 export function getGabrielAttack(sequence: number, phase: GabrielPhase): GabrielAttack {

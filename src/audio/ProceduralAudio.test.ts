@@ -77,6 +77,7 @@ describe("proceduralne sygnały audio", () => {
             "infantry-attack", "infantry-impact", "ranged-support-attack", "ranged-support-impact",
             "heavy-attack", "heavy-impact",
             "hellspawn-birth", "hellspawn-attack", "hellspawn-impact",
+            "gabriel-event", "gabriel-attack", "gabriel-impact",
         ];
 
         for (const cue of cues) {
@@ -127,6 +128,18 @@ describe("proceduralne sygnały audio", () => {
 
         expect(harness.getOscillators()).toBe(4);
         expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.18);
+        harness.controller.destroy();
+    });
+
+    it("grupuje wykonanie i rezultat Gabriela, zachowując ważniejszy impakt", async () => {
+        const harness = createAudioHarness();
+        await harness.unlock();
+
+        harness.emit("gabriel-attack");
+        harness.emit("gabriel-impact");
+        await Promise.resolve();
+
+        expect(harness.getOscillators()).toBe(2);
         harness.controller.destroy();
     });
 });

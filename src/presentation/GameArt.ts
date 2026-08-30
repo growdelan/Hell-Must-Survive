@@ -26,10 +26,11 @@ export const characterTextureKeys = {
     exorcist: "art-character-exorcist",
     paladin: "art-character-paladin",
     "siege-engine": "art-character-siege-engine",
-    gabriel: "art-character-gabriel",
 } as const;
 
 export const leviathanAnimationTextureKey = "art-character-leviathan-animation-v1";
+export const gabrielAnimationTextureKey = "art-character-gabriel-animation-v1";
+export const gabrielActionTextureKey = "art-vfx-enemy-gabriel-actions-v1";
 
 export const enemyAnimationTextureKeys: Readonly<Record<EnemyRole, string>> = {
     penitent: "art-character-penitent-animation-v1",
@@ -242,6 +243,19 @@ export const enemyActionAssets: readonly GameArtSpriteSheetAsset[] = Object.free
     frameConfig: { frameWidth: 256, frameHeight: 256 },
 }]);
 
+export const gabrielPresentationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([
+    {
+        key: gabrielAnimationTextureKey,
+        path: `${assetRoot}/characters/animated/gabriel-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    },
+    {
+        key: gabrielActionTextureKey,
+        path: `${assetRoot}/fx/enemies/gabriel-actions-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    },
+]);
+
 export const broodAnimationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(
     Object.entries(broodAnimationTextureKeys).map(([kind, key]) => ({
         key,
@@ -273,6 +287,7 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...leviathanAnimationAssets,
     ...enemyAnimationAssets,
     ...enemyActionAssets,
+    ...gabrielPresentationAssets,
     ...broodAnimationAssets,
     ...broodActionAssets,
 ]);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    advanceGabrielAttackTelegraph,
     advanceGabrielPhaseTwoPurge,
     GabrielBattle,
     GabrielDefeatFinalizer,
@@ -93,6 +94,19 @@ describe("Sir Gabriel", () => {
         expect(advanceGabrielPhaseTwoPurge(almostFinished.remainingMs, 1))
             .toEqual({ remainingMs: 0, resolve: true });
     });
+
+    it.each(Object.entries(gabrielAttackTelegraphMs))(
+        "rozlicza telegraph ataku %s dokładnie raz po pełnym czasie",
+        (_attack, telegraphMs) => {
+            const beforeBoundary = advanceGabrielAttackTelegraph(telegraphMs, telegraphMs - 1);
+            const atBoundary = advanceGabrielAttackTelegraph(beforeBoundary.remainingMs, 1);
+            const afterResolution = advanceGabrielAttackTelegraph(atBoundary.remainingMs, 50);
+
+            expect(beforeBoundary).toEqual({ remainingMs: 1, resolve: false });
+            expect(atBoundary).toEqual({ remainingMs: 0, resolve: true });
+            expect(afterResolution).toEqual({ remainingMs: 0, resolve: false });
+        },
+    );
 
     it("przywołuje okresową eskortę najwyżej co 35 sekund i tylko poniżej 40% limitu", () => {
         const lastEscortAtMs = 840_000;
