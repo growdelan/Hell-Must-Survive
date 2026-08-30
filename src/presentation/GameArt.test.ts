@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
     corruptionChoiceTextureKeys,
+    corruptionActionAssets,
+    corruptionActionTextureKeys,
     broodActionAssets,
     broodActionTextureKey,
     broodAnimationAssets,
@@ -135,6 +137,17 @@ describe("katalog rasterowej oprawy", () => {
         expect(getCorruptionChoiceTextureKey("crimson-dominion", true, "?proceduralArt=1")).toBeUndefined();
     });
 
+    it("kataloguje trzy ośmioklatkowe arkusze akcji specjalizacji Corruption", () => {
+        expect(Object.keys(corruptionActionTextureKeys)).toEqual([
+            "crimson-dominion", "abyssal-dominion", "infernal-brood",
+        ]);
+        expect(corruptionActionAssets).toEqual(Object.entries(corruptionActionTextureKeys).map(([specialization, key]) => ({
+            key,
+            path: `assets/fx/corruption/${specialization}-sheet-v1.png`,
+            frameConfig: { frameWidth: 256, frameHeight: 256 },
+        })));
+    });
+
     it("kataloguje kompletną oprawę Gate Draft i dziewięć ikon fortyfikacji", () => {
         expect(Object.keys(gateDraftTextureKeys)).toEqual([
             "background", "cardFrame", "ascendedOverlay", "runeFlash",
@@ -243,7 +256,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(106);
+        expect(gameArtAssets).toHaveLength(109);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

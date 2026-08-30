@@ -78,6 +78,8 @@ describe("proceduralne sygnały audio", () => {
             "heavy-attack", "heavy-impact",
             "hellspawn-birth", "hellspawn-attack", "hellspawn-impact",
             "gabriel-event", "gabriel-attack", "gabriel-impact",
+            "corruption-activation", "corruption-active", "corruption-impact", "corruption-heal",
+            "corruption-threshold",
         ];
 
         for (const cue of cues) {
@@ -140,6 +142,20 @@ describe("proceduralne sygnały audio", () => {
         await Promise.resolve();
 
         expect(harness.getOscillators()).toBe(2);
+        harness.controller.destroy();
+    });
+
+    it("grupuje częste cue Corruption, ale zachowuje osobny rezultat", async () => {
+        const harness = createAudioHarness();
+        await harness.unlock();
+
+        harness.emit("corruption-activation");
+        harness.emit("corruption-active");
+        harness.emit("corruption-heal");
+        await Promise.resolve();
+
+        expect(harness.getOscillators()).toBe(4);
+        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.165);
         harness.controller.destroy();
     });
 });

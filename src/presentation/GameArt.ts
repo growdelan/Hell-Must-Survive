@@ -54,6 +54,12 @@ export const broodAnimationTextureKeys: Readonly<Record<BroodKind, string>> = {
 
 export const broodActionTextureKey = "art-vfx-leviathan-hellspawn-v1";
 
+export const corruptionActionTextureKeys = {
+    "crimson-dominion": "art-vfx-corruption-crimson-dominion-v1",
+    "abyssal-dominion": "art-vfx-corruption-abyssal-dominion-v1",
+    "infernal-brood": "art-vfx-corruption-infernal-brood-v1",
+} as const;
+
 export const leviathanVfxTextureKeys = {
     gluttony: "art-vfx-leviathan-gluttony-v1",
     abyss: "art-vfx-leviathan-abyss-v1",
@@ -270,6 +276,14 @@ export const broodActionAssets: readonly GameArtSpriteSheetAsset[] = Object.free
     frameConfig: { frameWidth: 256, frameHeight: 256 },
 }]);
 
+export const corruptionActionAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(
+    Object.entries(corruptionActionTextureKeys).map(([specialization, key]) => ({
+        key,
+        path: `${assetRoot}/fx/corruption/${specialization}-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    })),
+);
+
 export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...gateDraftAssets,
     ...gateRuntimeAssets,
@@ -290,6 +304,7 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...gabrielPresentationAssets,
     ...broodAnimationAssets,
     ...broodActionAssets,
+    ...corruptionActionAssets,
 ]);
 
 export function isSpriteSheetAsset(asset: GameArtAsset): asset is GameArtSpriteSheetAsset {

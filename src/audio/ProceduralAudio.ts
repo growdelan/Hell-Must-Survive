@@ -27,6 +27,11 @@ export type AudioCue =
     | "gabriel-event"
     | "gabriel-attack"
     | "gabriel-impact"
+    | "corruption-activation"
+    | "corruption-active"
+    | "corruption-impact"
+    | "corruption-heal"
+    | "corruption-threshold"
     | "win"
     | "loss";
 
@@ -141,6 +146,26 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
         { frequency: 73, offsetSeconds: 0, durationSeconds: 0.24, gain: 0.075, wave: "square" },
         { frequency: 292, offsetSeconds: 0.025, durationSeconds: 0.18, gain: 0.045, wave: "triangle" },
     ],
+    "corruption-activation": [
+        { frequency: 104, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.055, wave: "sawtooth" },
+        { frequency: 208, offsetSeconds: 0.05, durationSeconds: 0.18, gain: 0.035, wave: "triangle" },
+    ],
+    "corruption-active": [
+        { frequency: 132, offsetSeconds: 0, durationSeconds: 0.14, gain: 0.035, wave: "sine" },
+        { frequency: 66, offsetSeconds: 0.03, durationSeconds: 0.16, gain: 0.025, wave: "triangle" },
+    ],
+    "corruption-impact": [
+        { frequency: 58, offsetSeconds: 0, durationSeconds: 0.2, gain: 0.065, wave: "square" },
+        { frequency: 174, offsetSeconds: 0.025, durationSeconds: 0.13, gain: 0.035, wave: "triangle" },
+    ],
+    "corruption-heal": [
+        { frequency: 164, offsetSeconds: 0, durationSeconds: 0.17, gain: 0.04, wave: "sine" },
+        { frequency: 246, offsetSeconds: 0.07, durationSeconds: 0.2, gain: 0.035, wave: "sine" },
+    ],
+    "corruption-threshold": [
+        { frequency: 78, offsetSeconds: 0, durationSeconds: 0.42, gain: 0.075, wave: "sawtooth" },
+        { frequency: 234, offsetSeconds: 0.1, durationSeconds: 0.34, gain: 0.05, wave: "triangle" },
+    ],
     win: [
         { frequency: 262, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.07, wave: "triangle" },
         { frequency: 392, offsetSeconds: 0.2, durationSeconds: 0.22, gain: 0.08, wave: "triangle" },
@@ -179,6 +204,8 @@ function getCueFamily(cue: AudioCue): string {
     if (cue === "hellspawn-impact") return "hellspawn-result";
     if (cue === "hellspawn-birth") return "hellspawn-birth";
     if (cue.startsWith("gabriel-")) return "gabriel";
+    if (cue === "corruption-impact" || cue === "corruption-heal") return "corruption-result";
+    if (cue.startsWith("corruption-")) return "corruption-execution";
     return cue;
 }
 
@@ -258,7 +285,8 @@ export class ProceduralAudioController {
                     : family === "leviathan" ? 0.06
                         : family === "gluttony" || family === "abyss" || family.startsWith("hellspawn-") ? 0.09
                             : family === "infantry" || family === "ranged-support" || family === "heavy" ? 0.08
-                                : family === "gabriel" ? 0.1 : 0;
+                                : family === "gabriel" ? 0.1
+                                    : family.startsWith("corruption-") ? 0.14 : 0;
             return now - (this.lastPlayedAt.get(family) ?? -Infinity) < cooldown ? [] : [{ family, cue }];
         });
         this.pendingCues.clear();

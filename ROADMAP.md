@@ -8,7 +8,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Realizacja zaczyna się od Lewiatana i standardowych przeciwników, następnie obejmuje pomiot i Gabriela, Corruption, Gate Fortifications, UI oraz arenę. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–95 są ukończone po automatycznej walidacji, niezależnym review i zaakceptowanym ręcznym smoke, a M96–M106 są `planned`.
+Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–99 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M100–M106 są `planned`.
 
 ### Milestone 87 — Animowany Lewiatan i fundament prezentacji
 
@@ -112,7 +112,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 97 — Crimson Dominion
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** zwizualizować wszystkie aktywne rezultaty krwawej specjalizacji.
 - **Zakres:** aktywność na Corruption, regen, leczenie po śmierci, redukcja obrażeń i przejście progu 70% wraz z audio.
 - **Kryteria akceptacji:** leczenie ciągłe i po śmierci są rozróżnialne; VFX respektuje Exorcism i progi; wartości oraz cooldown leczenia pozostają bez zmian.
@@ -122,7 +122,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 98 — Abyssal Dominion
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** zastąpić abstrakcyjne szczeliny i wpływ Otchłani pełną oprawą.
 - **Zakres:** aktywność zasięgu/ruchu, rift, przyciągnięcie i próg 70% wraz z VFX i audio.
 - **Kryteria akceptacji:** rift ma narodziny, aktywność i zanik; stary okrąg znika; promień, tick, pull, odporności i limity puli pozostają bez zmian.
@@ -132,7 +132,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 99 — Infernal Brood Corruption
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** nadać pełną oprawę ogniowi, Impom i kolcom specjalizacji Corruption.
 - **Zakres:** ogień na Corruption, narodziny Impa po śmierci, spikes i próg 70% wraz z VFX/audio.
 - **Kryteria akceptacji:** ogień, narodziny i spikes są odrębne; stary rysunek kolców znika; szanse, obrażenia, progi, suppression i limity są niezmienione.

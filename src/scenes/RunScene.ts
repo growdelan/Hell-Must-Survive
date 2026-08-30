@@ -114,6 +114,7 @@ import {
     isCorruptionEffectActive,
     type CorruptionBonusState,
     type CorruptionSpecialization,
+    type CorruptionStage,
 } from "../corruption/CorruptionProgression";
 import {
     getAbyssalEnemySpeedMultiplier,
@@ -125,6 +126,12 @@ import {
 } from "../corruption/CorruptionSpecializations";
 import { corruptionChoicePayload } from "../corruption/CorruptionChoices";
 import { getCorruptionTerrainPolicy } from "../presentation/CorruptionArt";
+import {
+    CorruptionActionVfx,
+    getCorruptionShowcaseSteps,
+    getRiftLifecycleVariant,
+    type CorruptionVfxVariant,
+} from "../presentation/CorruptionActionVfx";
 import { mergeUpgradeUnlockPayload } from "../presentation/UpgradeCardPresentation";
 import {
     gameEvents,
@@ -541,6 +548,8 @@ export class RunScene extends Phaser.Scene {
     private corruptionOffense!: CorruptionOffense;
     private corruptionRiftPool!: TimedEffectPool<ActiveCorruptionOffenseEffect>;
     private corruptionSpikesPool!: TimedEffectPool<ActiveCorruptionOffenseEffect>;
+    private corruptionActionVfx: CorruptionActionVfx | undefined;
+    private lastCorruptionPresentationStage: CorruptionStage = "stain";
     private lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
     private pendingCrimsonDeathHealing = 0;
     private pendingUpgradeUnlock: UpgradeUnlockedPayload | undefined;
@@ -788,6 +797,13 @@ export class RunScene extends Phaser.Scene {
         this.broodActionVfx = this.proceduralArt ? undefined : new BroodActionVfx(
             this,
             this.performanceProfile.activeZoneLimit,
+        );
+        this.corruptionActionVfx = this.proceduralArt ? undefined : new CorruptionActionVfx(
+            this,
+            this.performanceProfile.activeZoneLimit + this.performanceProfile.corruptionRiftLimit
+                + this.performanceProfile.corruptionSpikesLimit,
+            this.performanceProfile.enemyLimit + this.performanceProfile.corruptionRiftLimit
+                + this.performanceProfile.corruptionSpikesLimit + 2,
         );
 
         this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
@@ -1147,6 +1163,7 @@ export class RunScene extends Phaser.Scene {
         );
         this.corruptionRiftPool = new TimedEffectPool(this.performanceProfile.corruptionRiftLimit);
         this.corruptionSpikesPool = new TimedEffectPool(this.performanceProfile.corruptionSpikesLimit);
+        this.lastCorruptionPresentationStage = "stain";
         this.skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
         this.lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
         this.pendingCrimsonDeathHealing = 0;
@@ -1213,6 +1230,7 @@ export class RunScene extends Phaser.Scene {
         this.attackGraphics.clear();
         this.enemyActionVfx?.beginFrame();
         this.gabrielActionVfx?.beginFrame();
+        this.corruptionActionVfx?.beginFrame();
         this.advanceSoulFurnaceVisuals(delta);
         this.advanceRetaliationBurstVisuals(delta);
         this.advanceInfernalPulseVisual(delta);
@@ -1254,6 +1272,7 @@ export class RunScene extends Phaser.Scene {
         this.applyInfernalFire(delta, activeTimeMs);
         this.updateCorruptionOffense(delta, activeTimeMs);
         this.renderCorruptionOffense(activeTimeMs);
+        this.renderCorruptionSpecialization(activeTimeMs);
         this.updateHellfireMoat(delta);
         this.updateFlamesOfRetaliationBurn(delta);
 
@@ -1395,6 +1414,13 @@ export class RunScene extends Phaser.Scene {
             if (afterDamage.leviathanHp < beforeDamage.leviathanHp) {
                 this.leviathanAnimator?.trigger("hit", afterDamage.activeTimeMs);
                 this.emitAudioCue("leviathan-hit");
+                if (afterDamage.corruption.specialization === "crimson-dominion"
+                    && afterDamage.corruption.stage !== "stain"
+                    && afterDamage.corruption.stage !== "blood-soil"
+                    && afterDamage.corruption.bonusState === "active") {
+                    this.corruptionActionVfx?.play("crimson-shield", this.leviathan, 170);
+                    this.emitAudioCue("corruption-impact");
+                }
             }
             if (resolution.gateDamageAccepted && !hasRunEnded(this.session.getResult())) {
                 const attackerIds = enemyAttacks.flatMap((attack) => attack.target === "gate"
@@ -1441,11 +1467,19 @@ export class RunScene extends Phaser.Scene {
         }
         if (!hasRunEnded(this.session.getResult())) {
             const hpBeforeHealing = this.session.getSnapshot().leviathanHp;
-            this.session.healLeviathan(this.pendingCrimsonDeathHealing);
-            this.session.applyCrimsonRegeneration(delta);
+            const deathHealing = this.pendingCrimsonDeathHealing;
+            this.session.healLeviathan(deathHealing);
+            const regeneration = this.session.applyCrimsonRegeneration(delta);
             const healed = this.session.getSnapshot().leviathanHp - hpBeforeHealing;
             if (healed > 0) {
                 this.recordObjectiveHealing("leviathan", "crimson", healed, activeTimeMs);
+                if (deathHealing > 0) {
+                    this.corruptionActionVfx?.play("crimson-death-heal", this.leviathan, 180);
+                    this.emitAudioCue("corruption-heal");
+                } else if (regeneration > 0) {
+                    this.corruptionActionVfx?.renderUnder("crimson-regeneration", this.leviathan, 135, 0.58);
+                    this.emitAudioCue("corruption-active");
+                }
             }
         }
         this.pendingCrimsonDeathHealing = 0;
@@ -3717,6 +3751,10 @@ export class RunScene extends Phaser.Scene {
             corruption.stage,
         )) {
             if (hit.targetId === 0) {
+                if (this.gabriel !== undefined) {
+                    this.corruptionActionVfx?.render("infernal-fire", this.gabriel.image, 118, 0.66);
+                    this.emitAudioCue("corruption-active");
+                }
                 this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.CorruptionEnvironment);
                 continue;
             }
@@ -3725,6 +3763,8 @@ export class RunScene extends Phaser.Scene {
                 continue;
             }
             enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, true);
+            this.corruptionActionVfx?.render("infernal-fire", enemy.image, 92, 0.66);
+            this.emitAudioCue("corruption-active");
             enemy.hitFlashMs = 80;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = "corruptionFire";
@@ -3775,8 +3815,23 @@ export class RunScene extends Phaser.Scene {
             this.skippedCorruptionEffects[effect.kind] += 1;
             return false;
         }
+        if (effect.kind === "rift") {
+            this.corruptionActionVfx?.play("abyssal-rift-birth", effect, corruptionBalanceProfile.abyssalRiftRadius * 2);
+            this.emitAudioCue("corruption-activation");
+        } else {
+            this.corruptionActionVfx?.play("infernal-spikes", effect, corruptionBalanceProfile.infernalSpikesRange * 2);
+            this.emitAudioCue("corruption-activation");
+        }
         for (const hit of effect.hits) {
             if (hit.targetId === 0) {
+                if (this.gabriel !== undefined) {
+                    this.corruptionActionVfx?.play(
+                        effect.kind === "rift" ? "abyssal-pull" : "infernal-spikes-impact",
+                        this.gabriel.image,
+                        120,
+                    );
+                    this.emitAudioCue("corruption-impact");
+                }
                 this.damageGabriel(hit.damage, false, undefined, "build", BrandDamageSource.CorruptionEnvironment);
                 continue;
             }
@@ -3786,6 +3841,12 @@ export class RunScene extends Phaser.Scene {
             }
             enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, true);
             enemy.image.setPosition(enemy.image.x + hit.pull.x, enemy.image.y + hit.pull.y);
+            this.corruptionActionVfx?.play(
+                effect.kind === "rift" ? "abyssal-pull" : "infernal-spikes-impact",
+                enemy.image,
+                effect.kind === "rift" ? 100 : 88,
+            );
+            this.emitAudioCue("corruption-impact");
             enemy.hitFlashMs = 150;
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = toCorruptionOffenseDeathProvenance(effect.kind);
@@ -3796,22 +3857,66 @@ export class RunScene extends Phaser.Scene {
 
     private renderCorruptionOffense(activeTimeMs: number): void {
         for (const effect of this.corruptionRiftPool.active(activeTimeMs)) {
-            this.attackGraphics.fillStyle(0x6e2fa6, 0.25)
-                .fillCircle(effect.x, effect.y, corruptionBalanceProfile.abyssalRiftRadius);
-            this.attackGraphics.lineStyle(5, 0xa96ee8, 0.8)
-                .strokeCircle(effect.x, effect.y, corruptionBalanceProfile.abyssalRiftRadius);
+            if (this.proceduralArt) {
+                this.attackGraphics.fillStyle(0x6e2fa6, 0.25)
+                    .fillCircle(effect.x, effect.y, corruptionBalanceProfile.abyssalRiftRadius);
+                this.attackGraphics.lineStyle(5, 0xa96ee8, 0.8)
+                    .strokeCircle(effect.x, effect.y, corruptionBalanceProfile.abyssalRiftRadius);
+                continue;
+            }
+            this.corruptionActionVfx?.render(
+                getRiftLifecycleVariant(effect.endsAtMs - activeTimeMs, corruptionOffenseVfxDurationMs),
+                effect,
+                corruptionBalanceProfile.abyssalRiftRadius * 2,
+                0.82,
+            );
         }
         for (const effect of this.corruptionSpikesPool.active(activeTimeMs)) {
-            this.attackGraphics.fillStyle(0xd04a2b, 0.28)
-                .fillCircle(effect.x, effect.y, corruptionBalanceProfile.infernalSpikesRange);
-            for (let index = 0; index < 6; index += 1) {
-                const angle = index * Math.PI / 3;
-                this.attackGraphics.lineStyle(5, 0xffa13b, 0.86).lineBetween(
-                    effect.x,
-                    effect.y,
-                    effect.x + Math.cos(angle) * corruptionBalanceProfile.infernalSpikesRange,
-                    effect.y + Math.sin(angle) * corruptionBalanceProfile.infernalSpikesRange,
-                );
+            if (this.proceduralArt) {
+                this.attackGraphics.fillStyle(0xd04a2b, 0.28)
+                    .fillCircle(effect.x, effect.y, corruptionBalanceProfile.infernalSpikesRange);
+                for (let index = 0; index < 6; index += 1) {
+                    const angle = index * Math.PI / 3;
+                    this.attackGraphics.lineStyle(5, 0xffa13b, 0.86).lineBetween(
+                        effect.x,
+                        effect.y,
+                        effect.x + Math.cos(angle) * corruptionBalanceProfile.infernalSpikesRange,
+                        effect.y + Math.sin(angle) * corruptionBalanceProfile.infernalSpikesRange,
+                    );
+                }
+                continue;
+            }
+            this.corruptionActionVfx?.render(
+                "infernal-spikes",
+                effect,
+                corruptionBalanceProfile.infernalSpikesRange * 2,
+                0.84,
+            );
+        }
+    }
+
+    private renderCorruptionSpecialization(activeTimeMs: number): void {
+        const corruption = this.session.getSnapshot().corruption;
+        const specialization = corruption.specialization;
+        if (specialization === undefined) return;
+        if (corruption.bonusState === "suppressed") {
+            const variant = specialization === "crimson-dominion" ? "crimson-suppressed"
+                : specialization === "infernal-brood" ? "infernal-suppressed" : "abyssal-slow";
+            this.corruptionActionVfx?.renderUnder(variant, this.leviathan, 128, 0.42);
+            return;
+        }
+        if (corruption.bonusState !== "active") return;
+        if (specialization === "crimson-dominion") {
+            this.corruptionActionVfx?.renderUnder("crimson-stain", this.leviathan, 142, 0.42);
+        } else if (specialization === "abyssal-dominion") {
+            this.corruptionActionVfx?.renderUnder("abyssal-range", this.leviathan, 165, 0.48);
+            if (corruption.stage === "living-hell" || corruption.stage === "infernal-growth"
+                || corruption.stage === "hell-claims-all") {
+                for (const enemy of this.enemies) {
+                    if (this.isCorruptionEffectActiveAt(enemy.image, activeTimeMs)) {
+                        this.corruptionActionVfx?.renderUnder("abyssal-slow", enemy.image, 82, 0.48);
+                    }
+                }
             }
         }
     }
@@ -5014,6 +5119,10 @@ export class RunScene extends Phaser.Scene {
             after: this.session.getSnapshot().corruption,
         });
         this.refreshCorruptionArtLayers();
+        const prefix = specialization === "crimson-dominion" ? "crimson"
+            : specialization === "abyssal-dominion" ? "abyssal" : "infernal";
+        this.corruptionActionVfx?.play(`${prefix}-activation` as CorruptionVfxVariant, this.leviathan, 220);
+        this.emitAudioCue("corruption-activation");
         this.pauseReasons.set("corruptionChoice", false);
         this.registry.remove(registryKeys.corruptionChoice);
         this.game.events.emit(gameEvents.corruptionChoiceChanged, { options: [] });
@@ -5264,10 +5373,19 @@ export class RunScene extends Phaser.Scene {
     }
 
     private syncCorruptionState(coverage: number, bonusState: CorruptionBonusState): void {
-        if (!this.session.updateCorruption(coverage, bonusState)) {
-            return;
+        const gateAscended = this.session.updateCorruption(coverage, bonusState);
+        const corruption = this.session.getSnapshot().corruption;
+        if (corruption.stage !== this.lastCorruptionPresentationStage) {
+            this.lastCorruptionPresentationStage = corruption.stage;
+            if (corruption.specialization !== undefined) {
+                const variant = corruption.specialization === "crimson-dominion" ? "crimson-threshold"
+                    : corruption.specialization === "abyssal-dominion" ? "abyssal-threshold"
+                        : "infernal-threshold";
+                this.corruptionActionVfx?.play(variant, this.leviathan, corruption.stage === "hell-claims-all" ? 300 : 220);
+                this.emitAudioCue("corruption-threshold");
+            }
         }
-        this.pendingGateAscension = true;
+        if (gateAscended) this.pendingGateAscension = true;
     }
 
     private openGateAscension(usesPhaseQueue: boolean): void {
@@ -5520,6 +5638,10 @@ export class RunScene extends Phaser.Scene {
             deathPosition,
             getEnemyCorruptionRadius(enemy.role) * radiusMultiplier,
         );
+        if (radiusMultiplier > 1) {
+            this.corruptionActionVfx?.play("crimson-stain", deathPosition, getEnemyCorruptionRadius(enemy.role) * 2.4);
+            this.emitAudioCue("corruption-active");
+        }
         const after = this.session.getSnapshot().corruption;
         const deathOnActiveCorruption = isCorruptionEffectActive(after.stage, deathWasOnCorruption, suppressed);
         this.corruptionGrowth.enqueue({ origin: deathPosition, initialCells, stage: after.stage, provenance });
@@ -5546,6 +5668,9 @@ export class RunScene extends Phaser.Scene {
         )) {
             if (this.broodSystem.spawn("imp", deathPosition) === undefined) {
                 this.skippedCorruptionEffects.imp += 1;
+            } else {
+                this.corruptionActionVfx?.play("infernal-imp-birth", deathPosition, 120);
+                this.emitAudioCue("corruption-activation");
             }
         }
     }
@@ -5702,6 +5827,7 @@ export class RunScene extends Phaser.Scene {
             this.gabriel?.animator?.setPaused(true);
             this.presentationShowcaseGabrielAnimator?.setPaused(true);
             this.gabrielActionVfx?.setPaused(true);
+            this.corruptionActionVfx?.setPaused(true);
         } else {
             this.physics.world.resume();
             this.leviathanAnimator?.setPaused(false);
@@ -5715,6 +5841,7 @@ export class RunScene extends Phaser.Scene {
             this.gabriel?.animator?.setPaused(false);
             this.presentationShowcaseGabrielAnimator?.setPaused(false);
             this.gabrielActionVfx?.setPaused(false);
+            this.corruptionActionVfx?.setPaused(false);
         }
         this.emitPauseState();
         this.emitSnapshot();
@@ -5932,6 +6059,29 @@ export class RunScene extends Phaser.Scene {
             };
             playBrood();
             this.presentationShowcaseEvent = this.time.addEvent({ delay: 900, loop: true, callback: playBrood });
+        } else if (showcase === "crimson-dominion" || showcase === "abyssal-dominion"
+            || showcase === "infernal-brood") {
+            const steps = getCorruptionShowcaseSteps(showcase);
+            let sequence = 0;
+            const playCorruption = (): void => {
+                if (this.pauseReasons.isPaused) return;
+                const step = steps[sequence++ % steps.length]!;
+                const variant = step.variant;
+                const point = sequence % 2 === 0
+                    ? { x: this.leviathan.x + 155, y: this.leviathan.y - 40 }
+                    : this.leviathan;
+                this.corruptionActionVfx?.play(variant, point, step.diameter);
+                this.emitAudioCue(variant.includes("heal") ? "corruption-heal"
+                    : variant.includes("impact") || variant.includes("pull") ? "corruption-impact"
+                        : variant.includes("threshold") ? "corruption-threshold" : "corruption-activation");
+                console.info("[CORRUPTION_SHOWCASE]", JSON.stringify({
+                    specialization: showcase,
+                    presentationCoverage: step.coverage,
+                    variant,
+                }));
+            };
+            playCorruption();
+            this.presentationShowcaseEvent = this.time.addEvent({ delay: 900, loop: true, callback: playCorruption });
         } else {
             this.leviathanAnimator?.force("attack");
             let sequence = 0;
@@ -6036,6 +6186,8 @@ export class RunScene extends Phaser.Scene {
         this.broodActionVfx = undefined;
         this.gabrielActionVfx?.destroy();
         this.gabrielActionVfx = undefined;
+        this.corruptionActionVfx?.destroy();
+        this.corruptionActionVfx = undefined;
         this.leviathanAnimator = undefined;
         this.corruptionMaskGraphics?.destroy();
         this.corruptionMaskGraphics = undefined;
