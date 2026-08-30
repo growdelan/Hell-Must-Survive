@@ -8,7 +8,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Realizacja zaczyna się od Lewiatana i standardowych przeciwników, następnie obejmuje pomiot i Gabriela, Corruption, Gate Fortifications, UI oraz arenę. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–103 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M104–M106 są `planned`.
+Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–105 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M106 jest `planned`.
 
 ### Milestone 87 — Animowany Lewiatan i fundament prezentacji
 
@@ -182,7 +182,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 104 — Animowany HUD i modale
 
-- **Status:** `planned`.
+- **Status:** `done` — implementacja, poprawki z review, automatyczna walidacja, review `APPROVED` i ręczny smoke ukończone.
 - **Cel:** ożywić interfejs bez zmiany przepływu decyzji.
 - **Zakres:** reakcje HUD, level-up, Corruption choice, Gate Draft, pauza, transformacja, phase announcement i ResultScene.
 - **Kryteria akceptacji:** każdy ekran ma wejście/reakcję/wyjście odpowiednio do przepływu; wejście jest dostępne bez dodatkowego potwierdzenia; mobile portrait Gate Draft zachowuje `100dvh`, safe area i priorytet.
@@ -192,7 +192,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 105 — Żywa arena i obiekty świata
 
-- **Status:** `planned`.
+- **Status:** `done` — implementacja, poprawki z review, automatyczna walidacja, review `APPROVED` i ręczny smoke ukończone.
 - **Cel:** ożywić tło runu i domknąć wspólne elementy środowiska.
 - **Zakres:** subtelna atmosfera areny, ruch Souls, Corruption terrain i przejścia Living Hell/Infernal Growth/Hell Claims All.
 - **Kryteria akceptacji:** tło i obiekty świata wyraźnie żyją, ale nie zasłaniają walki; Souls zachowują pooling/ledger; progi Corruption nie zmieniają pokrycia ani czasu aktywnego.

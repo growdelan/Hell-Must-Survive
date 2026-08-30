@@ -2,7 +2,9 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.6.1` oraz Milestone'y 0–103 są ukończone po implementacji, poprawkach z review, pełnej walidacji i zaakceptowanym ręcznym smoke.
+- Wydanie `v0.6.1` oraz Milestone'y 0–105 są ukończone po implementacji, poprawkach z review, pełnej walidacji, review `APPROVED` i zaakceptowanym ręcznym smoke.
+- M104 dodaje reakcje HUD na HP, Souls, poziom, fazę i Corruption, spójne wejścia oraz reakcje level-upu, wyboru Corruption, Gate Draftu, pauzy, transformacji, announcementu i ResultScene bez opóźniania dostępnego wejścia.
+- M105 dodaje zależną od aktywnego czasu atmosferę areny, animowane Souls bez wpływu na pooling/ledger oraz płynnie odsłaniane i poruszane warstwy Living Hell, Infernal Growth i Hell Claims All. `presentationShowcase=world` pokazuje progi 5/20/40/70 i reprezentatywne rozmiary Souls.
 - Osiem standardowych ról krucjaty ma rasterowe arkusze idle/move/attack/hit/death, wspólny priorytet stanów, reset poolingu i śmierć oddzieloną od logicznego rozliczenia jednostki.
 - Longbowman, Priest, Exorcist, Paladin i Siege Engine używają rasterowych pocisków, stref, smug oraz impaktów zamiast produkcyjnych geometrycznych telegraphów; trzy rodziny proceduralnego audio są limitowane i grupowane.
 - Deweloperski `presentationShowcase` przyjmuje `enemy-<role>` dla każdej standardowej roli; proceduralny fallback zachowuje dawne geometryczne efekty wyłącznie do diagnostyki.
@@ -16,6 +18,9 @@
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-30: użytkownik potwierdził ręczny smoke M104–M105 po końcowym review `APPROVED`; oba milestone'y zostały zamknięte.
+- 2026-08-30: po zamknięciu obu drobnych uwag końcowego review M104–M105 pełne `./scripts/verify.sh` przeszło — 80 plików, 596 testów, oba typechecki i build produkcyjny; celowane 12 testów objęło reakcje HUD, Gate Draft i animację Lewiatana. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
+- 2026-08-30: po implementacji M104–M105 pełne `./scripts/verify.sh` przeszło — 80 plików, 594 testy, oba typechecki i build produkcyjny; celowane 24 testy objęły reakcje HUD, zegar aktywnego czasu świata, warstwy Corruption, Souls i showcase. `git diff --check` przeszedł. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-30: użytkownik potwierdził ręczny smoke M100–M103 po obu seriach poprawek; końcowe review zakończyło się decyzją `APPROVED`, więc cztery milestone'y zostały zamknięte.
 - 2026-08-30: po obu seriach poprawek z review M100–M103 pełne `./scripts/verify.sh` przeszło — 78 plików, 589 testów, oba typechecki i build produkcyjny; ostatnie 65 testów celowanych objęło prezentację Wrót, pulę VFX, Brand i sesję runu, a `git diff --check` przeszedł. Showcase artylerii i sustain uruchamia kontrolowane cele przez rzeczywiste runtime'y, Ascension wymaga `presentationAscended=1`, finalizacja pokazuje 700 ms reakcji także po smoke `G`, a Brand zachowuje proceduralny fallback diagnostyczny. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-30: po implementacji M100–M103 pełne `./scripts/verify.sh` przeszło — 77 plików, 586 testów, oba typechecki i build produkcyjny; celowane 131 testów runtime'ów Gate, VFX, manifestu i audio oraz `git diff --check` przeszły. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
@@ -35,13 +40,14 @@
 ## Aktywne ryzyka i blokery
 
 - Brak aktywnego blokera.
+- `Infernal Pulse` ma działający runtime VFX, ale jego ciemna tekstura, krótki czas i silne wygaszenie ograniczają czytelność; strojenie efektu pozostaje do M106.
 - Zaakceptowane usunięcie czytelnych telegraphów może podnieść trudność bez zmiany wartości mechanicznych; ewentualny rebalans pozostaje poza PRD 007.
 - Pełny zakres obejmuje wiele rodzin assetów, więc kompletność musi być prowadzona przez macierz, a VFX, preload i polifonia audio kontrolowane pod profilem mobile.
 - Obecne ryzyka balansu M86 pozostają aktualne, lecz PRD 007 nie zmienia liczb ani zasad Gate Draftu.
 
 ## Następny krok
 
-Rozpocząć M104 — Animowany HUD i modale — jako kolejny przyrost PRD 007.
+Rozpocząć M106 — Pełne pokrycie i końcowy polish — od audytu macierzy oraz czytelności pozostałych VFX, w tym `Infernal Pulse`.
 
 ## Handoff
 

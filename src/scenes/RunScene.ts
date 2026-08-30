@@ -226,6 +226,12 @@ import {
     worldTextureKeys,
 } from "../presentation/GameArt";
 import {
+    advanceLayerReveal,
+    getArenaMotePosition,
+    getCorruptionLayerMotion,
+    getSoulAnimatedScale,
+} from "../presentation/WorldPresentation";
+import {
     beneathAllThingsCooldownMs,
     beneathAllThingsRadius,
     getTentacleProfile,
@@ -446,6 +452,11 @@ interface SoulEntity {
     value: number;
 }
 
+interface ArenaMote {
+    readonly image: Phaser.GameObjects.Arc;
+    readonly index: number;
+}
+
 interface DevelopmentM9SmokeState {
     readonly edgeLongbowman: EnemyEntity;
     readonly fallbackLongbowman: EnemyEntity;
@@ -496,6 +507,8 @@ export class RunScene extends Phaser.Scene {
     private soulLedger = new SoulLedger();
     private soulPool!: Phaser.Physics.Arcade.Group;
     private enemyPool!: Phaser.Physics.Arcade.Group;
+    private arenaSurface: Phaser.GameObjects.TileSprite | undefined;
+    private arenaMotes: ArenaMote[] = [];
     private attackGraphics!: Phaser.GameObjects.Graphics;
     private hellfireMoatVisual: Phaser.GameObjects.Image | undefined;
     private hellfireMoatRuntime = new HellfireMoatRuntime();
@@ -553,6 +566,7 @@ export class RunScene extends Phaser.Scene {
     private corruptionTexture: Phaser.GameObjects.RenderTexture | undefined;
     private corruptionMaskGraphics: Phaser.GameObjects.Graphics | undefined;
     private corruptionArtLayers: Phaser.GameObjects.TileSprite[] = [];
+    private corruptionLayerReveal = [1, 0, 0, 0];
     private corruptionGrowth!: CorruptionGrowth;
     private corruptionProcRandom!: SeededRandom;
     private corruptionOffense!: CorruptionOffense;
@@ -879,6 +893,7 @@ export class RunScene extends Phaser.Scene {
         );
         const activeDelta = gateAdvance.deltaMs;
         this.session.advance(activeDelta);
+        this.updateWorldPresentation(activeDelta, this.session.getSnapshot().activeTimeMs);
         if (this.developmentM57SmokePending) {
             this.developmentM57SmokePending = false;
             this.syncCorruptionState(0.9, "inactive");
@@ -1076,6 +1091,8 @@ export class RunScene extends Phaser.Scene {
         }
         this.enemies = [];
         this.souls = [];
+        this.arenaSurface = undefined;
+        this.arenaMotes = [];
         this.soulLedger = new SoulLedger();
         this.hellfireMoatRuntime.reset();
         this.infernalArtilleryRuntime = new InfernalArtilleryRuntime(this.getInfernalArtilleryPoolCapacity());
@@ -1188,6 +1205,7 @@ export class RunScene extends Phaser.Scene {
         this.corruptionRiftPool = new TimedEffectPool(this.performanceProfile.corruptionRiftLimit);
         this.corruptionSpikesPool = new TimedEffectPool(this.performanceProfile.corruptionSpikesLimit);
         this.lastCorruptionPresentationStage = "stain";
+        this.corruptionLayerReveal = [1, 0, 0, 0];
         this.skippedCorruptionEffects = { imp: 0, rift: 0, spikes: 0 };
         this.lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
         this.pendingCrimsonDeathHealing = 0;
@@ -1259,7 +1277,9 @@ export class RunScene extends Phaser.Scene {
         this.advanceRetaliationBurstVisuals(delta);
         this.advanceInfernalPulseVisual(delta);
         this.advanceMawVisuals(delta);
-        this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        if (this.presentationShowcase !== "world") {
+            this.syncCorruptionState(this.corruptionGrid.coverage, this.getCorruptionBonusState(this.leviathan));
+        }
         const bonusState = this.session.getSnapshot().corruption.bonusState;
         const cooldowns = advanceDirectAttackCooldowns({
             "auto-attack": this.attackCooldownMs,
@@ -5062,6 +5082,7 @@ export class RunScene extends Phaser.Scene {
 
     private updateSouls(_delta: number): void {
         const remaining: SoulEntity[] = [];
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         for (const soul of this.souls) {
             const distance = distanceBetween(soul.image, this.leviathan);
             if (distance <= 48) {
@@ -5074,6 +5095,8 @@ export class RunScene extends Phaser.Scene {
                     this.emitAudioCue("level-up");
                 }
             } else {
+                const presentation = getSoulPresentation(soul.value);
+                soul.image.setScale(getSoulAnimatedScale(soul.baseScale, presentation, activeTimeMs, soul.id));
                 if (distance <= 230) {
                     const velocity = velocityTowardsTarget(soul.image, this.leviathan, 420);
                     soul.image.setVelocity(velocity.x, velocity.y);
@@ -5095,15 +5118,12 @@ export class RunScene extends Phaser.Scene {
     private applySoulPresentation(soul: SoulEntity): void {
         const presentation = getSoulPresentation(soul.value);
         this.tweens.killTweensOf(soul.image);
-        const displayScale = soul.baseScale * presentation.scale;
-        soul.image.setScale(displayScale);
-        this.tweens.add({
-            targets: soul.image,
-            scale: displayScale * (1 + presentation.pulseStrength),
-            duration: presentation.pulseStrength > 0.06 ? 420 : 650,
-            yoyo: true,
-            repeat: -1,
-        });
+        soul.image.setScale(getSoulAnimatedScale(
+            soul.baseScale,
+            presentation,
+            this.session.getSnapshot().activeTimeMs,
+            soul.id,
+        ));
     }
 
     private openUpgradeChoice(): void {
@@ -5655,10 +5675,15 @@ export class RunScene extends Phaser.Scene {
     private createArena(): void {
         this.cameras.main.setBackgroundColor("#120f17");
         if (!this.proceduralArt) {
-            this.add.tileSprite(0, 0, worldWidth, worldHeight, worldTextureKeys.arena)
+            this.arenaSurface = this.add.tileSprite(0, 0, worldWidth, worldHeight, worldTextureKeys.arena)
                 .setOrigin(0, 0)
                 .setDepth(-1)
                 .setTint(0xbba7c4);
+            const moteCount = this.performanceProfile.id === "mobile" ? 8 : 14;
+            this.arenaMotes = Array.from({ length: moteCount }, (_, index) => ({
+                index,
+                image: this.add.circle(0, 0, 5 + index % 4 * 2, 0xd56b48, 0.06).setDepth(-0.75),
+            }));
             const border = this.add.graphics();
             border.lineStyle(14, 0x9c2d36, 0.78).strokeRect(7, 7, worldWidth - 14, worldHeight - 14);
             return;
@@ -5824,7 +5849,47 @@ export class RunScene extends Phaser.Scene {
         for (let index = 0; index < policy.length; index += 1) {
             const layer = this.corruptionArtLayers[index]!;
             const layerPolicy = policy[index]!;
-            layer.setVisible(layerPolicy.active).setAlpha(layerPolicy.alpha).setTint(layerPolicy.tint);
+            const motion = getCorruptionLayerMotion(
+                index,
+                layerPolicy.alpha,
+                this.corruptionLayerReveal[index]!,
+                this.session.getSnapshot().activeTimeMs,
+            );
+            layer.setVisible(layerPolicy.active || this.corruptionLayerReveal[index]! > 0)
+                .setAlpha(motion.alpha)
+                .setTint(layerPolicy.tint)
+                .setTilePosition(motion.tileX, motion.tileY);
+        }
+    }
+
+    private updateWorldPresentation(activeDeltaMs: number, activeTimeMs: number): void {
+        if (this.arenaSurface !== undefined) {
+            this.arenaSurface.tilePositionX = activeTimeMs * 0.0018;
+            this.arenaSurface.tilePositionY = activeTimeMs * -0.0011;
+        }
+        for (const mote of this.arenaMotes) {
+            const state = getArenaMotePosition(mote.index, activeTimeMs, worldWidth, worldHeight);
+            mote.image.setPosition(state.x, state.y).setAlpha(state.alpha);
+        }
+        if (this.proceduralArt || this.corruptionArtLayers.length === 0) {
+            return;
+        }
+        const corruption = this.session.getSnapshot().corruption;
+        const policy = getCorruptionTerrainPolicy(corruption.stage, corruption.specialization);
+        for (let index = 0; index < policy.length; index += 1) {
+            const layerPolicy = policy[index]!;
+            const reveal = advanceLayerReveal(
+                this.corruptionLayerReveal[index]!,
+                layerPolicy.active,
+                activeDeltaMs,
+            );
+            this.corruptionLayerReveal[index] = reveal;
+            const motion = getCorruptionLayerMotion(index, layerPolicy.alpha, reveal, activeTimeMs);
+            this.corruptionArtLayers[index]!
+                .setVisible(layerPolicy.active || reveal > 0)
+                .setAlpha(motion.alpha)
+                .setTint(layerPolicy.tint)
+                .setTilePosition(motion.tileX, motion.tileY);
         }
     }
 
@@ -6180,6 +6245,36 @@ export class RunScene extends Phaser.Scene {
             };
             playBrood();
             this.presentationShowcaseEvent = this.time.addEvent({ delay: 900, loop: true, callback: playBrood });
+        } else if (showcase === "world") {
+            const origin = { x: this.leviathan.x + 280, y: this.leviathan.y - 110 };
+            [20, 200, 500, 1_250].forEach((value, index) => {
+                this.spawnSoul(origin.x + index * 62, origin.y + index % 2 * 55, value);
+            });
+            const targetCells = Math.ceil(this.corruptionGrid.capacity * 0.72);
+            const columnCount = Math.ceil(worldWidth / corruptionCellSize);
+            for (let index = 0; index < targetCells; index += 1) {
+                const cell = this.corruptionGrid.addCell(index % columnCount, Math.floor(index / columnCount));
+                if (cell !== undefined) this.renderCorruptionCell(cell);
+            }
+            const stages = [0.05, 0.2, 0.4, 0.7] as const;
+            let sequence = 0;
+            const playWorld = (): void => {
+                if (this.pauseReasons.isPaused || sequence >= stages.length) return;
+                const coverage = stages[sequence++]!;
+                this.session.updateCorruption(coverage, "active");
+                if (coverage === 0.05) {
+                    this.session.chooseCorruptionSpecialization("infernal-brood");
+                }
+                this.refreshCorruptionArtLayers();
+                console.info("[WORLD_SHOWCASE]", JSON.stringify({ coverage, souls: this.souls.length }));
+                if (sequence >= stages.length) {
+                    const completedEvent = this.presentationShowcaseEvent;
+                    this.presentationShowcaseEvent = undefined;
+                    completedEvent?.remove(false);
+                }
+            };
+            playWorld();
+            this.presentationShowcaseEvent = this.time.addEvent({ delay: 1_100, loop: true, callback: playWorld });
         } else if (showcase === "crimson-dominion" || showcase === "abyssal-dominion"
             || showcase === "infernal-brood") {
             const steps = getCorruptionShowcaseSteps(showcase);

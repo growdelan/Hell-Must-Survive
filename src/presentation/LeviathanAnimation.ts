@@ -7,7 +7,7 @@ import type { GateShowcase } from "./GatePresentation";
 export type LeviathanAnimationState = "idle" | "move" | "attack" | "hit" | "death";
 export type LeviathanShowcase = `leviathan-${LeviathanAnimationState}` | `enemy-${EnemyRole}`
     | "gluttony" | "abyss" | "brood" | "gabriel"
-    | "crimson-dominion" | "abyssal-dominion" | "infernal-brood" | GateShowcase;
+    | "crimson-dominion" | "abyssal-dominion" | "infernal-brood" | "world" | GateShowcase;
 export interface LeviathanShowcaseOptions {
     readonly showcase: LeviathanShowcase;
     readonly rank: 1 | 2 | 3;
@@ -115,6 +115,7 @@ export function resolveLeviathanShowcase(isDevelopment: boolean, search: string)
     return value === "leviathan-idle" || value === "leviathan-move" || value === "leviathan-attack"
         || value === "leviathan-hit" || value === "leviathan-death" || value === "gluttony" || value === "abyss"
         || value === "brood" || value === "gabriel"
+        || value === "world"
         || value === "crimson-dominion" || value === "abyssal-dominion" || value === "infernal-brood"
         || value === "gate-fire" || value === "gate-artillery" || value === "gate-sustain"
         || value === "gate-maw-brand"

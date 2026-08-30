@@ -47,6 +47,7 @@ describe("stan animacji Lewiatana", () => {
             .toBe("abyssal-dominion");
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=infernal-brood"))
             .toBe("infernal-brood");
+        expect(resolveLeviathanShowcase(true, "?presentationShowcase=world")).toBe("world");
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=gate-fire")).toBe("gate-fire");
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=gate-maw-brand")).toBe("gate-maw-brand");
         expect(resolveLeviathanShowcase(false, "?presentationShowcase=abyss")).toBeUndefined();

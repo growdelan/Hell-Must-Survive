@@ -14,11 +14,14 @@ const lossLabels: Record<LossReason, string> = {
     "leviathan-destroyed": "LEWIATAN ZOSTAŁ POKONANY",
     "gate-destroyed": "WROTA PIEKŁA UPADŁY",
 };
+const resultExitAnimationMs = 180;
 
 export class ResultScene extends Phaser.Scene {
     private result!: RunResult;
     private gamepadConfirmWasDown = false;
     private gamepadReplayWasDown = false;
+    private resultObjects: Phaser.GameObjects.GameObject[] = [];
+    private exiting = false;
 
     public constructor() {
         super("ResultScene");
@@ -29,17 +32,20 @@ export class ResultScene extends Phaser.Scene {
     }
 
     public create(): void {
+        this.exiting = false;
+        this.resultObjects = [];
         this.cameras.main.setBackgroundColor("#10090e");
         const won = this.result.outcome === "won";
-        this.add.text(640, runResultLayout.titleY, won ? "PIEKŁO OCALAŁO" : "RUN PRZEGRANY", {
+        const title = this.add.text(640, runResultLayout.titleY, won ? "PIEKŁO OCALAŁO" : "RUN PRZEGRANY", {
             color: won ? "#f0b95d" : "#e85d4a",
             fontFamily: "system-ui, sans-serif",
             fontSize: `${runResultLayout.titleFontSize}px`,
             fontStyle: "bold",
         }).setOrigin(0.5);
+        this.resultObjects.push(title);
         const gateLines = getGateRunResultLines(this.result);
         const hasGateSummary = gateLines.length > 0;
-        this.add.text(
+        const details = this.add.text(
             hasGateSummary ? runResultLayout.mainColumnX : 640,
             runResultLayout.detailsCenterY,
             `${won ? "SIR GABRIEL ZOSTAŁ POKONANY" : lossLabels[this.result.reason as LossReason]}\n\n${getRunResultLines(this.result).join("\n")}`,
@@ -56,8 +62,9 @@ export class ResultScene extends Phaser.Scene {
                 wordWrap: { width: hasGateSummary ? runResultLayout.columnWidth : 1080 },
             },
         ).setOrigin(0.5);
+        this.resultObjects.push(details);
         if (hasGateSummary) {
-            this.add.text(
+            const gateDetails = this.add.text(
                 runResultLayout.gateColumnX,
                 runResultLayout.detailsCenterY,
                 gateLines.join("\n"),
@@ -70,8 +77,9 @@ export class ResultScene extends Phaser.Scene {
                     wordWrap: { width: runResultLayout.columnWidth },
                 },
             ).setOrigin(0.5);
+            this.resultObjects.push(gateDetails);
         }
-        this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
+        const tip = this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
             align: "center",
             color: "#f0b95d",
             fontFamily: "system-ui, sans-serif",
@@ -79,11 +87,12 @@ export class ResultScene extends Phaser.Scene {
             fontStyle: "bold",
             wordWrap: { width: 980 },
         }).setOrigin(0.5);
+        this.resultObjects.push(tip);
 
         const freshButton = this.add.rectangle(450, 600, 330, 76, 0x9f2f37, 1)
             .setStrokeStyle(3, 0xf0b95d)
             .setInteractive({ useHandCursor: true });
-        this.add.text(450, 600, "NOWY RUN", {
+        const freshLabel = this.add.text(450, 600, "NOWY RUN", {
             color: "#ffffff",
             fontFamily: "system-ui, sans-serif",
             fontSize: "26px",
@@ -92,7 +101,7 @@ export class ResultScene extends Phaser.Scene {
         const replayButton = this.add.rectangle(830, 600, 330, 76, 0x4b294d, 1)
             .setStrokeStyle(3, 0xf0b95d)
             .setInteractive({ useHandCursor: true });
-        this.add.text(830, 600, "POWTÓRZ TEN SEED", {
+        const replayLabel = this.add.text(830, 600, "POWTÓRZ TEN SEED", {
             color: "#ffffff",
             fontFamily: "system-ui, sans-serif",
             fontSize: "22px",
@@ -104,6 +113,21 @@ export class ResultScene extends Phaser.Scene {
         this.input.keyboard?.once("keydown-ENTER", this.startFreshRun, this);
         this.input.keyboard?.once("keydown-SPACE", this.startFreshRun, this);
         this.input.keyboard?.once("keydown-R", this.replayRun, this);
+        this.resultObjects.push(freshButton, freshLabel, replayButton, replayLabel);
+        this.resultObjects.forEach((object, index) => {
+            const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
+                & Phaser.GameObjects.Components.Alpha;
+            const targetY = target.y;
+            target.setAlpha(0).setY(targetY + 18);
+            this.tweens.add({
+                targets: target,
+                y: targetY,
+                alpha: 1,
+                duration: 260,
+                delay: index * 45,
+                ease: "Cubic.Out",
+            });
+        });
     }
 
     public update(): void {
@@ -129,6 +153,27 @@ export class ResultScene extends Phaser.Scene {
     }
 
     private startRun(action: RunRestartAction): void {
+        if (this.exiting) {
+            return;
+        }
+        this.exiting = true;
+        for (const object of this.resultObjects) {
+            if (object instanceof Phaser.GameObjects.Rectangle) object.disableInteractive();
+            const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
+                & Phaser.GameObjects.Components.Alpha;
+            this.tweens.killTweensOf(target);
+            this.tweens.add({
+                targets: target,
+                y: target.y - 14,
+                alpha: 0,
+                duration: resultExitAnimationMs,
+                ease: "Cubic.In",
+            });
+        }
+        this.time.delayedCall(resultExitAnimationMs, () => this.completeStartRun(action));
+    }
+
+    private completeStartRun(action: RunRestartAction): void {
         this.registry.remove(registryKeys.pauseState);
         this.registry.remove(registryKeys.runSnapshot);
         this.registry.remove(registryKeys.upgradeOffer);
