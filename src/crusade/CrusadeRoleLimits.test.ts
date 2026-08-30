@@ -38,8 +38,8 @@ describe("limity ról krucjaty", () => {
                 [[0, 0, 0, 0], 3],
                 [[0, 0, 0, 0], 4],
                 [[0, 0, 0, 0], 5],
-                [[2, 2, 0, 0], 6],
-                [[3, 3, 0, 0], 6],
+                [[2, 2, 0, 0], 5],
+                [[3, 3, 0, 0], 5],
                 [[3, 3, 3, 1], 7],
                 [[4, 4, 4, 2], 8],
             ],
@@ -125,8 +125,9 @@ describe("limity ról krucjaty", () => {
 
             expect(resolved).toHaveLength(requests.length);
             expect(resolved.map((spawn) => spawn.role)).toEqual(["longbowman", "longbowman"]);
-            expect(resolved.map(({ role: _role, ...spawn }) => spawn))
+            expect(resolved.map(({ role: _role, plannedRole: _plannedRole, ...spawn }) => spawn))
                 .toEqual(requests.map(({ role: _role, ...spawn }) => spawn));
+            expect(resolved.map((spawn) => spawn.plannedRole)).toEqual(["priest", "priest"]);
         }
     });
 
@@ -175,13 +176,17 @@ describe("limity ról krucjaty", () => {
                 [44_999, 2], [45_000, 3],
                 [179_999, 3], [180_000, 4],
                 [269_999, 4], [270_000, 5],
-                [359_999, 5], [360_000, 6],
+                [359_999, 5], [360_000, 5],
+                [389_999, 5], [390_000, 5],
+                [539_999, 5], [540_000, 7],
             ],
             mobile: [
                 [44_999, 2], [45_000, 3],
                 [179_999, 3], [180_000, 4],
                 [269_999, 4], [270_000, 4],
                 [359_999, 4], [360_000, 5],
+                [389_999, 5], [390_000, 5],
+                [539_999, 5], [540_000, 6],
             ],
         } as const;
 
@@ -194,11 +199,6 @@ describe("limity ról krucjaty", () => {
                 ).size).toBe(expectedLimit);
             }
         }
-        expect(assignGateAttackPoints(
-            candidates,
-            gate,
-            getCrusadePressureLimits(540_000, "mobile").gateAttackers,
-        ).size).toBe(6);
         expect(assignGateAttackPoints(
             candidates,
             gate,

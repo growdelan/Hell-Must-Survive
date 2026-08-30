@@ -25,6 +25,7 @@ export interface CrusadeSpawnRequest {
     readonly scheduledAtMs: number;
     readonly phaseId: CrusadePhaseDefinition["id"];
     readonly role: EnemyRole;
+    readonly plannedRole?: EnemyRole;
     readonly edge: SpawnEdge;
     readonly edgeOffset: number;
     readonly groupKind: "regular" | "opening-wave" | "peak-wave";

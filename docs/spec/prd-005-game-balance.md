@@ -8,9 +8,9 @@
 
 ## Zakres i wyłączenia
 
-PRD 005 koryguje klasyfikację celów, nieograniczone sprzężenia Devour, krzywe trzech ścieżek, Corruption, Gate Fortifications, ekonomię Souls, końcowe fale, Gabriela i obrażenia wybranych telegraphów.
+PRD 005 koryguje klasyfikację celów, nieograniczone sprzężenia Devour, krzywe trzech ścieżek, Corruption, Gate Fortifications, ekonomię Souls, końcowe fale, Gabriela i obrażenia wybranych telegraphów. Rewizja M86 rozszerza ten kontrakt o kontrolowane strojenie po kolejnych seriach lokalnej telemetrii.
 
-Poza zakresem pozostają:
+Poza zakresem pierwotnych M61–M79 pozostają:
 
 - nowe testy i scenariusze testowe opisane w PRD 005;
 - integracyjny combat/progression trace, mikro-symulacje, kontrolowane agenty i baseline'y A/B/C;
@@ -146,7 +146,7 @@ Wybór celu używa dystansu od obrysu Bramy zamiast od jej środka. Zasięgi R1/
 
 ### Pierwszy Gate Draft
 
-Definicje kart otrzymują tag `damage`, `control` albo `sustain`. Pierwszy draft zawiera jedną kartę `damage`, jedną `control` lub `sustain` oraz jeden wildcard z pozostałej legalnej puli. Kolejne drafty zachowują układ owned/new/wildcard. Soul Furnace nie jest gwarantowany.
+Definicje kart otrzymują tag `damage`, `control` albo `sustain`. Pierwszy draft zawiera jedną kartę `damage`, dokładnie jedną seedowaną odpowiedź `Soul Furnace`/`Infernal Pulse` oraz jeden wildcard bez drugiej odpowiedzi. `Soul Furnace` nie jest gwarantowane, a kolejne drafty zachowują układ owned/new/wildcard.
 
 ## Oferty i ekonomia Souls
 
@@ -176,9 +176,114 @@ Opening First Crusade jest uwalniany po `500 ms` z placementem `initial-assault`
 
 Rampa `gateAttackers` pozostaje dodatkowym bezpiecznikiem: `2` do `0:45`, `3` do `3:00`, `4` do `4:30`, następnie `5` desktop/`4` mobile do `6:00`. Od `6:00` obowiązują wcześniejsze limity i profile Inquisition oraz wszystkich późniejszych faz.
 
+## Rewizja M86 — kontrolowana presja na Wrota od 6:00 do 9:00
+
+### Podstawa telemetryczna
+
+Sześć ukończonych runów desktop używa `schemaVersion: 1`, profilu `desktop` i `balanceRevision: prd-006-v1`, przechodzi walidację bez `unknown`, ale dzieli się na dwa fingerprinty źródeł. Dlatego pełna szóstka uzasadnia hipotezę, natomiast bramkę A/B należy oprzeć na czterech runach z czystego fingerprintu `93b5ad3ce6da32c3`.
+
+| Run | Seed | Fingerprint | Wynik i czas | Obrażenia Wrót/s w Inquisition |
+| --- | ---: | --- | --- | ---: |
+| `20260829082607550-1pm2xyd` | `2431574321` | `bfa9604efc55ebda` | Wrota, `7:02` | `4,999` |
+| `20260829083613965-1ohojv7` | `341286083` | `bfa9604efc55ebda` | Lewiatan, `10:15,9`; Wrota `12,22 HP` | `1,525` |
+| `20260829102607600-0b8pcqw` | `452740569` | `93b5ad3ce6da32c3` | Wrota, `7:32` | `3,511` |
+| `20260829103519643-0url30g` | `3949682250` | `93b5ad3ce6da32c3` | Wrota, `6:34,7` | `4,756` |
+| `20260829104300717-0mi18wg` | `316356837` | `93b5ad3ce6da32c3` | Wrota, `7:50` | `2,937` |
+| `20260829105219824-0ubdpou` | `346469187` | `93b5ad3ce6da32c3` | Wrota, `9:01,5` | `2,765` |
+
+Dla pełnej szóstki mediana czasu końca wynosi `7:41`, zakres `6:34,7–10:15,9`, a porażka przez Wrota występuje w `5/6` runów. Mediana obrażeń Wrót na sekundę Inquisition wynosi `3,224 HP/s`, zakres `1,525–4,999`. Czysta kohorta kończy się zniszczeniem Wrót w `4/4` runach. Jedyna śmierć Lewiatana nie przeczy problemowi Wrót, ponieważ w tym runie pozostało im tylko `12,22 HP`.
+
+Telemetria wskazuje na powtarzalne przeciążenie głównego celu od wejścia Inquisition, ale próbka nie dowodzi jeszcze pełnego balansu seedów ani buildów. Nie uzasadnia jednoczesnej zmiany tempa grup, ról, obrażeń, progresji ani fortyfikacji.
+
+### Wynik kandydata v1
+
+Kandydat v1 zmienił desktopowy `gateAttackers` z `6` na `5` od `6:00` do `9:00` i używał `balanceRevision: prd-005-m86-v1`. Cztery ukończone runy z fingerprintem `0566a0066494a8e3` potwierdziły maksimum pięciu napastników i pełną poprawność danych, ale użyły innych seedów niż pierwsza kohorta, dlatego nie stanowią formalnego sparowanego A/B.
+
+Kierunkowo v1 nie poprawił wyniku: Wrota zostały zniszczone w `4/4` runach, mediana końca wyniosła `7:10,8`, tylko `1/4` dotarł do `9:00`, a mediana obrażeń Wrót w Inquisition wyniosła `3,428 HP/s`, czyli `6,3%` powyżej wcześniejszego baseline `3,224`. Limit pięciu był nasycony medianowo przez około `74%` snapshotów, a mediana HP Wrót na wejściu do Inquisition wynosiła tylko `246,74/650`; dwóch runów nie dało się uratować samym ograniczeniem szóstego slotu. W surowym przedziale Inquisition Longbowmani odpowiadali za około `59,5%`, a Penitenci za `40,5%` obrażeń Wrót.
+
+### Kandydat v2
+
+Kandydat v2 zachowuje `gateAttackers: 5` od `6:00` do `9:00` i zmienia jedną dodatkową wartość: wspólny `incomingGateDamageMultiplier` z `0.22` na `0.18`. Mnożnik działa na obu profilach urządzeń i we wszystkich fazach; `incomingLeviathanDamageMultiplier` pozostaje `0.16`. Grupy, interwały, openingi, wagi, limity ról, bazowe obrażenia przeciwników, HP, Souls, Corruption, buildy i Gate Fortifications pozostają bez zmian. Kandydat używa `balanceRevision: prd-005-m86-v2`.
+
+Użytkownik zrezygnował z wymogu sparowanego powtórzenia seedów i zaakceptował analizę czterech kolejnych naturalnych runów. Wszystkie artefakty v2 używają `schemaVersion: 1`, profilu desktop, fingerprintu `cdd676df973b654b`, rewizji v2 i jednego seeda `1739911113`; walidacja każdego runu daje zero błędów, przerw, luk sekwencji i `unknown`. Różne wybory progresji sprawiają, że seria opisuje wrażliwość na build i politykę gracza, a nie rozrzut seedów.
+
+| Run | HP Wrót przy `6:00` | Wynik i czas | Obrażenia Wrót/s w Inquisition |
+| --- | ---: | --- | ---: |
+| `20260829182258665-0i391am` | `412,43` | Wrota, `8:31,4` | `3,797` |
+| `20260829183434157-0dxuxfo` | `491,53` | Zwycięstwo, `14:42,1` | `1,183` |
+| `20260829185347833-1epuyoq` | `170,30` | Wrota, `6:50,5` | `3,282` |
+| `20260829190143272-0fz9koa` | `203,06` | Wrota, `6:56,5` | `3,596` |
+
+V2 poprawił medianę HP Wrót przy wejściu do Inquisition z `246,74` do `307,74` (`+24,7%`), medianę czasu końca z `7:10,8` do `7:43,9` i po raz pierwszy dał zwycięstwo. Mediana obrażeń przed `6:00` spadła z `416,13` do `375,57` (`-9,7%`). Nie poprawił jednak głównej presji w Inquisition: mediana wynosi `3,439 HP/s` wobec `3,428` w v1, tylko `1/4` runów dociera do `9:00`, a trzy kończą się zniszczeniem Wrót. Maksimum `assignedToGate` pozostaje prawidłowo ograniczone do `5`. Longbowmani odpowiadają za około `66%` obrażeń Wrót w Inquisition wobec około `59,5%` w v1, dlatego następna iteracja koryguje konkretną rolę zamiast ponownie obniżać wspólny mnożnik.
+
+### Kandydat v3
+
+Kandydat v3 zachowuje `gateAttackers: 5` i `incomingGateDamageMultiplier: 0.18`, lecz zmienia bazowe `longbowman.gateDamage` z `13` na `10`. `longbowman.leviathanDamage` oraz `penitent.gateDamage` pozostają `13`. Nie zmieniają się spawny, wagi, limity ról, cooldown, targetowanie, HP, Souls, progresja, Corruption ani Gate Fortifications. Kandydat używa `balanceRevision: prd-005-m86-v3`.
+
+Statyczne przeliczenie faktycznych hitów v2 przy niezmienionych czasach i zachowaniu przeciwników daje medianę HP Wrót przy `6:00` około `332,04` oraz medianę DPS Inquisition około `2,915`, czyli `15,2%` poniżej v2 i `15,0%` poniżej v1. Jest to uzasadnienie parametru, nie prognoza wyniku runów: dłuższe życie Wrót zmienia późniejszą liczbę przeciwników, leczenie i decyzje gracza.
+
+### Wynik kandydata v3
+
+Pięć ukończonych runów v3 używa profilu desktop, rewizji `prd-005-m86-v3` i fingerprintu `8e8307167ff6305b`; walidacja każdego daje zero błędów, obcięcia, luk i `unknown`. Dwa dalsze artefakty v3 są przerwane przed pierwszym albo drugim Gate Draftem i nie wchodzą do agregatów.
+
+| Run | HP Wrót przy `6:00` | Wynik i czas | Obrażenia Wrót/s w Inquisition | Pierwszy Soul Furnace |
+| --- | ---: | --- | ---: | --- |
+| `20260830043403722-007be8r` | `206,84` | Wrota, `6:54,0` | `3,579` | brak |
+| `20260830044311141-1cpckcf` | `581,70` | Lewiatan, `12:26,0`; Wrota `511,72 HP` | `1,003` | `3:00` |
+| `20260830050159899-0ae5jir` | `248,78` | Wrota, `7:17,5` | `3,211` | brak |
+| `20260830051707167-1m1b9fx` | `469,10` | Wrota, `9:23,2` | `2,347` | `9:00` |
+| `20260830052946792-0fs7p05` | `475,04` | Wrota, `10:14,5` | `2,124` | `6:00` |
+
+Pierwsze cztery ukończone runy spełniły wcześniejszą kierunkową bramkę: mediana HP przy `6:00` wyniosła `358,94`, mediana DPS `2,779`, czyli `19,2%` poniżej v2, maksimum `assignedToGate` w `[360, 540 s)` wyniosło `5`, żaden run nie skończył się przed `6:00`, a `2/4` dotarły do `9:00` z żywymi Wrotami. Pełne pięć ma medianę HP `469,10`, medianę DPS `2,347`, medianę końca `9:23`, `3/5` runów docierających do `9:00` i zero zwycięstw.
+
+Wczesne `Soul Furnace` jest silniej związane z przeżyciem Wrót niż pozostałe wybory: oba runy z Furnace przy `3:00` — zwycięski v2 i najdłuższy v3 — utrzymały Wrota do końca, podczas gdy późniejsze Furnace tylko stopniowo wydłużało run, a oba runy bez tej karty zakończyły się przed `7:18`. Jednocześnie wymaganie Hellspawn przeciw dystansowej presji oraz późnego sustainu Lewiatana pozostaje zamierzonym kosztem świadomego buildu. Kolejna iteracja nie może więc gwarantować Furnace ani usuwać tych dwóch wymagań.
+
+### Kandydat v4 — losowa odpowiedź defensywna pierwszego Gate Draftu
+
+V4 zachowuje wszystkie liczby v3. Pierwszy Gate Draft ma trzy różne karty:
+
+1. jedną legalną kartę `damage`;
+2. dokładnie jedną seedowaną odpowiedź defensywną: `Soul Furnace` albo `Infernal Pulse`;
+3. jeden wildcard z pozostałej legalnej puli, z wykluczeniem niewylosowanej odpowiedzi defensywnej.
+
+Oba warianty korzystają wyłącznie ze streamu `gate`. `Soul Furnace` nie jest gwarantowane; `Chains of Damnation` zachowuje kategorię `control` i może pojawić się jako wildcard, lecz nie zajmuje dedykowanego slotu odpowiedzi defensywnej. Późniejsze drafty zachowują dotychczasowy układ owned/new/wildcard i mogą normalnie oferować niewylosowaną wcześniej kartę. Kandydat używa `balanceRevision: prd-005-m86-v4`.
+
+V4 nie zmienia cooldownu, zasięgu, obrażeń ani knockbacku `Infernal Pulse`, leczenia lub Ward `Soul Furnace`, zachowania `Chains of Damnation`, parametrów pozostałych fortyfikacji, bazowej naprawy Wrót, przeciwników, spawnów, progresji, buildów ani profilu mobile.
+
+### Bramka promocji kandydata v4
+
+Bramka używa sześciu nowych ukończonych runów desktop bez wymogu wskazanych, unikalnych ani powtarzanych seedów. Dwa runy wybierają oferowane `Soul Furnace`, dwa oferowane `Infernal Pulse`, a dwa świadomie odrzucają odpowiedź defensywną: jeden wybiera kartę ze slotu `damage`, drugi wildcard. Runy kontrolne obejmują po jednym drafcie z oferowanym Furnace i Pulse. Wszystkie artefakty muszą mieć jeden fingerprint, zgodne schema/profile/revision, pełne uzgodnienie HP/Souls/Gate i zero `unknown`.
+
+Kandydat może zostać przyjęty, gdy:
+
+- testy seedowane pokazują oba warianty, dokładnie jedną odpowiedź defensywną, brak duplikatów, wykluczenie drugiej odpowiedzi z wildcardu i niezmienione późniejsze drafty;
+- wartości v3 pozostają niezmienione, w tym `longbowman.gateDamage: 10`, `incomingGateDamageMultiplier: 0.18` i desktopowy limit pięciu napastników w `[360, 540 s)`;
+- żaden z sześciu runów nie kończy się przed `6:00`, w każdej gałęzi z wybraną odpowiedzią co najmniej `1/2` dociera do `9:00` z żywymi Wrotami, a ten sam próg osiąga co najmniej `1/2` runów kontrolnych;
+- raport pokazuje osobno dla Pulse, Furnace i odrzuconej odpowiedzi: wybraną kartę i jej slot, HP Wrót przy `6:00` i `9:00`, DPS Inquisition, czas i przyczynę końca, maksimum `assignedToGate`, wkład wybranej fortyfikacji, maksymalną populację, Souls wyprodukowane/zebrane/pozostałe oraz build Lewiatana.
+
+Jeżeli gałąź Pulse nie spełnia bramki albo oba runy kontrolne pokażą, że odrzucenie odpowiedzi oznacza obowiązkową wczesną porażkę, v4 nie zostaje promowane i nie uruchamia automatycznie zmiany parametrów karty, bazowej naprawy Wrót ani kolejnego nerfa obrażeń. Wynik stanowi wejście do osobnej decyzji o najmniejszym kolejnym kandydacie.
+
+### Wynik i promocja kandydata v4
+
+Siedem ukończonych runów v4 używa profilu desktop, rewizji `prd-005-m86-v4`, fingerprintu `880d4c9eafb1d40d` i źródła `c83b466cee6e`; wszystkie przechodzą walidację bez błędów, obcięcia, luk i `unknown`, z pełnym uzgodnieniem HP, Souls i Gate. Formalna macierz używa pierwszego chronologicznego runu `Pulse → damage`; drugi taki sam run jest dodatkowym wynikiem potwierdzającym i nie wpływa na decyzję.
+
+| Run | Pierwsza strategia Gate | HP `6:00` | HP `9:00` | DPS Inquisition | Wynik |
+| --- | --- | ---: | ---: | ---: | --- |
+| `20260830082412526-1oa9tq0` | wybrany Pulse | `474,50` | `272,00` | `1,145` | Wrota, `12:27,3` |
+| `20260830083938400-1dwvj79` | wybrany Pulse | `460,82` | `212,96` | `1,400` | Wrota, `10:10,4` |
+| `20260830102607347-10mnxzt` | odrzucony Pulse → damage | `360,74` | — | `2,283` | Wrota, `8:38,0` |
+| `20260830103738054-1dvncep` | odrzucony Pulse → damage, dodatkowy | `384,50` | — | `2,238` | Lewiatan, `8:36,2`; Wrota `34,94 HP` |
+| `20260830104730028-1alul9t` | wybrany Furnace | `503,01` | `400,19` | `1,468` | zwycięstwo, `14:23,8` |
+| `20260830111321230-0wjbsan` | wybrany Furnace | `491,04` | `399,84` | `1,581` | Lewiatan, `9:58,6`; Wrota `361,03 HP` |
+| `20260830113615935-1hgkixj` | odrzucony Furnace → wildcard | `450,20` | `63,74` | `2,177` | Wrota, `9:26,4` |
+
+Formalna kohorta spełnia bramkę: żaden z sześciu runów nie kończy się przed `6:00`, Pulse i Furnace docierają do `9:00` w `2/2` prób, kontrola odrzucająca odpowiedź w `1/2`, a maksimum `assignedToGate` w `[360, 540 s)` wynosi `5` w każdym runie. Mediana HP Wrót przy `6:00` to `467,66`, mediana DPS Inquisition `1,525`, mediana końca `10:05`, `5/6` runów dociera do `9:00` z żywymi Wrotami, a jeden kończy się zwycięstwem.
+
+Wobec v3 mediana HP przy `6:00` pozostaje praktycznie bez zmian (`469,10 → 467,66`), lecz mediana DPS Inquisition spada o około `35,0%` (`2,347 → 1,525`), mediana końca rośnie z `9:23` do `10:05`, a udział runów docierających do `9:00` rośnie z `3/5` do `5/6`. Furnace daje największy margines HP, Pulse skutecznie redukuje surowe obrażenia, a ofensywny wildcard przechodzi próg z małym zapasem i kończy się `26,4 s` później. Kandydat v4 zostaje promowany bez dalszej zmiany liczb, a M86 jest zamknięte.
+
 ## Końcowe fale
 
-Fazy od `6:00` do `9:00` pozostają bez zmian.
+Regularne profile spawnów od `6:00` do `9:00` pozostają bez zmian; M86 zachowuje opisany wyżej desktopowy limit napastników Wrót i mnożnik v2, a v3 dodatkowo ogranicza podstawowy atak Longbowmana przeciw Wrotom.
 
 | Faza/profil | Grupa | Interwał | Opening |
 | --- | --- | --- | --- |

@@ -2,30 +2,34 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.6.0` obejmuje ukończone PRD 000–005 i Milestone'y 0–80; brak zaplanowanego lub aktywnego milestone'u.
-- Milestone 80 jest `done`: implementacja, walidacja techniczna, review i ręczna bramka użytkownika są zakończone.
-- M80 rozdziela wczesne grupy: First Crusade ma opening `4/3`, grupy `2–3/1–2` i interwały `3,5–4,2/3,7–4,4 s`; Consecrated Host ma opening `5/4`, grupy `2–3` i interwały `2,8–3,4/3,2–3,8 s` na desktop/mobile.
-- Rampa napastników Wrót pozostaje bezpiecznikiem `2 → 3 → 4 → 5` desktop i `2 → 3 → 4 → 4` mobile do `6:00`; od Inquisition profile są niezmienione.
-- Szczegóły ukończonego balansu znajdują się w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md), a roadmapy w archiwach [M61–M79](docs/archive/roadmap/prd-005-milestones-61-79.md) i [M80](docs/archive/roadmap/prd-005-milestone-80.md).
+- Wydanie `v0.6.1` obejmuje ukończone PRD 000–005 i Milestone'y 0–86, w tym lokalną telemetrię oraz zaakceptowane strojenie M86 v4.
+- Lokalny dev server automatycznie zapisuje interaktywne runy do `.playtest/balance-runs/`, finalizuje `summary.json`, a `npm run balance:analyze -- <katalog-runu>` waliduje pojedynczy artefakt bez uruchamiania gry.
+- Milestone 86 jest `done`; obowiązują kontrakt pierwszego Gate Draftu i rewizja telemetrii `prd-005-m86-v4` opisane w dokumentach handoff.
+
+## Wynik promocji v4
+
+- Formalna macierz sześciu z siedmiu poprawnie zwalidowanych runów przeszła: Pulse i Furnace osiągnęły `9:00` w `2/2` prób, kontrola odrzucająca odpowiedź w `1/2`, a jeden run zakończył się zwycięstwem.
+- Mediany kohorty wyniosły `467,66 HP` Wrót przy `6:00`, `1,525` DPS Inquisition i `10:05` czasu końca. Pełne wyniki pozostają w raporcie balansu.
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-29: ręczna bramka M80 przeszła — 4/4 runy desktop dotarły do `6:00`; pierwszy upgrade pojawiał się w `0:25–0:45`, około `3:00` build miał 2–4 inwestycje, ekran dawał się okresowo oczyścić, a Wrota nadal wymagały aktywnej obrony.
-- 2026-08-29: `./scripts/verify.sh` przeszedł — 63 pliki, 530 testów, TypeScript i produkcyjny build Vite; niezależne review M80 zakończyło się decyzją `APPROVED`.
+- 2026-08-30: końcowe `./scripts/verify.sh` przed publikacją przeszło — 66 plików, 537 testów, oba typechecki i build produkcyjny; wcześniej celowane testy v4 przeszły `35/35`.
+- 2026-08-30: review v4 zakończyło się `APPROVED`, wszystkie siedem artefaktów przeszło walidację CLI, a formalna bramka sześciu runów została zaakceptowana.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera technicznego.
-- Pacing do `6:00` jest potwierdzony; po wejściu pełnych profili trudność wyraźnie rośnie i może wymagać osobnej analizy, jeśli ma zostać złagodzona.
-- Rzeczywisty TTK i względna siła buildów pozostają niepotwierdzone, ponieważ zakres PRD 005 nie dodaje telemetryki ani trace.
-- Warunkowe korekty wymagające danych oraz główny chunk Vite około 1,46 MB pozostają poza bieżącym zakresem.
+- Brak aktywnego blokera i brak zaplanowanego milestone'u.
+- `Chains of Damnation` pozostaje kartą kontroli i legalnym wildcardem, ale nie jest traktowane jako samodzielna odpowiedź defensywna pierwszego draftu.
+- Mała, niesparowana próbka miesza wpływ seedów, buildów i sposobu gry. Desktopowa bramka nie potwierdza profilu mobile ani pełnego balansu późnych faz.
+- Pulse w obu próbach ostatecznie zakończył się zniszczeniem Wrót, a ofensywny wildcard przeszedł próg `9:00` z małym zapasem; dalszy tuning wymaga nowego zakresu i danych.
 
 ## Następny krok
 
-Ustalić kolejny zakres prac. Ewentualna korekta trudności po `6:00` wymaga osobnego PRD lub milestone'u i danych wskazujących fazę, czas porażki oraz główne źródło presji; nie należy automatycznie rozszerzać M80.
+Ustalić kolejny przyrost produktowy albo przygotować nowe PRD; nie ma bieżącej implementacji do kontynuowania.
 
 ## Handoff
 
-- Kryteria i wynik M80: [`docs/archive/roadmap/prd-005-milestone-80.md`](docs/archive/roadmap/prd-005-milestone-80.md).
-- Kontrakt balansu: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
-- M80 jest zamknięty; dalsze strojenie po `6:00` stanowi nowy zakres.
+- Plan i indeks ukończonych prac: [`ROADMAP.md`](ROADMAP.md).
+- Wynik M86: [`docs/archive/roadmap/prd-005-milestone-86.md`](docs/archive/roadmap/prd-005-milestone-86.md).
+- Kontrakt i raport balansu: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+- Kontrakt telemetrii: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md).

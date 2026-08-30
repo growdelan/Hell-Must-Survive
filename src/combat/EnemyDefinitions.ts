@@ -56,7 +56,7 @@ export const enemyDefinitions: Readonly<Record<EnemyRole, EnemyDefinition>> = {
         preferredMinimumRange: 340,
         attackCooldownMs: 1900,
         leviathanDamage: 13,
-        gateDamage: 13,
+        gateDamage: 10,
         soulsValue: 32,
         displayWidth: 56,
         collisionRadius: 12,

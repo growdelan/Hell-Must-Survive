@@ -65,6 +65,14 @@ describe("targetowanie", () => {
         )).toBe("gate");
     });
 
+    it("ogranicza obrażenia Longbowmana przeciw Wrotom bez osłabiania ataku na Lewiatana", () => {
+        expect(enemyDefinitions.longbowman).toMatchObject({
+            gateDamage: 10,
+            leviathanDamage: 13,
+        });
+        expect(enemyDefinitions.penitent.gateDamage).toBe(13);
+    });
+
     it("Crusader i Templar zachowują priorytet Lewiatana nawet bez kontaktu Longbowmana", () => {
         expect(chooseEnemyObjective(
             "crusader", { x: 0, y: 0 }, { x: 1000, y: 1000 }, 80, { leviathanInContact: false },

@@ -27,6 +27,11 @@ export interface EnemyAttack {
     readonly target: EnemyObjective;
     readonly damage: number;
     readonly attackerId?: number;
+    readonly sourceKind?: "melee" | "ranged" | "projectile" | "zone" | "siege-impact";
+    readonly attackId?: string;
+    readonly role?: EnemyRole;
+    readonly phaseId?: string;
+    readonly groupKind?: string;
 }
 
 export interface TickDamage {

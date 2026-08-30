@@ -14,6 +14,22 @@ export type GateUpgradeId = typeof gateUpgradeIds[number];
 export type GateUpgradeRank = 1 | 2 | 3;
 export type GateUpgradeCategory = "damage" | "control" | "sustain";
 
+export const firstGateDraftDefensiveResponseIds = [
+    "soul_furnace",
+    "infernal_pulse",
+] as const satisfies readonly GateUpgradeId[];
+
+export type FirstGateDraftDefensiveResponseId = typeof firstGateDraftDefensiveResponseIds[number];
+
+const firstGateDraftDefensiveResponseIdSet: ReadonlySet<GateUpgradeId> =
+    new Set(firstGateDraftDefensiveResponseIds);
+
+export function isFirstGateDraftDefensiveResponse(
+    upgradeId: GateUpgradeId,
+): upgradeId is FirstGateDraftDefensiveResponseId {
+    return firstGateDraftDefensiveResponseIdSet.has(upgradeId);
+}
+
 interface GateRankParameters {
     readonly hellfire_moat: {
         readonly radius: number;

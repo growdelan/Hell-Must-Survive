@@ -2,10 +2,10 @@
 
 ## Cel
 
-- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; po `v0.5.0` błędne klasy celów i nieograniczone sprzężenia Devour pozwalają wybranym buildom jednocześnie dominować obrażenia, sustain i wzrost HP.
+- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; po zamknięciu PRD 005 rzeczywiste runy nadal nie pozwalają przypisać strat HP i presji do faz, fal, ról ani zdolności bez ręcznej analizy nagrania.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu, w którym trzy czyste ścieżki i trzy hybrydy zachowują odrębne koszty, żaden pojedynczy proc nie uruchamia nieograniczonej pętli mocy, końcowe fale eskalują przez skład, a Gabriel używa obu faz jako test buildu i ruchu.
-- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS oraz wskazane w PRD 005 nowe testy, trace, telemetria, eksport danych i ręczne bramki.
+- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu oraz lokalna diagnostyka rzeczywistych playtestów, która bez zmiany balansu rozdziela HP, presję, progresję i ekonomię według faz oraz źródeł.
+- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
 
 ## Zakres funkcjonalny
 
@@ -61,6 +61,24 @@
 - Bottomless Stomach działa co sześć Devours i ma cap bonusu `+120/+210/+300 max HP` zależny od rangi.
 - Szczegółowe wartości ścieżek, Corruption, Gate, fal, przeciwników i Gabriela określa [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 
+### Lokalna telemetria balansu PRD 006
+
+- Każdy zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski automatycznie tworzy wersjonowany artefakt w ignorowanym przez Git katalogu `.playtest/balance-runs/`.
+- Produkcyjny build statyczny nie zbiera ani nie wysyła danych; brak lokalnego collectora nie zmienia przebiegu gry.
+- Trace zachowuje aktywny czas, fazy i provenance spawnów, źródła obrażeń, jednosekundowe migawki HP i presji, Souls, progresję, Corruption oraz wkład fortyfikacji.
+- Każde dodatnie obrażenie zmieniające HP Lewiatana albo Wrót ma jawne źródło; `unknown` blokuje kompletność raportu, a bilans HP jest uzgadniany z tolerancją `0,01 HP`.
+- Run wygrany albo przegrany jest finalizowany automatycznie; run przerwany zachowuje ostatni spójny checkpoint i status `incomplete`.
+- Każdy run ma surowy `events.jsonl`, metadane oraz zwarte `summary.json`; narzędzie repozytoryjne waliduje pojedynczy run bez działającego serwera gry, a Codex porównuje małą zgodną serię bez dedykowanego comparatora.
+- PRD 006 nie zmienia żadnej wartości balansu. Strojenie po `6:00` jest osobnym zakresem wymagającym kilku porównywalnych artefaktów.
+- Pełny kontrakt danych i niezawodności określa [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md).
+
+### Kontrolowane strojenie M86
+
+- Zaakceptowane v4 zachowuje liczby v3: desktopowy limit `gateAttackers: 5` od `6:00` do `9:00`, `incomingGateDamageMultiplier: 0.18` i `longbowman.gateDamage: 10`.
+- Pierwszy Gate Draft zawiera damage, dokładnie jedną seedowaną odpowiedź `Soul Furnace`/`Infernal Pulse` oraz wildcard bez drugiej odpowiedzi; późniejsze drafty zachowują dotychczasową strukturę.
+- Formalna bramka potwierdziła, że obie odpowiedzi są bezpieczne, a odrzucenie ich pozostaje wykonalne z mniejszym marginesem. Wynik małej serii nie potwierdza pełnego balansu seedów, buildów ani profilu mobile.
+- Historia czterech iteracji i decyzja o promocji znajdują się w [`docs/archive/roadmap/prd-005-milestone-86.md`](docs/archive/roadmap/prd-005-milestone-86.md), a wartości jednostkowe w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+
 ## Architektura i przepływ danych
 
 - Plik `index.html` i konfiguracja npm znajdują się w katalogu głównym repozytorium.
@@ -83,6 +101,8 @@
 4. Na granicy fazy dyrektor przygotowuje przejście bez opening wave; `RunScene` rozstrzyga kolejkę `Gate Draft → Corruption selection → Awakens / Ascendant → Soul level-up → pozostałe powiadomienia` i dopiero po jej całkowitym opróżnieniu zatwierdza fazę oraz spawn.
 5. `RunSession` publikuje zdarzenia przez `GameEventMap`; `HudScene` tylko prezentuje snapshot i wysyła decyzje użytkownika.
 6. Po stanie końcowym tworzony jest niezmienny `RunResult` przekazywany do `ResultScene`.
+7. W lokalnym trybie deweloperskim `BalanceTelemetryRecorder` obserwuje jawne granice domeny i sceny, nie modyfikując `RunSession`, RNG ani aktywnego czasu.
+8. Asynchroniczny sink wysyła ograniczone partie do same-origin collectora Vite, który zapisuje JSONL i checkpoint; analyzer tworzy podsumowanie poza główną pętlą Phaser.
 
 ### Wewnętrzne kontrakty
 
@@ -102,13 +122,16 @@
 | `CrusadeIntensityProfile` | Parametry grup, fal otwierających i szczytowych, wag ról oraz tempa dla desktopu albo mobile. |
 | `RunBalanceProfile` | Nagrody Souls, krzywa poziomów i jawne mnożniki obrażeń produkcyjnego runu. |
 | `ProgressionTrace` | Wyłącznie deweloperski zapis czasów decyzji i transformacji używany w deterministycznej walidacji. |
+| `BalanceRunTraceV1` | Wersjonowane zdarzenia i jednosekundowe migawki rzeczywistego interaktywnego runu, odrębne od syntetycznego `ProgressionTrace`. |
+| `BalanceRunSummaryV1` | Zwarte agregaty faz, HP, źródeł obrażeń, presji, Souls, progresji i Gate wraz ze statusem kompletności. |
+| `BalanceTelemetrySink` | Fail-open granica między recorderem w grze a lokalnym collectorem; produkcja używa implementacji `Noop`. |
 | `CorruptionProgression` | Progi pokrycia, oczekujący wybór, specjalizacja, najwyższy etap i reguły `Hell Claims All`. |
 | `CorruptionSnapshot` | Bieżące i maksymalne pokrycie, etap, specjalizacja oraz aktywność lub tłumienie bonusu dla HUD-u. |
 | `CorruptionRunSummary` | Specjalizacja, najwyższy etap oraz końcowe i maksymalne pokrycie zapisane w wyniku runu. |
 | `RunSeed` | Produkcyjny seed korzenia, jego źródło i stabilne strumienie domenowe używane przez replay. |
 | `SoulLedger` | Wyprodukowana, zebrana, pozostająca i utracona wartość Souls z zerową utratą przez limit. |
 | `GateFortificationState` | Rangi dziewięciu fortyfikacji, liczba draftów i trwała flaga Ascension należące do bieżącego runu. |
-| `GateDraftPolicy` | Legalna oferta trzech różnych kart z gwarancją rozwoju, nowej karty, wildcardu i wykluczeniem Rank III. |
+| `GateDraftPolicy` | Pierwsza legalna oferta zawiera damage, jedną seedowaną odpowiedź Furnace/Pulse i wildcard bez drugiej odpowiedzi; później gwarantuje rozwój, nową kartę i wildcard, zawsze bez duplikatów i Rank III. |
 | `GatePhaseTransition` | Przygotowanie i zatwierdzenie zmiany fazy tak, aby Gate Draft poprzedzał dokładnie jedną opening wave. |
 | `GateRunSummary` | Rangi, damage, healing, absorpcja, kontrola, devour, czas Ascension i HP Wrót przy wejściu Gabriela zapisane w wyniku. |
 | `DevourBatch` | Jedna akcja pożarcia, jej źródło i faktycznie pożarte ofiary; efekty per victim nie mogą zwielokrotnić efektu per batch. |
@@ -125,7 +148,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Przeciwnicy kierują się bezpośrednio do celu zgodnie z rolą; ograniczona separacja zapobiega pełnemu nakładaniu bez kosztownej symulacji tłumu.
 - Siedem ludzkich ról używa bazowej szerokości prezentacji 56 px, czyli około połowy wysokości bazowego Lewiatana, przy niezmienionych indywidualnych hitboxach; Gabriel i machina oblężnicza zachowują odrębne, większe kontrakty rozmiaru.
 - Wrota używają prezentacji i prostokątnego korpusu `300×300`, ośmiu miejsc ataku wokół obwodu oraz bazowych 650 HP.
-- Presja do Inquisition narasta przez mniejsze, rozdzielone grupy i zachowaną rampę napastników Wrót: First Crusade ma opening `4/3`, grupy `2–3/1–2` i interwały `3,5–4,2/3,7–4,4 s`, a Consecrated Host opening `5/4`, grupy `2–3` i interwały `2,8–3,4/3,2–3,8 s` na desktop/mobile. Limit napastników rośnie od `2` do `5/4`; od `6:00` wracają niezmienione profile faz.
+- Presja do Inquisition narasta przez mniejsze, rozdzielone grupy i zachowaną rampę napastników Wrót: First Crusade ma opening `4/3`, grupy `2–3/1–2` i interwały `3,5–4,2/3,7–4,4 s`, a Consecrated Host opening `5/4`, grupy `2–3` i interwały `2,8–3,4/3,2–3,8 s` na desktop/mobile. Limit napastników rośnie od `2` do `5/4`; M86 utrzymuje limit `5` dla obu profili od `6:00` do `9:00` i skaluje otrzymywane obrażenia Wrót przez `0.18`, bez zmiany parametrów faz.
 - Dyrektor krucjaty generuje seedowane regularne grupy, fale otwierające i trzy fale szczytowe `The Last Crusade`; P0 dodaje przejście 6:00–6:30, limity ról i fazowe limity atakujących Wrota, a intensywność i wagi zależą od profilu desktop/mobile.
 - Longbowman, Priest, Exorcist, Paladin i machina używają typowanych, telegrafowanych zdolności dystansowych lub obszarowych; pierwszy cooldown jest seedowany, starty tej samej roli są rozszczepiane przez scheduler, spowolnienia nie mnożą się, a pociski i strefy są poolowane.
 - Leviathan jest kontenerem modułów wizualnych. Jego logiczny hitbox i statystyki nie rosną automatycznie ze skalą grafiki.
@@ -167,7 +190,7 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Parametr URL seeda, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV`; produkcyjny przepływ losuje root seed, pokazuje go w wyniku i pozwala powtórzyć go bez URL.
 - Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
 - Deweloperski parametr `measureGatePerformance=1` uruchamia 30-sekundowy pomiar reprezentatywnej końcówki z Gabrielem, co najmniej 90% Corruption i czterema aktywnymi fortyfikacjami; raport `M59_PERF` używa celu 60 FPS desktop albo 30 FPS mobile.
-- Projekt nie zbiera telemetrii, nie używa backendu ani nie zapisuje lub eksportuje danych runów. PRD 004 utrzymuje wyłącznie nietrwałe statystyki potrzebne do lokalnego `GateRunSummary` i ekranu wyniku, a PRD 005 nie rozszerza tego zakresu.
+- Projekt nie zbiera telemetrii publicznych graczy i nie używa zewnętrznego backendu. PRD 006 wprowadza wyłącznie lokalny, deweloperski collector artefaktów prawdziwych runów; produkcyjny build pozostaje statyczny i bez trwałego zapisu.
 
 ## Decyzje techniczne
 
@@ -175,9 +198,11 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 
 - TypeScript, Phaser 3, Vite i npm pozostają jedynym stosem aplikacji.
 - `RunSession` i typowane definicje danych są oddzielone od scen Phaser; gameplay używa seedowanych, izolowanych strumieni RNG.
-- Projekt używa Arcade Physics, poolingu i profili desktop/mobile, bez backendu, telemetrii ani trwałego zapisu runów.
+- Projekt używa Arcade Physics, poolingu i profili desktop/mobile; PRD 006 dopuszcza wyłącznie lokalny zapis runów przez deweloperski plugin Vite, bez zmiany statycznego artefaktu produkcyjnego.
 - Gate Fortifications mają osobny stan i domenę RNG, a przejścia faz respektują kolejkę modali.
 - M80 łagodzi pierwsze sześć minut danymi spawnów, zachowując rampę napastników Wrót.
+- Realne runy używają osobnego, wersjonowanego `BalanceRunTraceV1`; lokalny analyzer TypeScript jest uruchamiany przez dev dependency `tsx`, a format nie zależy od biblioteki walidacyjnej runtime.
+- M86 zachowuje zasadę jednej spójnej zmiany na iterację: po liczbowym v3 kandydat v4 nie stroi obrażeń ani fortyfikacji, lecz w izolowanym streamie `gate` wybiera dokładnie jedną z dwóch oznaczonych odpowiedzi defensywnych pierwszego draftu i wymaga osobnego `balanceRevision` oraz zgodnej kohorty obu wariantów.
 
 ## Dokumenty szczegółowe
 
@@ -189,6 +214,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakty uczciwego rebalansu P0 PRD 003: [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md)
 - Kontrakty Gate Fortifications PRD 004: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md)
 - Kontrakty Game Balance PRD 005: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md)
+- Kontrakt lokalnej telemetrii balansu PRD 006: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
 - Rejestr aktualnych decyzji technicznych: [`docs/decisions/001-technical-decisions.md`](docs/decisions/001-technical-decisions.md)
@@ -215,6 +241,8 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - PRD 004 wymaga testów deterministycznych ofert, izolacji RNG, pojedynczej opening wave po opróżnieniu kolejki każdego z czterech draftów, wszystkich rang i immunitetów dziewięciu runtime'ów, trwałego Ascension przy 90% oraz smoke desktop/mobile i ekranu wyniku.
 - PRD 005 wymaga wyłącznie istniejącej walidacji `./scripts/verify.sh` oraz review zakresu względem kontraktu; wskazane w analizie nowe testy, trace, telemetria i ręczne bramki nie należą do planu.
 - Milestone 80 rozszerza istniejące testy profili dyrektora i resolvera limitów; ręczna bramka użytkownika przeszła w 4/4 runach do `6:00`, z potwierdzonym tempem upgrade'ów, okresowym czyszczeniem ekranu i aktywną obroną Wrót.
+- PRD 006 wymaga wersjonowanego schematu, odzyskiwalnego lokalnego zapisu, pełnej atrybucji obrażeń podstawowych celów, uzgodnienia HP/Souls/Gate, testu neutralności RNG i walidacji jednego runu. Ręczna bramka M85 została zaakceptowana na sześciu ukończonych runach; dedykowany comparator nie jest wymagany.
+- M86 v4 przeszło test dokładnie jednej seedowanej odpowiedzi `Soul Furnace`/`Infernal Pulse` w pierwszym drafcie, wykluczenia drugiej z wildcardu, niezmienności późniejszych draftów i wartości v3, rewizję `prd-005-m86-v4`, pełne `./scripts/verify.sh`, review oraz formalną bramkę sześciu zgodnych runów bez `unknown`.
 
 ## Otwarte decyzje i TODO
 
@@ -222,6 +250,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
 - Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.
 - TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
+- TODO po pierwszej serii PRD 006: na podstawie rzeczywistego rozmiaru artefaktów zdecydować o retencji, kompresji i ewentualnych notatkach użytkownika; pierwsza wersja niczego nie usuwa automatycznie.
 
 ## Zasady ewolucji
 
@@ -233,5 +262,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-29.
-- Aktualny zakres obowiązywania: wydanie `v0.6.0` obejmujące PRD 000–005 i ukończone Milestone'y 0–80.
+- Ostatnia aktualizacja: 2026-08-30.
+- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące PRD 000–005 i ukończone Milestone'y 0–86, w tym zaakceptowane strojenie presji na Wrota i pierwszy Gate Draft v4.

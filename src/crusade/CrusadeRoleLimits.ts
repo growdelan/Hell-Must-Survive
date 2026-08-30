@@ -49,12 +49,12 @@ const pressurePhases: readonly PressurePhase[] = [
     },
     {
         startTimeMs: 360_000,
-        desktop: { roles: roleLimits(2, 2, 0, 0), gateAttackers: 6 },
+        desktop: { roles: roleLimits(2, 2, 0, 0), gateAttackers: 5 },
         mobile: { roles: roleLimits(1, 1, 0, 0), gateAttackers: 5 },
     },
     {
         startTimeMs: 390_000,
-        desktop: { roles: roleLimits(3, 3, 0, 0), gateAttackers: 6 },
+        desktop: { roles: roleLimits(3, 3, 0, 0), gateAttackers: 5 },
         mobile: { roles: roleLimits(2, 2, 0, 0), gateAttackers: 5 },
     },
     {
@@ -137,7 +137,11 @@ export function resolveLimitedSpawnRequests<T extends Readonly<{ role: EnemyRole
         profileId,
         bypass,
     );
-    return requests.map((request, index) => ({ ...request, role: roles[index]! }));
+    return requests.map((request, index) => ({
+        ...request,
+        plannedRole: request.role,
+        role: roles[index]!,
+    }));
 }
 
 function isLimitedEnemyRole(role: EnemyRole): role is LimitedEnemyRole {

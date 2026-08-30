@@ -11,7 +11,7 @@ export const playtestBalanceProfile: RunBalanceProfile = Object.freeze({
     firstLevelSouls: 65,
     levelSoulGrowth: 28,
     incomingLeviathanDamageMultiplier: 0.16,
-    incomingGateDamageMultiplier: 0.22,
+    incomingGateDamageMultiplier: 0.18,
 });
 
 export function scaleSoulsReward(baseSouls: number, multiplier: number): number {
