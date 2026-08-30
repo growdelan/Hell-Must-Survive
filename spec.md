@@ -163,4 +163,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-30.
-- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące ukończone Milestone'y 0–103 oraz planowane M104–M106 przyrostu PRD 007.
+- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące ukończone Milestone'y 0–105 oraz planowany M106 przyrostu PRD 007.
