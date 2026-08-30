@@ -146,7 +146,7 @@ Wybór celu używa dystansu od obrysu Bramy zamiast od jej środka. Zasięgi R1/
 
 ### Pierwszy Gate Draft
 
-Definicje kart otrzymują tag `damage`, `control` albo `sustain`. Pierwszy draft zawiera jedną kartę `damage`, jedną `control` lub `sustain` oraz jeden wildcard z pozostałej legalnej puli. Kolejne drafty zachowują układ owned/new/wildcard. Soul Furnace nie jest gwarantowany.
+Definicje kart otrzymują tag `damage`, `control` albo `sustain`. Pierwszy draft zawiera jedną kartę `damage`, dokładnie jedną seedowaną odpowiedź `Soul Furnace`/`Infernal Pulse` oraz jeden wildcard bez drugiej odpowiedzi. `Soul Furnace` nie jest gwarantowane, a kolejne drafty zachowują układ owned/new/wildcard.
 
 ## Oferty i ekonomia Souls
 
@@ -222,21 +222,46 @@ Kandydat v3 zachowuje `gateAttackers: 5` i `incomingGateDamageMultiplier: 0.18`,
 
 Statyczne przeliczenie faktycznych hitów v2 przy niezmienionych czasach i zachowaniu przeciwników daje medianę HP Wrót przy `6:00` około `332,04` oraz medianę DPS Inquisition około `2,915`, czyli `15,2%` poniżej v2 i `15,0%` poniżej v1. Jest to uzasadnienie parametru, nie prognoza wyniku runów: dłuższe życie Wrót zmienia późniejszą liczbę przeciwników, leczenie i decyzje gracza.
 
-### Bramka promocji kandydata v3
+### Wynik kandydata v3
 
-Bramka używa czterech nowych ukończonych runów desktop bez wymogu wskazanych, unikalnych ani powtarzanych seedów. `metadata.json` muszą potwierdzać jeden fingerprint oraz zgodne schema/profile/`balanceRevision`, a walidacja ma dać pełne uzgodnienie i zero `unknown`. `summary.json` służą do porównania HP, DPS i wyniku, natomiast limit napastników jest weryfikowany ze snapshotów `events.jsonl` w aktywnym czasie `360–540 s`.
+Pięć ukończonych runów v3 używa profilu desktop, rewizji `prd-005-m86-v3` i fingerprintu `8e8307167ff6305b`; walidacja każdego daje zero błędów, obcięcia, luk i `unknown`. Dwa dalsze artefakty v3 są przerwane przed pierwszym albo drugim Gate Draftem i nie wchodzą do agregatów.
 
-Kandydat może zostać uznany za przyjęty, gdy jednocześnie:
+| Run | HP Wrót przy `6:00` | Wynik i czas | Obrażenia Wrót/s w Inquisition | Pierwszy Soul Furnace |
+| --- | ---: | --- | ---: | --- |
+| `20260830043403722-007be8r` | `206,84` | Wrota, `6:54,0` | `3,579` | brak |
+| `20260830044311141-1cpckcf` | `581,70` | Lewiatan, `12:26,0`; Wrota `511,72 HP` | `1,003` | `3:00` |
+| `20260830050159899-0ae5jir` | `248,78` | Wrota, `7:17,5` | `3,211` | brak |
+| `20260830051707167-1m1b9fx` | `469,10` | Wrota, `9:23,2` | `2,347` | `9:00` |
+| `20260830052946792-0fs7p05` | `475,04` | Wrota, `10:14,5` | `2,124` | `6:00` |
 
-- mediana HP Wrót na wejściu do Inquisition jest wyższa niż v2 `307,74 HP`, a raport pokazuje wartości jednostkowe, medianę i zakres;
-- maksymalna liczba przypisanych napastników Wrót w snapshotach Inquisition wynosi `5`;
-- mediana obrażeń Wrót na sekundę tej fazy spada o `10–25%` względem v2 `3,439 HP/s`;
-- żaden z czterech runów nie kończy się przed `6:00`;
-- co najmniej `2/4` runów dociera do `9:00` z żywymi Wrotami;
-- najwyżej `1/4` runów kończy się śmiercią Lewiatana przed `9:00`;
-- raport pokazuje DPS i czas końca każdego runu oraz medianę i zakres osobno dla v2 i v3.
+Pierwsze cztery ukończone runy spełniły wcześniejszą kierunkową bramkę: mediana HP przy `6:00` wyniosła `358,94`, mediana DPS `2,779`, czyli `19,2%` poniżej v2, maksimum `assignedToGate` w `[360, 540 s)` wyniosło `5`, żaden run nie skończył się przed `6:00`, a `2/4` dotarły do `9:00` z żywymi Wrotami. Pełne pięć ma medianę HP `469,10`, medianę DPS `2,347`, medianę końca `9:23`, `3/5` runów docierających do `9:00` i zero zwycięstw.
 
-Niespełnienie bramki nie upoważnia do automatycznej zmiany kolejnego parametru. Następna decyzja ma rozstrzygnąć, czy pozostała presja wynika z buildów bez sustainu Wrót, napływu grup, innego konkretnego ataku albo przeniesienia zagrożenia na Lewiatana.
+Wczesne `Soul Furnace` jest silniej związane z przeżyciem Wrót niż pozostałe wybory: oba runy z Furnace przy `3:00` — zwycięski v2 i najdłuższy v3 — utrzymały Wrota do końca, podczas gdy późniejsze Furnace tylko stopniowo wydłużało run, a oba runy bez tej karty zakończyły się przed `7:18`. Jednocześnie wymaganie Hellspawn przeciw dystansowej presji oraz późnego sustainu Lewiatana pozostaje zamierzonym kosztem świadomego buildu. Kolejna iteracja nie może więc gwarantować Furnace ani usuwać tych dwóch wymagań.
+
+### Kandydat v4 — losowa odpowiedź defensywna pierwszego Gate Draftu
+
+V4 zachowuje wszystkie liczby v3. Pierwszy Gate Draft ma trzy różne karty:
+
+1. jedną legalną kartę `damage`;
+2. dokładnie jedną seedowaną odpowiedź defensywną: `Soul Furnace` albo `Infernal Pulse`;
+3. jeden wildcard z pozostałej legalnej puli, z wykluczeniem niewylosowanej odpowiedzi defensywnej.
+
+Oba warianty korzystają wyłącznie ze streamu `gate`. `Soul Furnace` nie jest gwarantowane; `Chains of Damnation` zachowuje kategorię `control` i może pojawić się jako wildcard, lecz nie zajmuje dedykowanego slotu odpowiedzi defensywnej. Późniejsze drafty zachowują dotychczasowy układ owned/new/wildcard i mogą normalnie oferować niewylosowaną wcześniej kartę. Kandydat używa `balanceRevision: prd-005-m86-v4`.
+
+V4 nie zmienia cooldownu, zasięgu, obrażeń ani knockbacku `Infernal Pulse`, leczenia lub Ward `Soul Furnace`, zachowania `Chains of Damnation`, parametrów pozostałych fortyfikacji, bazowej naprawy Wrót, przeciwników, spawnów, progresji, buildów ani profilu mobile.
+
+### Bramka promocji kandydata v4
+
+Bramka używa sześciu nowych ukończonych runów desktop bez wymogu wskazanych, unikalnych ani powtarzanych seedów. Dwa runy wybierają oferowane `Soul Furnace`, dwa oferowane `Infernal Pulse`, a dwa świadomie odrzucają odpowiedź defensywną: jeden wybiera kartę ze slotu `damage`, drugi wildcard. Runy kontrolne obejmują po jednym drafcie z oferowanym Furnace i Pulse. Wszystkie artefakty muszą mieć jeden fingerprint, zgodne schema/profile/revision, pełne uzgodnienie HP/Souls/Gate i zero `unknown`.
+
+Kandydat może zostać przyjęty, gdy:
+
+- testy seedowane pokazują oba warianty, dokładnie jedną odpowiedź defensywną, brak duplikatów, wykluczenie drugiej odpowiedzi z wildcardu i niezmienione późniejsze drafty;
+- wartości v3 pozostają niezmienione, w tym `longbowman.gateDamage: 10`, `incomingGateDamageMultiplier: 0.18` i desktopowy limit pięciu napastników w `[360, 540 s)`;
+- żaden z sześciu runów nie kończy się przed `6:00`, w każdej gałęzi z wybraną odpowiedzią co najmniej `1/2` dociera do `9:00` z żywymi Wrotami, a ten sam próg osiąga co najmniej `1/2` runów kontrolnych;
+- raport pokazuje osobno dla Pulse, Furnace i odrzuconej odpowiedzi: wybraną kartę i jej slot, HP Wrót przy `6:00` i `9:00`, DPS Inquisition, czas i przyczynę końca, maksimum `assignedToGate`, wkład wybranej fortyfikacji, maksymalną populację, Souls wyprodukowane/zebrane/pozostałe oraz build Lewiatana.
+
+Jeżeli gałąź Pulse nie spełnia bramki albo oba runy kontrolne pokażą, że odrzucenie odpowiedzi oznacza obowiązkową wczesną porażkę, v4 nie zostaje promowane i nie uruchamia automatycznie zmiany parametrów karty, bazowej naprawy Wrót ani kolejnego nerfa obrażeń. Wynik stanowi wejście do osobnej decyzji o najmniejszym kolejnym kandydacie.
 
 ## Końcowe fale
 

@@ -1,6 +1,7 @@
 import type { GateFortificationSnapshot } from "../run/GateFortificationState";
 import {
     gateUpgrades,
+    isFirstGateDraftDefensiveResponse,
     type AnyGateUpgradeDefinition,
     type GateUpgradeCategory,
     type GateUpgradeId,
@@ -41,10 +42,10 @@ export function createGateDraftOffer(
     if (snapshot.draftsCompleted === 0) {
         const selected: AnyGateUpgradeDefinition[] = [];
         addCandidate(selected, newCandidates.filter(({ category }) => category === "damage"));
-        addCandidate(selected, newCandidates.filter(({ category }) => category === "control" || category === "sustain"));
+        addCandidate(selected, newCandidates.filter(({ id }) => isFirstGateDraftDefensiveResponse(id)));
         while (selected.length < 3) {
             const previousLength = selected.length;
-            addCandidate(selected, newCandidates);
+            addCandidate(selected, newCandidates.filter(({ id }) => !isFirstGateDraftDefensiveResponse(id)));
             if (selected.length === previousLength) {
                 break;
             }

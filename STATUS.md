@@ -4,16 +4,17 @@
 
 - Wydanie `v0.6.0` obejmuje ukończone PRD 000–005 i Milestone'y 0–80; M81–M85 dostarczyły oraz zaakceptowały lokalną telemetrię balansu.
 - Lokalny dev server automatycznie zapisuje interaktywne runy do `.playtest/balance-runs/`, finalizuje `summary.json`, a `npm run balance:analyze -- <katalog-runu>` waliduje pojedynczy artefakt bez uruchamiania gry.
-- Milestone 86 pozostaje `in_progress`. V1 ograniczył desktopowy `gateAttackers` do `5`, v2 zmniejszył wspólny `incomingGateDamageMultiplier 0.22 → 0.18`, a v3 ogranicza `longbowman.gateDamage 13 → 10` przy niezmienionych obrażeniach przeciw Lewiatanowi.
-- Użytkownik zrezygnował z powtarzania wskazanych seedów. Ręczne bramki kolejnych kandydatów używają czterech nowych, wewnętrznie zgodnych runów desktop bez wymogu konkretnych lub unikalnych seedów.
+- Milestone 86 pozostaje `in_progress`. V1 ograniczył desktopowy `gateAttackers` do `5`, v2 zmniejszył `incomingGateDamageMultiplier 0.22 → 0.18`, a v3 ograniczył `longbowman.gateDamage 13 → 10` i przeszedł kierunkową bramkę czterech runów.
+- M86 v4 jest zaimplementowane i zwalidowane technicznie. Pierwszy Gate Draft zawiera damage, dokładnie jedną seedowaną odpowiedź `Soul Furnace`/`Infernal Pulse` i wildcard bez drugiej odpowiedzi; późniejsze drafty pozostają bez zmian, a rewizja telemetrii to `prd-005-m86-v4`.
+- Bramka v4 obejmuje sześć runów: po dwa z wybranym Furnace i Pulse oraz dwa kontrolne odrzucające odpowiedź na rzecz damage i wildcardu. Dzięki temu oferta nie zostanie uznana za rozwiązanie, jeżeli odpowiedź okaże się obowiązkowym podatkiem za przeżycie.
 
-## Wynik kohorty v2
+## Wynik v3 i podstawa v4
 
-- Cztery ukończone runy v2 mają fingerprint `cdd676df973b654b`, rewizję `prd-005-m86-v2`, profil desktop i seed `1739911113`; wszystkie przechodzą walidację bez błędów, luk, obcięcia i `unknown`.
-- V2 poprawił medianę HP Wrót przy `6:00` z `246,74` do `307,74` (`+24,7%`), medianę końca z `7:10,8` do `7:43,9` i dał pierwsze zwycięstwo.
-- Mediana DPS Wrót w Inquisition nie spadła: `3,428 → 3,439 HP/s`; tylko `1/4` runów dotarł do `9:00`, a pozostałe trzy zakończyły się zniszczeniem Wrót.
-- Limit pięciu napastników działa. Longbowmani odpowiadają za około `66%` obrażeń Wrót w Inquisition, dlatego v3 zmienia tę rolę zamiast ponownie osłabiać wszystkie źródła obrażeń.
-- Statyczne przeliczenie hitów v2 dla `longbowman.gateDamage: 10` daje medianę HP przy `6:00` około `332,04` i medianę DPS Inquisition około `2,915`, czyli `15,2%` poniżej v2. Projekcja nie zastępuje realnych runów.
+- Pięć ukończonych runów v3 ma fingerprint `8e8307167ff6305b`, rewizję `prd-005-m86-v3` i profil desktop; wszystkie przechodzą walidację bez błędów, luk, obcięcia i `unknown`. Dwa dalsze artefakty są przerwane i nie wchodzą do agregatów.
+- Pierwsze cztery ukończone runy spełniły kierunkową bramkę: mediana HP Wrót przy `6:00` wyniosła `358,94`, mediana DPS Inquisition `2,779` (`-19,2%` wobec v2), `2/4` dotarły do `9:00`, a maksimum `assignedToGate` w `[360, 540 s)` wyniosło `5`.
+- Wszystkie pięć runów v3 zakończyło się porażką: cztery przez Wrota i jeden przez Lewiatana. Mediana końca wyniosła `9:23`, a `3/5` dotarły do `9:00` z żywymi Wrotami.
+- Wczesne `Soul Furnace` porządkuje wynik silniej niż pozostałe fortyfikacje: wybór przy `3:00` dał zwycięstwo v2 albo bezpieczne Wrota do śmierci Lewiatana przy `12:26`; wybór przy `6:00` zakończył się przy `10:14`, przy `9:00` przy `9:23`, a dwa runy bez Furnace skończyły się przy `6:54` i `7:17`.
+- Użytkownik potwierdził, że Hellspawn jako odpowiedź na dystansową presję i późny sustain Lewiatana są pożądanymi wymaganiami buildu. Problemem jest obowiązkowość jednej losowej karty Gate, nie sam wymóg świadomego zabezpieczenia słabości.
 
 ## Ostatnia istotna walidacja
 
@@ -22,20 +23,25 @@
 - 2026-08-29: ponowna walidacja CLI wszystkich czterech artefaktów v2 przeszła z pełnym uzgodnieniem HP, Souls i Gate oraz zerem `unknown`.
 - 2026-08-29: celowane testy v3 `Combat`, `BalanceProfile`, `CrusadeRoleLimits` i `CrusadeDirector` przeszły `55/55`; pełne `./scripts/verify.sh` przeszło — 66 plików, 537 testów, oba typechecki i build produkcyjny.
 - 2026-08-29: niezależne review całego diffu v3 zakończyło się `APPROVED`, bez findings krytycznych, ważnych ani drobnych.
+- 2026-08-30: ręczna analiza pięciu ukończonych i dwóch przerwanych artefaktów v3 potwierdziła kierunkowe przejście bramki v3, brak zwycięstw oraz zależność wyniku od czasu uzyskania `Soul Furnace`.
+- 2026-08-30: plan v4 przeszedł kontrolę rozmiaru kontekstu; kod i walidacja aplikacji nie były uruchamiane ani zmieniane.
+- 2026-08-30: po implementacji v4 celowane testy `GateDraft`, `Combat`, `BalanceProfile` i `CrusadeRoleLimits` przeszły `35/35`; pełne `./scripts/verify.sh` przeszło — 66 plików, 537 testów, oba typechecki i build produkcyjny.
+- 2026-08-30: review v4 zakończyło się `APPROVED` bez problemów blokujących; jedyna drobna niespójność ogólnego opisu pierwszego Gate Draftu została poprawiona.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera technicznego. M86 wymaga jeszcze ręcznej bramki czterech nowych runów.
-- Wszystkie runy v2 mają jeden seed i różne decyzje progresji, więc pokazują wrażliwość na build i sposób gry, a nie rozrzut trudności seedów.
-- Dwa runy bez Soul Furnace weszły w Inquisition tylko z `170,30` i `203,06 HP`; v3 może nie usunąć zależności od przepustowości buildu lub sustainu Wrót.
-- Korekta Longbowmana działa także po `9:00` i na mobile. Desktopowa bramka nie potwierdzi pełnego balansu późnych faz ani profilu mobile.
+- Brak blokera technicznego; przed promocją v4 pozostaje sześć ręcznych runów desktop.
+- `Infernal Pulse` nie ma jeszcze danych jako pierwszy wybór przy `3:00`; zmiana puli może jedynie ujawnić, że obecne wartości Pulse są zbyt słabe. Nie uruchamia to automatycznie jego buffa.
+- `Chains of Damnation` pozostaje kartą kontroli i legalnym wildcardem, ale nie jest traktowane jako samodzielna odpowiedź defensywna pierwszego draftu; jego zachowanie i wartości pozostają poza v4.
+- Mała, niesparowana próbka miesza wpływ seedów, buildów i sposobu gry. Desktopowa bramka nie potwierdza profilu mobile ani pełnego balansu późnych faz.
+- Jeśli oba runy kontrolne odrzucające odpowiedź defensywną przegrają przed `9:00`, v4 nie rozwiązuje problemu pozornego wyboru i nie może zostać promowane bez osobnej decyzji.
 
 ## Następny krok
 
-Rozegrać cztery nowe zwykłe runy desktop bez przyspieszenia i bez wymogu konkretnych seedów, a następnie porównać je z kohortą v2 według bramki M86.
+Rozegrać sześć zwykłych runów desktop zgodnie z macierzą w `ROADMAP.md`, a następnie zwalidować i porównać ich artefakty.
 
 ## Handoff
 
 - Aktywny plan i kryteria M86: [`ROADMAP.md`](ROADMAP.md).
-- Kontrakt balansu i raport v1/v2: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+- Kontrakt balansu i plan v4: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 - Kontrakt telemetrii: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md).

@@ -78,9 +78,11 @@
 - Pełnej szóstki nie wolno scalać w jedną kohortę porównawczą, ponieważ dwa starsze runy mają inny fingerprint źródeł. Kolejne iteracje używają osobnych, wewnętrznie zgodnych kohort i raportują wartości jednostkowe, medianę oraz zakres bez wymogu powtarzania seedów.
 - Kandydat M86 v1 utrzymał desktopowy limit `gateAttackers: 5` od `6:00` do `9:00`, lecz cztery niesparowane runy zakończyły się zniszczeniem Wrót i nie wykazały spadku mediany obrażeń.
 - Kandydat M86 v2 zachował limit `5` oraz zmienił `incomingGateDamageMultiplier: 0.22 → 0.18`. Cztery runy poprawiły medianę HP Wrót przy `6:00` o `24,7%` i dały pierwsze zwycięstwo, lecz mediana DPS Inquisition pozostała bez poprawy, a tylko `1/4` dotarł do `9:00`.
-- Kandydat M86 v3 zachowuje mnożnik `0.18`, zmienia wyłącznie bazowe obrażenia Longbowmana przeciw Wrotom `13 → 10`, nie zmienia jego obrażeń przeciw Lewiatanowi i używa `balanceRevision: prd-005-m86-v3`.
-- V3 jest przyjmowany dopiero po ręcznej bramce czterech nowych ukończonych runów desktop, opisanej w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md); seedy nie muszą być wskazane, unikalne ani powtarzane.
-- Wynik tej małej serii jest dowodem kierunkowym, nie potwierdzeniem pełnego balansu wszystkich seedów, buildów ani profilu mobile. Kolejne strojenie wymaga osobnej decyzji.
+- Kandydat M86 v3 zachował mnożnik `0.18`, zmienił wyłącznie bazowe obrażenia Longbowmana przeciw Wrotom `13 → 10` i przeszedł kierunkową bramkę pierwszych czterech ukończonych runów: mediana HP przy `6:00` wyniosła `358,94`, DPS Inquisition `2,779` (`-19,2%` wobec v2), a `2/4` dotarły do `9:00`.
+- Pełne pięć ukończonych runów v3 nie dało zwycięstwa: cztery zakończyły się zniszczeniem Wrót, a jeden śmiercią Lewiatana. Czas pierwszego wyboru `Soul Furnace` porządkował długość runów silniej niż pozostałe fortyfikacje, co wskazuje na obowiązkową kartę zamiast równorzędnych strategii Gate.
+- M86 v4 zachowuje wszystkie liczby v3 i losowość `Soul Furnace`. Pierwszy Gate Draft ma zawierać dokładnie jedną seedowaną odpowiedź defensywną — `Soul Furnace` albo `Infernal Pulse` — jedną kartę damage i jeden wildcard bez drugiej odpowiedzi defensywnej; `Chains of Damnation` pozostaje legalnym wildcardem, a późniejsze drafty nie zmieniają struktury. Odpowiedź ma być bezpieczną opcją, nie obowiązkowym podatkiem: bramka obejmuje także świadome wybory damage i wildcardu zamiast oferowanej odpowiedzi.
+- V4 nie zmienia parametrów Pulse ani Furnace. Osobna sześciorunowa bramka obejmuje po dwa wybrane warianty i dwa kontrolne odrzucenia odpowiedzi; ma rozstrzygnąć, czy obecny Pulse jest realną alternatywą i czy pozostałe karty zachowują sens pierwszego wyboru. Negatywny wynik wymaga nowej decyzji i nie uruchamia automatycznego buffa.
+- Wynik małej serii pozostaje dowodem kierunkowym, nie potwierdzeniem pełnego balansu wszystkich seedów, buildów ani profilu mobile.
 - M85 został zamknięty po ręcznej analizie sześciu ukończonych runów; planowany comparator wielu artefaktów nie został zaimplementowany i pozostaje poza zakresem, dopóki ręczny workflow jest wystarczający.
 
 ## Architektura i przepływ danych
@@ -135,7 +137,7 @@
 | `RunSeed` | Produkcyjny seed korzenia, jego źródło i stabilne strumienie domenowe używane przez replay. |
 | `SoulLedger` | Wyprodukowana, zebrana, pozostająca i utracona wartość Souls z zerową utratą przez limit. |
 | `GateFortificationState` | Rangi dziewięciu fortyfikacji, liczba draftów i trwała flaga Ascension należące do bieżącego runu. |
-| `GateDraftPolicy` | Legalna oferta trzech różnych kart z gwarancją rozwoju, nowej karty, wildcardu i wykluczeniem Rank III. |
+| `GateDraftPolicy` | Pierwsza legalna oferta zawiera damage, jedną seedowaną odpowiedź Furnace/Pulse i wildcard bez drugiej odpowiedzi; później gwarantuje rozwój, nową kartę i wildcard, zawsze bez duplikatów i Rank III. |
 | `GatePhaseTransition` | Przygotowanie i zatwierdzenie zmiany fazy tak, aby Gate Draft poprzedzał dokładnie jedną opening wave. |
 | `GateRunSummary` | Rangi, damage, healing, absorpcja, kontrola, devour, czas Ascension i HP Wrót przy wejściu Gabriela zapisane w wyniku. |
 | `DevourBatch` | Jedna akcja pożarcia, jej źródło i faktycznie pożarte ofiary; efekty per victim nie mogą zwielokrotnić efektu per batch. |
@@ -206,7 +208,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - Gate Fortifications mają osobny stan i domenę RNG, a przejścia faz respektują kolejkę modali.
 - M80 łagodzi pierwsze sześć minut danymi spawnów, zachowując rampę napastników Wrót.
 - Realne runy używają osobnego, wersjonowanego `BalanceRunTraceV1`; lokalny analyzer TypeScript jest uruchamiany przez dev dependency `tsx`, a format nie zależy od biblioteki walidacyjnej runtime.
-- M86 zachowuje zasadę jednej dodatkowej zmiany na iterację: po częściowej poprawie wspólnego mnożnika v2 kandydat v3 utrzymuje cap `5` i mnożnik `0.18`, zmienia wyłącznie obrażenia Longbowmana przeciw Wrotom oraz wymaga nowego `balanceRevision` i osobnej zgodnej kohorty przed promocją.
+- M86 zachowuje zasadę jednej spójnej zmiany na iterację: po liczbowym v3 kandydat v4 nie stroi obrażeń ani fortyfikacji, lecz w izolowanym streamie `gate` wybiera dokładnie jedną z dwóch oznaczonych odpowiedzi defensywnych pierwszego draftu i wymaga osobnego `balanceRevision` oraz zgodnej kohorty obu wariantów.
 
 ## Dokumenty szczegółowe
 
@@ -246,7 +248,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - PRD 005 wymaga wyłącznie istniejącej walidacji `./scripts/verify.sh` oraz review zakresu względem kontraktu; wskazane w analizie nowe testy, trace, telemetria i ręczne bramki nie należą do planu.
 - Milestone 80 rozszerza istniejące testy profili dyrektora i resolvera limitów; ręczna bramka użytkownika przeszła w 4/4 runach do `6:00`, z potwierdzonym tempem upgrade'ów, okresowym czyszczeniem ekranu i aktywną obroną Wrót.
 - PRD 006 wymaga wersjonowanego schematu, odzyskiwalnego lokalnego zapisu, pełnej atrybucji obrażeń podstawowych celów, uzgodnienia HP/Souls/Gate, testu neutralności RNG i walidacji jednego runu. Ręczna bramka M85 została zaakceptowana na sześciu ukończonych runach; dedykowany comparator nie jest wymagany.
-- M86 wymaga dokładnego testu granic `gateAttackers`, wartości obu mnożników obrażeń, obrażeń Longbowmana przeciw obu celom, niezmienności profili krucjaty, nowej rewizji balansu, pełnego `./scripts/verify.sh` oraz czterech zgodnych runów bez `unknown`. Bramka v3 porównuje HP Wrót na wejściu do Inquisition i DPS tej fazy z kohortą v2, odczytuje spójność z `metadata.json` oraz fazowe maksimum napastników ze snapshotów `events.jsonl`; nie wymaga powtarzania seedów.
+- M86 v4 wymaga testu dokładnie jednej seedowanej odpowiedzi `Soul Furnace`/`Infernal Pulse` w pierwszym drafcie, wykluczenia drugiej z wildcardu, niezmienności późniejszych draftów i wartości v3, nowej rewizji, pełnego `./scripts/verify.sh` oraz sześciu zgodnych runów bez `unknown`. Bramka obejmuje po dwa runy z wybraną odpowiedzią każdej gałęzi oraz dwa runy odrzucające ją na rzecz damage i wildcardu; porównuje HP Wrót, DPS, czas końca, presję, wkład Gate, populację, Souls i build bez wymogu powtarzania seedów.
 
 ## Otwarte decyzje i TODO
 
@@ -266,5 +268,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-29.
+- Ostatnia aktualizacja: 2026-08-30.
 - Aktualny zakres obowiązywania: wydanie `v0.6.0` obejmujące PRD 000–005 i ukończone Milestone'y 0–85 oraz realizowane M86 kontrolowanego strojenia presji na Wrota.
