@@ -263,6 +263,24 @@ Kandydat może zostać przyjęty, gdy:
 
 Jeżeli gałąź Pulse nie spełnia bramki albo oba runy kontrolne pokażą, że odrzucenie odpowiedzi oznacza obowiązkową wczesną porażkę, v4 nie zostaje promowane i nie uruchamia automatycznie zmiany parametrów karty, bazowej naprawy Wrót ani kolejnego nerfa obrażeń. Wynik stanowi wejście do osobnej decyzji o najmniejszym kolejnym kandydacie.
 
+### Wynik i promocja kandydata v4
+
+Siedem ukończonych runów v4 używa profilu desktop, rewizji `prd-005-m86-v4`, fingerprintu `880d4c9eafb1d40d` i źródła `c83b466cee6e`; wszystkie przechodzą walidację bez błędów, obcięcia, luk i `unknown`, z pełnym uzgodnieniem HP, Souls i Gate. Formalna macierz używa pierwszego chronologicznego runu `Pulse → damage`; drugi taki sam run jest dodatkowym wynikiem potwierdzającym i nie wpływa na decyzję.
+
+| Run | Pierwsza strategia Gate | HP `6:00` | HP `9:00` | DPS Inquisition | Wynik |
+| --- | --- | ---: | ---: | ---: | --- |
+| `20260830082412526-1oa9tq0` | wybrany Pulse | `474,50` | `272,00` | `1,145` | Wrota, `12:27,3` |
+| `20260830083938400-1dwvj79` | wybrany Pulse | `460,82` | `212,96` | `1,400` | Wrota, `10:10,4` |
+| `20260830102607347-10mnxzt` | odrzucony Pulse → damage | `360,74` | — | `2,283` | Wrota, `8:38,0` |
+| `20260830103738054-1dvncep` | odrzucony Pulse → damage, dodatkowy | `384,50` | — | `2,238` | Lewiatan, `8:36,2`; Wrota `34,94 HP` |
+| `20260830104730028-1alul9t` | wybrany Furnace | `503,01` | `400,19` | `1,468` | zwycięstwo, `14:23,8` |
+| `20260830111321230-0wjbsan` | wybrany Furnace | `491,04` | `399,84` | `1,581` | Lewiatan, `9:58,6`; Wrota `361,03 HP` |
+| `20260830113615935-1hgkixj` | odrzucony Furnace → wildcard | `450,20` | `63,74` | `2,177` | Wrota, `9:26,4` |
+
+Formalna kohorta spełnia bramkę: żaden z sześciu runów nie kończy się przed `6:00`, Pulse i Furnace docierają do `9:00` w `2/2` prób, kontrola odrzucająca odpowiedź w `1/2`, a maksimum `assignedToGate` w `[360, 540 s)` wynosi `5` w każdym runie. Mediana HP Wrót przy `6:00` to `467,66`, mediana DPS Inquisition `1,525`, mediana końca `10:05`, `5/6` runów dociera do `9:00` z żywymi Wrotami, a jeden kończy się zwycięstwem.
+
+Wobec v3 mediana HP przy `6:00` pozostaje praktycznie bez zmian (`469,10 → 467,66`), lecz mediana DPS Inquisition spada o około `35,0%` (`2,347 → 1,525`), mediana końca rośnie z `9:23` do `10:05`, a udział runów docierających do `9:00` rośnie z `3/5` do `5/6`. Furnace daje największy margines HP, Pulse skutecznie redukuje surowe obrażenia, a ofensywny wildcard przechodzi próg z małym zapasem i kończy się `26,4 s` później. Kandydat v4 zostaje promowany bez dalszej zmiany liczb, a M86 jest zamknięte.
+
 ## Końcowe fale
 
 Regularne profile spawnów od `6:00` do `9:00` pozostają bez zmian; M86 zachowuje opisany wyżej desktopowy limit napastników Wrót i mnożnik v2, a v3 dodatkowo ogranicza podstawowy atak Longbowmana przeciw Wrotom.

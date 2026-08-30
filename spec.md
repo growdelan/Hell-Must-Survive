@@ -80,8 +80,8 @@
 - Kandydat M86 v2 zachował limit `5` oraz zmienił `incomingGateDamageMultiplier: 0.22 → 0.18`. Cztery runy poprawiły medianę HP Wrót przy `6:00` o `24,7%` i dały pierwsze zwycięstwo, lecz mediana DPS Inquisition pozostała bez poprawy, a tylko `1/4` dotarł do `9:00`.
 - Kandydat M86 v3 zachował mnożnik `0.18`, zmienił wyłącznie bazowe obrażenia Longbowmana przeciw Wrotom `13 → 10` i przeszedł kierunkową bramkę pierwszych czterech ukończonych runów: mediana HP przy `6:00` wyniosła `358,94`, DPS Inquisition `2,779` (`-19,2%` wobec v2), a `2/4` dotarły do `9:00`.
 - Pełne pięć ukończonych runów v3 nie dało zwycięstwa: cztery zakończyły się zniszczeniem Wrót, a jeden śmiercią Lewiatana. Czas pierwszego wyboru `Soul Furnace` porządkował długość runów silniej niż pozostałe fortyfikacje, co wskazuje na obowiązkową kartę zamiast równorzędnych strategii Gate.
-- M86 v4 zachowuje wszystkie liczby v3 i losowość `Soul Furnace`. Pierwszy Gate Draft ma zawierać dokładnie jedną seedowaną odpowiedź defensywną — `Soul Furnace` albo `Infernal Pulse` — jedną kartę damage i jeden wildcard bez drugiej odpowiedzi defensywnej; `Chains of Damnation` pozostaje legalnym wildcardem, a późniejsze drafty nie zmieniają struktury. Odpowiedź ma być bezpieczną opcją, nie obowiązkowym podatkiem: bramka obejmuje także świadome wybory damage i wildcardu zamiast oferowanej odpowiedzi.
-- V4 nie zmienia parametrów Pulse ani Furnace. Osobna sześciorunowa bramka obejmuje po dwa wybrane warianty i dwa kontrolne odrzucenia odpowiedzi; ma rozstrzygnąć, czy obecny Pulse jest realną alternatywą i czy pozostałe karty zachowują sens pierwszego wyboru. Negatywny wynik wymaga nowej decyzji i nie uruchamia automatycznego buffa.
+- Zaakceptowane M86 v4 zachowuje wszystkie liczby v3 i losowość `Soul Furnace`. Pierwszy Gate Draft zawiera dokładnie jedną seedowaną odpowiedź defensywną — `Soul Furnace` albo `Infernal Pulse` — jedną kartę damage i jeden wildcard bez drugiej odpowiedzi defensywnej; `Chains of Damnation` pozostaje legalnym wildcardem, a późniejsze drafty nie zmieniają struktury.
+- V4 nie zmieniło parametrów Pulse ani Furnace. Formalna sześciorunowa bramka przeszła: Pulse i Furnace osiągnęły `9:00` w `2/2` prób, a kontrola odrzucająca odpowiedź w `1/2`; ofensywny wildcard potwierdził, że odpowiedź jest bezpieczną opcją, ale nie absolutnie obowiązkowym podatkiem.
 - Wynik małej serii pozostaje dowodem kierunkowym, nie potwierdzeniem pełnego balansu wszystkich seedów, buildów ani profilu mobile.
 - M85 został zamknięty po ręcznej analizie sześciu ukończonych runów; planowany comparator wielu artefaktów nie został zaimplementowany i pozostaje poza zakresem, dopóki ręczny workflow jest wystarczający.
 
@@ -248,7 +248,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - PRD 005 wymaga wyłącznie istniejącej walidacji `./scripts/verify.sh` oraz review zakresu względem kontraktu; wskazane w analizie nowe testy, trace, telemetria i ręczne bramki nie należą do planu.
 - Milestone 80 rozszerza istniejące testy profili dyrektora i resolvera limitów; ręczna bramka użytkownika przeszła w 4/4 runach do `6:00`, z potwierdzonym tempem upgrade'ów, okresowym czyszczeniem ekranu i aktywną obroną Wrót.
 - PRD 006 wymaga wersjonowanego schematu, odzyskiwalnego lokalnego zapisu, pełnej atrybucji obrażeń podstawowych celów, uzgodnienia HP/Souls/Gate, testu neutralności RNG i walidacji jednego runu. Ręczna bramka M85 została zaakceptowana na sześciu ukończonych runach; dedykowany comparator nie jest wymagany.
-- M86 v4 wymaga testu dokładnie jednej seedowanej odpowiedzi `Soul Furnace`/`Infernal Pulse` w pierwszym drafcie, wykluczenia drugiej z wildcardu, niezmienności późniejszych draftów i wartości v3, nowej rewizji, pełnego `./scripts/verify.sh` oraz sześciu zgodnych runów bez `unknown`. Bramka obejmuje po dwa runy z wybraną odpowiedzią każdej gałęzi oraz dwa runy odrzucające ją na rzecz damage i wildcardu; porównuje HP Wrót, DPS, czas końca, presję, wkład Gate, populację, Souls i build bez wymogu powtarzania seedów.
+- M86 v4 przeszło test dokładnie jednej seedowanej odpowiedzi `Soul Furnace`/`Infernal Pulse` w pierwszym drafcie, wykluczenia drugiej z wildcardu, niezmienności późniejszych draftów i wartości v3, rewizję `prd-005-m86-v4`, pełne `./scripts/verify.sh`, review oraz formalną bramkę sześciu zgodnych runów bez `unknown`.
 
 ## Otwarte decyzje i TODO
 
@@ -269,4 +269,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-30.
-- Aktualny zakres obowiązywania: wydanie `v0.6.0` obejmujące PRD 000–005 i ukończone Milestone'y 0–85 oraz realizowane M86 kontrolowanego strojenia presji na Wrota.
+- Aktualny zakres obowiązywania: wydanie `v0.6.0` obejmujące PRD 000–005 i ukończone Milestone'y 0–86, w tym zaakceptowane strojenie presji na Wrota i pierwszy Gate Draft v4.

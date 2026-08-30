@@ -6,21 +6,11 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-Wydanie `v0.6.0` obejmuje PRD 000–005 oraz ukończoną rewizję startu M80. M81–M84 dostarczyły lokalne artefakty i analizę jednego runu, a M85 zamknął ręczną bramkę gotowości danych. M86 v3 kierunkowo ograniczył presję na Wrota, lecz pięć nowych runów nie dało zwycięstwa i ujawniło obowiązkowość wczesnego `Soul Furnace`; v4 wdraża losową alternatywę defensywną bez zmiany liczb, przeszło review i oczekuje na ręczną bramkę.
+Wydanie `v0.6.0` obejmuje PRD 000–005, lokalną telemetrię M81–M85 oraz ukończone strojenie M86. Kandydat v4 przeszedł implementację, walidację, review i ręczną bramkę sześciu runów; `Soul Furnace` pozostaje losowe, a pierwszy Gate Draft zawsze oferuje dokładnie jedną z dwóch odpowiedzi defensywnych.
 
-Źródło aktywnego planu: [`prd/005-GAME_BALANCE_ANALYSIS.md`](prd/005-GAME_BALANCE_ANALYSIS.md) wraz z pierwszą serią lokalnej telemetrii. Kontrakt M86: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+Nie ma aktywnego milestone'u `planned`, `in_progress` ani `blocked`. Następny przyrost wymaga osobnej decyzji produktowej lub nowego PRD.
 
-Szczegóły ukończonych M81–M84 przeniesiono do [`docs/archive/roadmap/prd-006-milestones-81-84.md`](docs/archive/roadmap/prd-006-milestones-81-84.md).
-
-### Milestone 86 — kontrolowana korekta presji na Wrota
-
-- **Status:** `in_progress` — v4 zostało zaimplementowane, przeszło walidację techniczną i review po poprawce dokumentacyjnej; do zamknięcia pozostaje ręczna bramka sześciu runów obejmująca wybór i odrzucenie odpowiedzi defensywnej.
-- **Cel:** zachować losowość `Soul Furnace`, lecz zapewnić w pierwszym Gate Drafcie czytelną odpowiedź na presję bez zamieniania jej w obowiązkowy podatek za przeżycie. V4 ma porównać sustain przez `Soul Furnace`, przerywanie ataku przez `Infernal Pulse` oraz świadome odrzucenie oferowanej odpowiedzi na rzecz innej strategii, bez dalszego nerfienia obrażeń.
-- **Kryteria akceptacji:** pierwszy Gate Draft zawiera jedną kartę `damage`, dokładnie jedną seedowaną kartę z zestawu `Soul Furnace`/`Infernal Pulse` oraz jeden różny wildcard, który nie może dodać drugiej karty z tego zestawu; oba warianty występują dla deterministycznych seedów, `Soul Furnace` nie jest gwarantowane, `Chains of Damnation` pozostaje legalnym wildcardem, a kolejne drafty zachowują owned/new/wildcard. V3 pozostawia `longbowman.gateDamage: 10`, `incomingGateDamageMultiplier: 0.18` i desktopowy `gateAttackers: 5` w `[360, 540 s)`; v4 używa `balanceRevision: prd-005-m86-v4`. Sześć ukończonych runów desktop obejmuje po dwa runy z wybranym `Soul Furnace` i `Infernal Pulse` oraz dwa runy kontrolne odrzucające oferowaną odpowiedź — jeden na rzecz karty `damage`, drugi wildcardu, po jednym dla każdego wariantu odpowiedzi. Seedy nie muszą być wskazane, unikalne ani powtarzane. Wszystkie artefakty mają jeden fingerprint, zgodne schema/profile/revision, pełne uzgodnienie i zero `unknown`; żaden run nie kończy się przed `6:00`, w każdej wybranej gałęzi co najmniej `1/2` dociera do `9:00` z żywymi Wrotami, a co najmniej `1/2` runów kontrolnych również osiąga ten próg. Raport porównuje HP Wrót przy `6:00` i `9:00`, DPS Inquisition, czas i przyczynę końca, maksimum napastników, wkład wybranej fortyfikacji, populację, Souls i build Lewiatana osobno dla Pulse, Furnace i odrzuconej odpowiedzi.
-- **Zakres:** typowany marker odpowiedzi defensywnej pierwszego draftu, deterministyczny wybór dokładnie jednej z dwóch kart, wykluczenie drugiej z wildcardu tego draftu, nowa rewizja balansu, minimalne testy kontraktowe oraz sześciorunowa bramka obejmująca dwie gałęzie odpowiedzi i kontrolę ich odrzucenia.
-- **Poza zakresem:** gwarantowanie albo zmiana parametrów `Soul Furnace`, tuning `Infernal Pulse`, zmiana kategorii lub zachowania `Chains of Damnation`, bazowa naprawa Wrót, parametry innych fortyfikacji, HP, spawny, role, obrażenia przeciwników, ekonomia Souls, Hellspawn, sustain Lewiatana, Corruption, późniejsze drafty i profil mobile.
-- **Walidacja:** celowane testy `GateDraft`, definicji Gate i rewizji telemetrii potwierdzające deterministyczność, brak duplikatów, dokładnie jedną odpowiedź defensywną, zachowanie RNG późniejszych ofert i niezmienność wartości; `./scripts/verify.sh`; sześć ręcznych runów i porównanie `metadata.json`, `summary.json` oraz snapshotów i zdarzeń `events.jsonl`; niezależne review całego diffu.
-- **Ryzyka i zależności:** obecny `Infernal Pulse` może nadal nie być konkurencyjny, a zwiększenie widoczności karty nie zastępuje jej skuteczności. Mała próbka miesza wpływ seeda, buildu i wykonania; kontrolowane wybory służą wykryciu obowiązkowego podatku defensywnego, nie estymacji naturalnego pick rate. Niespełnienie gałęzi Pulse albo obu runów odrzucających odpowiedź nie uruchamia automatycznie buffa, naprawy bazowej ani kolejnego nerfa obrażeń — zatrzymuje promocję v4 i wymaga osobnej decyzji na podstawie raportu.
+Szczegóły M86 przeniesiono do [`docs/archive/roadmap/prd-005-milestone-86.md`](docs/archive/roadmap/prd-005-milestone-86.md), a pełny raport balansu pozostaje w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 
 ## Ukończone milestone'y
 
@@ -33,6 +23,7 @@ Szczegóły ukończonych M81–M84 przeniesiono do [`docs/archive/roadmap/prd-00
 - [PRD 005 — Milestone 80](docs/archive/roadmap/prd-005-milestone-80.md)
 - [PRD 006 — Milestone 81–84](docs/archive/roadmap/prd-006-milestones-81-84.md)
 - [PRD 006 — Milestone 85](docs/archive/roadmap/prd-006-milestone-85.md)
+- [PRD 005 — Milestone 86](docs/archive/roadmap/prd-005-milestone-86.md)
 
 ### Skrócony indeks
 
@@ -45,3 +36,4 @@ Szczegóły ukończonych M81–M84 przeniesiono do [`docs/archive/roadmap/prd-00
 - Milestone 61–79 (`done`) — klasy celów i Devour, balans ścieżek, Souls, Corruption, Gate Draft, końcowe fale, Gabriel i ataki przeciwników.
 - Milestone 80 (`done`) — rozdzielenie wczesnych grup i zaakceptowana ręczna bramka czterech runów desktop.
 - Milestone 81–85 (`done`) — lokalny lifecycle artefaktów, pełna atrybucja presji, kontekst progresji, analiza pojedynczego runu i zaakceptowana ręczna bramka serii.
+- Milestone 86 (`done`) — cztery kontrolowane iteracje presji na Wrota, seedowana odpowiedź pierwszego Gate Draftu i zaakceptowana ręczna bramka v4.
