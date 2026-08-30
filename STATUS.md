@@ -13,8 +13,8 @@
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-30: końcowe `./scripts/verify.sh` przed publikacją przeszło — 66 plików, 537 testów, oba typechecki i build produkcyjny; wcześniej celowane testy v4 przeszły `35/35`.
-- 2026-08-30: review v4 zakończyło się `APPROVED`, wszystkie siedem artefaktów przeszło walidację CLI, a formalna bramka sześciu runów została zaakceptowana.
+- 2026-08-30: po kompakcji `spec.md` pełne `./scripts/verify.sh` przeszło — 66 plików, 537 testów, oba typechecki i build produkcyjny; kontrola linków dokumentacji i `git diff --check` również przeszły.
+- 2026-08-30: wcześniej celowane testy v4 przeszły `35/35`, review zakończyło się `APPROVED`, wszystkie siedem artefaktów przeszło walidację CLI, a formalna bramka sześciu runów została zaakceptowana.
 
 ## Aktywne ryzyka i blokery
 
