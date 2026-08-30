@@ -1,9 +1,10 @@
 import Phaser from "phaser";
 
+import type { EnemyRole } from "../combat/Combat";
 import { leviathanAnimationTextureKey } from "./GameArt";
 
 export type LeviathanAnimationState = "idle" | "move" | "attack" | "hit" | "death";
-export type LeviathanShowcase = `leviathan-${LeviathanAnimationState}` | "gluttony" | "abyss";
+export type LeviathanShowcase = `leviathan-${LeviathanAnimationState}` | `enemy-${EnemyRole}` | "gluttony" | "abyss";
 export interface LeviathanShowcaseOptions {
     readonly showcase: LeviathanShowcase;
     readonly rank: 1 | 2 | 3;
@@ -103,9 +104,14 @@ export function resolveLeviathanShowcase(isDevelopment: boolean, search: string)
         return undefined;
     }
     const value = new URLSearchParams(search).get("presentationShowcase");
+    const enemyShowcases: ReadonlySet<string> = new Set([
+        "enemy-penitent", "enemy-crusader", "enemy-longbowman", "enemy-templar",
+        "enemy-priest", "enemy-exorcist", "enemy-paladin", "enemy-siege-engine",
+    ]);
     return value === "leviathan-idle" || value === "leviathan-move" || value === "leviathan-attack"
         || value === "leviathan-hit" || value === "leviathan-death" || value === "gluttony" || value === "abyss"
-        ? value
+        || enemyShowcases.has(value ?? "")
+        ? value as LeviathanShowcase
         : undefined;
 }
 

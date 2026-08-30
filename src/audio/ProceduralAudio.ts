@@ -7,7 +7,6 @@ export type AudioCue =
     | "gate-ascension"
     | "gate-damage"
     | "phase-change"
-    | "siege"
     | "boss"
     | "leviathan-attack"
     | "leviathan-hit"
@@ -16,6 +15,12 @@ export type AudioCue =
     | "gluttony-heal"
     | "abyss-attack"
     | "abyss-pull"
+    | "infantry-attack"
+    | "infantry-impact"
+    | "ranged-support-attack"
+    | "ranged-support-impact"
+    | "heavy-attack"
+    | "heavy-impact"
     | "win"
     | "loss";
 
@@ -56,7 +61,6 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
         { frequency: 165, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.07, wave: "square" },
         { frequency: 220, offsetSeconds: 0.16, durationSeconds: 0.28, gain: 0.07, wave: "square" },
     ],
-    siege: [{ frequency: 58, offsetSeconds: 0, durationSeconds: 0.46, gain: 0.13, wave: "sawtooth" }],
     boss: [
         { frequency: 82, offsetSeconds: 0, durationSeconds: 0.8, gain: 0.12, wave: "sawtooth" },
         { frequency: 123, offsetSeconds: 0.22, durationSeconds: 0.68, gain: 0.09, wave: "square" },
@@ -85,6 +89,27 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
     "abyss-pull": [
         { frequency: 150, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.05, wave: "sine" },
         { frequency: 64, offsetSeconds: 0.04, durationSeconds: 0.24, gain: 0.055, wave: "triangle" },
+    ],
+    "infantry-attack": [
+        { frequency: 132, offsetSeconds: 0, durationSeconds: 0.12, gain: 0.05, wave: "square" },
+        { frequency: 210, offsetSeconds: 0.025, durationSeconds: 0.08, gain: 0.035, wave: "triangle" },
+    ],
+    "infantry-impact": [{ frequency: 76, offsetSeconds: 0, durationSeconds: 0.14, gain: 0.065, wave: "square" }],
+    "ranged-support-attack": [
+        { frequency: 248, offsetSeconds: 0, durationSeconds: 0.16, gain: 0.045, wave: "triangle" },
+        { frequency: 372, offsetSeconds: 0.05, durationSeconds: 0.13, gain: 0.035, wave: "sine" },
+    ],
+    "ranged-support-impact": [
+        { frequency: 118, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.055, wave: "sawtooth" },
+        { frequency: 236, offsetSeconds: 0.03, durationSeconds: 0.12, gain: 0.035, wave: "triangle" },
+    ],
+    "heavy-attack": [
+        { frequency: 64, offsetSeconds: 0, durationSeconds: 0.24, gain: 0.08, wave: "sawtooth" },
+        { frequency: 96, offsetSeconds: 0.06, durationSeconds: 0.18, gain: 0.05, wave: "square" },
+    ],
+    "heavy-impact": [
+        { frequency: 46, offsetSeconds: 0, durationSeconds: 0.3, gain: 0.1, wave: "sawtooth" },
+        { frequency: 92, offsetSeconds: 0.04, durationSeconds: 0.2, gain: 0.055, wave: "square" },
     ],
     win: [
         { frequency: 262, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.07, wave: "triangle" },
@@ -117,6 +142,9 @@ function getCueFamily(cue: AudioCue): string {
     if (cue.startsWith("gluttony-")) return "gluttony";
     if (cue.startsWith("abyss-")) return "abyss";
     if (cue.startsWith("leviathan-")) return "leviathan";
+    if (cue.startsWith("infantry-")) return "infantry";
+    if (cue.startsWith("ranged-support-")) return "ranged-support";
+    if (cue.startsWith("heavy-")) return "heavy";
     return cue;
 }
 
@@ -194,7 +222,8 @@ export class ProceduralAudioController {
             const cooldown = cue === "souls" ? 0.035
                 : cue === "gate-damage" ? 0.16
                     : family === "leviathan" ? 0.06
-                        : family === "gluttony" || family === "abyss" ? 0.09 : 0;
+                        : family === "gluttony" || family === "abyss" ? 0.09
+                            : family === "infantry" || family === "ranged-support" || family === "heavy" ? 0.08 : 0;
             return now - (this.lastPlayedAt.get(family) ?? -Infinity) < cooldown ? [] : [{ family, cue }];
         });
         this.pendingCues.clear();

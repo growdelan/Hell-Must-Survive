@@ -72,8 +72,10 @@ describe("proceduralne sygnały audio", () => {
     it("ma niepuste, bezpieczne plany syntezy dla każdego wymaganego zdarzenia", () => {
         const cues: readonly AudioCue[] = [
             "souls", "level-up", "awakens", "ascendant", "gate-draft", "gate-ascension", "gate-damage",
-            "phase-change", "siege", "boss", "leviathan-attack", "leviathan-hit", "gluttony-attack",
+            "phase-change", "boss", "leviathan-attack", "leviathan-hit", "gluttony-attack",
             "gluttony-impact", "gluttony-heal", "abyss-attack", "abyss-pull", "win", "loss",
+            "infantry-attack", "infantry-impact", "ranged-support-attack", "ranged-support-impact",
+            "heavy-attack", "heavy-impact",
         ];
 
         for (const cue of cues) {

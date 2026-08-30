@@ -30,20 +30,26 @@ export const characterTextureKeys = {
 
 export const leviathanAnimationTextureKey = "art-character-leviathan-animation-v1";
 
+export const enemyAnimationTextureKeys: Readonly<Record<EnemyRole, string>> = {
+    penitent: "art-character-penitent-animation-v1",
+    crusader: "art-character-crusader-animation-v1",
+    longbowman: "art-character-longbowman-animation-v1",
+    templar: "art-character-templar-animation-v1",
+    priest: "art-character-priest-animation-v1",
+    exorcist: "art-character-exorcist-animation-v1",
+    paladin: "art-character-paladin-animation-v1",
+    "siege-engine": "art-character-siege-engine-animation-v1",
+};
+
+export const enemyActionTextureKey = "art-vfx-enemy-crusade-actions-v1";
+
 export const leviathanVfxTextureKeys = {
     gluttony: "art-vfx-leviathan-gluttony-v1",
     abyss: "art-vfx-leviathan-abyss-v1",
 } as const;
 
 export const enemyTextureKeys: Readonly<Record<EnemyRole, string>> = {
-    penitent: characterTextureKeys.penitent,
-    crusader: characterTextureKeys.crusader,
-    longbowman: characterTextureKeys.longbowman,
-    templar: characterTextureKeys.templar,
-    priest: characterTextureKeys.priest,
-    exorcist: characterTextureKeys.exorcist,
-    paladin: characterTextureKeys.paladin,
-    "siege-engine": characterTextureKeys["siege-engine"],
+    ...enemyAnimationTextureKeys,
 };
 
 export const worldTextureKeys = {
@@ -214,6 +220,20 @@ export const leviathanAnimationAssets: readonly GameArtSpriteSheetAsset[] = Obje
     },
 ]);
 
+export const enemyAnimationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(
+    Object.entries(enemyAnimationTextureKeys).map(([role, key]) => ({
+        key,
+        path: `${assetRoot}/characters/animated/${role}-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    })),
+);
+
+export const enemyActionAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([{
+    key: enemyActionTextureKey,
+    path: `${assetRoot}/fx/enemies/crusade-actions-sheet-v1.png`,
+    frameConfig: { frameWidth: 256, frameHeight: 256 },
+}]);
+
 export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...gateDraftAssets,
     ...gateRuntimeAssets,
@@ -229,6 +249,8 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...corruptionChoiceAssets,
     ...gateFortificationArtAssets,
     ...leviathanAnimationAssets,
+    ...enemyAnimationAssets,
+    ...enemyActionAssets,
 ]);
 
 export function isSpriteSheetAsset(asset: GameArtAsset): asset is GameArtSpriteSheetAsset {

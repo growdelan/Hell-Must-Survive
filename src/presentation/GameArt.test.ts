@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
     corruptionChoiceTextureKeys,
     corruptionTerrainTextureKeys,
+    enemyActionAssets,
+    enemyActionTextureKey,
+    enemyAnimationAssets,
+    enemyAnimationTextureKeys,
     enemyTextureKeys,
     gateAscensionTextureKeys,
     gateDraftArtPaths,
@@ -34,8 +38,33 @@ describe("katalog rasterowej oprawy", () => {
 
     it("mapuje komplet ośmiu ról, Lewiatana i Gabriela", () => {
         expect(Object.keys(enemyTextureKeys)).toHaveLength(8);
+        expect(enemyTextureKeys).toEqual(enemyAnimationTextureKeys);
         expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/characters/")
             && !asset.path.includes("/animated/"))).toHaveLength(10);
+    });
+
+    it("kataloguje osiem arkuszy animacji standardowych przeciwników", () => {
+        expect(enemyAnimationAssets).toHaveLength(8);
+        expect(enemyAnimationAssets.every((asset) => isSpriteSheetAsset(asset)
+            && asset.frameConfig.frameWidth === 256 && asset.frameConfig.frameHeight === 320)).toBe(true);
+        expect(enemyAnimationAssets.map((asset) => asset.path)).toEqual([
+            "assets/characters/animated/penitent-sheet-v1.png",
+            "assets/characters/animated/crusader-sheet-v1.png",
+            "assets/characters/animated/longbowman-sheet-v1.png",
+            "assets/characters/animated/templar-sheet-v1.png",
+            "assets/characters/animated/priest-sheet-v1.png",
+            "assets/characters/animated/exorcist-sheet-v1.png",
+            "assets/characters/animated/paladin-sheet-v1.png",
+            "assets/characters/animated/siege-engine-sheet-v1.png",
+        ]);
+    });
+
+    it("kataloguje dedykowany arkusz pocisków, stref i impaktów krucjaty", () => {
+        expect(enemyActionAssets).toEqual([{
+            key: enemyActionTextureKey,
+            path: "assets/fx/enemies/crusade-actions-sheet-v1.png",
+            frameConfig: { frameWidth: 256, frameHeight: 256 },
+        }]);
     });
 
     it("kataloguje poprawną geometrię arkusza Lewiatana i dwóch paczek VFX", () => {
@@ -179,7 +208,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(92);
+        expect(gameArtAssets).toHaveLength(101);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

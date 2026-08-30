@@ -8,7 +8,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Realizacja zaczyna się od Lewiatana i standardowych przeciwników, następnie obejmuje pomiot i Gabriela, Corruption, Gate Fortifications, UI oraz arenę. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–89 są ukończone po automatycznej walidacji, niezależnym review i zaakceptowanym ręcznym smoke; M90–M106 pozostają `planned`.
+Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–89 są ukończone po automatycznej walidacji, niezależnym review i zaakceptowanym ręcznym smoke; M90–M93 są zaimplementowane, poprawione po review i pozostają `in_progress` do ręcznego smoke, a M94–M106 pozostają `planned`.
 
 ### Milestone 87 — Animowany Lewiatan i fundament prezentacji
 
@@ -42,7 +42,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 90 — Piechota krucjaty
 
-- **Status:** `planned`.
+- **Status:** `in_progress`.
 - **Cel:** ożywić stale obecne role kontaktowe.
 - **Zakres:** Penitent, Crusader i Templar: idle, move, atak na Lewiatana/Wrota, hit i death oraz rodzinne cue.
 - **Kryteria akceptacji:** trzy role mają komplet występujących stanów; Templar zachowuje klasę elite i odporności; pooling resetuje śmierć i hit flash.
@@ -52,7 +52,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 91 — Longbowman
 
-- **Status:** `planned`.
+- **Status:** `in_progress`.
 - **Cel:** dostarczyć kompletny wzorzec animowanego przeciwnika dystansowego.
 - **Zakres:** idle/move/attack/hit/death, naciągnięcie i strzał, rasterowy pocisk, trafienie oraz zastąpienie liniowego telegraphu.
 - **Kryteria akceptacji:** brak starej linii ostrzegawczej; pocisk ma osobny start i impakt; `telegraphMs`, trajektoria, obrażenia i limity puli pozostają identyczne.
@@ -62,7 +62,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 92 — Priest i Exorcist
 
-- **Status:** `planned`.
+- **Status:** `in_progress`.
 - **Cel:** zastąpić abstrakcyjne strefy dwóch ról wsparcia pełną prezentacją casterów.
 - **Zakres:** komplet stanów obu ról, Priest support/consecration, Exorcism, utrzymujące się VFX stref, rezultaty oraz audio.
 - **Kryteria akceptacji:** support, consecration i Exorcism są odrębne; stare okręgi ostrzegawcze znikają; czas, promień, ticki, suppression i limity stref są niezmienione.
@@ -72,7 +72,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 93 — Paladin i Siege Engine
 
-- **Status:** `planned`.
+- **Status:** `in_progress`.
 - **Cel:** ożywić ciężkie role i ich akcje o dużym wpływie.
 - **Zakres:** komplet stanów Paladina i machiny, charge-impact, siege-impact, smugi, impakty, zastąpienie telegraphów i audio.
 - **Kryteria akceptacji:** szarża oraz ostrzał są rozpoznawalne; stare linie/okręgi znikają; czasy, zasięgi, slow, obrażenia Lewiatana/Wrót i moment impaktu pozostają bez zmian.

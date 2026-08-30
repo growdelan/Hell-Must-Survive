@@ -142,6 +142,9 @@ export class LeviathanActionVfx {
         this.spriteSlots.reset();
         this.strikeSlots.reset();
         for (const sprite of this.sprites) {
+            if (sprite.scene === undefined) {
+                continue;
+            }
             sprite.removeAllListeners(Phaser.Animations.Events.ANIMATION_COMPLETE);
             sprite.anims.stop();
             sprite.setVisible(false).setAlpha(1).setScale(1).setRotation(0).clearTint();
@@ -151,14 +154,25 @@ export class LeviathanActionVfx {
         }
         this.strikeTweens.clear();
         for (const strike of this.strikes) {
+            if (strike.scene === undefined) {
+                continue;
+            }
             strike.setVisible(false).setAlpha(1).setScale(1).setRotation(0);
         }
     }
 
     public destroy(): void {
         this.reset();
-        this.sprites.forEach((sprite) => sprite.destroy());
-        this.strikes.forEach((strike) => strike.destroy());
+        this.sprites.forEach((sprite) => {
+            if (sprite.scene !== undefined) {
+                sprite.destroy();
+            }
+        });
+        this.strikes.forEach((strike) => {
+            if (strike.scene !== undefined) {
+                strike.destroy();
+            }
+        });
     }
 
     private playSprite(

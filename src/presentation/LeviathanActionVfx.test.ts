@@ -6,8 +6,9 @@ vi.mock("phaser", () => ({
 
 import { LeviathanActionVfx, ReusableVfxSlotPool } from "./LeviathanActionVfx";
 
-function createDisplayObject(): Record<string, any> {
+function createDisplayObject(scene: object): Record<string, any> {
     const object: Record<string, any> = {
+        scene,
         anims: {
             pause: vi.fn(),
             resume: vi.fn(),
@@ -49,12 +50,12 @@ describe("pula VFX Lewiatana", () => {
             },
             add: {
                 sprite: vi.fn(() => {
-                    const sprite = createDisplayObject();
+                    const sprite = createDisplayObject(scene);
                     sprites.push(sprite);
                     return sprite;
                 }),
                 circle: vi.fn(() => {
-                    const strike = createDisplayObject();
+                    const strike = createDisplayObject(scene);
                     strikes.push(strike);
                     return strike;
                 }),
@@ -77,5 +78,42 @@ describe("pula VFX Lewiatana", () => {
         expect(sprites[0]!.anims.stop).toHaveBeenCalledOnce();
         expect(sprites[0]!.removeAllListeners).toHaveBeenCalledWith("animationcomplete");
         expect(strikes[0]!.setVisible).toHaveBeenLastCalledWith(false);
+    });
+
+    it("nie odwołuje się do komponentu animacji po zniszczeniu obiektów przez lifecycle sceny", () => {
+        const sprites: Array<Record<string, any>> = [];
+        const strikes: Array<Record<string, any>> = [];
+        const scene = {
+            anims: {
+                exists: vi.fn(() => false),
+                create: vi.fn(),
+                generateFrameNumbers: vi.fn(() => []),
+            },
+            add: {
+                sprite: vi.fn(() => {
+                    const sprite = createDisplayObject(scene);
+                    sprites.push(sprite);
+                    return sprite;
+                }),
+                circle: vi.fn(() => {
+                    const strike = createDisplayObject(scene);
+                    strikes.push(strike);
+                    return strike;
+                }),
+            },
+            tweens: { add: vi.fn() },
+        };
+        const vfx = new LeviathanActionVfx(scene as never);
+        for (const sprite of sprites) {
+            sprite.scene = undefined;
+            sprite.anims = undefined;
+        }
+        for (const strike of strikes) {
+            strike.scene = undefined;
+        }
+
+        expect(() => vfx.destroy()).not.toThrow();
+        expect(sprites[0]!.destroy).not.toHaveBeenCalled();
+        expect(strikes[0]!.destroy).not.toHaveBeenCalled();
     });
 });
