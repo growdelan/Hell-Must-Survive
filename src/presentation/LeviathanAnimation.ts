@@ -2,15 +2,17 @@ import Phaser from "phaser";
 
 import type { EnemyRole } from "../combat/Combat";
 import { leviathanAnimationTextureKey } from "./GameArt";
+import type { GateShowcase } from "./GatePresentation";
 
 export type LeviathanAnimationState = "idle" | "move" | "attack" | "hit" | "death";
 export type LeviathanShowcase = `leviathan-${LeviathanAnimationState}` | `enemy-${EnemyRole}`
     | "gluttony" | "abyss" | "brood" | "gabriel"
-    | "crimson-dominion" | "abyssal-dominion" | "infernal-brood";
+    | "crimson-dominion" | "abyssal-dominion" | "infernal-brood" | GateShowcase;
 export interface LeviathanShowcaseOptions {
     readonly showcase: LeviathanShowcase;
     readonly rank: 1 | 2 | 3;
     readonly hybrid: boolean;
+    readonly ascended: boolean;
 }
 
 const statePriority: Readonly<Record<LeviathanAnimationState, number>> = {
@@ -114,6 +116,8 @@ export function resolveLeviathanShowcase(isDevelopment: boolean, search: string)
         || value === "leviathan-hit" || value === "leviathan-death" || value === "gluttony" || value === "abyss"
         || value === "brood" || value === "gabriel"
         || value === "crimson-dominion" || value === "abyssal-dominion" || value === "infernal-brood"
+        || value === "gate-fire" || value === "gate-artillery" || value === "gate-sustain"
+        || value === "gate-maw-brand"
         || enemyShowcases.has(value ?? "")
         ? value as LeviathanShowcase
         : undefined;
@@ -130,7 +134,12 @@ export function resolveLeviathanShowcaseOptions(
     const parameters = new URLSearchParams(search);
     const requestedRank = Number(parameters.get("presentationRank") ?? 3);
     const rank = Math.max(1, Math.min(3, Math.floor(Number.isFinite(requestedRank) ? requestedRank : 3))) as 1 | 2 | 3;
-    return { showcase, rank, hybrid: parameters.get("presentationHybrid") === "1" };
+    return {
+        showcase,
+        rank,
+        hybrid: parameters.get("presentationHybrid") === "1",
+        ascended: parameters.get("presentationAscended") === "1",
+    };
 }
 
 export function registerLeviathanAnimations(scene: Phaser.Scene): void {

@@ -6,6 +6,9 @@ export type AudioCue =
     | "gate-draft"
     | "gate-ascension"
     | "gate-damage"
+    | "gate-execution"
+    | "gate-impact"
+    | "gate-sustain"
     | "phase-change"
     | "boss"
     | "leviathan-attack"
@@ -68,6 +71,18 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
         { frequency: 492, offsetSeconds: 0.24, durationSeconds: 0.5, gain: 0.07, wave: "triangle" },
     ],
     "gate-damage": [{ frequency: 72, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.12, wave: "square" }],
+    "gate-execution": [
+        { frequency: 96, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.06, wave: "sawtooth" },
+        { frequency: 192, offsetSeconds: 0.04, durationSeconds: 0.14, gain: 0.04, wave: "triangle" },
+    ],
+    "gate-impact": [
+        { frequency: 58, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.075, wave: "square" },
+        { frequency: 174, offsetSeconds: 0.025, durationSeconds: 0.14, gain: 0.04, wave: "triangle" },
+    ],
+    "gate-sustain": [
+        { frequency: 138, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.04, wave: "sine" },
+        { frequency: 276, offsetSeconds: 0.07, durationSeconds: 0.2, gain: 0.035, wave: "triangle" },
+    ],
     "phase-change": [
         { frequency: 165, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.07, wave: "square" },
         { frequency: 220, offsetSeconds: 0.16, durationSeconds: 0.28, gain: 0.07, wave: "square" },
@@ -206,6 +221,8 @@ function getCueFamily(cue: AudioCue): string {
     if (cue.startsWith("gabriel-")) return "gabriel";
     if (cue === "corruption-impact" || cue === "corruption-heal") return "corruption-result";
     if (cue.startsWith("corruption-")) return "corruption-execution";
+    if (cue === "gate-execution" || cue === "gate-impact") return "gate-action";
+    if (cue === "gate-sustain") return "gate-sustain";
     return cue;
 }
 
@@ -286,7 +303,8 @@ export class ProceduralAudioController {
                         : family === "gluttony" || family === "abyss" || family.startsWith("hellspawn-") ? 0.09
                             : family === "infantry" || family === "ranged-support" || family === "heavy" ? 0.08
                                 : family === "gabriel" ? 0.1
-                                    : family.startsWith("corruption-") ? 0.14 : 0;
+                                    : family.startsWith("corruption-") ? 0.14
+                                        : family.startsWith("gate-") ? 0.12 : 0;
             return now - (this.lastPlayedAt.get(family) ?? -Infinity) < cooldown ? [] : [{ family, cue }];
         });
         this.pendingCues.clear();

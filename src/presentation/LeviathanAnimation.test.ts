@@ -47,12 +47,16 @@ describe("stan animacji Lewiatana", () => {
             .toBe("abyssal-dominion");
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=infernal-brood"))
             .toBe("infernal-brood");
+        expect(resolveLeviathanShowcase(true, "?presentationShowcase=gate-fire")).toBe("gate-fire");
+        expect(resolveLeviathanShowcase(true, "?presentationShowcase=gate-maw-brand")).toBe("gate-maw-brand");
         expect(resolveLeviathanShowcase(false, "?presentationShowcase=abyss")).toBeUndefined();
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=unknown")).toBeUndefined();
-        expect(resolveLeviathanShowcaseOptions(true, "?presentationShowcase=abyss&presentationRank=2&presentationHybrid=1"))
-            .toEqual({ showcase: "abyss", rank: 2, hybrid: true });
+        expect(resolveLeviathanShowcaseOptions(
+            true,
+            "?presentationShowcase=abyss&presentationRank=2&presentationHybrid=1&presentationAscended=1",
+        )).toEqual({ showcase: "abyss", rank: 2, hybrid: true, ascended: true });
         expect(resolveLeviathanShowcaseOptions(true, "?presentationShowcase=gluttony&presentationRank=9"))
-            .toEqual({ showcase: "gluttony", rank: 3, hybrid: false });
+            .toEqual({ showcase: "gluttony", rank: 3, hybrid: false, ascended: false });
     });
 
     it("dodaje ruch reakcji hit i death bez skalowania fizycznego sprite'a", () => {

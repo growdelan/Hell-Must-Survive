@@ -8,7 +8,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Realizacja zaczyna się od Lewiatana i standardowych przeciwników, następnie obejmuje pomiot i Gabriela, Corruption, Gate Fortifications, UI oraz arenę. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–99 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M100–M106 są `planned`.
+Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–103 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M104–M106 są `planned`.
 
 ### Milestone 87 — Animowany Lewiatan i fundament prezentacji
 
@@ -142,7 +142,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 100 — Ogniste fortyfikacje Wrót
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** ożywić obszarowe fortyfikacje ognia.
 - **Zakres:** Hellfire Moat, Flames of Retaliation i Infernal Pulse dla rang I–III oraz Ascended, z VFX i audio.
 - **Kryteria akceptacji:** trzy fortyfikacje są rozpoznawalne; rangi/Ascended zmieniają intensywność zgodnie z działaniem; cooldowny, obrażenia, zasięgi i targety pozostają bez zmian.
@@ -152,7 +152,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 101 — Artyleria i Hellwatcher
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** domknąć oprawę dwóch fortyfikacji pociskowych.
 - **Zakres:** Infernal Artillery i Demonic Battlements/Hellwatcher: aktywacja, pociski, trafienia, rangi, Ascended i audio.
 - **Kryteria akceptacji:** oba źródła pocisków są odrębne; liczba pocisków odpowiada randze; targety, obrażenia, cooldowny i limity puli są niezmienione.
@@ -162,7 +162,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 102 — Kontrola i sustain Wrót
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** ożywić fortyfikacje kontroli, leczenia i absorpcji.
 - **Zakres:** Chains of Damnation i Soul Furnace wraz z soul wisp, leczeniem, Soul Ward, rangami, Ascended i audio.
 - **Kryteria akceptacji:** łańcuch, wisp, leczenie i absorpcja są odrębne; targety, slow, wartości leczenia/wardu i aktywny czas pozostają bez zmian.
@@ -172,7 +172,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 103 — Maw, Brand i stan Wrót
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** domknąć ofensywę Wrót oraz animację samego celu obrony.
 - **Zakres:** Maw Beneath the Gate, Brand of Ruin, reakcja Wrót na trafienie/zniszczenie oraz wspólna Ascension.
 - **Kryteria akceptacji:** Maw zastępuje stary telegraph i ma zamknięcie; Brand pokazuje mark/proc; Wrota reagują bez zmiany body; timery, target class, obrażenia i devour pozostają bez zmian.

@@ -191,6 +191,15 @@ import {
     type GabrielAnimationState,
 } from "../presentation/GabrielAnimation";
 import { GabrielActionVfx } from "../presentation/GabrielActionVfx";
+import { GateActionVfx } from "../presentation/GateActionVfx";
+import {
+    gateDestroyedPresentationMs,
+    getGateShowcaseSteps,
+    getGateShowcaseUpgrades,
+    getGateDamagePresentation,
+    isGateShowcase,
+    shouldDelayGateDestroyedPresentation,
+} from "../presentation/GatePresentation";
 import {
     BroodAnimator,
     getBroodDisplayWidth,
@@ -531,6 +540,7 @@ export class RunScene extends Phaser.Scene {
     private leviathanActionVfx: LeviathanActionVfx | undefined;
     private enemyActionVfx: EnemyActionVfx | undefined;
     private gabrielActionVfx: GabrielActionVfx | undefined;
+    private gateActionVfx: GateActionVfx | undefined;
     private presentationShowcase: LeviathanShowcase | undefined;
     private presentationShowcaseOptions: LeviathanShowcaseOptions | undefined;
     private presentationShowcaseEvent: Phaser.Time.TimerEvent | undefined;
@@ -583,7 +593,6 @@ export class RunScene extends Phaser.Scene {
     private developmentM54SmokeReported = false;
     private developmentM55Smoke = false;
     private developmentM55SmokeReported = false;
-    private developmentM55TelegraphRendered = false;
     private developmentM56Smoke = false;
     private developmentM56SmokeReported = false;
     private developmentM57SmokePending = false;
@@ -787,6 +796,10 @@ export class RunScene extends Phaser.Scene {
             this.performanceProfile.activeZoneLimit * 2,
         );
         this.gabrielActionVfx = this.proceduralArt ? undefined : new GabrielActionVfx(this);
+        this.gateActionVfx = this.proceduralArt ? undefined : new GateActionVfx(
+            this,
+            Math.min(16, this.performanceProfile.activeZoneLimit),
+        );
         this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.proceduralArt
             ? this.add.circle(0, 0, 8, 0x9f5b30).setDepth(2.6).setVisible(false)
             : this.add.sprite(0, 0, broodAnimationTextureKeys.larva).setDepth(2.6).setVisible(false));
@@ -987,6 +1000,17 @@ export class RunScene extends Phaser.Scene {
                         ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                         : {}),
         }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
+        if (this.presentationShowcase !== undefined && isGateShowcase(this.presentationShowcase)) {
+            const rank = this.presentationShowcaseOptions?.rank ?? 3;
+            for (const upgradeId of getGateShowcaseUpgrades(this.presentationShowcase)) {
+                for (let currentRank = 0; currentRank < rank; currentRank += 1) {
+                    this.session.applyGateUpgrade(upgradeId);
+                }
+            }
+            if (this.presentationShowcaseOptions?.ascended) {
+                this.session.ascendGateFortifications();
+            }
+        }
         if (measuresGatePerformance) {
             this.session.applyGateUpgrade("hellfire_moat");
             this.session.applyGateUpgrade("infernal_artillery");
@@ -1075,6 +1099,7 @@ export class RunScene extends Phaser.Scene {
         this.mawOpenVisual = undefined;
         this.brandOfRuinRuntime.reset();
         this.brandOfRuinMarkVisuals = [];
+        this.gateActionVfx = undefined;
         this.nextEnemyId = 1;
         this.nextSoulId = 1;
         this.crusadeDirector = new CrusadeDirector(
@@ -1099,7 +1124,6 @@ export class RunScene extends Phaser.Scene {
         this.developmentM54SmokeReported = false;
         this.developmentM55Smoke = developmentParams?.get("m55Smoke") === "1";
         this.developmentM55SmokeReported = false;
-        this.developmentM55TelegraphRendered = false;
         this.developmentM56Smoke = developmentParams?.get("m56Smoke") === "1";
         this.developmentM56SmokeReported = false;
         if (this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping") {
@@ -1422,6 +1446,18 @@ export class RunScene extends Phaser.Scene {
                     this.emitAudioCue("corruption-impact");
                 }
             }
+            if (afterDamage.gateHp > 0 && (afterDamage.gateHp < beforeDamage.gateHp
+                || afterDamage.gateFortifications.soulWardHp < beforeDamage.gateFortifications.soulWardHp)) {
+                const rank = Math.max(1, ...Object.values(afterDamage.gateFortifications.upgrades));
+                this.gateActionVfx?.react(this.gate, "hit");
+                this.gateActionVfx?.play(
+                    "gate-hit",
+                    this.gate,
+                    gateBodyContract.width * 1.05,
+                    rank,
+                    afterDamage.gateFortifications.ascended,
+                );
+            }
             if (resolution.gateDamageAccepted && !hasRunEnded(this.session.getResult())) {
                 const attackerIds = enemyAttacks.flatMap((attack) => attack.target === "gate"
                     && attack.attackerId !== undefined && scaleIncomingDamage(
@@ -1572,6 +1608,7 @@ export class RunScene extends Phaser.Scene {
             this.developmentM49SmokeFiredReported = true;
             console.info("[M49_SMOKE]", JSON.stringify({ event: "fired", projectiles: advance.fired }));
         }
+        if (advance.fired > 0) this.emitAudioCue("gate-execution");
         for (const impact of advance.impacts) {
             this.showInfernalArtilleryImpact(impact);
             if (this.developmentM49Smoke && !this.developmentM49SmokeImpactReported) {
@@ -1636,6 +1673,7 @@ export class RunScene extends Phaser.Scene {
             this.applyChainsOfDamnationControl(effect);
             this.showChainsOfDamnation(effect);
         }
+        if (effects.length > 0) this.emitAudioCue("gate-execution");
         if (this.developmentM50Smoke && effects.length > 0 && !this.developmentM50SmokeReported) {
             this.developmentM50SmokeReported = true;
             console.info("[M50_SMOKE]", JSON.stringify({
@@ -1701,6 +1739,7 @@ export class RunScene extends Phaser.Scene {
             this.applyInfernalPulseKnockback(effect);
         }
         this.showInfernalPulse(burst.radius);
+        this.emitAudioCue("gate-execution");
         if (this.developmentM53Smoke && !this.developmentM53SmokeReported) {
             this.developmentM53SmokeReported = true;
             console.info("[M53_SMOKE]", JSON.stringify({
@@ -1751,13 +1790,22 @@ export class RunScene extends Phaser.Scene {
             gateBounds,
             targets,
         );
+        if (advance.fired > 0) this.emitAudioCue("gate-execution");
         this.renderHellwatchers(advance.guardians, targets);
         this.renderHellwatcherBolts(advance.bolts);
         for (const impact of advance.impacts) {
             for (const hit of impact.hits) {
                 this.applyGateDamage(hit);
             }
-            if (impact.radius > 0) {
+            if (impact.radius > 0 && this.gateActionVfx !== undefined) {
+                this.gateActionVfx.play(
+                    "demonic-battlements",
+                    impact,
+                    impact.radius * 2,
+                    rank,
+                    gateFortifications.ascended,
+                );
+            } else if (impact.radius > 0) {
                 this.attackGraphics.fillStyle(0xff6b1a, 0.24).fillCircle(impact.x, impact.y, impact.radius);
                 this.attackGraphics.lineStyle(3, 0xffc65a, 0.68).strokeCircle(impact.x, impact.y, impact.radius);
             }
@@ -1819,6 +1867,7 @@ export class RunScene extends Phaser.Scene {
             this.applyGateDamage(hit);
         }
         this.showMawClosure(advance.closure);
+        this.emitAudioCue("gate-execution");
         if (this.developmentM55Smoke && !this.developmentM55SmokeReported) {
             this.developmentM55SmokeReported = true;
             console.info("[M55_SMOKE]", JSON.stringify({
@@ -1827,7 +1876,7 @@ export class RunScene extends Phaser.Scene {
                 devoured,
                 hits: advance.closure.hits.map(({ damage, kind }) => ({ damage, kind })),
                 tarActive: advance.tar !== undefined,
-                telegraphRasterRendered: this.developmentM55TelegraphRendered,
+                preparationTelegraphSuppressed: this.mawTelegraphVisual !== undefined,
                 openRasterVisible: this.mawOpenVisual?.image.visible === true,
             }));
         }
@@ -1867,8 +1916,16 @@ export class RunScene extends Phaser.Scene {
             enemy.gateSlowMultiplier = Math.min(enemy.gateSlowMultiplier, speedMultiplier);
             enemy.gateSlowRemainingMs = Math.max(enemy.gateSlowRemainingMs, Math.max(1, deltaMs + 1));
         }
-        this.attackGraphics.fillStyle(0x2b0908, 0.34).fillCircle(tar.x, tar.y, tar.radius);
-        this.attackGraphics.lineStyle(3, 0x8f2b16, 0.7).strokeCircle(tar.x, tar.y, tar.radius);
+        if (this.mawTelegraphVisual !== undefined) {
+            this.mawTelegraphVisual.image
+                .setPosition(tar.x, tar.y)
+                .setDisplaySize(tar.radius * 2.1, tar.radius * 2.1)
+                .setAlpha(0.34)
+                .setVisible(true);
+        } else {
+            this.attackGraphics.fillStyle(0x2b0908, 0.34).fillCircle(tar.x, tar.y, tar.radius);
+            this.attackGraphics.lineStyle(3, 0x8f2b16, 0.7).strokeCircle(tar.x, tar.y, tar.radius);
+        }
     }
 
     private renderMawTelegraph(telegraph: MawBeneathGateAdvance["telegraph"]): void {
@@ -1879,17 +1936,9 @@ export class RunScene extends Phaser.Scene {
         }
         const progress = 1 - telegraph.remainingMs / telegraph.durationMs;
         if (visual !== undefined) {
-            this.developmentM55TelegraphRendered = true;
             visual.remainingMs = telegraph.remainingMs;
             visual.durationMs = telegraph.durationMs;
-            visual.image
-                .setPosition(telegraph.x, telegraph.y)
-                .setDisplaySize(
-                    telegraph.radius * 2 * (0.92 + progress * 0.08),
-                    telegraph.radius * 2 * (0.92 + progress * 0.08),
-                )
-                .setAlpha(0.48 + progress * 0.42)
-                .setVisible(true);
+            visual.image.setVisible(false);
             return;
         }
         this.attackGraphics.fillStyle(0x5e170e, 0.16 + progress * 0.18).fillCircle(
@@ -1971,17 +2020,19 @@ export class RunScene extends Phaser.Scene {
         }
         const progress = 1 - visual.remainingMs / infernalPulseVfxDurationMs;
         const geometry = getInfernalPulseVisualGeometry(gateBounds, visual.range, progress);
-        const flashSize = 120 + (gateBodyContract.width - 120) * progress;
-        visual.image?.setDisplaySize(flashSize, flashSize).setAlpha(0.35 * (1 - progress));
-        this.attackGraphics
-            .lineStyle(12, 0xff5a24, 0.95 * (1 - progress))
-            .strokeRoundedRect(
+        if (visual.image !== undefined) {
+            visual.image
+                .setDisplaySize(geometry.width, geometry.height)
+                .setAlpha(0.9 * (1 - progress));
+        } else {
+            this.attackGraphics.lineStyle(12, 0xff5a24, 0.95 * (1 - progress)).strokeRoundedRect(
                 geometry.x,
                 geometry.y,
                 geometry.width,
                 geometry.height,
                 geometry.cornerRadius,
             );
+        }
     }
 
     private resolveFlamesOfRetaliation(attackerIds: readonly number[], activeTimeMs: number): void {
@@ -1995,6 +2046,7 @@ export class RunScene extends Phaser.Scene {
             this.getFlamesOfRetaliationTargets(),
         );
         for (const burst of bursts) {
+            this.emitAudioCue("gate-execution");
             for (const hit of burst.hits) {
                 this.applyGateDamage(hit);
             }
@@ -2135,6 +2187,15 @@ export class RunScene extends Phaser.Scene {
             .setAlpha(1)
             .setScale(0.2)
             .setVisible(true);
+        const snapshot = this.session.getSnapshot().gateFortifications;
+        this.gateActionVfx?.play(
+            "soul-furnace",
+            position,
+            92,
+            snapshot.upgrades.soul_furnace ?? 1,
+            snapshot.ascended,
+        );
+        this.emitAudioCue("gate-sustain");
     }
 
     private advanceSoulFurnaceVisuals(deltaMs: number): void {
@@ -2143,7 +2204,10 @@ export class RunScene extends Phaser.Scene {
         const wardCap = snapshot.gateFortifications.soulWardMaxHp;
         const wardRatio = wardCap > 0 ? Math.min(1, wardHp / wardCap) : 0;
         if (this.soulWardVisual !== undefined) {
+            const rank = snapshot.gateFortifications.upgrades.soul_furnace ?? 1;
+            const pulse = 1 + Math.sin(snapshot.activeTimeMs / 220) * (0.01 + rank * 0.006);
             this.soulWardVisual
+                .setScale(pulse)
                 .setAlpha(0.32 + wardRatio * 0.58)
                 .setVisible(wardHp > 0);
         } else if (wardHp > 0) {
@@ -2200,11 +2264,12 @@ export class RunScene extends Phaser.Scene {
                 baseDamageDealt,
                 Math.min(currentHp, amplifiedDamage),
             );
-            this.gateRunSummaryState.damage.apply(currentHp, amplifiedHit, (hp, damage) => {
+            const resolution = this.gateRunSummaryState.damage.apply(currentHp, amplifiedHit, (hp, damage) => {
                 this.damageGabriel(damage, false, undefined, "gate");
                 return this.gabriel?.battle.snapshot.hp ?? hp;
             });
             this.renderGateDamageHit(gabriel.image, hit.kind);
+            if (resolution.damageDealt > 0) this.playGateDamagePresentation(hit.sourceId, gabriel.image);
             return;
         }
 
@@ -2243,6 +2308,7 @@ export class RunScene extends Phaser.Scene {
                                     : hit.sourceId === "gate_brand_explosion" ? "gateBrandExplosion" : "gateMoat";
         }
         this.renderGateDamageHit(enemy.image, hit.kind);
+        if (resolution.damageDealt > 0) this.playGateDamagePresentation(hit.sourceId, enemy.image);
     }
 
     private resolveBrandDamage(
@@ -2329,10 +2395,22 @@ export class RunScene extends Phaser.Scene {
             for (const hit of explosion.hits) {
                 this.applyGateDamage(hit);
             }
-            this.attackGraphics.fillStyle(0xe03b2f, 0.3)
-                .fillCircle(explosion.x, explosion.y, explosion.radius);
-            this.attackGraphics.lineStyle(5, 0xffb13b, 0.88)
-                .strokeCircle(explosion.x, explosion.y, explosion.radius);
+            if (this.gateActionVfx !== undefined) {
+                const snapshot = this.session.getSnapshot().gateFortifications;
+                this.gateActionVfx.play(
+                    "brand-proc",
+                    explosion,
+                    explosion.radius * 2,
+                    rank,
+                    snapshot.ascended,
+                );
+            } else {
+                this.attackGraphics.fillStyle(0xe03b2f, 0.3)
+                    .fillCircle(explosion.x, explosion.y, explosion.radius);
+                this.attackGraphics.lineStyle(5, 0xffb13b, 0.88)
+                    .strokeCircle(explosion.x, explosion.y, explosion.radius);
+            }
+            this.emitAudioCue("gate-impact");
             if (this.developmentM56Smoke && !this.developmentM56SmokeReported) {
                 this.developmentM56SmokeReported = true;
                 console.info("[M56_SMOKE]", JSON.stringify({
@@ -2372,7 +2450,11 @@ export class RunScene extends Phaser.Scene {
                 continue;
             }
             visual.setPosition(target.point.x, target.point.y - target.size * 0.45)
-                .setDisplaySize(target.size, target.size)
+                .setDisplaySize(
+                    target.size * (1 + Math.sin(this.session.getSnapshot().activeTimeMs / 180 + index) * 0.05),
+                    target.size * (1 + Math.sin(this.session.getSnapshot().activeTimeMs / 180 + index) * 0.05),
+                )
+                .setRotation(this.session.getSnapshot().activeTimeMs / 1_600 + index * 0.2)
                 .setAlpha(0.72)
                 .setVisible(true);
         }
@@ -2386,8 +2468,11 @@ export class RunScene extends Phaser.Scene {
         const profile = getHellfireMoatProfile(rank, ascended);
         const diameter = gateBodyContract.width + profile.radius * 2;
         if (this.hellfireMoatVisual !== undefined) {
+            const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+            const pulse = 1 + Math.sin(activeTimeMs / 260) * (0.008 + rank * 0.004);
             this.hellfireMoatVisual
-                .setDisplaySize(diameter, diameter)
+                .setDisplaySize(diameter * pulse, diameter * pulse)
+                .setRotation(Math.sin(activeTimeMs / 900) * 0.025)
                 .setAlpha(ascended ? 0.82 : 0.66 + rank * 0.05)
                 .setVisible(true);
             return;
@@ -2416,6 +2501,7 @@ export class RunScene extends Phaser.Scene {
             | FlamesOfRetaliationHit["kind"] | InfernalPulseHit["kind"] | DemonicBattlementsHit["kind"]
             | MawBeneathGateHit["kind"] | undefined,
     ): void {
+        if (this.gateActionVfx !== undefined) return;
         const isBurn = kind === "burn" || kind === "retaliation-burn";
         const radius = isBurn ? 12 : kind?.startsWith("artillery") ? 14 : kind?.startsWith("battlements") ? 13
             : kind?.startsWith("maw") ? 20
@@ -2427,6 +2513,18 @@ export class RunScene extends Phaser.Scene {
             : kind === "pulse" ? 0xff6a28 : isBurn ? 0xff8c24 : 0xff4c18;
         this.attackGraphics.fillStyle(color, isBurn ? 0.42 : 0.3)
             .fillCircle(target.x, target.y, radius);
+    }
+
+    private playGateDamagePresentation(
+        sourceId: GateDamageSourceId,
+        target: { readonly x: number; readonly y: number },
+    ): void {
+        const presentation = getGateDamagePresentation(sourceId);
+        if (presentation === undefined) return;
+        const snapshot = this.session.getSnapshot().gateFortifications;
+        const rank = snapshot.upgrades[presentation.upgradeId] ?? 1;
+        this.gateActionVfx?.play(presentation.variant, target, 54 + rank * 12, rank, snapshot.ascended);
+        this.emitAudioCue("gate-impact");
     }
 
     private renderInfernalArtilleryProjectiles(
@@ -5320,6 +5418,24 @@ export class RunScene extends Phaser.Scene {
                 },
             }));
         }
+        if (shouldDelayGateDestroyedPresentation(sessionResult.reason, skipDeathAnimation, this.proceduralArt)) {
+            const rank = Math.max(1, ...Object.values(gateSnapshot.upgrades));
+            this.gateActionVfx?.react(this.gate, "destroyed");
+            this.gateActionVfx?.play(
+                "gate-destroyed",
+                this.gate,
+                gateBodyContract.width * 1.35,
+                rank,
+                gateSnapshot.ascended,
+            );
+            this.finishingRun = true;
+            this.physics.world.pause();
+            this.time.delayedCall(gateDestroyedPresentationMs, () => {
+                this.finishingRun = false;
+                this.finishRunIfNeeded(true);
+            });
+            return true;
+        }
         if (!skipDeathAnimation && sessionResult.reason === "leviathan-destroyed" && !this.proceduralArt) {
             this.finishingRun = true;
             this.physics.world.pause();
@@ -5400,6 +5516,9 @@ export class RunScene extends Phaser.Scene {
         this.game.events.emit(gameEvents.gateAscended, {
             activeTimeMs: snapshot.gateFortifications.ascendedAtMs ?? snapshot.activeTimeMs,
         });
+        const rank = Math.max(1, ...Object.values(snapshot.gateFortifications.upgrades));
+        this.gateActionVfx?.play("gate-ascension", this.gate, 520, rank, true);
+        this.gateActionVfx?.react(this.gate, "ascension");
         this.emitAudioCue("gate-ascension");
     }
 
@@ -5828,6 +5947,7 @@ export class RunScene extends Phaser.Scene {
             this.presentationShowcaseGabrielAnimator?.setPaused(true);
             this.gabrielActionVfx?.setPaused(true);
             this.corruptionActionVfx?.setPaused(true);
+            this.gateActionVfx?.setPaused(true);
         } else {
             this.physics.world.resume();
             this.leviathanAnimator?.setPaused(false);
@@ -5842,6 +5962,7 @@ export class RunScene extends Phaser.Scene {
             this.presentationShowcaseGabrielAnimator?.setPaused(false);
             this.gabrielActionVfx?.setPaused(false);
             this.corruptionActionVfx?.setPaused(false);
+            this.gateActionVfx?.setPaused(false);
         }
         this.emitPauseState();
         this.emitSnapshot();
@@ -6082,6 +6203,42 @@ export class RunScene extends Phaser.Scene {
             };
             playCorruption();
             this.presentationShowcaseEvent = this.time.addEvent({ delay: 900, loop: true, callback: playCorruption });
+        } else if (isGateShowcase(showcase)) {
+            const rank = this.presentationShowcaseOptions?.rank ?? 3;
+            const ascended = this.presentationShowcaseOptions?.ascended ?? false;
+            if (showcase === "gate-artillery") {
+                this.spawnEnemy("siege-engine", gatePosition.x + 360, gatePosition.y);
+                this.spawnEnemy("paladin", gatePosition.x + 390, gatePosition.y + 60);
+            } else if (showcase === "gate-sustain") {
+                this.spawnEnemy("penitent", gatePosition.x + 260, gatePosition.y);
+                this.spawnEnemy("templar", gatePosition.x + 275, gatePosition.y + 30);
+                this.spawnEnemy("penitent", gatePosition.x + 250, gatePosition.y).hp = 0;
+            }
+            const steps = getGateShowcaseSteps(showcase, ascended);
+            let sequence = 0;
+            const playGate = (): void => {
+                if (this.pauseReasons.isPaused) return;
+                const variant = steps[sequence++ % steps.length]!;
+                this.gateActionVfx?.resetGate(this.gate);
+                const point = variant === "infernal-artillery" || variant === "demonic-battlements"
+                    ? { x: this.gate.x + 185, y: this.gate.y - 90 }
+                    : variant === "chains-of-damnation" || variant === "soul-furnace"
+                        ? { x: this.gate.x - 175, y: this.gate.y + 70 }
+                        : { x: this.gate.x, y: this.gate.y };
+                const diameter = variant === "hellfire-moat" || variant === "infernal-pulse"
+                    || variant === "gate-ascension" ? 480
+                    : variant === "maw-closure" || variant === "gate-destroyed" ? 300 : 150;
+                this.gateActionVfx?.play(variant, point, diameter, rank, ascended);
+                if (variant === "gate-hit") this.gateActionVfx?.react(this.gate, "hit");
+                if (variant === "gate-ascension") this.gateActionVfx?.react(this.gate, "ascension");
+                if (variant === "gate-destroyed") this.gateActionVfx?.react(this.gate, "destroyed");
+                this.emitAudioCue(variant === "soul-furnace" ? "gate-sustain"
+                    : variant === "gate-hit" || variant === "gate-destroyed" || variant === "brand-proc"
+                        ? "gate-impact" : "gate-execution");
+                console.info("[GATE_SHOWCASE]", JSON.stringify({ showcase, rank, ascended, variant }));
+            };
+            playGate();
+            this.presentationShowcaseEvent = this.time.addEvent({ delay: 950, loop: true, callback: playGate });
         } else {
             this.leviathanAnimator?.force("attack");
             let sequence = 0;
@@ -6188,6 +6345,8 @@ export class RunScene extends Phaser.Scene {
         this.gabrielActionVfx = undefined;
         this.corruptionActionVfx?.destroy();
         this.corruptionActionVfx = undefined;
+        this.gateActionVfx?.destroy();
+        this.gateActionVfx = undefined;
         this.leviathanAnimator = undefined;
         this.corruptionMaskGraphics?.destroy();
         this.corruptionMaskGraphics = undefined;

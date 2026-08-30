@@ -80,6 +80,7 @@ describe("proceduralne sygnały audio", () => {
             "gabriel-event", "gabriel-attack", "gabriel-impact",
             "corruption-activation", "corruption-active", "corruption-impact", "corruption-heal",
             "corruption-threshold",
+            "gate-execution", "gate-impact", "gate-sustain",
         ];
 
         for (const cue of cues) {
@@ -156,6 +157,20 @@ describe("proceduralne sygnały audio", () => {
 
         expect(harness.getOscillators()).toBe(4);
         expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.165);
+        harness.controller.destroy();
+    });
+
+    it("grupuje wykonanie i impakt Gate, zachowując osobny sustain", async () => {
+        const harness = createAudioHarness();
+        await harness.unlock();
+
+        harness.emit("gate-execution");
+        harness.emit("gate-impact");
+        harness.emit("gate-sustain");
+        await Promise.resolve();
+
+        expect(harness.getOscillators()).toBe(4);
+        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.18);
         harness.controller.destroy();
     });
 });

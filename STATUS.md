@@ -2,7 +2,7 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.6.1` oraz Milestone'y 0–99 są ukończone po implementacji, poprawkach z review, pełnej walidacji i zaakceptowanym ręcznym smoke.
+- Wydanie `v0.6.1` oraz Milestone'y 0–103 są ukończone po implementacji, poprawkach z review, pełnej walidacji i zaakceptowanym ręcznym smoke.
 - Osiem standardowych ról krucjaty ma rasterowe arkusze idle/move/attack/hit/death, wspólny priorytet stanów, reset poolingu i śmierć oddzieloną od logicznego rozliczenia jednostki.
 - Longbowman, Priest, Exorcist, Paladin i Siege Engine używają rasterowych pocisków, stref, smug oraz impaktów zamiast produkcyjnych geometrycznych telegraphów; trzy rodziny proceduralnego audio są limitowane i grupowane.
 - Deweloperski `presentationShowcase` przyjmuje `enemy-<role>` dla każdej standardowej roli; proceduralny fallback zachowuje dawne geometryczne efekty wyłącznie do diagnostyki.
@@ -11,9 +11,14 @@
 - Sir Gabriel używa rasterowego arkusza entry/idle/move/attack/hit/death, odrębnych VFX charge/wide-strike/aura/beam/escort/purge oraz rodzinnego audio; `presentationShowcase=gabriel` pokazuje obie fazy. Geometryczne telegraphy bossa usunięto bez zmiany jego timingów i rozliczeń.
 - M97–M99 są ukończone: Crimson, Abyssal i Infernal mają osobne ośmioklatkowe arkusze, limitowany runtime VFX i rodzinne audio. Raster zastępuje produkcyjne okręgi riftów i kolców, a proceduralny fallback pozostaje diagnostyczny.
 - Showcase `presentationShowcase=crimson-dominion|abyssal-dominion|infernal-brood` prowadzi każdą rodzinę przez etykiety prezentacyjne 5/20/40/70 i jej efekty; log `[CORRUPTION_SHOWCASE]` wskazuje etykietę oraz wariant bez zmiany stanu sesji.
+- M100–M103 są ukończone: dziewięć Gate Fortifications korzysta ze wspólnej limitowanej puli animowanych VFX, rangi I–III i Ascended zmieniają intensywność, Gate audio rozróżnia wykonanie/impakt/sustain, a Wrota reagują na trafienie, Ascension i zniszczenie przed przejściem do wyniku.
+- Showcase `presentationShowcase=gate-fire|gate-artillery|gate-sustain|gate-maw-brand` przyjmuje `presentationRank=1|2|3` i `presentationAscended=1`; log `[GATE_SHOWCASE]` opisuje rodzinę, rangę, Ascended i wariant. Produkcyjny Maw zachowuje mechaniczne 650 ms, ale nie pokazuje dawnego obszarowego telegraphu przed zamknięciem.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-30: użytkownik potwierdził ręczny smoke M100–M103 po obu seriach poprawek; końcowe review zakończyło się decyzją `APPROVED`, więc cztery milestone'y zostały zamknięte.
+- 2026-08-30: po obu seriach poprawek z review M100–M103 pełne `./scripts/verify.sh` przeszło — 78 plików, 589 testów, oba typechecki i build produkcyjny; ostatnie 65 testów celowanych objęło prezentację Wrót, pulę VFX, Brand i sesję runu, a `git diff --check` przeszedł. Showcase artylerii i sustain uruchamia kontrolowane cele przez rzeczywiste runtime'y, Ascension wymaga `presentationAscended=1`, finalizacja pokazuje 700 ms reakcji także po smoke `G`, a Brand zachowuje proceduralny fallback diagnostyczny. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
+- 2026-08-30: po implementacji M100–M103 pełne `./scripts/verify.sh` przeszło — 77 plików, 586 testów, oba typechecki i build produkcyjny; celowane 131 testów runtime'ów Gate, VFX, manifestu i audio oraz `git diff --check` przeszły. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-30: użytkownik potwierdził ręczny smoke M97–M99 po korekcie warstw trwałych aur; review zakończyło się decyzją `APPROVED`, więc trzy milestone'y zostały zamknięte.
 - 2026-08-30: po poprawkach z review i przeniesieniu trwałych aur pod postacie oraz doczepione mutacje w M97–M99 pełne `./scripts/verify.sh` przeszło — 76 plików, 581 testów, oba typechecki i build produkcyjny; celowany test puli, warstw VFX i `git diff --check` przeszły. Pula efektów trwałych obejmuje pełny limit profilu mobile/desktop wraz z bossami i strefami, a log showcase jawnie opisuje etykietę prezentacyjną. Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika.
 - 2026-08-30: użytkownik potwierdził zaliczenie ręcznego smoke showcase i walki Sir Gabriela; M96 został zamknięty.
@@ -36,7 +41,7 @@
 
 ## Następny krok
 
-Rozpocząć M100 — Ogniste fortyfikacje Wrót — jako kolejny przyrost PRD 007.
+Rozpocząć M104 — Animowany HUD i modale — jako kolejny przyrost PRD 007.
 
 ## Handoff
 

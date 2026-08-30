@@ -49,7 +49,7 @@ W trybie deweloperskim parametr `?measureCorruptionPerformance=1` uruchamia 30-s
 
 Parametr `?measureGatePerformance=1` uruchamia wariant M59 z Gabrielem, co najmniej 90% Corruption, Ascension i czterema aktywnymi fortyfikacjami Rank I. Po 30 sekundach reprezentatywnego stanu konsola wypisuje raport `[M59_PERF]` dla tego samego celu 60/30 FPS.
 
-Animacje postaci i rodzin ataków można obejrzeć bez rozgrywania pełnego runu przez parametr deweloperski `?presentationShowcase=<wariant>`. Dostępne warianty to `leviathan-idle`, `leviathan-move`, `leviathan-attack`, `leviathan-hit`, `leviathan-death`, `enemy-<role>`, `gluttony`, `abyss`, `brood` i `gabriel`. Dla rodzin upgrade'ów `presentationRank=1|2|3` wybiera rangę, a `presentationHybrid=1` dodaje efekty hybrydowe do showcase Abyss lub Brood.
+Animacje postaci i rodzin ataków można obejrzeć bez rozgrywania pełnego runu przez parametr deweloperski `?presentationShowcase=<wariant>`. Dostępne warianty to `leviathan-idle`, `leviathan-move`, `leviathan-attack`, `leviathan-hit`, `leviathan-death`, `enemy-<role>`, `gluttony`, `abyss`, `brood`, `gabriel`, trzy specjalizacje Corruption oraz `gate-fire`, `gate-artillery`, `gate-sustain` i `gate-maw-brand`. Dla rodzin upgrade'ów `presentationRank=1|2|3` wybiera rangę, `presentationHybrid=1` dodaje efekty hybrydowe do showcase Abyss lub Brood, a `presentationAscended=1` pokazuje wariant Ascended fortyfikacji.
 
 ## Build produkcyjny
 
