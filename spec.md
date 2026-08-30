@@ -74,16 +74,10 @@
 
 ### Kontrolowane strojenie M86
 
-- Pierwsza seria obejmuje sześć ukończonych, poprawnie zwalidowanych runów desktop; `5/6` kończy się zniszczeniem Wrót, a cztery runy z aktualnego czystego fingerprintu kończą się tak w `4/4` przypadków.
-- Pełnej szóstki nie wolno scalać w jedną kohortę porównawczą, ponieważ dwa starsze runy mają inny fingerprint źródeł. Kolejne iteracje używają osobnych, wewnętrznie zgodnych kohort i raportują wartości jednostkowe, medianę oraz zakres bez wymogu powtarzania seedów.
-- Kandydat M86 v1 utrzymał desktopowy limit `gateAttackers: 5` od `6:00` do `9:00`, lecz cztery niesparowane runy zakończyły się zniszczeniem Wrót i nie wykazały spadku mediany obrażeń.
-- Kandydat M86 v2 zachował limit `5` oraz zmienił `incomingGateDamageMultiplier: 0.22 → 0.18`. Cztery runy poprawiły medianę HP Wrót przy `6:00` o `24,7%` i dały pierwsze zwycięstwo, lecz mediana DPS Inquisition pozostała bez poprawy, a tylko `1/4` dotarł do `9:00`.
-- Kandydat M86 v3 zachował mnożnik `0.18`, zmienił wyłącznie bazowe obrażenia Longbowmana przeciw Wrotom `13 → 10` i przeszedł kierunkową bramkę pierwszych czterech ukończonych runów: mediana HP przy `6:00` wyniosła `358,94`, DPS Inquisition `2,779` (`-19,2%` wobec v2), a `2/4` dotarły do `9:00`.
-- Pełne pięć ukończonych runów v3 nie dało zwycięstwa: cztery zakończyły się zniszczeniem Wrót, a jeden śmiercią Lewiatana. Czas pierwszego wyboru `Soul Furnace` porządkował długość runów silniej niż pozostałe fortyfikacje, co wskazuje na obowiązkową kartę zamiast równorzędnych strategii Gate.
-- Zaakceptowane M86 v4 zachowuje wszystkie liczby v3 i losowość `Soul Furnace`. Pierwszy Gate Draft zawiera dokładnie jedną seedowaną odpowiedź defensywną — `Soul Furnace` albo `Infernal Pulse` — jedną kartę damage i jeden wildcard bez drugiej odpowiedzi defensywnej; `Chains of Damnation` pozostaje legalnym wildcardem, a późniejsze drafty nie zmieniają struktury.
-- V4 nie zmieniło parametrów Pulse ani Furnace. Formalna sześciorunowa bramka przeszła: Pulse i Furnace osiągnęły `9:00` w `2/2` prób, a kontrola odrzucająca odpowiedź w `1/2`; ofensywny wildcard potwierdził, że odpowiedź jest bezpieczną opcją, ale nie absolutnie obowiązkowym podatkiem.
-- Wynik małej serii pozostaje dowodem kierunkowym, nie potwierdzeniem pełnego balansu wszystkich seedów, buildów ani profilu mobile.
-- M85 został zamknięty po ręcznej analizie sześciu ukończonych runów; planowany comparator wielu artefaktów nie został zaimplementowany i pozostaje poza zakresem, dopóki ręczny workflow jest wystarczający.
+- Zaakceptowane v4 zachowuje liczby v3: desktopowy limit `gateAttackers: 5` od `6:00` do `9:00`, `incomingGateDamageMultiplier: 0.18` i `longbowman.gateDamage: 10`.
+- Pierwszy Gate Draft zawiera damage, dokładnie jedną seedowaną odpowiedź `Soul Furnace`/`Infernal Pulse` oraz wildcard bez drugiej odpowiedzi; późniejsze drafty zachowują dotychczasową strukturę.
+- Formalna bramka potwierdziła, że obie odpowiedzi są bezpieczne, a odrzucenie ich pozostaje wykonalne z mniejszym marginesem. Wynik małej serii nie potwierdza pełnego balansu seedów, buildów ani profilu mobile.
+- Historia czterech iteracji i decyzja o promocji znajdują się w [`docs/archive/roadmap/prd-005-milestone-86.md`](docs/archive/roadmap/prd-005-milestone-86.md), a wartości jednostkowe w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 
 ## Architektura i przepływ danych
 
@@ -269,4 +263,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-08-30.
-- Aktualny zakres obowiązywania: wydanie `v0.6.0` obejmujące PRD 000–005 i ukończone Milestone'y 0–86, w tym zaakceptowane strojenie presji na Wrota i pierwszy Gate Draft v4.
+- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące PRD 000–005 i ukończone Milestone'y 0–86, w tym zaakceptowane strojenie presji na Wrota i pierwszy Gate Draft v4.
