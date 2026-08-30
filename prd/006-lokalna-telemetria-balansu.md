@@ -157,4 +157,3 @@ Pojedyncze nagranie pozwala stwierdzić występowanie skumulowanej presji, ale n
 - Jaki limit liczby lub wieku lokalnych runów powinien obowiązywać przed automatyczną rotacją danych?
 - Czy po pierwszym użyciu potrzebna będzie opcjonalna krótka notatka użytkownika do runu, np. o odczuwanej przyczynie porażki?
 - Jaka tolerancja nieprzypisanych źródeł obrażeń jest dopuszczalna przed uznaniem raportu za niewiarygodny?
-
