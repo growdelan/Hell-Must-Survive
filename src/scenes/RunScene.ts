@@ -176,9 +176,22 @@ import {
     type EnemyAnimationState,
 } from "../presentation/EnemyAnimation";
 import { EnemyActionVfx } from "../presentation/EnemyActionVfx";
+import {
+    BroodAnimator,
+    getBroodDisplayWidth,
+    registerBroodAnimations,
+    setBroodAnimatorsPaused,
+    type BroodAnimationState,
+} from "../presentation/BroodAnimation";
+import {
+    BroodActionVfx,
+    resolveBroodVfxTargetPoints,
+    type BroodVfxVariant,
+} from "../presentation/BroodActionVfx";
 import { getInfernalPulseVisualGeometry } from "../presentation/InfernalPulsePresentation";
 import {
     characterTextureKeys,
+    broodAnimationTextureKeys,
     corruptionTerrainTextureKeys,
     enemyTextureKeys,
     gateBodyContract,
@@ -204,6 +217,7 @@ import {
     getInfernalSpinesVfxExtension,
     resolveBroodExplosion,
     resolveInfernalSpines,
+    type BroodKind,
     type EnemyDeathProvenance,
     type HellspawnRanks,
 } from "../progression/Hellspawn";
@@ -505,6 +519,7 @@ export class RunScene extends Phaser.Scene {
     private presentationShowcaseOptions: LeviathanShowcaseOptions | undefined;
     private presentationShowcaseEvent: Phaser.Time.TimerEvent | undefined;
     private presentationShowcaseEnemyAnimator: EnemyAnimator | undefined;
+    private presentationShowcaseBroodAnimators: BroodAnimator[] = [];
     private finishingRun = false;
     private readonly runEndRecording = new RunEndRecordingGuard();
     private corruptionGrid!: CorruptionGrid;
@@ -523,7 +538,11 @@ export class RunScene extends Phaser.Scene {
     private feedingTentaclesRuntime = new FeedingTentaclesRuntime();
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
-    private broodVisuals: Array<Phaser.GameObjects.Arc | Phaser.GameObjects.Image> = [];
+    private broodVisuals: Array<Phaser.GameObjects.Arc | Phaser.GameObjects.Sprite> = [];
+    private broodAnimators: Array<BroodAnimator | undefined> = [];
+    private broodKinds: Array<BroodKind | undefined> = [];
+    private broodPositions: Array<{ readonly x: number; readonly y: number } | undefined> = [];
+    private broodActionVfx: BroodActionVfx | undefined;
     private infernalSpinesCooldownMs = 0;
     private infernalSpinesVfxMs = 0;
     private infernalSpinesVfxTargets: Array<{ readonly x: number; readonly y: number }> = [];
@@ -719,6 +738,7 @@ export class RunScene extends Phaser.Scene {
         if (!this.proceduralArt) {
             registerLeviathanAnimations(this);
             registerEnemyAnimations(this);
+            registerBroodAnimations(this);
         }
         this.leviathan = this.physics.add.sprite(
             gatePosition.x,
@@ -748,7 +768,15 @@ export class RunScene extends Phaser.Scene {
         );
         this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.proceduralArt
             ? this.add.circle(0, 0, 8, 0x9f5b30).setDepth(2.6).setVisible(false)
-            : this.add.image(0, 0, worldTextureKeys.hellspawn).setDisplaySize(22, 22).setDepth(2.6).setVisible(false));
+            : this.add.sprite(0, 0, broodAnimationTextureKeys.larva).setDepth(2.6).setVisible(false));
+        this.broodAnimators = this.broodVisuals.map((visual) => visual instanceof Phaser.GameObjects.Sprite
+            ? new BroodAnimator(visual) : undefined);
+        this.broodKinds = Array.from({ length: this.broodVisuals.length });
+        this.broodPositions = Array.from({ length: this.broodVisuals.length });
+        this.broodActionVfx = this.proceduralArt ? undefined : new BroodActionVfx(
+            this,
+            this.performanceProfile.activeZoneLimit,
+        );
 
         this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
         this.cameras.main.startFollow(this.leviathan, true, 0.12, 0.12);
@@ -1112,6 +1140,10 @@ export class RunScene extends Phaser.Scene {
         this.pendingCrimsonDeathHealing = 0;
         this.pendingUpgradeUnlock = undefined;
         this.broodVisuals = [];
+        this.broodAnimators = [];
+        this.broodKinds = [];
+        this.broodPositions = [];
+        this.broodActionVfx = undefined;
         this.infernalSpinesCooldownMs = 0;
         this.infernalSpinesVfxMs = 0;
         this.infernalSpinesVfxTargets = [];
@@ -1288,7 +1320,7 @@ export class RunScene extends Phaser.Scene {
         }
 
         this.enemies = this.enemies.filter((enemy) => enemy.hp > 0);
-        this.syncBroodVisuals();
+        this.syncBroodVisuals(activeTimeMs);
         for (const { enemy, position } of pendingEnemyDeaths) {
             this.balanceTelemetry?.record("enemy-removed", activeTimeMs, {
                 enemyId: enemy.id,
@@ -2725,15 +2757,23 @@ export class RunScene extends Phaser.Scene {
                 enemy.deathProvenance = "infernalSpines";
             }
         }
-        this.infernalSpinesVfxTargets = hits.flatMap((hit) => {
-            const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
-            return enemy === undefined ? [] : [{ x: enemy.image.x, y: enemy.image.y }];
-        });
+        this.infernalSpinesVfxTargets = [...resolveBroodVfxTargetPoints(
+            hits.map((hit) => hit.targetId),
+            this.getBroodTargets(),
+        )];
+        for (const target of this.infernalSpinesVfxTargets) {
+            this.broodActionVfx?.playSpines(this.leviathan, target);
+        }
+        this.emitAudioCue("hellspawn-attack");
+        this.emitAudioCue("hellspawn-impact");
         this.infernalSpinesVfxMs = infernalSpinesVfxDurationMs;
         this.infernalSpinesCooldownMs = profile.cooldownMs;
     }
 
     private renderInfernalSpinesVfx(): void {
+        if (this.broodActionVfx !== undefined) {
+            return;
+        }
         const extension = getInfernalSpinesVfxExtension(this.infernalSpinesVfxMs, infernalSpinesVfxDurationMs);
         if (extension <= 0) {
             return;
@@ -2751,6 +2791,7 @@ export class RunScene extends Phaser.Scene {
 
     private updateBrood(delta: number, activeTimeMs: number): void {
         this.syncBroodBuild();
+        const beforeById = new Map(this.broodSystem.getActive().map((entity) => [entity.id, entity]));
         const result = this.broodSystem.advance(
             delta,
             this.leviathan,
@@ -2761,9 +2802,20 @@ export class RunScene extends Phaser.Scene {
             this.session.getSnapshot().corruption.stage === "hell-claims-all"
                 && this.session.getSnapshot().corruption.specialization === "infernal-brood" ? 2 : 1,
         );
+        const afterById = new Map(this.broodSystem.getActive().map((entity) => [entity.id, entity]));
         for (const hit of result.hits) {
+            const source = afterById.get(hit.sourceId) ?? beforeById.get(hit.sourceId);
+            this.broodAnimators[hit.sourceId - 1]?.trigger("attack", activeTimeMs);
+            if (source !== undefined) {
+                this.broodActionVfx?.play("attack", source, source.kind === "hellspawn" ? 64 : 48);
+            }
             if (hit.targetId === 0) {
                 this.damageGabriel(hit.damage);
+                if (this.gabriel !== undefined) {
+                    this.broodActionVfx?.play(hit.infects ? "infection" : "attack", this.gabriel.image, 68);
+                }
+                this.emitAudioCue("hellspawn-attack");
+                this.emitAudioCue("hellspawn-impact");
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
@@ -2773,6 +2825,9 @@ export class RunScene extends Phaser.Scene {
             enemy.hp = this.applyLeviathanDamage(enemy, hit.damage);
             enemy.broodInfected ||= hit.infects;
             enemy.hitFlashMs = 130;
+            this.broodActionVfx?.play(hit.infects ? "infection" : "attack", enemy.image, hit.infects ? 72 : 58);
+            this.emitAudioCue("hellspawn-attack");
+            this.emitAudioCue("hellspawn-impact");
             if (enemy.hp <= 0) {
                 enemy.deathProvenance = hit.provenance;
             }
@@ -2796,8 +2851,20 @@ export class RunScene extends Phaser.Scene {
             if (explosion.corruptionRadius > 0) {
                 this.addCorruption(explosion, explosion.corruptionRadius);
             }
-            this.attackGraphics.fillStyle(0xdf682c, 0.3).fillCircle(explosion.x, explosion.y, explosion.radius);
-            this.attackGraphics.lineStyle(4, 0xffa14d, 0.75).strokeCircle(explosion.x, explosion.y, explosion.radius);
+            if (this.broodActionVfx !== undefined) {
+                this.broodActionVfx.play("explosion", explosion, explosion.radius * 2);
+            } else {
+                this.attackGraphics.fillStyle(0xdf682c, 0.3).fillCircle(explosion.x, explosion.y, explosion.radius);
+                this.attackGraphics.lineStyle(4, 0xffa14d, 0.75).strokeCircle(explosion.x, explosion.y, explosion.radius);
+            }
+            this.emitAudioCue("hellspawn-impact");
+        }
+        for (const recycledId of result.recycledIds) {
+            const entity = beforeById.get(recycledId);
+            if (entity !== undefined) {
+                this.broodAnimators[recycledId - 1]?.trigger("death", activeTimeMs);
+                this.broodActionVfx?.playDeath(entity.kind, entity);
+            }
         }
     }
 
@@ -2823,13 +2890,16 @@ export class RunScene extends Phaser.Scene {
         ];
     }
 
-    private syncBroodVisuals(): void {
+    private syncBroodVisuals(activeTimeMs: number): void {
         const activeById = new Map(this.broodSystem.getActive().map((entity) => [entity.id, entity]));
         for (let index = 0; index < this.broodVisuals.length; index += 1) {
             const visual = this.broodVisuals[index]!;
             const entity = activeById.get(index + 1);
             if (entity === undefined) {
                 visual.setVisible(false);
+                if (this.broodKinds[index] !== undefined) this.broodAnimators[index]?.reset();
+                this.broodKinds[index] = undefined;
+                this.broodPositions[index] = undefined;
                 continue;
             }
             const color = entity.kind === "larva" ? 0xf0b456 : entity.kind === "parasite" ? 0xcf3c68
@@ -2839,10 +2909,21 @@ export class RunScene extends Phaser.Scene {
             if (visual instanceof Phaser.GameObjects.Arc) {
                 visual.setRadius(radius).setFillStyle(color, 0.95);
             } else {
-                visual.setDisplaySize(radius * 2.4, radius * 2.4)
-                    .setTint(color)
-                    .setAlpha(0.95);
+                const previousKind = this.broodKinds[index];
+                const previousPosition = this.broodPositions[index];
+                const changedKind = previousKind !== entity.kind;
+                if (changedKind) {
+                    this.broodAnimators[index]?.reset(entity.kind);
+                    this.broodAnimators[index]?.trigger("birth", activeTimeMs);
+                    this.broodActionVfx?.play("birth", entity, entity.kind === "hellspawn" ? 76 : 56);
+                    this.emitAudioCue("hellspawn-birth");
+                }
+                const moving = previousPosition !== undefined
+                    && Math.hypot(entity.x - previousPosition.x, entity.y - previousPosition.y) > 0.1;
+                this.broodAnimators[index]?.update(entity.kind, activeTimeMs, moving);
             }
+            this.broodKinds[index] = entity.kind;
+            this.broodPositions[index] = { x: entity.x, y: entity.y };
         }
     }
 
@@ -2887,6 +2968,10 @@ export class RunScene extends Phaser.Scene {
             );
             enemy.hp = this.applyLeviathanDamage(enemy, resolution.damage, resolution.devoured);
             enemy.broodInfected ||= resolution.infected;
+            if (resolution.infected) {
+                this.broodActionVfx?.play("tentacled-brood", enemy.image, 86);
+                this.emitAudioCue("hellspawn-impact");
+            }
             enemy.hitFlashMs = isBeneath ? 260 : 160;
             enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
             if (resolution.devoured && enemy.hp <= 0) {
@@ -2964,7 +3049,11 @@ export class RunScene extends Phaser.Scene {
             const activeTimeMs = this.session.getSnapshot().activeTimeMs;
             const birthsSuppressed = this.isBroodSuppressedAt(this.leviathan, activeTimeMs);
             for (const _victim of batch.victims) {
-                this.broodSystem.spawnFromDevour(this.leviathan, birthsSuppressed);
+                const spawned = this.broodSystem.spawnFromDevour(this.leviathan, birthsSuppressed);
+                if (spawned !== undefined) {
+                    this.broodActionVfx?.play("brood-feast", spawned, 92);
+                    this.emitAudioCue("hellspawn-birth");
+                }
             }
         }
     }
@@ -5544,15 +5633,21 @@ export class RunScene extends Phaser.Scene {
             this.leviathanAnimator?.setPaused(true);
             this.leviathanActionVfx?.setPaused(true);
             this.enemies.forEach((enemy) => enemy.animator?.setPaused(true));
+            setBroodAnimatorsPaused(this.broodAnimators, true);
             this.presentationShowcaseEnemyAnimator?.setPaused(true);
+            this.presentationShowcaseBroodAnimators.forEach((animator) => animator.setPaused(true));
             this.enemyActionVfx?.setPaused(true);
+            this.broodActionVfx?.setPaused(true);
         } else {
             this.physics.world.resume();
             this.leviathanAnimator?.setPaused(false);
             this.leviathanActionVfx?.setPaused(false);
             this.enemies.forEach((enemy) => enemy.animator?.setPaused(false));
+            setBroodAnimatorsPaused(this.broodAnimators, false);
             this.presentationShowcaseEnemyAnimator?.setPaused(false);
+            this.presentationShowcaseBroodAnimators.forEach((animator) => animator.setPaused(false));
             this.enemyActionVfx?.setPaused(false);
+            this.broodActionVfx?.setPaused(false);
         }
         this.emitPauseState();
         this.emitSnapshot();
@@ -5622,6 +5717,18 @@ export class RunScene extends Phaser.Scene {
                 "eyes-of-the-deep": rank,
             };
         }
+        if (this.presentationShowcase === "brood") {
+            return {
+                "brood-within": rank,
+                "parasitic-birth": rank,
+                "infernal-spines": rank,
+                "living-carcass": rank,
+                "broodmother": rank,
+                ...(this.presentationShowcaseOptions?.hybrid
+                    ? { "devouring-maw": rank, "grasp-of-the-abyss": rank, "brood-feast": 1, "tentacled-brood": 1 }
+                    : {}),
+            };
+        }
         return undefined;
     }
 
@@ -5680,6 +5787,46 @@ export class RunScene extends Phaser.Scene {
             };
             playState();
             this.presentationShowcaseEvent = this.time.addEvent({ delay: 900, loop: true, callback: playState });
+        } else if (showcase === "brood") {
+            const kinds: readonly BroodKind[] = ["larva", "parasite", "hellspawn", "imp"];
+            const sprites = kinds.map((kind, index) => {
+                const sprite = this.add.sprite(
+                    this.leviathan.x + 125 + index % 2 * 105,
+                    this.leviathan.y - 90 + Math.floor(index / 2) * 120,
+                    broodAnimationTextureKeys[kind],
+                ).setDepth(3);
+                const animator = new BroodAnimator(sprite);
+                animator.reset(kind);
+                const width = getBroodDisplayWidth(kind) * 2.25;
+                sprite.setDisplaySize(width, width * 1.25);
+                this.presentationShowcaseBroodAnimators.push(animator);
+                return { kind, sprite, animator };
+            });
+            const states: readonly BroodAnimationState[] = ["idle", "move", "birth", "attack", "hit", "death"];
+            let sequence = 0;
+            const playBrood = (): void => {
+                if (this.pauseReasons.isPaused) return;
+                const state = states[sequence % states.length]!;
+                for (const { kind, sprite, animator } of sprites) {
+                    animator.force(state);
+                    animator.update(kind, this.session.getSnapshot().activeTimeMs, state === "move");
+                    if (state === "birth") this.broodActionVfx?.play("birth", sprite, 82);
+                    if (state === "attack") this.broodActionVfx?.play("attack", sprite, 72);
+                    if (state === "death") this.broodActionVfx?.playDeath(kind, sprite);
+                }
+                const coreEffects: readonly BroodVfxVariant[] = [
+                    "spike", "spike-impact", "infection", "birth", "attack", "explosion",
+                ];
+                const familyEffects: readonly BroodVfxVariant[] = this.presentationShowcaseOptions?.hybrid
+                    ? [...coreEffects, "brood-feast", "tentacled-brood"] : coreEffects;
+                const effect = familyEffects[sequence % familyEffects.length]!;
+                this.broodActionVfx?.play(effect, this.leviathan, effect === "explosion" ? 180 : 110);
+                this.emitAudioCue(state === "birth" ? "hellspawn-birth"
+                    : state === "attack" ? "hellspawn-attack" : "hellspawn-impact");
+                sequence += 1;
+            };
+            playBrood();
+            this.presentationShowcaseEvent = this.time.addEvent({ delay: 900, loop: true, callback: playBrood });
         } else {
             this.leviathanAnimator?.force("attack");
             let sequence = 0;
@@ -5774,10 +5921,13 @@ export class RunScene extends Phaser.Scene {
         this.presentationShowcaseEvent?.remove(false);
         this.presentationShowcaseEvent = undefined;
         this.presentationShowcaseEnemyAnimator = undefined;
+        this.presentationShowcaseBroodAnimators = [];
         this.leviathanActionVfx?.destroy();
         this.leviathanActionVfx = undefined;
         this.enemyActionVfx?.destroy();
         this.enemyActionVfx = undefined;
+        this.broodActionVfx?.destroy();
+        this.broodActionVfx = undefined;
         this.leviathanAnimator = undefined;
         this.corruptionMaskGraphics?.destroy();
         this.corruptionMaskGraphics = undefined;

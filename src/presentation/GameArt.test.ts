@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
     corruptionChoiceTextureKeys,
+    broodActionAssets,
+    broodActionTextureKey,
+    broodAnimationAssets,
+    broodAnimationTextureKeys,
     corruptionTerrainTextureKeys,
     enemyActionAssets,
     enemyActionTextureKey,
@@ -63,6 +67,18 @@ describe("katalog rasterowej oprawy", () => {
         expect(enemyActionAssets).toEqual([{
             key: enemyActionTextureKey,
             path: "assets/fx/enemies/crusade-actions-sheet-v1.png",
+            frameConfig: { frameWidth: 256, frameHeight: 256 },
+        }]);
+    });
+
+    it("kataloguje cztery arkusze pomiotu i wspólny arkusz jego akcji", () => {
+        expect(Object.keys(broodAnimationTextureKeys)).toEqual(["larva", "parasite", "hellspawn", "imp"]);
+        expect(broodAnimationAssets).toHaveLength(4);
+        expect(broodAnimationAssets.every((asset) => asset.frameConfig.frameWidth === 256
+            && asset.frameConfig.frameHeight === 320)).toBe(true);
+        expect(broodActionAssets).toEqual([{
+            key: broodActionTextureKey,
+            path: "assets/fx/leviathan/hellspawn-sheet-v1.png",
             frameConfig: { frameWidth: 256, frameHeight: 256 },
         }]);
     });
@@ -208,7 +224,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(101);
+        expect(gameArtAssets).toHaveLength(105);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

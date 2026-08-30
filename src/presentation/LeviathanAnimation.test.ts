@@ -39,6 +39,7 @@ describe("stan animacji Lewiatana", () => {
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=leviathan-hit")).toBe("leviathan-hit");
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=enemy-siege-engine"))
             .toBe("enemy-siege-engine");
+        expect(resolveLeviathanShowcase(true, "?presentationShowcase=brood")).toBe("brood");
         expect(resolveLeviathanShowcase(false, "?presentationShowcase=abyss")).toBeUndefined();
         expect(resolveLeviathanShowcase(true, "?presentationShowcase=unknown")).toBeUndefined();
         expect(resolveLeviathanShowcaseOptions(true, "?presentationShowcase=abyss&presentationRank=2&presentationHybrid=1"))

@@ -76,6 +76,7 @@ describe("proceduralne sygnały audio", () => {
             "gluttony-impact", "gluttony-heal", "abyss-attack", "abyss-pull", "win", "loss",
             "infantry-attack", "infantry-impact", "ranged-support-attack", "ranged-support-impact",
             "heavy-attack", "heavy-impact",
+            "hellspawn-birth", "hellspawn-attack", "hellspawn-impact",
         ];
 
         for (const cue of cues) {
@@ -112,6 +113,19 @@ describe("proceduralne sygnały audio", () => {
         await Promise.resolve();
 
         expect(harness.getOscillators()).toBe(6);
+        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.18);
+        harness.controller.destroy();
+    });
+
+    it("zachowuje osobne cue wykonania i rezultatu Hellspawn w tej samej klatce", async () => {
+        const harness = createAudioHarness();
+        await harness.unlock();
+
+        harness.emit("hellspawn-attack");
+        harness.emit("hellspawn-impact");
+        await Promise.resolve();
+
+        expect(harness.getOscillators()).toBe(4);
         expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.18);
         harness.controller.destroy();
     });

@@ -4,7 +4,7 @@ import type { EnemyRole } from "../combat/Combat";
 import { leviathanAnimationTextureKey } from "./GameArt";
 
 export type LeviathanAnimationState = "idle" | "move" | "attack" | "hit" | "death";
-export type LeviathanShowcase = `leviathan-${LeviathanAnimationState}` | `enemy-${EnemyRole}` | "gluttony" | "abyss";
+export type LeviathanShowcase = `leviathan-${LeviathanAnimationState}` | `enemy-${EnemyRole}` | "gluttony" | "abyss" | "brood";
 export interface LeviathanShowcaseOptions {
     readonly showcase: LeviathanShowcase;
     readonly rank: 1 | 2 | 3;
@@ -109,7 +109,7 @@ export function resolveLeviathanShowcase(isDevelopment: boolean, search: string)
         "enemy-priest", "enemy-exorcist", "enemy-paladin", "enemy-siege-engine",
     ]);
     return value === "leviathan-idle" || value === "leviathan-move" || value === "leviathan-attack"
-        || value === "leviathan-hit" || value === "leviathan-death" || value === "gluttony" || value === "abyss"
+        || value === "leviathan-hit" || value === "leviathan-death" || value === "gluttony" || value === "abyss" || value === "brood"
         || enemyShowcases.has(value ?? "")
         ? value as LeviathanShowcase
         : undefined;

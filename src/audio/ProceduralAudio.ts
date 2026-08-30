@@ -21,6 +21,9 @@ export type AudioCue =
     | "ranged-support-impact"
     | "heavy-attack"
     | "heavy-impact"
+    | "hellspawn-birth"
+    | "hellspawn-attack"
+    | "hellspawn-impact"
     | "win"
     | "loss";
 
@@ -111,6 +114,18 @@ const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
         { frequency: 46, offsetSeconds: 0, durationSeconds: 0.3, gain: 0.1, wave: "sawtooth" },
         { frequency: 92, offsetSeconds: 0.04, durationSeconds: 0.2, gain: 0.055, wave: "square" },
     ],
+    "hellspawn-birth": [
+        { frequency: 84, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.055, wave: "sawtooth" },
+        { frequency: 168, offsetSeconds: 0.06, durationSeconds: 0.16, gain: 0.035, wave: "triangle" },
+    ],
+    "hellspawn-attack": [
+        { frequency: 116, offsetSeconds: 0, durationSeconds: 0.12, gain: 0.05, wave: "sawtooth" },
+        { frequency: 58, offsetSeconds: 0.035, durationSeconds: 0.14, gain: 0.04, wave: "square" },
+    ],
+    "hellspawn-impact": [
+        { frequency: 68, offsetSeconds: 0, durationSeconds: 0.18, gain: 0.065, wave: "square" },
+        { frequency: 204, offsetSeconds: 0.02, durationSeconds: 0.1, gain: 0.03, wave: "triangle" },
+    ],
     win: [
         { frequency: 262, offsetSeconds: 0, durationSeconds: 0.22, gain: 0.07, wave: "triangle" },
         { frequency: 392, offsetSeconds: 0.2, durationSeconds: 0.22, gain: 0.08, wave: "triangle" },
@@ -145,6 +160,9 @@ function getCueFamily(cue: AudioCue): string {
     if (cue.startsWith("infantry-")) return "infantry";
     if (cue.startsWith("ranged-support-")) return "ranged-support";
     if (cue.startsWith("heavy-")) return "heavy";
+    if (cue === "hellspawn-attack") return "hellspawn-execution";
+    if (cue === "hellspawn-impact") return "hellspawn-result";
+    if (cue === "hellspawn-birth") return "hellspawn-birth";
     return cue;
 }
 
@@ -222,7 +240,7 @@ export class ProceduralAudioController {
             const cooldown = cue === "souls" ? 0.035
                 : cue === "gate-damage" ? 0.16
                     : family === "leviathan" ? 0.06
-                        : family === "gluttony" || family === "abyss" ? 0.09
+                        : family === "gluttony" || family === "abyss" || family.startsWith("hellspawn-") ? 0.09
                             : family === "infantry" || family === "ranged-support" || family === "heavy" ? 0.08 : 0;
             return now - (this.lastPlayedAt.get(family) ?? -Infinity) < cooldown ? [] : [{ family, cue }];
         });

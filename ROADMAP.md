@@ -8,7 +8,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Realizacja zaczyna się od Lewiatana i standardowych przeciwników, następnie obejmuje pomiot i Gabriela, Corruption, Gate Fortifications, UI oraz arenę. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–93 są ukończone po automatycznej walidacji, niezależnym review i zaakceptowanym ręcznym smoke, a M94–M106 pozostają `planned`.
+Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–95 są ukończone po automatycznej walidacji, niezależnym review i zaakceptowanym ręcznym smoke, a M96–M106 są `planned`.
 
 ### Milestone 87 — Animowany Lewiatan i fundament prezentacji
 
@@ -82,7 +82,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 94 — Cykl życia pomiotu
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** zastąpić współdzieloną ikonę czterema żywymi typami jednostek pomiotu.
 - **Zakres:** Larva, Parasite, Hellspawn i Imp; maturing/seeking/hunting, narodziny, ruch, atak, hit, death/despawn oraz Brood Within, Parasitic Birth i Broodmother.
 - **Kryteria akceptacji:** każdy typ ma odrębny asset i właściwe stany; limity, infekcja, dojrzewanie i suppression pozostają bez zmian; pooling resetuje typ i animację.
@@ -92,7 +92,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 95 — Ofensywa Hellspawn i hybrydy
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** domknąć oprawę ścieżki Hellspawn oraz hybryd zależnych od pomiotu.
 - **Zakres:** Infernal Spines, Living Carcass, Brood Feast, Tentacled Brood, ataki pomiotu, infekcja, eksplozja śmierci oraz Awakens/Ascendant.
 - **Kryteria akceptacji:** kolec, infekcja, narodziny i eksplozja mają odrębne VFX/cue; provenance, liczba celów, szanse, obrażenia i Corruption pozostają bez zmian.

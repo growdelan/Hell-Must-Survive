@@ -1,4 +1,5 @@
 import type { EnemyRole } from "../combat/Combat";
+import type { BroodKind } from "../progression/Hellspawn";
 import { gateUpgradeIds, type GateUpgradeId } from "../progression/GateUpgrades";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
 
@@ -43,6 +44,15 @@ export const enemyAnimationTextureKeys: Readonly<Record<EnemyRole, string>> = {
 
 export const enemyActionTextureKey = "art-vfx-enemy-crusade-actions-v1";
 
+export const broodAnimationTextureKeys: Readonly<Record<BroodKind, string>> = {
+    larva: "art-character-brood-larva-animation-v1",
+    parasite: "art-character-brood-parasite-animation-v1",
+    hellspawn: "art-character-brood-hellspawn-animation-v1",
+    imp: "art-character-brood-imp-animation-v1",
+};
+
+export const broodActionTextureKey = "art-vfx-leviathan-hellspawn-v1";
+
 export const leviathanVfxTextureKeys = {
     gluttony: "art-vfx-leviathan-gluttony-v1",
     abyss: "art-vfx-leviathan-abyss-v1",
@@ -57,7 +67,6 @@ export const worldTextureKeys = {
     gate: "art-world-gate",
     soul: "art-world-soul",
     corruption: "art-world-corruption",
-    hellspawn: "art-world-hellspawn",
     gluttonyAwakens: "art-world-gluttony-ascendant",
     abyssAwakens: "art-world-abyss-awakens",
     hellspawnAwakens: "art-world-hellspawn-awakens",
@@ -151,7 +160,6 @@ const worldFileNames: Readonly<Record<keyof typeof worldTextureKeys, string>> = 
     gate: "gate",
     soul: "soul",
     corruption: "corruption",
-    hellspawn: "hellspawn",
     gluttonyAwakens: "gluttony-ascendant",
     abyssAwakens: "abyss-awakens",
     hellspawnAwakens: "hellspawn-awakens",
@@ -234,6 +242,20 @@ export const enemyActionAssets: readonly GameArtSpriteSheetAsset[] = Object.free
     frameConfig: { frameWidth: 256, frameHeight: 256 },
 }]);
 
+export const broodAnimationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(
+    Object.entries(broodAnimationTextureKeys).map(([kind, key]) => ({
+        key,
+        path: `${assetRoot}/characters/animated/brood/${kind}-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    })),
+);
+
+export const broodActionAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([{
+    key: broodActionTextureKey,
+    path: `${assetRoot}/fx/leviathan/hellspawn-sheet-v1.png`,
+    frameConfig: { frameWidth: 256, frameHeight: 256 },
+}]);
+
 export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...gateDraftAssets,
     ...gateRuntimeAssets,
@@ -251,6 +273,8 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...leviathanAnimationAssets,
     ...enemyAnimationAssets,
     ...enemyActionAssets,
+    ...broodAnimationAssets,
+    ...broodActionAssets,
 ]);
 
 export function isSpriteSheetAsset(asset: GameArtAsset): asset is GameArtSpriteSheetAsset {
