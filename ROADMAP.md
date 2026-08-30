@@ -8,11 +8,11 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Realizacja zaczyna się od Lewiatana i standardowych przeciwników, następnie obejmuje pomiot i Gabriela, Corruption, Gate Fortifications, UI oraz arenę. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Implementacja Milestone'ów 87–89 jest gotowa, lecz ich status pozostaje `in_progress` do ręcznego smoke desktop/mobile; M90–M106 pozostają `planned`.
+Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–89 są ukończone po automatycznej walidacji, niezależnym review i zaakceptowanym ręcznym smoke; M90–M106 pozostają `planned`.
 
 ### Milestone 87 — Animowany Lewiatan i fundament prezentacji
 
-- **Status:** `in_progress`.
+- **Status:** `done`.
 - **Cel:** dostarczyć pierwszy kompletnie animowany aktor jako pionowy przekrój wspólnego runtime'u.
 - **Zakres:** typowany manifest obrazów/sprite sheetów, definicje animacji, priorytet stanów, reset poolingu, showcase deweloperski oraz idle/move/bazowy attack/hit/death Lewiatana z VFX i audio.
 - **Kryteria akceptacji:** showcase wymusza pięć stanów; pauza i restart nie zostawiają tweenów ani cue; bazowy atak zachowuje obecny moment trafienia, obrażenia i hitbox.
@@ -22,7 +22,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 88 — Gluttony
 
-- **Status:** `in_progress`.
+- **Status:** `done`.
 - **Cel:** zastąpić abstrakcyjne efekty całej rodziny Gluttony spójną animacją, VFX i audio.
 - **Zakres:** Devouring Maw, Feast of Flesh, Bottomless Stomach, Ruptured Belly i Second Mouth wraz z rangami, Awakens/Ascendant i warstwami mutacji.
 - **Kryteria akceptacji:** każda dyskretna akcja ma wykonanie i rezultat; pasywne progi mają reakcję; wielocelowy Devour nadal tworzy jeden batch i nie zmienia obecnych liczb.
@@ -32,7 +32,7 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 
 ### Milestone 89 — Abyss
 
-- **Status:** `in_progress`.
+- **Status:** `done`.
 - **Cel:** nadać pełną oprawę atakom macek i ich wariantom.
 - **Zakres:** Grasp of the Abyss, Many-Armed Horror, Drag Them Below, Abyssal Reach, Eyes of the Deep i Feeding Tentacles wraz z Awakens/Ascendant.
 - **Kryteria akceptacji:** liczba widocznych ataków odpowiada aktywnym mackom; chwyt, przyciągnięcie i przekazanie do paszczy są odrębne; targety, cooldowny i displacement pozostają bez zmian.

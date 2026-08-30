@@ -5401,7 +5401,7 @@ export class RunScene extends Phaser.Scene {
 
     private setAnimatedLeviathanBody(sprite: Phaser.Physics.Arcade.Sprite): void {
         sprite.setDisplaySize(112, 149);
-        const body = getScaledCircleBody(256, 256, 112, 42);
+        const body = getScaledCircleBody(256, 320, 112, 42);
         sprite.setCircle(body.radius, body.offsetX, body.offsetY);
     }
 

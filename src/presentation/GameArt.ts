@@ -200,7 +200,7 @@ export const leviathanAnimationAssets: readonly GameArtSpriteSheetAsset[] = Obje
     {
         key: leviathanAnimationTextureKey,
         path: `${assetRoot}/characters/animated/leviathan-sheet-v1.png`,
-        frameConfig: { frameWidth: 256, frameHeight: 256 },
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
     },
     {
         key: leviathanVfxTextureKeys.gluttony,

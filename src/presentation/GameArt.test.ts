@@ -38,14 +38,17 @@ describe("katalog rasterowej oprawy", () => {
             && !asset.path.includes("/animated/"))).toHaveLength(10);
     });
 
-    it("kataloguje animację Lewiatana i dwie paczki VFX jako sprite sheety 4×4", () => {
+    it("kataloguje poprawną geometrię arkusza Lewiatana i dwóch paczek VFX", () => {
         expect(leviathanAnimationAssets).toHaveLength(3);
         expect(leviathanAnimationAssets.map((asset) => asset.key)).toEqual([
             leviathanAnimationTextureKey,
             leviathanVfxTextureKeys.gluttony,
             leviathanVfxTextureKeys.abyss,
         ]);
-        expect(leviathanAnimationAssets.every((asset) => isSpriteSheetAsset(asset)
+        expect(leviathanAnimationAssets[0]).toMatchObject({
+            frameConfig: { frameWidth: 256, frameHeight: 320 },
+        });
+        expect(leviathanAnimationAssets.slice(1).every((asset) => isSpriteSheetAsset(asset)
             && asset.frameConfig.frameWidth === 256 && asset.frameConfig.frameHeight === 256)).toBe(true);
     });
 
