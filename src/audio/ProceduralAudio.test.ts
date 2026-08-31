@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getCuePlan, ProceduralAudioController, type AudioCue } from "./ProceduralAudio";
+import { getCuePlan, ProceduralAudioController, resolveAudibleCue, type AudioCue } from "./ProceduralAudio";
 
 function createAudioHarness(): {
     readonly controller: ProceduralAudioController;
@@ -105,7 +105,7 @@ describe("proceduralne sygnały audio", () => {
         harness.controller.destroy();
     });
 
-    it("grupuje rodzinę w jednej klatce i ogranicza łączny gain", async () => {
+    it("sprowadza bezpośrednie ataki Lewiatana do jednego dźwięku w klatce", async () => {
         const harness = createAudioHarness();
         await harness.unlock();
 
@@ -116,61 +116,41 @@ describe("proceduralne sygnały audio", () => {
         harness.emit("abyss-pull");
         await Promise.resolve();
 
-        expect(harness.getOscillators()).toBe(6);
-        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.18);
+        expect(harness.getOscillators()).toBe(2);
+        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.09);
         harness.controller.destroy();
     });
 
-    it("zachowuje osobne cue wykonania i rezultatu Hellspawn w tej samej klatce", async () => {
+    it("wycisza pomiot, Corruption, wykonania przeciwników, Gabriela i ofensywę Wrót", async () => {
         const harness = createAudioHarness();
         await harness.unlock();
 
+        harness.emit("souls");
         harness.emit("hellspawn-attack");
         harness.emit("hellspawn-impact");
-        await Promise.resolve();
-
-        expect(harness.getOscillators()).toBe(4);
-        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.18);
-        harness.controller.destroy();
-    });
-
-    it("grupuje wykonanie i rezultat Gabriela, zachowując ważniejszy impakt", async () => {
-        const harness = createAudioHarness();
-        await harness.unlock();
-
         harness.emit("gabriel-attack");
         harness.emit("gabriel-impact");
-        await Promise.resolve();
-
-        expect(harness.getOscillators()).toBe(2);
-        harness.controller.destroy();
-    });
-
-    it("grupuje częste cue Corruption, ale zachowuje osobny rezultat", async () => {
-        const harness = createAudioHarness();
-        await harness.unlock();
-
         harness.emit("corruption-activation");
         harness.emit("corruption-active");
         harness.emit("corruption-heal");
-        await Promise.resolve();
-
-        expect(harness.getOscillators()).toBe(4);
-        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.165);
-        harness.controller.destroy();
-    });
-
-    it("grupuje wykonanie i impakt Gate, zachowując osobny sustain", async () => {
-        const harness = createAudioHarness();
-        await harness.unlock();
-
+        harness.emit("infantry-attack");
+        harness.emit("heavy-impact");
         harness.emit("gate-execution");
         harness.emit("gate-impact");
         harness.emit("gate-sustain");
         await Promise.resolve();
 
-        expect(harness.getOscillators()).toBe(4);
-        expect(harness.getScheduledGains().reduce((total, gain) => total + gain, 0)).toBeCloseTo(0.18);
+        expect(harness.getOscillators()).toBe(0);
         harness.controller.destroy();
+    });
+
+    it("zachowuje tylko trafienia celów, ataki Lewiatana i okazjonalną progresję", () => {
+        expect(resolveAudibleCue("gate-damage")).toBe("gate-damage");
+        expect(resolveAudibleCue("leviathan-hit")).toBe("leviathan-hit");
+        expect(resolveAudibleCue("gluttony-impact")).toBe("leviathan-attack");
+        expect(resolveAudibleCue("abyss-pull")).toBe("leviathan-attack");
+        expect(resolveAudibleCue("level-up")).toBe("level-up");
+        expect(resolveAudibleCue("hellspawn-impact")).toBeUndefined();
+        expect(resolveAudibleCue("corruption-impact")).toBeUndefined();
     });
 });

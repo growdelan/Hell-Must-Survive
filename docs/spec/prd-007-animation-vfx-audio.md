@@ -97,9 +97,9 @@ Ranga i Ascended mogą zmieniać liczbę, skalę, intensywność lub wariant ist
 
 ## Audio proceduralne
 
-- Istniejące WebAudio pozostaje jedynym źródłem audio w PRD 007. Cue zostają rozszerzone z ogólnych zdarzeń na rodziny: atak Lewiatana, Gluttony, Abyss, Hellspawn, piechota, dystans/wsparcie, ciężkie role, Gabriel, Corruption i Gate.
-- Każda rodzina rozróżnia co najmniej wykonanie oraz trafienie lub rezultat, jeżeli oba zdarzenia istnieją.
-- Sterownik stosuje cooldown lub limit współbieżności dla powtarzalnych cue, limit całkowitego gainu oraz grupowanie zdarzeń tej samej rodziny w jednej klatce.
+- Istniejące WebAudio pozostaje jedynym źródłem audio w PRD 007. Końcowy miks walki zachowuje wyłącznie trafienie Wrót, trafienie Lewiatana oraz wspólny dźwięk bezpośrednich ataków Lewiatana z rodzin bazowej, Gluttony i Abyss.
+- Souls, pomiot, Corruption, wykonania standardowych przeciwników, Gabriel oraz ofensywne i podtrzymujące efekty Wrót nie generują dźwięku. Okazjonalne cue progresji, draftu, fazy i wyniku pozostają aktywne.
+- Sterownik filtruje zbędne cue przed syntezą, grupuje bezpośrednie ataki Lewiatana w jednej rodzinie oraz zachowuje cooldown i limit całkowitego gainu.
 - Audio odblokowuje się wyłącznie po geście. Pauza nie uruchamia nowych cue świata; aktywne krótkie głosy nie mogą pozostać zapętlone po pauzie, zakończeniu runu ani zniszczeniu sceny.
 - UI zachowuje obecne cue progresji, draftu, wyniku i faz, rozszerzone tylko tam, gdzie wymaga tego animacja przejścia.
 

@@ -85,7 +85,7 @@
 
 - Każdy występujący stan Lewiatana, ośmiu standardowych przeciwników, Gabriela oraz czterech typów pomiotu otrzymuje prostą animację, jeżeli ma reprezentację w zachowaniu jednostki.
 - Oprawa obejmuje 18 upgrade'ów Lewiatana, zdolności przeciwników i Gabriela, trzy specjalizacje Corruption oraz dziewięć Gate Fortifications; pasywne modyfikatory korzystają z animowanych warstw albo wspólnego efektu rezultatu.
-- Audio rozszerza obecne proceduralne WebAudio o limitowane rodziny cue wykonania i trafienia; nie wprowadza nagranych plików ani muzyki.
+- Audio używa proceduralnego WebAudio, lecz końcowy miks walki zachowuje tylko trafienia Wrót i Lewiatana oraz wspólny dźwięk bezpośrednich ataków Lewiatana; częste cue pomiotu, Corruption i pozostałych akcji świata są wyciszone.
 - Pełna macierz, model stanów, kontrakt assetów i walidacja znajdują się w [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md).
 
 ## Architektura i przepływ danych

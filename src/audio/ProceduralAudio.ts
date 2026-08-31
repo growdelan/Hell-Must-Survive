@@ -196,6 +196,21 @@ export function getCuePlan(cue: AudioCue): readonly ToneStep[] {
     return cuePlans[cue];
 }
 
+const retainedProgressionCues = new Set<AudioCue>([
+    "level-up", "awakens", "ascendant", "gate-draft", "gate-ascension", "phase-change", "win", "loss",
+]);
+
+const directLeviathanAttackCues = new Set<AudioCue>([
+    "leviathan-attack", "gluttony-attack", "gluttony-impact", "abyss-attack", "abyss-pull",
+]);
+
+export function resolveAudibleCue(cue: AudioCue): AudioCue | undefined {
+    if (retainedProgressionCues.has(cue) || cue === "gate-damage" || cue === "leviathan-hit") {
+        return cue;
+    }
+    return directLeviathanAttackCues.has(cue) ? "leviathan-attack" : undefined;
+}
+
 interface EventSource {
     on(event: string, listener: (cue: AudioCue) => void): unknown;
     off(event: string, listener: (cue: AudioCue) => void): unknown;
@@ -273,14 +288,15 @@ export class ProceduralAudioController {
 
     private readonly handleCue = (cue: AudioCue): void => {
         const context = this.context;
+        const audibleCue = resolveAudibleCue(cue);
         if (this.destroyed || !this.unlocked || context === undefined
-            || context.state !== "running" || cuePlans[cue] === undefined) {
+            || context.state !== "running" || audibleCue === undefined) {
             return;
         }
-        const family = getCueFamily(cue);
+        const family = getCueFamily(audibleCue);
         const pending = this.pendingCues.get(family);
-        if (pending === undefined || getCuePriority(cue) > getCuePriority(pending)) {
-            this.pendingCues.set(family, cue);
+        if (pending === undefined || getCuePriority(audibleCue) > getCuePriority(pending)) {
+            this.pendingCues.set(family, audibleCue);
         }
         if (!this.flushScheduled) {
             this.flushScheduled = true;
