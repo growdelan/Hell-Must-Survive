@@ -40,6 +40,84 @@ canvas {
     display: block;
 }
 
+.music-toggle {
+    --music-toggle-size: 38px;
+    position: fixed;
+    z-index: 120;
+    width: var(--music-toggle-size);
+    height: var(--music-toggle-size);
+    padding: calc(var(--music-toggle-size) * 0.18);
+    border: 1px solid rgba(255, 202, 93, 0.86);
+    border-radius: 50%;
+    color: #ffe1a1;
+    background: radial-gradient(circle at 38% 32%, rgba(121, 38, 25, 0.96), rgba(31, 7, 10, 0.98) 68%);
+    box-shadow: inset 0 0 0 2px rgba(86, 14, 19, 0.82), 0 0 10px rgba(232, 74, 35, 0.35);
+    cursor: pointer;
+    touch-action: manipulation;
+    transform: translateX(-50%);
+}
+
+.music-toggle svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: currentColor;
+}
+
+.music-toggle__wave,
+.music-toggle__slash {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2.5;
+}
+
+.music-toggle__slash {
+    display: none;
+    color: #ff5a4f;
+    stroke-width: 3.5;
+}
+
+.music-toggle[data-music-state="playing"] .music-toggle__wave {
+    animation: music-wave-pulse 900ms ease-in-out infinite alternate;
+}
+
+.music-toggle[data-music-state="playing"] .music-toggle__wave--outer {
+    animation-delay: 180ms;
+}
+
+.music-toggle[data-music-state="muted"] {
+    color: #8c7777;
+    border-color: rgba(137, 67, 62, 0.88);
+    box-shadow: inset 0 0 0 2px rgba(55, 13, 17, 0.9), 0 0 8px rgba(86, 15, 20, 0.3);
+}
+
+.music-toggle[data-music-state="muted"] .music-toggle__wave {
+    display: none;
+}
+
+.music-toggle[data-music-state="muted"] .music-toggle__slash {
+    display: block;
+}
+
+.music-toggle:hover,
+.music-toggle:focus-visible {
+    border-color: #fff0b5;
+    outline: 2px solid rgba(255, 155, 87, 0.5);
+    outline-offset: 2px;
+    filter: brightness(1.2);
+}
+
+body.gate-draft-active .music-toggle {
+    display: none;
+}
+
+@keyframes music-wave-pulse {
+    from { opacity: 0.38; transform: scale(0.94); }
+    to { opacity: 1; transform: scale(1.04); }
+}
+
 body.gate-draft-active canvas {
     visibility: hidden;
     margin: 0 !important;
@@ -475,10 +553,18 @@ body.gate-draft-active canvas {
         animation-duration: 1ms;
         transition-duration: 1ms;
     }
+
+    .music-toggle[data-music-state="playing"] .music-toggle__wave {
+        animation: none;
+    }
 }
 
 @media (orientation: portrait) {
     #game {
         background: #07070a;
+    }
+
+    .music-toggle {
+        display: none;
     }
 }

@@ -28,6 +28,7 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 - Klawiatura: `WASD` albo strzałki; `Escape` przełącza pauzę.
 - Gamepad: lewy analog albo D-pad; przycisk menu przełącza pauzę.
 - Mobile: wirtualny joystick w lewym dolnym rogu.
+- Muzyka: ikona głośnika w prawym dolnym rogu mapy albo klawisz `M` przełącza zapętloną muzykę tła; wybór jest zapamiętywany w przeglądarce.
 - Karty wybiera się myszą, dotykiem, klawiszami `1`–`3`, strzałkami i `Enter` albo gamepadem.
 - Portrait zatrzymuje run do czasu powrotu do landscape.
 

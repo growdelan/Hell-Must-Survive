@@ -20,6 +20,16 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 - **Walidacja:** pełny run desktop, smoke mobile landscape i Gate Draft portrait, pomiar końcówki, kontrola rozmiaru/preloadu, `./scripts/verify.sh` oraz niezależne review całego PRD 007.
 - **Ryzyka i zależności:** zależy od M87–M105; wykryta luka wraca do milestone'u właściciela zamiast być ukrywana przez ogólny fallback.
 
+### Milestone 107 — Zapętlona muzyka tła
+
+- **Status:** `in_progress`.
+- **Cel:** dodać dostarczony utwór `Ash Crown March` jako stałe tło muzyczne bez naruszania miksu proceduralnych efektów.
+- **Zakres:** pojedynczy asset MP3, globalny kontroler muzyki z głośnością `5%`, zapętlenie, start po geście, ikona w prawym dolnym rogu mapy oraz skrót `M`, trwałość ustawienia w `localStorage`.
+- **Kryteria akceptacji:** muzyka nie restartuje się między scenami i pauzami; można ją natychmiast wyłączyć i wznowić; wybór przetrwa odświeżenie; nie powstają nakładające się instancje; pętla nie ma słyszalnej przerwy.
+- **Poza zakresem:** suwak głośności, playlista, muzyka zależna od fazy, zmiana miksu efektów i edycja kompozycji.
+- **Walidacja:** test kontrolera i pamięci ustawienia, `./scripts/verify.sh`, smoke desktop/mobile oraz ręczny odsłuch przejścia końca utworu do początku.
+- **Ryzyka i zależności:** polityka autoplay wymaga pierwszego gestu użytkownika; M107 jest niezależnym przyrostem i nie zamyka audytu M106.
+
 ## Ukończone milestone'y
 
 - [PRD 000 — Milestone 1–14](docs/archive/roadmap/prd-000-milestones-1-14.md)
