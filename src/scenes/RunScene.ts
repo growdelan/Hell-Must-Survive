@@ -212,7 +212,11 @@ import {
     resolveBroodVfxTargetPoints,
     type BroodVfxVariant,
 } from "../presentation/BroodActionVfx";
-import { getInfernalPulseVisualGeometry } from "../presentation/InfernalPulsePresentation";
+import {
+    getInfernalPulseVisualGeometry,
+    getInfernalPulseVisualState,
+    infernalPulseVfxDurationMs,
+} from "../presentation/InfernalPulsePresentation";
 import {
     broodAnimationTextureKeys,
     corruptionTerrainTextureKeys,
@@ -349,7 +353,6 @@ const infernalArtilleryImpactVfxDurationMs = 180;
 const chainsOfDamnationVfxDurationMs = 320;
 const soulWispVfxDurationMs = 480;
 const retaliationBurstVfxDurationMs = 220;
-const infernalPulseVfxDurationMs = 420;
 const mawOpenVfxDurationMs = 280;
 const worldBounds = { left: 0, right: worldWidth, top: 0, bottom: worldHeight };
 
@@ -738,6 +741,7 @@ export class RunScene extends Phaser.Scene {
         const infernalPulseImage = this.proceduralArt ? undefined : this.add
             .image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
             .setDepth(groundAuraDepth)
+            .setBlendMode(Phaser.BlendModes.ADD)
             .setVisible(false);
         this.infernalPulseVisual = {
             ...(infernalPulseImage === undefined ? {} : { image: infernalPulseImage }),
@@ -2043,20 +2047,18 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         const progress = 1 - visual.remainingMs / infernalPulseVfxDurationMs;
-        const geometry = getInfernalPulseVisualGeometry(gateBounds, visual.range, progress);
+        const visualState = getInfernalPulseVisualState(progress);
+        const geometry = getInfernalPulseVisualGeometry(gateBounds, visual.range, visualState.expansionProgress);
         if (visual.image !== undefined) {
             visual.image
                 .setDisplaySize(geometry.width, geometry.height)
-                .setAlpha(0.9 * (1 - progress));
-        } else {
-            this.attackGraphics.lineStyle(12, 0xff5a24, 0.95 * (1 - progress)).strokeRoundedRect(
-                geometry.x,
-                geometry.y,
-                geometry.width,
-                geometry.height,
-                geometry.cornerRadius,
-            );
+                .setAlpha(visualState.alpha);
         }
+        this.groundAuraGraphics
+            .lineStyle(18, 0xb51f0f, visualState.alpha * 0.72)
+            .strokeRoundedRect(geometry.x, geometry.y, geometry.width, geometry.height, geometry.cornerRadius)
+            .lineStyle(6, 0xffb13b, visualState.alpha)
+            .strokeRoundedRect(geometry.x, geometry.y, geometry.width, geometry.height, geometry.cornerRadius);
     }
 
     private resolveFlamesOfRetaliation(attackerIds: readonly number[], activeTimeMs: number): void {

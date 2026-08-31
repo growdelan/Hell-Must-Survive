@@ -7,10 +7,12 @@
 - Produkcyjna prezentacja zastępuje dawne geometryczne telegraphy bez zmiany timingów i rozliczeń; proceduralne odpowiedniki pozostają wyłącznie diagnostycznym fallbackiem.
 - Deweloperskie showcase'y pokrywają rodziny postaci, Corruption, Wrót, UI i świata oraz korzystają z tych samych definicji prezentacji co normalny run.
 - M106 jest rozpoczęty; aury i trwałe pola obszarowe Corruption, Lewiatana, przeciwników, Gabriela oraz Wrót korzystają ze wspólnej warstwy podłogowej poniżej wszystkich jednostek.
+- `Infernal Pulse` szybciej osiąga pełny obrys, utrzymuje widoczną fazę końcową i używa addytywnego rozjaśniania bez zmiany mechaniki umiejętności.
 - Miks walki zachowuje dźwięki trafienia Wrót, trafienia Lewiatana i wspólny dźwięk bezpośrednich ataków Lewiatana; częste cue Souls, pomiotu, Corruption i pozostałych akcji świata są wyciszone.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-31: `./scripts/verify.sh` po poprawie czytelności `Infernal Pulse` przeszedł — 80 plików, 598 testów, oba typechecki i build produkcyjny; regresja chroni osiągnięcie pełnego obrysu przed wygaszeniem, a smoke `m53Smoke` potwierdził widoczną czerwono-złotą falę, obrażenia i odrzut.
 - 2026-08-31: `./scripts/verify.sh` po ograniczeniu miksu przeszedł — 80 plików, 597 testów, oba typechecki i build produkcyjny; celowane testy potwierdziły filtr wyciszonych rodzin i grupowanie ataków Lewiatana, a końcowe review ma decyzję `APPROVED`.
 - 2026-08-31: `./scripts/verify.sh` po poprawkach z review warstw aur przeszedł — 80 plików, 599 testów, oba typechecki i build produkcyjny; regresja ponownego użycia puli VFX jest chroniona, showcase potwierdził warstwy Gabriela i `Infernal Pulse`, a końcowe review ma decyzję `APPROVED`.
 - 2026-08-30: użytkownik potwierdził ręczny smoke M104–M105 po końcowym review `APPROVED`; oba milestone'y zostały zamknięte.
@@ -20,7 +22,6 @@
 ## Aktywne ryzyka i blokery
 
 - Brak aktywnego blokera.
-- `Infernal Pulse` renderuje się już pod jednostkami, ale jego ciemna tekstura, krótki czas i silne wygaszenie nadal ograniczają czytelność; strojenie efektu pozostaje do M106.
 - W normalnym runie pozostaje ręcznie potwierdzić nakładanie stref Kapłana/Egzorcysty na skupisko jednostek; pozostałe mapowania chronią testy, a Gabriel i `Infernal Pulse` przeszły showcase.
 - Ograniczony miks wymaga ręcznego odsłuchu normalnego runu, aby potwierdzić brak ciągłego „pikania” i zachowanie trzech sygnałów bojowych.
 - Zaakceptowane usunięcie czytelnych telegraphów może podnieść trudność bez zmiany wartości mechanicznych; ewentualny rebalans pozostaje poza PRD 007.
