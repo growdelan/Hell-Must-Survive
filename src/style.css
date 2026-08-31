@@ -40,76 +40,201 @@ canvas {
     display: block;
 }
 
-.music-toggle {
-    --music-toggle-size: 38px;
+.music-control {
+    --music-control-scale: 1;
+    --music-level: 5%;
     position: fixed;
     z-index: 120;
-    width: var(--music-toggle-size);
-    height: var(--music-toggle-size);
-    padding: calc(var(--music-toggle-size) * 0.18);
-    border: 1px solid rgba(255, 202, 93, 0.86);
-    border-radius: 50%;
-    color: #ffe1a1;
-    background: radial-gradient(circle at 38% 32%, rgba(121, 38, 25, 0.96), rgba(31, 7, 10, 0.98) 68%);
-    box-shadow: inset 0 0 0 2px rgba(86, 14, 19, 0.82), 0 0 10px rgba(232, 74, 35, 0.35);
-    cursor: pointer;
-    touch-action: manipulation;
-    transform: translateX(-50%);
+    width: max(145px, calc(190px * var(--music-control-scale)));
+    color: #ffffff;
+    transform: translate(-100%, -100%);
 }
 
-.music-toggle svg {
-    display: block;
+.music-control button,
+.music-control input {
+    font: inherit;
+}
+
+.music-control__button {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: 1fr 3px;
+    align-items: center;
     width: 100%;
-    height: 100%;
+    height: max(38px, calc(46px * var(--music-control-scale)));
+    padding: 4px 9px 3px 7px;
+    overflow: hidden;
+    border: 2px solid #5f465d;
+    border-radius: 2px;
+    color: #ffffff;
+    background: rgba(18, 13, 20, 0.96);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.58), inset 0 0 12px rgba(116, 29, 35, 0.24);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.music-control__icon {
+    grid-row: 1;
+    width: max(22px, calc(28px * var(--music-control-scale)));
+    height: max(22px, calc(28px * var(--music-control-scale)));
+    margin-right: 6px;
+    display: block;
     overflow: visible;
+    color: #e27232;
     fill: currentColor;
 }
 
-.music-toggle__wave,
-.music-toggle__slash {
+.music-control__wave,
+.music-control__slash {
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
     stroke-width: 2.5;
 }
 
-.music-toggle__slash {
+.music-control__slash {
     display: none;
     color: #ff5a4f;
     stroke-width: 3.5;
 }
 
-.music-toggle[data-music-state="playing"] .music-toggle__wave {
+.music-control__copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.05;
+}
+
+.music-control__label {
+    color: #f3c76b;
+    font-size: max(10px, calc(12px * var(--music-control-scale)));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.music-control__state {
+    color: #cbbfcf;
+    font-size: max(8px, calc(10px * var(--music-control-scale)));
+    font-weight: 700;
+}
+
+.music-control__value {
+    color: #ffffff;
+    font-size: max(12px, calc(15px * var(--music-control-scale)));
+    font-weight: 800;
+}
+
+.music-control__meter {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: var(--music-level);
+    height: 3px;
+    background: #e27232;
+    box-shadow: 0 0 6px rgba(226, 114, 50, 0.7);
+}
+
+.music-control[data-music-state="playing"] .music-control__wave {
     animation: music-wave-pulse 900ms ease-in-out infinite alternate;
 }
 
-.music-toggle[data-music-state="playing"] .music-toggle__wave--outer {
+.music-control[data-music-state="playing"] .music-control__wave--outer {
     animation-delay: 180ms;
 }
 
-.music-toggle[data-music-state="muted"] {
+.music-control[data-music-state="muted"] .music-control__icon,
+.music-control[data-music-state="muted"] .music-control__state {
     color: #8c7777;
-    border-color: rgba(137, 67, 62, 0.88);
-    box-shadow: inset 0 0 0 2px rgba(55, 13, 17, 0.9), 0 0 8px rgba(86, 15, 20, 0.3);
 }
 
-.music-toggle[data-music-state="muted"] .music-toggle__wave {
+.music-control[data-music-state="muted"] .music-control__wave {
     display: none;
 }
 
-.music-toggle[data-music-state="muted"] .music-toggle__slash {
+.music-control[data-music-state="muted"] .music-control__slash {
     display: block;
 }
 
-.music-toggle:hover,
-.music-toggle:focus-visible {
-    border-color: #fff0b5;
+.music-control__button:hover,
+.music-control__button:focus-visible,
+.music-control__mute:hover,
+.music-control__mute:focus-visible {
+    border-color: #f3c76b;
     outline: 2px solid rgba(255, 155, 87, 0.5);
     outline-offset: 2px;
-    filter: brightness(1.2);
 }
 
-body.gate-draft-active .music-toggle {
+.music-control__panel {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    width: max(215px, calc(270px * var(--music-control-scale)));
+    padding: 13px;
+    border: 2px solid #5f465d;
+    border-top-color: #8c684b;
+    border-radius: 3px;
+    background:
+        linear-gradient(180deg, rgba(47, 17, 20, 0.98), rgba(18, 13, 20, 0.99)),
+        #120d14;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.72), inset 0 0 18px rgba(147, 42, 35, 0.18);
+}
+
+.music-control__panel[hidden] {
+    display: none;
+}
+
+.music-control__panel-heading {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    color: #f3c76b;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+}
+
+.music-control__panel-value {
+    color: #ffffff;
+}
+
+.music-control__range {
+    width: 100%;
+    height: 22px;
+    margin: 0 0 10px;
+    accent-color: #e27232;
+    cursor: pointer;
+}
+
+.music-control__mute {
+    width: 100%;
+    min-height: 34px;
+    border: 1px solid #7d4b47;
+    border-radius: 2px;
+    color: #ffe3b0;
+    background: #481820;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.music-control[data-music-state="muted"] .music-control__mute {
+    border-color: #8c684b;
+    background: #4e2d1c;
+}
+
+.music-control__hint {
+    display: block;
+    margin-top: 7px;
+    color: #988a9c;
+    font-size: 10px;
+    text-align: right;
+}
+
+body.gate-draft-active .music-control {
     display: none;
 }
 
@@ -554,7 +679,7 @@ body.gate-draft-active canvas {
         transition-duration: 1ms;
     }
 
-    .music-toggle[data-music-state="playing"] .music-toggle__wave {
+    .music-control[data-music-state="playing"] .music-control__wave {
         animation: none;
     }
 }
@@ -564,7 +689,7 @@ body.gate-draft-active canvas {
         background: #07070a;
     }
 
-    .music-toggle {
+    .music-control {
         display: none;
     }
 }

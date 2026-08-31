@@ -2,9 +2,11 @@ export const musicVolume = 0.05;
 export const musicTrackPath = "/assets/audio/music/ash-crown-march.mp3";
 
 const musicEnabledStorageKey = "hell-must-survive:music-enabled";
-const musicToggleAnchor = { x: 1248, y: 668 } as const;
+const musicVolumeStorageKey = "hell-must-survive:music-volume";
+const musicControlAnchor = { x: 1260, y: 704 } as const;
 const gameWidth = 1280;
 const gameHeight = 720;
+const minimumMusicVolume = 0.01;
 
 interface MusicAudio {
     loop: boolean;
@@ -28,6 +30,7 @@ interface MusicUnlockTarget {
 
 export class MusicController {
     private enabled: boolean;
+    private volume: number;
     private unlocked = false;
     private destroyed = false;
 
@@ -38,7 +41,8 @@ export class MusicController {
     ) {
         this.audio.loop = true;
         this.audio.preload = "none";
-        this.audio.volume = musicVolume;
+        this.volume = this.readVolume();
+        this.audio.volume = this.volume;
         this.enabled = this.readEnabled();
         if (this.enabled) {
             this.prepareAudio();
@@ -51,6 +55,10 @@ export class MusicController {
         return this.enabled;
     }
 
+    public getVolume(): number {
+        return this.volume;
+    }
+
     public toggle(): boolean {
         this.setEnabled(!this.enabled);
         return this.enabled;
@@ -59,6 +67,14 @@ export class MusicController {
     public toggleFromUserGesture(): boolean {
         this.unlocked = true;
         return this.toggle();
+    }
+
+    public unlockFromUserGesture(): void {
+        if (this.destroyed) {
+            return;
+        }
+        this.unlocked = true;
+        this.tryPlay();
     }
 
     public setEnabled(enabled: boolean): void {
@@ -79,6 +95,19 @@ export class MusicController {
         }
     }
 
+    public setVolume(volume: number): void {
+        if (this.destroyed) {
+            return;
+        }
+        this.volume = clampVolume(volume);
+        this.audio.volume = this.volume;
+        try {
+            this.storage?.setItem(musicVolumeStorageKey, String(this.volume));
+        } catch {
+            // Poziom nadal działa w bieżącej sesji, gdy pamięć przeglądarki jest niedostępna.
+        }
+    }
+
     public destroy(): void {
         if (this.destroyed) {
             return;
@@ -94,6 +123,17 @@ export class MusicController {
             return this.storage?.getItem(musicEnabledStorageKey) !== "false";
         } catch {
             return true;
+        }
+    }
+
+    private readVolume(): number {
+        try {
+            const storedVolume = this.storage?.getItem(musicVolumeStorageKey);
+            return storedVolume === null || storedVolume === undefined
+                ? musicVolume
+                : clampVolume(Number(storedVolume));
+        } catch {
+            return musicVolume;
         }
     }
 
@@ -125,26 +165,61 @@ export function mountMusicToggle(
     documentTarget: Document = document,
     shortcutTarget: Window = window,
 ): () => void {
-    const button = documentTarget.createElement("button");
+    const root = documentTarget.createElement("div");
     const canvas = documentTarget.querySelector("#game canvas");
-    button.className = "music-toggle";
-    button.dataset.musicToggle = "";
-    button.type = "button";
-    button.innerHTML = `
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path class="music-toggle__speaker" d="M5 13h5l7-6v18l-7-6H5z" />
-            <path class="music-toggle__wave music-toggle__wave--inner" d="M21 12c2 2 2 6 0 8" />
-            <path class="music-toggle__wave music-toggle__wave--outer" d="M24 9c4 4 4 10 0 14" />
-            <path class="music-toggle__slash" d="M7 6l19 20" />
-        </svg>
+    root.className = "music-control";
+    root.innerHTML = `
+        <button class="music-control__button" type="button" aria-controls="music-control-panel">
+            <svg class="music-control__icon" viewBox="0 0 32 32" aria-hidden="true">
+                <path class="music-control__speaker" d="M5 13h5l7-6v18l-7-6H5z" />
+                <path class="music-control__wave music-control__wave--inner" d="M21 12c2 2 2 6 0 8" />
+                <path class="music-control__wave music-control__wave--outer" d="M24 9c4 4 4 10 0 14" />
+                <path class="music-control__slash" d="M7 6l19 20" />
+            </svg>
+            <span class="music-control__copy">
+                <span class="music-control__label">MUZYKA</span>
+                <span class="music-control__state"></span>
+            </span>
+            <span class="music-control__value"></span>
+            <span class="music-control__meter" aria-hidden="true"></span>
+        </button>
+        <section class="music-control__panel" id="music-control-panel" aria-label="Ustawienia muzyki" hidden>
+            <div class="music-control__panel-heading">
+                <span>GŁOŚNOŚĆ MUZYKI</span>
+                <output class="music-control__panel-value" for="music-volume"></output>
+            </div>
+            <input class="music-control__range" id="music-volume" type="range" min="1" max="100" step="1" aria-label="Głośność muzyki">
+            <button class="music-control__mute" type="button" data-music-toggle></button>
+            <span class="music-control__hint">Skrót: M</span>
+        </section>
     `;
+    const button = root.querySelector<HTMLButtonElement>(".music-control__button")!;
+    const panel = root.querySelector<HTMLElement>(".music-control__panel")!;
+    const stateText = root.querySelector<HTMLElement>(".music-control__state")!;
+    const valueText = root.querySelector<HTMLElement>(".music-control__value")!;
+    const panelValue = root.querySelector<HTMLOutputElement>(".music-control__panel-value")!;
+    const range = root.querySelector<HTMLInputElement>(".music-control__range")!;
+    const muteButton = root.querySelector<HTMLButtonElement>(".music-control__mute")!;
+    let panelOpen = false;
 
     const refresh = (): void => {
         const enabled = controller.isEnabled();
-        button.dataset.musicState = enabled ? "playing" : "muted";
-        button.setAttribute("aria-pressed", String(enabled));
-        button.setAttribute("aria-label", `Muzyka ${enabled ? "włączona" : "wyłączona"}. Naciśnij, aby ${enabled ? "wyłączyć" : "włączyć"}.`);
-        button.title = "Włącz lub wyłącz muzykę (M)";
+        const volumePercent = Math.round(controller.getVolume() * 100);
+        root.dataset.musicState = enabled ? "playing" : "muted";
+        root.style.setProperty("--music-level", `${volumePercent}%`);
+        stateText.textContent = enabled ? "WŁĄCZONA" : "WYCISZONA";
+        valueText.textContent = `${volumePercent}%`;
+        panelValue.textContent = `${volumePercent}%`;
+        range.value = String(volumePercent);
+        muteButton.textContent = enabled ? "WYŁĄCZ MUZYKĘ" : "WŁĄCZ MUZYKĘ";
+        muteButton.setAttribute("aria-pressed", String(!enabled));
+        button.setAttribute("aria-label", `Otwórz ustawienia muzyki. Muzyka ${enabled ? "włączona" : "wyłączona"}, głośność ${volumePercent}%.`);
+        button.title = "Ustawienia muzyki";
+    };
+    const setPanelOpen = (open: boolean): void => {
+        panelOpen = open;
+        panel.hidden = !open;
+        button.setAttribute("aria-expanded", String(open));
     };
     const updatePosition = (): void => {
         if (canvas === null) {
@@ -153,10 +228,10 @@ export function mountMusicToggle(
         const bounds = canvas.getBoundingClientRect();
         const scaleX = bounds.width / gameWidth;
         const scaleY = bounds.height / gameHeight;
-        const size = Math.max(24, 38 * Math.min(scaleX, scaleY));
-        button.style.left = `${bounds.left + musicToggleAnchor.x * scaleX}px`;
-        button.style.top = `${bounds.top + musicToggleAnchor.y * scaleY}px`;
-        button.style.setProperty("--music-toggle-size", `${size}px`);
+        const scale = Math.max(0.72, Math.min(1.2, Math.min(scaleX, scaleY)));
+        root.style.left = `${bounds.left + musicControlAnchor.x * scaleX}px`;
+        root.style.top = `${bounds.top + musicControlAnchor.y * scaleY}px`;
+        root.style.setProperty("--music-control-scale", String(scale));
     };
     const canvasResizeObserver = canvas !== null && typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(updatePosition)
@@ -165,29 +240,69 @@ export function mountMusicToggle(
         controller.toggleFromUserGesture();
         refresh();
     };
-    const handleClick = (): void => toggleFromGesture();
+    const handleButtonClick = (): void => {
+        if (!panelOpen) {
+            controller.unlockFromUserGesture();
+        }
+        setPanelOpen(!panelOpen);
+    };
+    const handleMuteClick = (): void => toggleFromGesture();
+    const handleVolumeInput = (): void => {
+        controller.setVolume(Number(range.value) / 100);
+        refresh();
+    };
     const handleShortcut = (event: KeyboardEvent): void => {
         if (!event.repeat && event.key.toLowerCase() === "m") {
             event.preventDefault();
             toggleFromGesture();
+        } else if (event.key === "Escape" && panelOpen) {
+            setPanelOpen(false);
+            button.focus();
+        }
+    };
+    const handleControlKeyDown = (event: KeyboardEvent): void => {
+        const key = event.key.toLowerCase();
+        const opensPanel = event.target === button && (event.key === "Enter" || event.key === " ");
+        if (!panelOpen && !opensPanel && key !== "m") {
+            return;
+        }
+        event.stopPropagation();
+        if (!event.repeat && key === "m") {
+            event.preventDefault();
+            toggleFromGesture();
+        } else if (event.key === "Escape" && panelOpen) {
+            event.preventDefault();
+            setPanelOpen(false);
+            button.focus();
         }
     };
 
-    button.addEventListener("click", handleClick);
+    button.addEventListener("click", handleButtonClick);
+    muteButton.addEventListener("click", handleMuteClick);
+    range.addEventListener("input", handleVolumeInput);
+    root.addEventListener("keydown", handleControlKeyDown);
     shortcutTarget.addEventListener("keydown", handleShortcut);
     shortcutTarget.addEventListener("resize", updatePosition);
     if (canvas !== null) canvasResizeObserver?.observe(canvas);
+    setPanelOpen(false);
     refresh();
-    documentTarget.body.append(button);
+    documentTarget.body.append(root);
     updatePosition();
 
     return () => {
-        button.removeEventListener("click", handleClick);
+        button.removeEventListener("click", handleButtonClick);
+        muteButton.removeEventListener("click", handleMuteClick);
+        range.removeEventListener("input", handleVolumeInput);
+        root.removeEventListener("keydown", handleControlKeyDown);
         shortcutTarget.removeEventListener("keydown", handleShortcut);
         shortcutTarget.removeEventListener("resize", updatePosition);
         canvasResizeObserver?.disconnect();
-        button.remove();
+        root.remove();
     };
+}
+
+function clampVolume(volume: number): number {
+    return Number.isFinite(volume) ? Math.min(1, Math.max(minimumMusicVolume, volume)) : musicVolume;
 }
 
 function isMusicToggleGesture(event: Event): boolean {

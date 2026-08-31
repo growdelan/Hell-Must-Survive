@@ -9,11 +9,12 @@
 - M106 jest rozpoczęty; aury i trwałe pola obszarowe Corruption, Lewiatana, przeciwników, Gabriela oraz Wrót korzystają ze wspólnej warstwy podłogowej poniżej wszystkich jednostek.
 - `Infernal Pulse` szybciej osiąga pełny obrys, utrzymuje widoczną fazę końcową i używa addytywnego rozjaśniania bez zmiany mechaniki umiejętności.
 - Miks walki zachowuje dźwięki trafienia Wrót, trafienia Lewiatana i wspólny dźwięk bezpośrednich ataków Lewiatana; częste cue Souls, pomiotu, Corruption i pozostałych akcji świata są wyciszone.
-- Implementacja M107 dodaje globalnie zapętlony utwór `Ash Crown March` przy głośności 5%, animowaną ikonę w prawym dolnym rogu mapy, przekreślony stan wyłączenia i skrót `M`; M107 oczekuje tylko na ręczny odsłuch granicy pętli.
+- M107 jest ukończony i zaakceptowany przez użytkownika; dodaje globalnie zapętlony utwór `Ash Crown March`, panel w stylistyce HUD-u z domyślną głośnością 5%, trwałym suwakiem `1–100%`, pełnym wyciszeniem i skrótem `M`.
 
 ## Ostatnia istotna walidacja
 
-- 2026-08-31: `./scripts/verify.sh` po ustawieniu muzyki M107 na 5%, zmianie przełącznika na ikonę i poprawce klawiaturowego wyłączenia bez krótkiego startu przeszedł — 81 plików, 603 testy, oba typechecki i build produkcyjny; smoke potwierdził oba stany ikony, prawy dolny róg mapy przy `1280 × 720` i `640 × 360`, dynamiczny resize, ukrycie w portrait oraz brak błędów konsoli.
+- 2026-08-31: użytkownik zaakceptował wygląd i działanie panelu muzyki oraz zamknięcie M107 po końcowym review `APPROVED`.
+- 2026-08-31: `./scripts/verify.sh` po rozbudowie M107 o panel HUD, trwały suwak `1–100%`, pełne wyciszenie i izolację klawiatury panelu od sterowania Phasera przeszedł — 81 plików, 604 testy, oba typechecki i build produkcyjny; smoke potwierdził zmianę poziomu, skrót `M`, trwałość po odświeżeniu, układ desktop i `640 × 360`, ukrycie w portrait oraz brak błędów konsoli.
 - 2026-08-31: `./scripts/verify.sh` po poprawie czytelności `Infernal Pulse` przeszedł — 80 plików, 598 testów, oba typechecki i build produkcyjny; regresja chroni osiągnięcie pełnego obrysu przed wygaszeniem, a smoke `m53Smoke` potwierdził widoczną czerwono-złotą falę, obrażenia i odrzut.
 - 2026-08-31: `./scripts/verify.sh` po ograniczeniu miksu przeszedł — 80 plików, 597 testów, oba typechecki i build produkcyjny; celowane testy potwierdziły filtr wyciszonych rodzin i grupowanie ataków Lewiatana, a końcowe review ma decyzję `APPROVED`.
 - 2026-08-31: `./scripts/verify.sh` po poprawkach z review warstw aur przeszedł — 80 plików, 599 testów, oba typechecki i build produkcyjny; regresja ponownego użycia puli VFX jest chroniona, showcase potwierdził warstwy Gabriela i `Infernal Pulse`, a końcowe review ma decyzję `APPROVED`.
@@ -28,11 +29,10 @@
 - Ograniczony miks wymaga ręcznego odsłuchu normalnego runu, aby potwierdzić brak ciągłego „pikania” i zachowanie trzech sygnałów bojowych.
 - Zaakceptowane usunięcie czytelnych telegraphów może podnieść trudność bez zmiany wartości mechanicznych; ewentualny rebalans pozostaje poza PRD 007.
 - Końcowy audyt musi potwierdzić kompletność macierzy oraz budżety VFX, preloadu i polifonii audio na profilu mobile.
-- M107 wymaga ręcznego odsłuchu przejścia końca `Ash Crown March` do początku; kontroler używa natywnego zapętlenia przeglądarki, ale automatyczny smoke nie ocenia słyszalnego szwu.
 
 ## Następny krok
 
-Odsłuchać granicę pętli `Ash Crown March`, wykonać ręczny smoke stref Kapłana/Egzorcysty i ograniczonego miksu w normalnym runie, a następnie kontynuować audyt macierzy i czytelności pozostałych VFX.
+Wykonać ręczny smoke stref Kapłana/Egzorcysty i ograniczonego miksu w normalnym runie, a następnie kontynuować audyt macierzy i czytelności pozostałych VFX.
 
 ## Handoff
 

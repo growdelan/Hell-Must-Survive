@@ -91,7 +91,7 @@
 ### Muzyka tła M107
 
 - Dostarczony utwór `Ash Crown March` jest pojedynczym, zapętlonym tłem całej aplikacji i nie restartuje się przy pauzie, modalach ani zmianie sceny.
-- Muzyka jest domyślnie włączona z głośnością `5%`; animowana ikona głośnika w prawym dolnym rogu mapy i skrót `M` przełączają odtwarzanie, a wybór jest zapamiętywany lokalnie w przeglądarce. Wyłączony stan pokazuje przekreślenie.
+- Muzyka jest domyślnie włączona z głośnością `5%`; kontrolka stylizowana na pasek HUD-u w prawym dolnym rogu otwiera panel z suwakiem `1–100%` i pełnym wyciszeniem, a skrót `M` przełącza wyciszenie. Poziom oraz stan są zapamiętywane lokalnie w przeglądarce, a wyłączony stan pokazuje przekreślenie.
 - Start odtwarzania następuje dopiero po geście użytkownika. Proceduralne efekty WebAudio mają niezależny kontroler i miks.
 
 ## Architektura i przepływ danych

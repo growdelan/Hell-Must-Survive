@@ -2,10 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 
 import { MusicController, mountMusicToggle, musicTrackPath, musicVolume } from "./MusicController";
 
-function createHarness(initialSetting: string | null = null) {
+function createHarness(initialSettings: Readonly<Record<string, string>> = {}) {
     const listeners = new Map<string, EventListener>();
-    const values = new Map<string, string>();
-    if (initialSetting !== null) values.set("hell-must-survive:music-enabled", initialSetting);
+    const values = new Map(Object.entries(initialSettings));
     const audio = {
         loop: false,
         paused: true,
@@ -60,7 +59,7 @@ describe("muzyka tła", () => {
     });
 
     it("respektuje zapisane wyłączenie także po pierwszym geście", async () => {
-        const harness = createHarness("false");
+        const harness = createHarness({ "hell-must-survive:music-enabled": "false" });
         harness.listeners.get("pointerdown")?.(new Event("pointerdown"));
         await Promise.resolve();
 
@@ -76,6 +75,21 @@ describe("muzyka tła", () => {
         harness.controller.destroy();
     });
 
+    it("odtwarza zapisaną głośność i ogranicza nowy poziom do obsługiwanego zakresu", () => {
+        const harness = createHarness({ "hell-must-survive:music-volume": "0.32" });
+        expect(harness.controller.getVolume()).toBe(0.32);
+        expect(harness.audio.volume).toBe(0.32);
+
+        harness.controller.setVolume(0);
+        expect(harness.audio.volume).toBe(0.01);
+        expect(harness.values.get("hell-must-survive:music-volume")).toBe("0.01");
+
+        harness.controller.setVolume(2);
+        expect(harness.audio.volume).toBe(1);
+        expect(harness.values.get("hell-must-survive:music-volume")).toBe("1");
+        harness.controller.destroy();
+    });
+
     it("nie uruchamia muzyki przed wyłączeniem, gdy M jest pierwszym gestem", async () => {
         const harness = createHarness();
         harness.listeners.get("keydown")?.({ type: "keydown", key: "m" } as unknown as Event);
@@ -86,26 +100,53 @@ describe("muzyka tła", () => {
         harness.controller.destroy();
     });
 
-    it("przełącza przycisk standardowym click bez startu audio na pointerdown ani keydown", async () => {
+    it("otwiera panel, ustawia głośność i wycisza bez krótkiego startu audio", async () => {
         const harness = createHarness();
-        const buttonListeners = new Map<string, EventListener>();
-        const button = {
-            className: "",
-            dataset: {} as Record<string, string>,
-            innerHTML: "",
-            style: { left: "", top: "", setProperty: vi.fn() },
-            textContent: "",
-            title: "",
-            type: "",
-            addEventListener: (type: string, listener: EventListener) => buttonListeners.set(type, listener),
-            closest: (selector: string) => selector === "[data-music-toggle]" ? button : null,
-            remove: vi.fn(),
-            removeEventListener: (type: string) => buttonListeners.delete(type),
-            setAttribute: vi.fn(),
+        const createElement = () => {
+            const listeners = new Map<string, EventListener>();
+            return {
+                className: "",
+                dataset: {} as Record<string, string>,
+                hidden: false,
+                innerHTML: "",
+                style: { left: "", top: "", setProperty: vi.fn() },
+                textContent: "",
+                title: "",
+                value: "",
+                addEventListener: (type: string, listener: EventListener) => listeners.set(type, listener),
+                focus: vi.fn(),
+                listeners,
+                remove: vi.fn(),
+                removeEventListener: (type: string) => listeners.delete(type),
+                setAttribute: vi.fn(),
+            };
+        };
+        const button = createElement();
+        const panel = createElement();
+        const stateText = createElement();
+        const valueText = createElement();
+        const panelValue = createElement();
+        const range = createElement();
+        const muteButton = {
+            ...createElement(),
+            closest: (selector: string) => selector === "[data-music-toggle]" ? muteButton : null,
+        };
+        const elements = new Map<string, ReturnType<typeof createElement>>([
+            [".music-control__button", button],
+            [".music-control__panel", panel],
+            [".music-control__state", stateText],
+            [".music-control__value", valueText],
+            [".music-control__panel-value", panelValue],
+            [".music-control__range", range],
+            [".music-control__mute", muteButton],
+        ]);
+        const root = {
+            ...createElement(),
+            querySelector: (selector: string) => elements.get(selector),
         };
         const documentTarget = {
             body: { append: vi.fn() },
-            createElement: () => button,
+            createElement: () => root,
             querySelector: () => ({
                 getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }),
             }),
@@ -117,19 +158,46 @@ describe("muzyka tła", () => {
             shortcutTarget as unknown as Window,
         );
 
-        harness.listeners.get("pointerdown")?.({ type: "pointerdown", target: button } as unknown as Event);
-        expect(harness.audio.play).not.toHaveBeenCalled();
-        harness.listeners.get("keydown")?.({ type: "keydown", key: "Enter", target: button } as unknown as Event);
-        expect(harness.audio.play).not.toHaveBeenCalled();
-        expect(buttonListeners.has("pointerdown")).toBe(false);
-        expect(button.style.left).toBe("1248px");
-        expect(button.style.top).toBe("668px");
+        expect(root.style.left).toBe("1260px");
+        expect(root.style.top).toBe("704px");
+        expect(panel.hidden).toBe(true);
+        button.listeners.get("click")?.(new Event("click"));
+        await Promise.resolve();
+        expect(panel.hidden).toBe(false);
+        expect(harness.controller.isEnabled()).toBe(true);
+        expect(harness.audio.play).toHaveBeenCalledOnce();
 
-        buttonListeners.get("click")?.(new Event("click"));
+        const stopArrowPropagation = vi.fn();
+        root.listeners.get("keydown")?.({
+            key: "ArrowRight",
+            repeat: false,
+            stopPropagation: stopArrowPropagation,
+            target: range,
+        } as unknown as KeyboardEvent);
+        expect(stopArrowPropagation).toHaveBeenCalledOnce();
+
+        range.value = "27";
+        range.listeners.get("input")?.(new Event("input"));
+        expect(harness.controller.getVolume()).toBe(0.27);
+        expect(harness.audio.volume).toBe(0.27);
+        expect(harness.values.get("hell-must-survive:music-volume")).toBe("0.27");
+        expect(valueText.textContent).toBe("27%");
+
+        harness.listeners.get("pointerdown")?.({ type: "pointerdown", target: muteButton } as unknown as Event);
+        const stopEnterPropagation = vi.fn();
+        root.listeners.get("keydown")?.({
+            key: "Enter",
+            repeat: false,
+            stopPropagation: stopEnterPropagation,
+            target: muteButton,
+        } as unknown as KeyboardEvent);
+        expect(stopEnterPropagation).toHaveBeenCalledOnce();
+        expect(harness.audio.play).toHaveBeenCalledOnce();
+        muteButton.listeners.get("click")?.(new Event("click"));
         await Promise.resolve();
         expect(harness.controller.isEnabled()).toBe(false);
-        expect(button.dataset.musicState).toBe("muted");
-        expect(harness.audio.play).not.toHaveBeenCalled();
+        expect(root.dataset.musicState).toBe("muted");
+        expect(harness.audio.play).toHaveBeenCalledOnce();
 
         destroy();
         harness.controller.destroy();
