@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("phaser", () => ({ default: {} }));
 
-import { getGabrielTelegraphGeometry, getGabrielVfxFrame } from "./GabrielActionVfx";
+import {
+    getGabrielEffectDepth,
+    getGabrielTelegraphDepth,
+    getGabrielTelegraphGeometry,
+    getGabrielVfxFrame,
+} from "./GabrielActionVfx";
 
 describe("rasterowe VFX Sir Gabriela", () => {
     it("przypisuje odrębne klatki wszystkim atakom i zdarzeniom", () => {
@@ -18,5 +23,12 @@ describe("rasterowe VFX Sir Gabriela", () => {
 
         expect(charge).toMatchObject({ x: 250, y: 0, width: 500, height: 116, rotation: 0 });
         expect(beam).toMatchObject({ x: 250, y: 0, width: 500, height: 84, rotation: 0 });
+    });
+
+    it("renderuje aurę i oczyszczenie pod jednostkami, ale ataki nad nimi", () => {
+        expect(getGabrielTelegraphDepth("aura")).toBe(1.85);
+        expect(getGabrielTelegraphDepth("purge")).toBe(1.85);
+        expect(getGabrielEffectDepth("aura")).toBe(1.85);
+        expect(getGabrielEffectDepth("wide-strike")).toBeGreaterThan(3);
     });
 });

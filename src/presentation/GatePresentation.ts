@@ -1,6 +1,7 @@
 import type { GateUpgradeId } from "../progression/GateUpgrades";
 import type { GateDamageSourceId } from "../combat/GateDamage";
 import { gateRuntimeTextureKeys, worldTextureKeys } from "./GameArt";
+import { groundAuraDepth } from "./PresentationDepth";
 
 export type GateShowcase = "gate-fire" | "gate-artillery" | "gate-sustain" | "gate-maw-brand";
 
@@ -45,7 +46,11 @@ const variantPlans: Readonly<Record<GateVfxVariant, Omit<GateVfxPlan, "alpha" | 
     "chains-of-damnation": { textureKey: gateRuntimeTextureKeys.chainHook, durationMs: 340, depth: 3.78 },
     "soul-furnace": { textureKey: gateRuntimeTextureKeys.soulWisp, durationMs: 480, depth: 3.74 },
     "flames-of-retaliation": { textureKey: gateRuntimeTextureKeys.retaliationBurst, durationMs: 300, depth: 3.8 },
-    "infernal-pulse": { textureKey: gateRuntimeTextureKeys.infernalPulseRing, durationMs: 440, depth: 3.74 },
+    "infernal-pulse": {
+        textureKey: gateRuntimeTextureKeys.infernalPulseRing,
+        durationMs: 440,
+        depth: groundAuraDepth,
+    },
     "demonic-battlements": { textureKey: gateRuntimeTextureKeys.hellwatcherBolt, durationMs: 260, depth: 3.8 },
     "maw-closure": { textureKey: gateRuntimeTextureKeys.mawOpen, durationMs: 380, depth: 3.76 },
     "brand-mark": { textureKey: gateRuntimeTextureKeys.brandOfRuinMark, durationMs: 460, depth: 4.08 },

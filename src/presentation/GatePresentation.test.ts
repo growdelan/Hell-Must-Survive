@@ -35,6 +35,7 @@ describe("prezentacja Gate Fortifications", () => {
         expect(rankThree.endScale).toBeGreaterThan(rankOne.endScale);
         expect(ascended.alpha).toBeGreaterThan(rankThree.alpha);
         expect(ascended.textureKey).toBe(rankThree.textureKey);
+        expect(rankThree.depth).toBe(1.85);
     });
 
     it("pokazuje Ascension tylko dla showcase jawnie uruchomionego jako Ascended", () => {

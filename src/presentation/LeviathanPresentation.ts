@@ -5,6 +5,7 @@ import type { RunSnapshot } from "../run/RunSession";
 import { getAbyssVisualProfile } from "../progression/Abyss";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
 import { awakeningTextureKeys, getUpgradeVisualStates, upgradeArt, worldTextureKeys } from "./GameArt";
+import { groundAuraDepth } from "./PresentationDepth";
 
 export class LeviathanPresentation {
     private readonly body: Phaser.GameObjects.Graphics;
@@ -30,7 +31,7 @@ export class LeviathanPresentation {
         this.maw = scene.add.graphics().setDepth(3.4);
         this.wounds = scene.add.graphics().setDepth(3.5);
         this.secondMouth = scene.add.graphics().setDepth(3.4);
-        this.aura = scene.add.graphics().setDepth(2.7);
+        this.aura = scene.add.graphics().setDepth(groundAuraDepth);
         this.abyssLimbs = scene.add.graphics().setDepth(2.75);
         this.abyssEyes = scene.add.graphics().setDepth(3.55);
         this.broodCocoons = scene.add.graphics().setDepth(3.5);

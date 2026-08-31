@@ -7,6 +7,18 @@ import {
     type GabrielAttack,
 } from "../combat/Gabriel";
 import { gabrielActionTextureKey } from "./GameArt";
+import { groundAuraDepth } from "./PresentationDepth";
+
+const gabrielTelegraphDepth = 3.95;
+const gabrielEffectDepth = 4.12;
+
+export function getGabrielTelegraphDepth(attack: GabrielAttack | "purge"): number {
+    return attack === "aura" || attack === "purge" ? groundAuraDepth : gabrielTelegraphDepth;
+}
+
+export function getGabrielEffectDepth(variant: GabrielVfxVariant): number {
+    return variant === "aura" || variant === "purge" ? groundAuraDepth : gabrielEffectDepth;
+}
 
 interface WorldPoint {
     readonly x: number;
@@ -54,10 +66,12 @@ export class GabrielActionVfx {
     private readonly effects: Phaser.GameObjects.Image[];
 
     public constructor(private readonly scene: Phaser.Scene) {
-        this.telegraph = scene.add.image(0, 0, gabrielActionTextureKey, 0).setDepth(3.95).setVisible(false);
+        this.telegraph = scene.add.image(0, 0, gabrielActionTextureKey, 0)
+            .setDepth(gabrielTelegraphDepth)
+            .setVisible(false);
         this.effects = Array.from({ length: 8 }, () => scene.add
             .image(0, 0, gabrielActionTextureKey, 0)
-            .setDepth(4.12)
+            .setDepth(gabrielEffectDepth)
             .setVisible(false));
     }
 
@@ -77,6 +91,7 @@ export class GabrielActionVfx {
             .setPosition(geometry.x, geometry.y)
             .setDisplaySize(geometry.width, geometry.height)
             .setRotation(geometry.rotation)
+            .setDepth(getGabrielTelegraphDepth(attack))
             .setAlpha(0.32 + Math.max(0, Math.min(1, progress)) * 0.58)
             .setVisible(true);
     }
@@ -86,6 +101,7 @@ export class GabrielActionVfx {
             .setPosition(source.x, source.y)
             .setDisplaySize(radius * 2, radius * 2)
             .setRotation(0)
+            .setDepth(getGabrielTelegraphDepth("purge"))
             .setAlpha(0.35 + Math.max(0, Math.min(1, progress)) * 0.55)
             .setVisible(true);
     }
@@ -97,6 +113,7 @@ export class GabrielActionVfx {
             .setPosition(point.x, point.y)
             .setDisplaySize(diameter * 0.7, diameter * 0.7)
             .setRotation(rotation)
+            .setDepth(getGabrielEffectDepth(variant))
             .clearTint()
             .setAlpha(0.96)
             .setVisible(true);

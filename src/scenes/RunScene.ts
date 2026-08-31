@@ -231,6 +231,7 @@ import {
     getCorruptionLayerMotion,
     getSoulAnimatedScale,
 } from "../presentation/WorldPresentation";
+import { groundAuraDepth } from "../presentation/PresentationDepth";
 import {
     beneathAllThingsCooldownMs,
     beneathAllThingsRadius,
@@ -510,6 +511,7 @@ export class RunScene extends Phaser.Scene {
     private arenaSurface: Phaser.GameObjects.TileSprite | undefined;
     private arenaMotes: ArenaMote[] = [];
     private attackGraphics!: Phaser.GameObjects.Graphics;
+    private groundAuraGraphics!: Phaser.GameObjects.Graphics;
     private hellfireMoatVisual: Phaser.GameObjects.Image | undefined;
     private hellfireMoatRuntime = new HellfireMoatRuntime();
     private infernalArtilleryRuntime = new InfernalArtilleryRuntime();
@@ -722,7 +724,7 @@ export class RunScene extends Phaser.Scene {
             gatePosition.x,
             gatePosition.y,
             gateRuntimeTextureKeys.soulWardArc,
-        ).setDisplaySize(390, 390).setDepth(2.2).setVisible(false);
+        ).setDisplaySize(390, 390).setDepth(groundAuraDepth).setVisible(false);
         this.retaliationBurstVisuals = this.proceduralArt ? [] : Array.from(
             { length: 8 },
             () => ({
@@ -735,7 +737,7 @@ export class RunScene extends Phaser.Scene {
         );
         const infernalPulseImage = this.proceduralArt ? undefined : this.add
             .image(gatePosition.x, gatePosition.y, gateRuntimeTextureKeys.infernalPulseRing)
-            .setDepth(3.72)
+            .setDepth(groundAuraDepth)
             .setVisible(false);
         this.infernalPulseVisual = {
             ...(infernalPulseImage === undefined ? {} : { image: infernalPulseImage }),
@@ -804,6 +806,7 @@ export class RunScene extends Phaser.Scene {
             [this.leviathan, this.enemyPool],
         );
         this.attackGraphics = this.add.graphics().setDepth(4);
+        this.groundAuraGraphics = this.add.graphics().setDepth(groundAuraDepth);
         this.enemyActionVfx = this.proceduralArt ? undefined : new EnemyActionVfx(
             this,
             this.performanceProfile.enemyProjectileLimit,
@@ -1270,6 +1273,7 @@ export class RunScene extends Phaser.Scene {
             readonly position: { readonly x: number; readonly y: number };
         }> = [];
         this.attackGraphics.clear();
+        this.groundAuraGraphics.clear();
         this.enemyActionVfx?.beginFrame();
         this.gabrielActionVfx?.beginFrame();
         this.corruptionActionVfx?.beginFrame();
@@ -3654,7 +3658,9 @@ export class RunScene extends Phaser.Scene {
         const color = telegraph.role === "priest" ? 0xffe58a
             : telegraph.role === "exorcist" ? 0xb872e8
                 : telegraph.role === "paladin" ? 0xffcf55 : 0xff502f;
-        this.attackGraphics.lineStyle(5 + (1 - remaining) * 5, color, 0.78)
+        const telegraphGraphics = telegraph.role === "priest" || telegraph.role === "exorcist"
+            ? this.groundAuraGraphics : this.attackGraphics;
+        telegraphGraphics.lineStyle(5 + (1 - remaining) * 5, color, 0.78)
             .strokeCircle(telegraph.target.x, telegraph.target.y, radius);
         if (telegraph.role === "paladin" || telegraph.role === "siege-engine") {
             this.attackGraphics.lineStyle(8, color, 0.7)
@@ -3795,8 +3801,8 @@ export class RunScene extends Phaser.Scene {
         for (const zone of this.abilityZonePool.active(activeTimeMs)) {
             const color = zone.kind === "exorcism" ? 0x8e42b5 : 0xe5c85c;
             if (this.proceduralArt) {
-                this.attackGraphics.fillStyle(color, 0.18).fillCircle(zone.x, zone.y, zone.radius);
-                this.attackGraphics.lineStyle(4, color, 0.72).strokeCircle(zone.x, zone.y, zone.radius);
+                this.groundAuraGraphics.fillStyle(color, 0.18).fillCircle(zone.x, zone.y, zone.radius);
+                this.groundAuraGraphics.lineStyle(4, color, 0.72).strokeCircle(zone.x, zone.y, zone.radius);
             }
             const tick = resolveZoneTick(
                 zone.nextTickAtMs,
@@ -4043,7 +4049,8 @@ export class RunScene extends Phaser.Scene {
         priest: EnemyEntity,
         effect: Extract<EnemyAbilityExecution["effect"], { readonly kind: "support" }>,
     ): void {
-        this.attackGraphics.fillStyle(0xffe78f, 0.22).fillCircle(priest.image.x, priest.image.y, effect.radius);
+        this.groundAuraGraphics.fillStyle(0xffe78f, 0.22)
+            .fillCircle(priest.image.x, priest.image.y, effect.radius);
         for (const ally of this.enemies) {
             if (ally.hp <= 0 || distanceBetween(priest.image, ally.image) > effect.radius) {
                 continue;

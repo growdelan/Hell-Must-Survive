@@ -6,10 +6,11 @@
 - PRD 007 zapewnia rasterowe animacje jednostek, Lewiatana i Gabriela, VFX akcji, Corruption i Gate Fortifications, proceduralne rodziny audio, animowany HUD oraz żywą arenę.
 - Produkcyjna prezentacja zastępuje dawne geometryczne telegraphy bez zmiany timingów i rozliczeń; proceduralne odpowiedniki pozostają wyłącznie diagnostycznym fallbackiem.
 - Deweloperskie showcase'y pokrywają rodziny postaci, Corruption, Wrót, UI i świata oraz korzystają z tych samych definicji prezentacji co normalny run.
-- Jedynym planowanym zakresem jest M106 — audyt pełnego pokrycia i końcowy polish PRD 007.
+- M106 jest rozpoczęty; aury i trwałe pola obszarowe Corruption, Lewiatana, przeciwników, Gabriela oraz Wrót korzystają ze wspólnej warstwy podłogowej poniżej wszystkich jednostek.
 
 ## Ostatnia istotna walidacja
 
+- 2026-08-31: `./scripts/verify.sh` po poprawkach z review warstw aur przeszedł — 80 plików, 599 testów, oba typechecki i build produkcyjny; regresja ponownego użycia puli VFX jest chroniona, showcase potwierdził warstwy Gabriela i `Infernal Pulse`, a końcowe review ma decyzję `APPROVED`.
 - 2026-08-30: użytkownik potwierdził ręczny smoke M104–M105 po końcowym review `APPROVED`; oba milestone'y zostały zamknięte.
 - 2026-08-30: końcowe `./scripts/verify.sh` dla M104–M105 przeszło — 80 plików, 596 testów, oba typechecki i build produkcyjny; celowane 12 testów objęło reakcje HUD, Gate Draft i animację Lewiatana.
 - Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika; wcześniejsze wyniki milestone'ów PRD 007 pozostają w historii Git i archiwum roadmapy.
@@ -17,13 +18,14 @@
 ## Aktywne ryzyka i blokery
 
 - Brak aktywnego blokera.
-- `Infernal Pulse` ma działający runtime VFX, ale jego ciemna tekstura, krótki czas i silne wygaszenie ograniczają czytelność; strojenie efektu pozostaje do M106.
+- `Infernal Pulse` renderuje się już pod jednostkami, ale jego ciemna tekstura, krótki czas i silne wygaszenie nadal ograniczają czytelność; strojenie efektu pozostaje do M106.
+- W normalnym runie pozostaje ręcznie potwierdzić nakładanie stref Kapłana/Egzorcysty na skupisko jednostek; pozostałe mapowania chronią testy, a Gabriel i `Infernal Pulse` przeszły showcase.
 - Zaakceptowane usunięcie czytelnych telegraphów może podnieść trudność bez zmiany wartości mechanicznych; ewentualny rebalans pozostaje poza PRD 007.
 - Końcowy audyt musi potwierdzić kompletność macierzy oraz budżety VFX, preloadu i polifonii audio na profilu mobile.
 
 ## Następny krok
 
-Rozpocząć M106 — Pełne pokrycie i końcowy polish — od audytu macierzy oraz czytelności pozostałych VFX, w tym `Infernal Pulse`.
+Wykonać ręczny smoke stref Kapłana/Egzorcysty w normalnym runie, a następnie kontynuować audyt macierzy i czytelności pozostałych VFX, w tym `Infernal Pulse`.
 
 ## Handoff
 

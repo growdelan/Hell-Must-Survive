@@ -2,6 +2,19 @@ import Phaser from "phaser";
 
 import type { EnemyRole } from "../combat/Combat";
 import { enemyActionTextureKey, enemyAnimationTextureKeys } from "./GameArt";
+import { groundAuraDepth } from "./PresentationDepth";
+
+const enemyTelegraphDepth = 3.95;
+const enemyImpactDepth = 4.1;
+
+export function getEnemyTelegraphDepth(role: EnemyRole): number {
+    return role === "priest" || role === "exorcist" ? groundAuraDepth : enemyTelegraphDepth;
+}
+
+export function getEnemyImpactDepth(variant: EnemyImpactVariant): number {
+    return variant === "support" || variant === "consecration" || variant === "exorcism"
+        ? groundAuraDepth : enemyImpactDepth;
+}
 
 interface WorldPoint {
     readonly x: number;
@@ -73,11 +86,11 @@ export class EnemyActionVfx {
             .setVisible(false));
         this.zones = Array.from({ length: zoneLimit }, () => this.scene.add
             .image(0, 0, enemyActionTextureKey, 3)
-            .setDepth(3.85)
+            .setDepth(groundAuraDepth)
             .setVisible(false));
         this.impacts = Array.from({ length: 12 }, () => this.scene.add
             .image(0, 0, enemyActionTextureKey, 1)
-            .setDepth(4.1)
+            .setDepth(enemyImpactDepth)
             .setVisible(false));
     }
 
@@ -109,7 +122,8 @@ export class EnemyActionVfx {
                 .setDisplaySize(42 + progress * 28, 42 + progress * 28)
                 .setRotation(0);
         }
-        image.setTint(color).setAlpha(0.38 + progress * 0.5).setVisible(true);
+        image.setDepth(getEnemyTelegraphDepth(role))
+            .setTint(color).setAlpha(0.38 + progress * 0.5).setVisible(true);
     }
 
     public renderProjectiles(active: readonly ProjectileVisual[]): void {
@@ -173,6 +187,7 @@ export class EnemyActionVfx {
         image.setTexture(enemyActionTextureKey, frame)
             .setPosition(point.x, point.y)
             .setDisplaySize(diameter * 0.65, diameter * 0.65)
+            .setDepth(getEnemyImpactDepth(variant))
             .setTint(roleColors[role])
             .setAlpha(0.85);
         const baseScaleX = image.scaleX;
@@ -195,6 +210,7 @@ export class EnemyActionVfx {
         image.setTexture(enemyAnimationTextureKeys[role], 7)
             .setPosition(point.x, point.y)
             .setDisplaySize(displayWidth, displayWidth * 1.25)
+            .setDepth(enemyImpactDepth)
             .clearTint()
             .setAlpha(1)
             .setVisible(true);
@@ -235,7 +251,7 @@ export class EnemyActionVfx {
             }
         }
         const image = this.scene.add.image(0, 0, enemyActionTextureKey, 1)
-            .setDepth(3.95)
+            .setDepth(enemyTelegraphDepth)
             .setVisible(false);
         this.telegraphs.set(enemyId, image);
         return image;

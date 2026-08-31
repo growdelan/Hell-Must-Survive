@@ -2,9 +2,9 @@ import Phaser from "phaser";
 
 import type { CorruptionSpecialization } from "../corruption/CorruptionProgression";
 import { corruptionActionTextureKeys } from "./GameArt";
+import { groundAuraDepth } from "./PresentationDepth";
 
 const corruptionVfxDepth = 3.72;
-const corruptionAuraDepth = 2.55;
 
 interface WorldPoint {
     readonly x: number;
@@ -137,7 +137,7 @@ export class CorruptionActionVfx {
     public renderUnder(variant: CorruptionVfxVariant, point: WorldPoint, diameter: number, alpha = 0.7): void {
         const image = this.persistentEffects[this.persistentIndex++];
         if (image === undefined) return;
-        this.configure(image, variant, point, diameter, alpha).setDepth(corruptionAuraDepth).setVisible(true);
+        this.configure(image, variant, point, diameter, alpha).setDepth(groundAuraDepth).setVisible(true);
     }
 
     public play(variant: CorruptionVfxVariant, point: WorldPoint, diameter: number): void {
