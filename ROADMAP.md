@@ -6,9 +6,9 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
+M106 domyka przekrojową walidację oprawy PRD 007. PRD 008 dodaje niezależny, wyłącznie wizualny przyrost pięciu odwracalnych stanów uszkodzenia Wrót bez zmiany mechaniki.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–105 i niezależny przyrost nagranych SFX M108 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M106 pozostaje `in_progress`.
+Źródła aktywnego planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md), [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md), [`prd/008-wizualne-uszkodzenia-wrot.md`](prd/008-wizualne-uszkodzenia-wrot.md) oraz [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md).
 
 ### Milestone 106 — Pełne pokrycie i końcowy polish
 
@@ -16,29 +16,19 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 - **Cel:** potwierdzić kompletność PRD 007 w rzeczywistym runie i usunąć pozostałości starej prezentacji.
 - **Zakres:** audyt macierzy, usunięcie pozostałych abstrakcyjnych rysunków/telegraphów, strojenie intensywności VFX i miksu proceduralnego audio, końcowe poprawki poolingu oraz preloadu.
 - **Kryteria akceptacji:** każdy wymagany wiersz macierzy ma dowód w showcase i grze; brak osieroconych efektów lub brakujących assetów; mechanika i telemetria pozostają zgodne; reprezentatywna końcówka osiąga 60 FPS desktop i minimum 30 FPS mobile.
-- **Poza zakresem:** rebalans wynikający z braku telegraphów, muzyka, nagrane audio i tryb ograniczonego ruchu.
+- **Poza zakresem:** rebalans wynikający z braku telegraphów, muzyka, nagrane audio, wizualne stany uszkodzenia Wrót i tryb ograniczonego ruchu.
 - **Walidacja:** pełny run desktop, smoke mobile landscape i Gate Draft portrait, pomiar końcówki, kontrola rozmiaru/preloadu, `./scripts/verify.sh` oraz niezależne review całego PRD 007.
 - **Ryzyka i zależności:** zależy od M87–M105; wykryta luka wraca do milestone'u właściciela zamiast być ukrywana przez ogólny fallback.
 
-### Milestone 107 — Zapętlona muzyka tła
+### Milestone 109 — Odwracalne wizualne uszkodzenia Wrót
 
-- **Status:** `done`.
-- **Cel:** dodać dostarczony utwór `Ash Crown March` jako stałe tło muzyczne bez naruszania miksu proceduralnych efektów.
-- **Zakres:** pojedynczy asset MP3, globalny kontroler muzyki z domyślną głośnością `5%`, zapętlenie, start po geście, panel HUD w prawym dolnym rogu mapy, suwak `1–100%`, pełne wyciszenie oraz skrót `M`, trwałość ustawień w `localStorage`.
-- **Kryteria akceptacji:** muzyka nie restartuje się między scenami i pauzami; głośność można zmienić natychmiast, a muzykę całkowicie wyciszyć i wznowić; oba ustawienia przetrwają odświeżenie; nie powstają nakładające się instancje; pętla nie ma słyszalnej przerwy.
-- **Poza zakresem:** playlista, muzyka zależna od fazy, zmiana miksu efektów i edycja kompozycji.
-- **Walidacja:** test kontrolera, głośności i pamięci ustawień, `./scripts/verify.sh`, smoke panelu desktop/mobile oraz końcowa akceptacja użytkownika.
-- **Ryzyka i zależności:** polityka autoplay wymaga pierwszego gestu użytkownika; M107 jest niezależnym przyrostem i nie zamyka audytu M106.
-
-### Milestone 108 — Nagrane SFX Priorytetu A i regulacja efektów
-
-- **Status:** `done`.
-- **Cel:** zastąpić proceduralne brzmienie trzech najważniejszych sygnałów walki czytelnymi próbkami i dać użytkownikowi niezależną kontrolę głośności efektów.
-- **Zakres:** po cztery dostarczone warianty OGG dla bezpośredniego ataku Lewiatana, trafienia Lewiatana i trafienia Wrót; wyrównanie poziomów; preload po pierwszym geście; rotacja bez natychmiastowego powtarzania; zachowanie cooldownów i proceduralnego fallbacku; osobny suwak SFX `1–100%`, pełne wyciszenie i trwałość obu ustawień w `localStorage`; rozbudowa istniejącego panelu muzyki do wspólnego panelu audio.
-- **Kryteria akceptacji:** każde z trzech cue odtwarza właściwą rodzinę próbek i nie powtarza stale jednego wariantu; brak assetu lub błąd dekodowania uruchamia dotychczasową syntezę; suwak natychmiast skaluje zarówno próbki, jak i proceduralny fallback, a wyciszenie nie zatrzymuje muzyki; ustawienia SFX przetrwają odświeżenie; nie powstaje sieciowy preload przed gestem ani niekontrolowana polifonia.
-- **Poza zakresem:** nagrane odpowiedniki pozostałych cue, edycja muzyki, wspólny suwak master, miks zależny od fazy, nowe zdarzenia dźwiękowe i zmiana mechaniki walki.
-- **Walidacja:** testy mapowania, rotacji, fallbacku, głośności, wyciszenia, pamięci ustawień i odblokowania po geście; `./scripts/verify.sh`; kontrola rozmiaru assetów; ręczny odsłuch normalnego runu na desktopie i mobile landscape oraz smoke panelu przy `1280 × 720` i `640 × 360`.
-- **Ryzyka i zależności:** wygenerowane warianty mają nierówne poziomy wejściowe i wymagają normalizacji; panel musi zachować skrót `M` wyłącznie dla muzyki oraz nie przekazywać interakcji suwaków do sterowania Phaserem; M108 nie zmienia zakresu ani bramki ukończenia M106.
+- **Status:** `planned`.
+- **Cel:** pokazywać bieżącą kondycję Wrót przez pięć natychmiastowych i odwracalnych stanów wizualnych.
+- **Zakres:** czyste mapowanie procentu HP na stany `intact/damaged/heavy/critical/destroyed`; cztery nowe rastry zgodne z obecnym `gate.png`; typowany manifest i preload; podmiana tekstury pojedynczego obiektu Wrót przy obrażeniach, leczeniu i restarcie; zachowanie niezależnych warstw fortyfikacji; zniszczony wariant przed VFX końcowym i jako tło porażki `gate-destroyed` w `ResultScene`; kontrolowany harness progów.
+- **Kryteria akceptacji:** przedziały `76–100%`, `51–75%`, `26–50%`, `1–25%` i `0%` wybierają pięć rozpoznawalnych stanów; dokładne granice są jednoznaczne; spadek i leczenie przez każdy próg oraz przeskok przez kilka progów natychmiast pokazują stan końcowy; fortyfikacje i Soul Ward pozostają widoczne; `0%` nie znika przed ani pod ekranem porażki; korpus `300×300`, statystyki, leczenie i warunki końca są niezmienione.
+- **Poza zakresem:** animowane przejścia, nowe efekty mechaniczne, zmiana HUD-u, redesign Wrót lub fortyfikacji, inne ekrany wyniku i zmiany balansu.
+- **Walidacja:** testy mapowania progów i odwracalności, test manifestu assetów, smoke normalnego runu wszystkich stanów z fortyfikacjami i leczeniem, smoke porażki, desktop i mobile landscape, kontrola rozmiaru/preloadu, `./scripts/verify.sh` oraz niezależne review.
+- **Ryzyka i zależności:** zależy od istniejącego snapshotu HP i warstw Gate Fortifications; nowe warianty mogą być zbyt subtelne, zasłaniać VFX lub zwiększyć preload; M109 nie rozszerza M106 i ze względu na wspólne pliki prezentacji nie powinien być implementowany z nim równolegle.
 
 ## Ukończone milestone'y
 
@@ -53,3 +43,4 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 - [PRD 006 — Milestone 85](docs/archive/roadmap/prd-006-milestone-85.md)
 - [PRD 005 — Milestone 86](docs/archive/roadmap/prd-005-milestone-86.md)
 - [PRD 007 — Milestone 87–105](docs/archive/roadmap/prd-007-milestones-87-105.md)
+- [Milestone 107–108 — muzyka i nagrane SFX](docs/archive/roadmap/prd-007-milestones-107-108.md)

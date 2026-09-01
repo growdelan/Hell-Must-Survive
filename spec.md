@@ -100,6 +100,14 @@
 - Dotychczasowa synteza WebAudio pozostaje fallbackiem na błąd pobrania lub dekodowania. Próbki są przygotowywane dopiero po pierwszym geście i korzystają z istniejących cooldownów oraz limitów miksu.
 - Wspólny panel audio zawiera niezależny suwak SFX `1–100%` i pełne wyciszenie. Domyślne `100%` oznacza skalibrowany poziom miksu, nie surową amplitudę pliku; poziom i stan są zapamiętywane w `localStorage` i dotyczą również proceduralnego fallbacku.
 
+### Wizualne stany uszkodzenia Wrót PRD 008
+
+- Wrota przedstawiają pięć wyłącznie wizualnych stanów zależnych od niezaokrąglonego udziału bieżącego HP: `intact` dla `76–100%`, `damaged` dla `51–75%`, `heavy` dla `26–50%`, `critical` dla `1–25%` i `destroyed` dla `0%`.
+- Zmiana jest natychmiastowa, bez histerezy i działa symetrycznie przy obrażeniach oraz leczeniu; przeskok przez kilka progów wybiera stan końcowej wartości.
+- Stan uszkodzenia zmienia wyłącznie bazowy raster Wrót. Gate Fortifications, Soul Ward, Ascension i efekty akcji pozostają niezależnymi, widocznymi warstwami bez zmian mechanicznych.
+- Zniszczony wariant jest widoczny przed końcowym VFX, a wynik `gate-destroyed` pokazuje ten sam raster pod treścią ekranu porażki.
+- Pełny kontrakt progów, assetów, synchronizacji scen i walidacji określa [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md).
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -107,6 +115,7 @@
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
 - Lokalna telemetria obserwuje granice domeny w trybie deweloperskim, działa fail-open i nie zmienia stanu runu, RNG ani statycznego buildu produkcyjnego.
 - Prezentacja PRD 007 używa typowanego manifestu obrazów i sprite sheetów, priorytetowego kontrolera stanów oraz limitowanych puli VFX; klatki animacji nie sterują logiką ani momentem obrażeń.
+- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; pojedynczy statyczny obiekt zachowuje korpus `300×300`, a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`.
 - Szczegółowa mapa scen, przepływ danych, kontrakty wewnętrzne, systemy, reguły brzegowe oraz narzędzia deweloperskie znajdują się w [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md).
 
 ## Decyzje techniczne
@@ -123,6 +132,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - PRD 007 nie dodaje zależności runtime: Phaser ładuje sprite sheety i prowadzi tweens, a deweloperski showcase korzysta z tych samych definicji prezentacji co normalny run.
 - M107 używa natywnego `HTMLAudioElement` poza cyklem scen Phaser, aby zachować ciągłość utworu; nie dodaje zależności runtime ani nie łączy ustawienia muzyki z proceduralnymi efektami.
 - M108 dekoduje krótkie OGG przez istniejący `AudioContext`, bez nowej zależności runtime; niezależny gain SFX obejmuje próbki i syntezę awaryjną, a muzyka zachowuje własny `HTMLAudioElement` i ustawienia.
+- PRD 008 dodaje cztery rastry `256×256` do obecnego bazowego `gate.png` zamiast mnożyć warianty przez kombinacje fortyfikacji; podmiana tekstury pozostaje oddzielona od fizyki, stanu domenowego i warstw VFX.
 
 ## Dokumenty szczegółowe
 
@@ -136,6 +146,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakty Game Balance PRD 005: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md)
 - Kontrakt lokalnej telemetrii balansu PRD 006: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md)
 - Kontrakt animacji, VFX i audio PRD 007: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md)
+- Kontrakt wizualnych stanów uszkodzenia Wrót PRD 008: [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md)
 - Architektura, przepływ danych i kontrakty wewnętrzne: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
@@ -177,4 +188,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-01.
-- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące ukończone Milestone'y 0–105, M106 przyrostu PRD 007, muzykę tła M107 oraz ukończony przyrost nagranych SFX M108.
+- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące ukończone Milestone'y 0–105, M106 przyrostu PRD 007, ukończone M107–M108 oraz planowany przyrost PRD 008 w M109.

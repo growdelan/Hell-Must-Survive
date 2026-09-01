@@ -2,45 +2,33 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.6.1` oraz Milestone'y 0–105 są ukończone po implementacji, poprawkach z review, pełnej walidacji, review `APPROVED` i zaakceptowanym ręcznym smoke.
-- PRD 007 zapewnia rasterowe animacje jednostek, Lewiatana i Gabriela, VFX akcji, Corruption i Gate Fortifications, proceduralne rodziny audio, animowany HUD oraz żywą arenę.
-- Produkcyjna prezentacja zastępuje dawne geometryczne telegraphy bez zmiany timingów i rozliczeń; proceduralne odpowiedniki pozostają wyłącznie diagnostycznym fallbackiem.
-- Deweloperskie showcase'y pokrywają rodziny postaci, Corruption, Wrót, UI i świata oraz korzystają z tych samych definicji prezentacji co normalny run.
-- M106 jest rozpoczęty; aury i trwałe pola obszarowe Corruption, Lewiatana, przeciwników, Gabriela oraz Wrót korzystają ze wspólnej warstwy podłogowej poniżej wszystkich jednostek.
-- `Infernal Pulse` szybciej osiąga pełny obrys, utrzymuje widoczną fazę końcową i używa addytywnego rozjaśniania bez zmiany mechaniki umiejętności.
-- Miks walki zachowuje dźwięki trafienia Wrót, trafienia Lewiatana i wspólny dźwięk bezpośrednich ataków Lewiatana; częste cue Souls, pomiotu, Corruption i pozostałych akcji świata są wyciszone.
-- M107 jest ukończony i zaakceptowany przez użytkownika; dodaje globalnie zapętlony utwór `Ash Crown March`, panel w stylistyce HUD-u z domyślną głośnością 5%, trwałym suwakiem `1–100%`, pełnym wyciszeniem i skrótem `M`.
-- M108 jest ukończony i zaakceptowany przez użytkownika: po cztery wyrównane warianty OGG bezpośredniego ataku Lewiatana, trafienia Lewiatana i trafienia Wrót zastępują syntezę, która pozostaje fallbackiem; wspólny panel audio ma osobny, trwały suwak i wyciszenie SFX.
+- Wydanie `v0.6.1` oraz Milestone'y 0–105 są ukończone po implementacji, pełnej walidacji, review `APPROVED` i zaakceptowanym ręcznym smoke.
+- M106 pozostaje `in_progress`: domyka audyt macierzy, czytelność VFX, miks oraz budżety wydajności i preloadu PRD 007.
+- M107–M108 są ukończone i zaakceptowane; szczegóły przeniesiono do [`docs/archive/roadmap/prd-007-milestones-107-108.md`](docs/archive/roadmap/prd-007-milestones-107-108.md).
+- PRD 008 jest zaplanowany jako M109: pięć natychmiastowych, odwracalnych i wyłącznie wizualnych stanów uszkodzenia Wrót z zachowaniem warstw fortyfikacji.
 
 ## Ostatnia istotna walidacja
 
-- 2026-09-01: użytkownik zaakceptował odsłuch i działanie M108 po końcowym review `APPROVED`; `./scripts/verify.sh` przeszedł — 81 plików, 608 testów, oba typechecki i build produkcyjny. Smoke `1280 × 720` i `640 × 360` potwierdził niezależne suwaki, trwałość po odświeżeniu i brak błędów konsoli, a próbki osiągają docelowo około `-18 LUFS` bez przekroczenia `-2 dBTP`.
-- 2026-08-31: użytkownik zaakceptował wygląd i działanie panelu muzyki oraz zamknięcie M107 po końcowym review `APPROVED`.
-- 2026-08-31: `./scripts/verify.sh` po rozbudowie M107 o panel HUD, trwały suwak `1–100%`, pełne wyciszenie i izolację klawiatury panelu od sterowania Phasera przeszedł — 81 plików, 604 testy, oba typechecki i build produkcyjny; smoke potwierdził zmianę poziomu, skrót `M`, trwałość po odświeżeniu, układ desktop i `640 × 360`, ukrycie w portrait oraz brak błędów konsoli.
-- 2026-08-31: `./scripts/verify.sh` po poprawie czytelności `Infernal Pulse` przeszedł — 80 plików, 598 testów, oba typechecki i build produkcyjny; regresja chroni osiągnięcie pełnego obrysu przed wygaszeniem, a smoke `m53Smoke` potwierdził widoczną czerwono-złotą falę, obrażenia i odrzut.
-- 2026-08-31: `./scripts/verify.sh` po ograniczeniu miksu przeszedł — 80 plików, 597 testów, oba typechecki i build produkcyjny; celowane testy potwierdziły filtr wyciszonych rodzin i grupowanie ataków Lewiatana, a końcowe review ma decyzję `APPROVED`.
-- 2026-08-31: `./scripts/verify.sh` po poprawkach z review warstw aur przeszedł — 80 plików, 599 testów, oba typechecki i build produkcyjny; regresja ponownego użycia puli VFX jest chroniona, showcase potwierdził warstwy Gabriela i `Infernal Pulse`, a końcowe review ma decyzję `APPROVED`.
-- 2026-08-30: użytkownik potwierdził ręczny smoke M104–M105 po końcowym review `APPROVED`; oba milestone'y zostały zamknięte.
-- 2026-08-30: końcowe `./scripts/verify.sh` dla M104–M105 przeszło — 80 plików, 596 testów, oba typechecki i build produkcyjny; celowane 12 testów objęło reakcje HUD, Gate Draft i animację Lewiatana.
-- Ciężkie i długie E2E pominięto zgodnie z decyzją użytkownika; wcześniejsze wyniki milestone'ów PRD 007 pozostają w historii Git i archiwum roadmapy.
+- 2026-09-01: po zaplanowaniu PRD 008 i kompakcji kontekstu `./scripts/verify.sh` przeszedł — 81 plików, 608 testów, oba typechecki i build produkcyjny; `git diff --check` oraz kontrola linków dokumentacji nie wykazały problemów.
+- 2026-09-01: użytkownik zaakceptował odsłuch i działanie M108 po końcowym review `APPROVED`; `./scripts/verify.sh` przeszedł — 81 plików, 608 testów, oba typechecki i build produkcyjny.
+- Smoke M108 przy `1280 × 720` i `640 × 360` potwierdził niezależne suwaki, trwałość po odświeżeniu i brak błędów konsoli; próbki osiągają około `-18 LUFS` bez przekroczenia `-2 dBTP`.
+- Ostatnie poprawki warstw aur, ograniczonego miksu i czytelności `Infernal Pulse` mają końcowe review `APPROVED`; ciężkie E2E pominięto zgodnie z decyzją użytkownika.
 
 ## Aktywne ryzyka i blokery
 
 - Brak aktywnego blokera.
-- W normalnym runie pozostaje ręcznie potwierdzić nakładanie stref Kapłana/Egzorcysty na skupisko jednostek; pozostałe mapowania chronią testy, a Gabriel i `Infernal Pulse` przeszły showcase.
-- Ograniczony miks wymaga ręcznego odsłuchu normalnego runu, aby potwierdzić brak ciągłego „pikania” i zachowanie trzech sygnałów bojowych.
-- Zaakceptowane usunięcie czytelnych telegraphów może podnieść trudność bez zmiany wartości mechanicznych; ewentualny rebalans pozostaje poza PRD 007.
-- Końcowy audyt musi potwierdzić kompletność macierzy oraz budżety VFX, preloadu i polifonii audio na profilu mobile.
+- Dla M106 pozostaje ręczny smoke nakładania stref Kapłana/Egzorcysty i ograniczonego miksu w normalnym runie oraz końcowy audyt budżetów VFX, preloadu i polifonii na mobile.
+- M109 dotyka wspólnych obszarów prezentacji Wrót i nie powinien być implementowany równolegle z poprawkami M106 w tych samych plikach.
+- Warianty uszkodzeń M109 muszą pozostać czytelne przy `300×300`, nie zasłaniać fortyfikacji i nie zwiększyć preloadu ponad akceptowalny budżet mobile.
 
 ## Następny krok
 
-Wykonać ręczny smoke stref Kapłana/Egzorcysty i ograniczonego miksu w normalnym runie, a następnie kontynuować końcowy audyt macierzy i czytelności pozostałych VFX w M106.
+Domknąć ręczne smoke i audyt M106, a następnie zaimplementować M109 na podstawie PRD 008 oraz jego kontraktu technicznego. Jeśli użytkownik jawnie zmieni priorytet, M109 można wykonać jako osobny przyrost przed powrotem do M106, bez łączenia zakresów.
 
 ## Handoff
 
-- Plan i indeks ukończonych prac: [`ROADMAP.md`](ROADMAP.md).
-- Wymagania PRD 007: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md).
-- Macierz i kontrakt prezentacji: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md).
-- Szczegóły M87–M105: [`docs/archive/roadmap/prd-007-milestones-87-105.md`](docs/archive/roadmap/prd-007-milestones-87-105.md).
+- Aktywny plan: [`ROADMAP.md`](ROADMAP.md).
+- Wymagania M109: [`prd/008-wizualne-uszkodzenia-wrot.md`](prd/008-wizualne-uszkodzenia-wrot.md).
+- Kontrakt M109: [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md).
+- Wymagania i macierz M106: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md).
 - Architektura bazowa: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md).
-- Kontroler muzyki M107: [`src/audio/MusicController.ts`](src/audio/MusicController.ts).
