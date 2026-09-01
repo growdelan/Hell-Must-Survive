@@ -188,4 +188,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-01.
-- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące ukończone Milestone'y 0–105, M106 przyrostu PRD 007 oraz ukończone M107–M109.
+- Aktualny zakres obowiązywania: wydanie `v0.7.0` obejmujące ukończone Milestone'y 0–109, w tym pełny przyrost PRD 007 oraz wizualne stany uszkodzenia Wrót z PRD 008.

@@ -6,29 +6,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-M106 domyka przekrojową walidację oprawy PRD 007. Niezależny, wyłącznie wizualny przyrost PRD 008 został ukończony w M109 bez zmiany mechaniki.
-
-Źródła aktywnego planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md), [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md), [`prd/008-wizualne-uszkodzenia-wrot.md`](prd/008-wizualne-uszkodzenia-wrot.md) oraz [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md).
-
-### Milestone 106 — Pełne pokrycie i końcowy polish
-
-- **Status:** `in_progress`.
-- **Cel:** potwierdzić kompletność PRD 007 w rzeczywistym runie i usunąć pozostałości starej prezentacji.
-- **Zakres:** audyt macierzy, usunięcie pozostałych abstrakcyjnych rysunków/telegraphów, strojenie intensywności VFX i miksu proceduralnego audio, końcowe poprawki poolingu oraz preloadu.
-- **Kryteria akceptacji:** każdy wymagany wiersz macierzy ma dowód w showcase i grze; brak osieroconych efektów lub brakujących assetów; mechanika i telemetria pozostają zgodne; reprezentatywna końcówka osiąga 60 FPS desktop i minimum 30 FPS mobile.
-- **Poza zakresem:** rebalans wynikający z braku telegraphów, muzyka, nagrane audio, wizualne stany uszkodzenia Wrót i tryb ograniczonego ruchu.
-- **Walidacja:** pełny run desktop, smoke mobile landscape i Gate Draft portrait, pomiar końcówki, kontrola rozmiaru/preloadu, `./scripts/verify.sh` oraz niezależne review całego PRD 007.
-- **Ryzyka i zależności:** zależy od M87–M105; wykryta luka wraca do milestone'u właściciela zamiast być ukrywana przez ogólny fallback.
-
-### Milestone 109 — Odwracalne wizualne uszkodzenia Wrót
-
-- **Status:** `done` — implementacja, walidacja, smoke i poprawki po review zakończone.
-- **Cel:** pokazywać bieżącą kondycję Wrót przez pięć natychmiastowych i odwracalnych stanów wizualnych.
-- **Zakres:** czyste mapowanie procentu HP na stany `intact/damaged/heavy/critical/destroyed`; cztery nowe rastry zgodne z obecnym `gate.png`; typowany manifest i preload; podmiana tekstury pojedynczego obiektu Wrót przy obrażeniach, leczeniu i restarcie; zachowanie niezależnych warstw fortyfikacji; zniszczony wariant przed VFX końcowym i jako tło porażki `gate-destroyed` w `ResultScene`; kontrolowany harness progów.
-- **Kryteria akceptacji:** przedziały `76–100%`, `51–75%`, `26–50%`, `1–25%` i `0%` wybierają pięć rozpoznawalnych stanów; dokładne granice są jednoznaczne; spadek i leczenie przez każdy próg oraz przeskok przez kilka progów natychmiast pokazują stan końcowy; fortyfikacje i Soul Ward pozostają widoczne; `0%` nie znika przed ani pod ekranem porażki; korpus `300×300`, statystyki, leczenie i warunki końca są niezmienione.
-- **Poza zakresem:** animowane przejścia, nowe efekty mechaniczne, zmiana HUD-u, redesign Wrót lub fortyfikacji, inne ekrany wyniku i zmiany balansu.
-- **Walidacja:** testy mapowania progów i odwracalności, test manifestu assetów, smoke normalnego runu wszystkich stanów z fortyfikacjami i leczeniem, smoke porażki, desktop i mobile landscape, kontrola rozmiaru/preloadu, `./scripts/verify.sh` oraz niezależne review.
-- **Ryzyka i zależności:** zależy od istniejącego snapshotu HP i warstw Gate Fortifications; nowe warianty mogą być zbyt subtelne, zasłaniać VFX lub zwiększyć preload; M109 nie rozszerza M106 i ze względu na wspólne pliki prezentacji nie powinien być implementowany z nim równolegle.
+Brak aktywnego milestone'u. Wydanie `v0.7.0` zamyka PRD 007, M106–M108 oraz niezależny przyrost PRD 008 w M109.
 
 ## Ukończone milestone'y
 
@@ -43,4 +21,6 @@ M106 domyka przekrojową walidację oprawy PRD 007. Niezależny, wyłącznie wiz
 - [PRD 006 — Milestone 85](docs/archive/roadmap/prd-006-milestone-85.md)
 - [PRD 005 — Milestone 86](docs/archive/roadmap/prd-005-milestone-86.md)
 - [PRD 007 — Milestone 87–105](docs/archive/roadmap/prd-007-milestones-87-105.md)
+- [PRD 007 — Milestone 106](docs/archive/roadmap/prd-007-milestone-106.md)
 - [Milestone 107–108 — muzyka i nagrane SFX](docs/archive/roadmap/prd-007-milestones-107-108.md)
+- [PRD 008 — Milestone 109](docs/archive/roadmap/prd-008-milestone-109.md)
