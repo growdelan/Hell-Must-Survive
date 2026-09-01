@@ -201,4 +201,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-01.
-- Aktualny zakres obowiązywania: wydanie `v0.7.0` obejmujące ukończone Milestone'y 0–109 oraz planowany przyrost planszy startowej PRD 009.
+- Aktualny zakres obowiązywania: wydanie `v0.8.0` obejmujące ukończone Milestone'y 0–111, w tym planszę startową PRD 009.
