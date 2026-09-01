@@ -21,6 +21,7 @@ import {
     gateUpgradeTextureKeys,
     gateBodyContract,
     gateFortificationArtAssets,
+    gateDamageTextureKeys,
     gabrielActionTextureKey,
     gabrielAnimationTextureKey,
     gabrielPresentationAssets,
@@ -43,6 +44,23 @@ import { gateUpgradeIds } from "../progression/GateUpgrades";
 describe("katalog rasterowej oprawy", () => {
     it("zachowuje bazowe prostokątne body Wrót", () => {
         expect(gateBodyContract).toEqual({ width: 300, height: 300, isCircle: false });
+    });
+
+    it("kataloguje pięć bazowych stanów Wrót bez mnożenia wariantów fortyfikacji", () => {
+        expect(gateDamageTextureKeys).toEqual({
+            intact: "art-world-gate",
+            damaged: "art-world-gate-damaged",
+            heavy: "art-world-gate-heavy",
+            critical: "art-world-gate-critical",
+            destroyed: "art-world-gate-destroyed",
+        });
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/world/gate"))).toEqual([
+            { key: gateDamageTextureKeys.intact, path: "assets/world/gate.png" },
+            { key: gateDamageTextureKeys.damaged, path: "assets/world/gate-damaged.png" },
+            { key: gateDamageTextureKeys.heavy, path: "assets/world/gate-heavy.png" },
+            { key: gateDamageTextureKeys.critical, path: "assets/world/gate-critical.png" },
+            { key: gateDamageTextureKeys.destroyed, path: "assets/world/gate-destroyed.png" },
+        ]);
     });
 
     it("mapuje komplet animowanych ról i pozostawia statycznego Lewiatana dla HUD", () => {
@@ -256,7 +274,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(109);
+        expect(gameArtAssets).toHaveLength(113);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

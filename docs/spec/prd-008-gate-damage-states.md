@@ -2,7 +2,7 @@
 
 ## Status i granica
 
-- Dokument jest technicznym kontraktem planowanego PRD 008.
+- Dokument jest technicznym kontraktem ukończonego PRD 008.
 - Zmiana jest wyłącznie prezentacyjna: nie zmienia HP, obrażeń, leczenia, fortyfikacji ani warunków zakończenia runu.
 - Źródłem prawdy o kondycji Wrót pozostaje `RunSnapshot.gateHp` wraz z `RunSnapshot.gateMaxHp`; warstwa prezentacji niczego nie zapisuje do `RunSession`.
 

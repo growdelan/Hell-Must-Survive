@@ -197,8 +197,12 @@ import {
     getGateShowcaseSteps,
     getGateShowcaseUpgrades,
     getGateDamagePresentation,
+    getGateDamageTextureKeyForState,
+    getGateDamageVisualState,
     isGateShowcase,
+    resolveGateDamageShowcaseState,
     shouldDelayGateDestroyedPresentation,
+    type GateDamageVisualState,
 } from "../presentation/GatePresentation";
 import {
     BroodAnimator,
@@ -501,6 +505,8 @@ export class RunScene extends Phaser.Scene {
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Sprite;
     private gate!: Phaser.Physics.Arcade.Image;
+    private gateDamageVisualState: GateDamageVisualState | undefined;
+    private developmentGateDamageState: GateDamageVisualState | undefined;
     private pauseKey!: Phaser.Input.Keyboard.Key;
     private pauseReasons!: PauseReasons;
     private phaseModalQueue = new PhaseModalQueue();
@@ -677,6 +683,7 @@ export class RunScene extends Phaser.Scene {
             this.proceduralArt ? "gate-placeholder" : worldTextureKeys.gate,
         ).setDisplaySize(gateBodyContract.width, gateBodyContract.height).setDepth(1);
         this.gate.refreshBody();
+        this.syncGateDamagePresentation(this.session.getSnapshot());
         this.hellfireMoatVisual = this.proceduralArt ? undefined : this.add.image(
             gatePosition.x,
             gatePosition.y,
@@ -915,6 +922,7 @@ export class RunScene extends Phaser.Scene {
             movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
         );
         this.updateCombat(activeDelta);
+        this.syncGateDamagePresentation(this.session.getSnapshot());
         this.leviathanAnimator?.update(
             this.session.getSnapshot().activeTimeMs,
             !movementLocked && (input.x !== 0 || input.y !== 0),
@@ -988,6 +996,11 @@ export class RunScene extends Phaser.Scene {
         this.gateAscensionUsesPhaseQueue = false;
         this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
+        this.gateDamageVisualState = undefined;
+        this.developmentGateDamageState = resolveGateDamageShowcaseState(
+            import.meta.env.DEV,
+            window.location.search,
+        );
         this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
         this.developmentRunPolicy = resolveDevelopmentRunPolicy(import.meta.env.DEV, window.location.search);
         this.developmentScenario = this.developmentScenarioMode?.scenario;
@@ -5360,6 +5373,7 @@ export class RunScene extends Phaser.Scene {
         if (sessionResult === undefined) {
             return false;
         }
+        this.syncGateDamagePresentation(this.session.getSnapshot());
         const ledger = this.soulLedger.getSnapshot();
         const gateSnapshot = this.session.getSnapshot().gateFortifications;
         const gateResult = attachGateRunSummary(sessionResult, createGateRunSummary({
@@ -5502,6 +5516,15 @@ export class RunScene extends Phaser.Scene {
         this.scene.stop("HudScene");
         this.scene.start("ResultScene", { result });
         return true;
+    }
+
+    private syncGateDamagePresentation(snapshot: RunSnapshot): void {
+        if (this.proceduralArt) return;
+        const state = this.developmentGateDamageState
+            ?? getGateDamageVisualState(snapshot.gateHp, snapshot.gateMaxHp);
+        if (state === this.gateDamageVisualState) return;
+        this.gateDamageVisualState = state;
+        this.gate.setTexture(getGateDamageTextureKeyForState(state));
     }
 
     private getGateWarningDirection(): GateWarningPayload {
@@ -6385,6 +6408,14 @@ export class RunScene extends Phaser.Scene {
         const gateLossKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.G).on("down", () => {
             this.session.damageGate(Number.MAX_SAFE_INTEGER);
         });
+        const gateThresholdDamageKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.K).on("down", () => {
+            const snapshot = this.session.getSnapshot();
+            this.session.damageGate(snapshot.gateMaxHp * 0.26);
+        });
+        const gateHealingKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.H).on("down", () => {
+            if ((this.session.getSnapshot().gateFortifications.upgrades.soul_furnace ?? 0) === 0) return;
+            this.spawnEnemy("penitent", gatePosition.x + 180, gatePosition.y).hp = 0;
+        });
         const offscreenGateKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.O).on("down", () => {
             this.leviathan.setPosition(gatePosition.x, worldHeight - 120);
         });
@@ -6394,7 +6425,15 @@ export class RunScene extends Phaser.Scene {
         const bossDamageKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.B).on("down", () => {
             this.damageGabriel(1_250, true, { x: 400, y: 400 }, "debug");
         });
-        this.developmentKeys = [leviathanLossKey, gateLossKey, offscreenGateKey, levelUpKey, bossDamageKey];
+        this.developmentKeys = [
+            leviathanLossKey,
+            gateLossKey,
+            gateThresholdDamageKey,
+            gateHealingKey,
+            offscreenGateKey,
+            levelUpKey,
+            bossDamageKey,
+        ];
     }
 
     private installDevelopmentM35Smoke(): void {

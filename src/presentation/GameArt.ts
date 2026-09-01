@@ -80,6 +80,14 @@ export const worldTextureKeys = {
     ascendantCrown: "art-world-ascendant-crown",
 } as const;
 
+export const gateDamageTextureKeys = {
+    intact: worldTextureKeys.gate,
+    damaged: "art-world-gate-damaged",
+    heavy: "art-world-gate-heavy",
+    critical: "art-world-gate-critical",
+    destroyed: "art-world-gate-destroyed",
+} as const;
+
 export const corruptionTerrainTextureKeys = {
     base: worldTextureKeys.corruption,
     "living-hell": "art-corruption-living-hell",
@@ -176,6 +184,12 @@ const worldAssets = Object.entries(worldTextureKeys).map(([name, key]) => ({
     key,
     path: `${assetRoot}/world/${worldFileNames[name as keyof typeof worldTextureKeys]}.png`,
 }));
+const gateDamageAssets: readonly GameArtAsset[] = Object.freeze([
+    { key: gateDamageTextureKeys.damaged, path: `${assetRoot}/world/gate-damaged.png` },
+    { key: gateDamageTextureKeys.heavy, path: `${assetRoot}/world/gate-heavy.png` },
+    { key: gateDamageTextureKeys.critical, path: `${assetRoot}/world/gate-critical.png` },
+    { key: gateDamageTextureKeys.destroyed, path: `${assetRoot}/world/gate-destroyed.png` },
+]);
 const corruptionTerrainAssets = Object.entries(corruptionTerrainTextureKeys).flatMap(([name, key]) => name === "base"
     ? []
     : [{ key, path: `${assetRoot}/corruption/${name}.png` }]);
@@ -295,6 +309,7 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...mutationAssets,
     ...cardAssets,
     ...worldAssets,
+    ...gateDamageAssets,
     ...corruptionTerrainAssets,
     ...corruptionChoiceAssets,
     ...gateFortificationArtAssets,

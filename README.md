@@ -52,6 +52,8 @@ Parametr `?measureGatePerformance=1` uruchamia wariant M59 z Gabrielem, co najmn
 
 Animacje postaci i rodzin ataków można obejrzeć bez rozgrywania pełnego runu przez parametr deweloperski `?presentationShowcase=<wariant>`. Dostępne warianty to `leviathan-idle`, `leviathan-move`, `leviathan-attack`, `leviathan-hit`, `leviathan-death`, `enemy-<role>`, `gluttony`, `abyss`, `brood`, `gabriel`, `world`, trzy specjalizacje Corruption oraz `gate-fire`, `gate-artillery`, `gate-sustain` i `gate-maw-brand`. Dla rodzin upgrade'ów `presentationRank=1|2|3` wybiera rangę, `presentationHybrid=1` dodaje efekty hybrydowe do showcase Abyss lub Brood, a `presentationAscended=1` pokazuje wariant Ascended fortyfikacji.
 
+Stany uszkodzenia Wrót można wymusić parametrem deweloperskim `?gateDamageState=intact|damaged|heavy|critical|destroyed`. Do smoke rzeczywistych przejść klawisz `K` zadaje Wrotom obrażenia równe 26% maksymalnego HP, a klawisz `H` przy aktywnym Soul Furnace wywołuje legalną śmierć przeciwnika przy Wrotach i wynikające z niej leczenie.
+
 ## Build produkcyjny
 
 ```bash

@@ -8,6 +8,7 @@ import {
     getRunResultTip,
     runResultLayout,
 } from "../presentation/RunResultPresentation";
+import { getGateResultBackgroundTextureKey } from "../presentation/GatePresentation";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
 
 const lossLabels: Record<LossReason, string> = {
@@ -35,6 +36,12 @@ export class ResultScene extends Phaser.Scene {
         this.exiting = false;
         this.resultObjects = [];
         this.cameras.main.setBackgroundColor("#10090e");
+        const gateBackgroundTextureKey = getGateResultBackgroundTextureKey(this.result.reason);
+        if (gateBackgroundTextureKey !== undefined) {
+            this.add.image(640, 330, gateBackgroundTextureKey)
+                .setDisplaySize(520, 520)
+                .setAlpha(0.18);
+        }
         const won = this.result.outcome === "won";
         const title = this.add.text(640, runResultLayout.titleY, won ? "PIEKŁO OCALAŁO" : "RUN PRZEGRANY", {
             color: won ? "#f0b95d" : "#e85d4a",

@@ -1,9 +1,10 @@
 import type { GateUpgradeId } from "../progression/GateUpgrades";
 import type { GateDamageSourceId } from "../combat/GateDamage";
-import { gateRuntimeTextureKeys, worldTextureKeys } from "./GameArt";
+import { gateDamageTextureKeys, gateRuntimeTextureKeys } from "./GameArt";
 import { groundAuraDepth } from "./PresentationDepth";
 
 export type GateShowcase = "gate-fire" | "gate-artillery" | "gate-sustain" | "gate-maw-brand";
+export type GateDamageVisualState = keyof typeof gateDamageTextureKeys;
 
 export type GateVfxVariant =
     | "hellfire-moat"
@@ -32,6 +33,41 @@ export interface GateVfxPlan {
 
 export const gateDestroyedPresentationMs = 700;
 
+export function getGateDamageVisualState(gateHp: number, gateMaxHp: number): GateDamageVisualState {
+    if (!Number.isFinite(gateMaxHp) || gateMaxHp <= 0 || !Number.isFinite(gateHp)) {
+        return "destroyed";
+    }
+    const ratio = Math.max(0, Math.min(1, gateHp / gateMaxHp));
+    if (ratio <= 0) return "destroyed";
+    if (ratio <= 0.25) return "critical";
+    if (ratio <= 0.5) return "heavy";
+    if (ratio <= 0.75) return "damaged";
+    return "intact";
+}
+
+export function getGateDamageTextureKey(gateHp: number, gateMaxHp: number): string {
+    return gateDamageTextureKeys[getGateDamageVisualState(gateHp, gateMaxHp)];
+}
+
+export function getGateDamageTextureKeyForState(state: GateDamageVisualState): string {
+    return gateDamageTextureKeys[state];
+}
+
+export function resolveGateDamageShowcaseState(
+    isDevelopment: boolean,
+    search: string,
+): GateDamageVisualState | undefined {
+    if (!isDevelopment) return undefined;
+    const value = new URLSearchParams(search).get("gateDamageState");
+    return value !== null && Object.hasOwn(gateDamageTextureKeys, value)
+        ? value as GateDamageVisualState
+        : undefined;
+}
+
+export function getGateResultBackgroundTextureKey(reason: string): string | undefined {
+    return reason === "gate-destroyed" ? gateDamageTextureKeys.destroyed : undefined;
+}
+
 export function shouldDelayGateDestroyedPresentation(
     reason: string,
     skipDeathAnimation: boolean,
@@ -57,7 +93,12 @@ const variantPlans: Readonly<Record<GateVfxVariant, Omit<GateVfxPlan, "alpha" | 
     "brand-proc": { textureKey: gateRuntimeTextureKeys.brandOfRuinMark, durationMs: 340, tint: 0xff7a2a, depth: 4.08 },
     "gate-hit": { textureKey: gateRuntimeTextureKeys.retaliationBurst, durationMs: 260, tint: 0xffb24a, depth: 2.7 },
     "gate-ascension": { textureKey: gateRuntimeTextureKeys.soulWardArc, durationMs: 760, tint: 0xffc85a, depth: 2.65 },
-    "gate-destroyed": { textureKey: worldTextureKeys.gate, durationMs: 700, tint: 0x6b2018, depth: 2.65 },
+    "gate-destroyed": {
+        textureKey: gateDamageTextureKeys.destroyed,
+        durationMs: 700,
+        tint: 0x6b2018,
+        depth: 2.65,
+    },
 };
 
 export function getGatePresentationIntensity(rank: number, ascended: boolean): number {

@@ -6,7 +6,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-M106 domyka przekrojową walidację oprawy PRD 007. PRD 008 dodaje niezależny, wyłącznie wizualny przyrost pięciu odwracalnych stanów uszkodzenia Wrót bez zmiany mechaniki.
+M106 domyka przekrojową walidację oprawy PRD 007. Niezależny, wyłącznie wizualny przyrost PRD 008 został ukończony w M109 bez zmiany mechaniki.
 
 Źródła aktywnego planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md), [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md), [`prd/008-wizualne-uszkodzenia-wrot.md`](prd/008-wizualne-uszkodzenia-wrot.md) oraz [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md).
 
@@ -22,7 +22,7 @@ M106 domyka przekrojową walidację oprawy PRD 007. PRD 008 dodaje niezależny, 
 
 ### Milestone 109 — Odwracalne wizualne uszkodzenia Wrót
 
-- **Status:** `planned`.
+- **Status:** `done` — implementacja, walidacja, smoke i poprawki po review zakończone.
 - **Cel:** pokazywać bieżącą kondycję Wrót przez pięć natychmiastowych i odwracalnych stanów wizualnych.
 - **Zakres:** czyste mapowanie procentu HP na stany `intact/damaged/heavy/critical/destroyed`; cztery nowe rastry zgodne z obecnym `gate.png`; typowany manifest i preload; podmiana tekstury pojedynczego obiektu Wrót przy obrażeniach, leczeniu i restarcie; zachowanie niezależnych warstw fortyfikacji; zniszczony wariant przed VFX końcowym i jako tło porażki `gate-destroyed` w `ResultScene`; kontrolowany harness progów.
 - **Kryteria akceptacji:** przedziały `76–100%`, `51–75%`, `26–50%`, `1–25%` i `0%` wybierają pięć rozpoznawalnych stanów; dokładne granice są jednoznaczne; spadek i leczenie przez każdy próg oraz przeskok przez kilka progów natychmiast pokazują stan końcowy; fortyfikacje i Soul Ward pozostają widoczne; `0%` nie znika przed ani pod ekranem porażki; korpus `300×300`, statystyki, leczenie i warunki końca są niezmienione.
