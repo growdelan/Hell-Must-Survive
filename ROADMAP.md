@@ -6,11 +6,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-Wydanie `v0.6.1` obejmuje PRD 000–005, lokalną telemetrię M81–M85 oraz ukończone strojenie M86. Kandydat v4 przeszedł implementację, walidację, review i ręczną bramkę sześciu runów; `Soul Furnace` pozostaje losowe, a pierwszy Gate Draft zawsze oferuje dokładnie jedną z dwóch odpowiedzi defensywnych.
-
-Nie ma aktywnego milestone'u `planned`, `in_progress` ani `blocked`. Następny przyrost wymaga osobnej decyzji produktowej lub nowego PRD.
-
-Szczegóły M86 przeniesiono do [`docs/archive/roadmap/prd-005-milestone-86.md`](docs/archive/roadmap/prd-005-milestone-86.md), a pełny raport balansu pozostaje w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
+Brak aktywnego milestone'u. Wydanie `v0.7.0` zamyka PRD 007, M106–M108 oraz niezależny przyrost PRD 008 w M109.
 
 ## Ukończone milestone'y
 
@@ -24,3 +20,7 @@ Szczegóły M86 przeniesiono do [`docs/archive/roadmap/prd-005-milestone-86.md`]
 - [PRD 006 — Milestone 81–84](docs/archive/roadmap/prd-006-milestones-81-84.md)
 - [PRD 006 — Milestone 85](docs/archive/roadmap/prd-006-milestone-85.md)
 - [PRD 005 — Milestone 86](docs/archive/roadmap/prd-005-milestone-86.md)
+- [PRD 007 — Milestone 87–105](docs/archive/roadmap/prd-007-milestones-87-105.md)
+- [PRD 007 — Milestone 106](docs/archive/roadmap/prd-007-milestone-106.md)
+- [Milestone 107–108 — muzyka i nagrane SFX](docs/archive/roadmap/prd-007-milestones-107-108.md)
+- [PRD 008 — Milestone 109](docs/archive/roadmap/prd-008-milestone-109.md)

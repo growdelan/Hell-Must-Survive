@@ -28,6 +28,7 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 - Klawiatura: `WASD` albo strzałki; `Escape` przełącza pauzę.
 - Gamepad: lewy analog albo D-pad; przycisk menu przełącza pauzę.
 - Mobile: wirtualny joystick w lewym dolnym rogu.
+- Muzyka: panel w prawym dolnym rogu mapy pozwala ustawić głośność i całkowicie wyciszyć zapętloną muzykę; klawisz `M` przełącza wyciszenie, a ustawienia są zapamiętywane w przeglądarce.
 - Karty wybiera się myszą, dotykiem, klawiszami `1`–`3`, strzałkami i `Enter` albo gamepadem.
 - Portrait zatrzymuje run do czasu powrotu do landscape.
 
@@ -48,6 +49,10 @@ npm run balance:analyze -- .playtest/balance-runs/<runKey>
 W trybie deweloperskim parametr `?measureCorruptionPerformance=1` uruchamia 30-sekundowy scenariusz pomiarowy końcówki z Gabrielem i co najmniej 90% Corruption. Wynik jest wypisywany w konsoli jako `[M29_PERF]`; celem jest około 60 FPS na desktopie i minimum 30 FPS w profilu mobile.
 
 Parametr `?measureGatePerformance=1` uruchamia wariant M59 z Gabrielem, co najmniej 90% Corruption, Ascension i czterema aktywnymi fortyfikacjami Rank I. Po 30 sekundach reprezentatywnego stanu konsola wypisuje raport `[M59_PERF]` dla tego samego celu 60/30 FPS.
+
+Animacje postaci i rodzin ataków można obejrzeć bez rozgrywania pełnego runu przez parametr deweloperski `?presentationShowcase=<wariant>`. Dostępne warianty to `leviathan-idle`, `leviathan-move`, `leviathan-attack`, `leviathan-hit`, `leviathan-death`, `enemy-<role>`, `gluttony`, `abyss`, `brood`, `gabriel`, `world`, trzy specjalizacje Corruption oraz `gate-fire`, `gate-artillery`, `gate-sustain` i `gate-maw-brand`. Dla rodzin upgrade'ów `presentationRank=1|2|3` wybiera rangę, `presentationHybrid=1` dodaje efekty hybrydowe do showcase Abyss lub Brood, a `presentationAscended=1` pokazuje wariant Ascended fortyfikacji.
+
+Stany uszkodzenia Wrót można wymusić parametrem deweloperskim `?gateDamageState=intact|damaged|heavy|critical|destroyed`. Do smoke rzeczywistych przejść klawisz `K` zadaje Wrotom obrażenia równe 26% maksymalnego HP, a klawisz `H` przy aktywnym Soul Furnace wywołuje legalną śmierć przeciwnika przy Wrotach i wynikające z niej leczenie.
 
 ## Build produkcyjny
 

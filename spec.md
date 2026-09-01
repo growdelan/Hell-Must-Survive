@@ -2,9 +2,9 @@
 
 ## Cel
 
-- Problem: zweryfikować, czy automatyczna walka, obrona Wrót Piekła, wybór upgrade'ów, fizyczna transformacja Lewiatana i widoczne przejmowanie areny tworzą satysfakcjonującą, powtarzalną pętlę survivors-like; po zamknięciu PRD 005 rzeczywiste runy nadal nie pozwalają przypisać strat HP i presji do faz, fal, ról ani zdolności bez ręcznej analizy nagrania.
+- Problem: kompletna pętla survivors-like i jej diagnostyka działają, lecz statyczne postacie oraz akcje przedstawiane głównie abstrakcyjnymi rysunkami nie wykorzystują jakości obecnych rasterowych assetów i osłabiają dynamikę walki.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający wewnętrzny build jednego kompletnego, około 15-minutowego runu oraz lokalna diagnostyka rzeczywistych playtestów, która bez zmiany balansu rozdziela HP, presję, progresję i ekonomię według faz oraz źródeł.
+- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, z pełną oprawą animacji/VFX/proceduralnego audio i lokalną diagnostyką rzeczywistych playtestów.
 - Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
 
 ## Zakres funkcjonalny
@@ -35,6 +35,8 @@
 - HUD pokazuje HP Lewiatana, HP Wrót, Souls, poziom, timer, fazę, upgrade'y, bieżące pokrycie i progi Corruption oraz zagrożenie Wrót poza ekranem.
 - Gate Draft jest pełnoekranowym modalem z ilustracją Wrót, nazwą nadchodzącej fazy i trzema kartami pokazującymi następną rangę oraz konkretną zmianę wartości; obsługuje mysz, dotyk, klawiaturę i gamepad, a tap dokonuje wyboru bez potwierdzenia.
 - Build playtestowy używa rasterowych assetów z `public/assets`; proceduralne odpowiedniki są dostępne wyłącznie jako fallback deweloperski.
+- PRD 007 ożywia wszystkie postacie, ataki, Corruption, Gate Fortifications, UI i arenę przez małe sprite sheety, tweens oraz limitowane VFX zgodne z obecnym stylem.
+- Geometryczne telegraphy ataków zostają usunięte dopiero wraz z gotowym zastępującym VFX; mechaniczne czasy przygotowania i rozliczenia pozostają bez zmian, lecz nowa oprawa nie musi jasno ujawniać obszaru ani momentu trafienia.
 
 ### Reguły progresji
 
@@ -79,12 +81,41 @@
 - Formalna bramka potwierdziła, że obie odpowiedzi są bezpieczne, a odrzucenie ich pozostaje wykonalne z mniejszym marginesem. Wynik małej serii nie potwierdza pełnego balansu seedów, buildów ani profilu mobile.
 - Historia czterech iteracji i decyzja o promocji znajdują się w [`docs/archive/roadmap/prd-005-milestone-86.md`](docs/archive/roadmap/prd-005-milestone-86.md), a wartości jednostkowe w [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md).
 
+### Animacje, VFX i audio PRD 007
+
+- Każdy występujący stan Lewiatana, ośmiu standardowych przeciwników, Gabriela oraz czterech typów pomiotu otrzymuje prostą animację, jeżeli ma reprezentację w zachowaniu jednostki.
+- Oprawa obejmuje 18 upgrade'ów Lewiatana, zdolności przeciwników i Gabriela, trzy specjalizacje Corruption oraz dziewięć Gate Fortifications; pasywne modyfikatory korzystają z animowanych warstw albo wspólnego efektu rezultatu.
+- Audio używa proceduralnego WebAudio, lecz końcowy miks walki zachowuje tylko trafienia Wrót i Lewiatana oraz wspólny dźwięk bezpośrednich ataków Lewiatana; częste cue pomiotu, Corruption i pozostałych akcji świata są wyciszone.
+- Pełna macierz, model stanów, kontrakt assetów i walidacja znajdują się w [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md).
+
+### Muzyka tła M107
+
+- Dostarczony utwór `Ash Crown March` jest pojedynczym, zapętlonym tłem całej aplikacji i nie restartuje się przy pauzie, modalach ani zmianie sceny.
+- Muzyka jest domyślnie włączona z głośnością `5%`; kontrolka stylizowana na pasek HUD-u w prawym dolnym rogu otwiera panel z suwakiem `1–100%` i pełnym wyciszeniem, a skrót `M` przełącza wyciszenie. Poziom oraz stan są zapamiętywane lokalnie w przeglądarce, a wyłączony stan pokazuje przekreślenie.
+- Start odtwarzania następuje dopiero po geście użytkownika. Proceduralne efekty WebAudio mają niezależny kontroler i miks.
+
+### Nagrane SFX i regulacja efektów M108
+
+- Nagrane próbki zastępują proceduralne brzmienie bezpośredniego ataku Lewiatana, trafienia Lewiatana i trafienia Wrót; każda rodzina ma cztery wyrównane warianty OGG rotowane bez stałego powtarzania.
+- Dotychczasowa synteza WebAudio pozostaje fallbackiem na błąd pobrania lub dekodowania. Próbki są przygotowywane dopiero po pierwszym geście i korzystają z istniejących cooldownów oraz limitów miksu.
+- Wspólny panel audio zawiera niezależny suwak SFX `1–100%` i pełne wyciszenie. Domyślne `100%` oznacza skalibrowany poziom miksu, nie surową amplitudę pliku; poziom i stan są zapamiętywane w `localStorage` i dotyczą również proceduralnego fallbacku.
+
+### Wizualne stany uszkodzenia Wrót PRD 008
+
+- Wrota przedstawiają pięć wyłącznie wizualnych stanów zależnych od niezaokrąglonego udziału bieżącego HP: `intact` dla `76–100%`, `damaged` dla `51–75%`, `heavy` dla `26–50%`, `critical` dla `1–25%` i `destroyed` dla `0%`.
+- Zmiana jest natychmiastowa, bez histerezy i działa symetrycznie przy obrażeniach oraz leczeniu; przeskok przez kilka progów wybiera stan końcowej wartości.
+- Stan uszkodzenia zmienia wyłącznie bazowy raster Wrót. Gate Fortifications, Soul Ward, Ascension i efekty akcji pozostają niezależnymi, widocznymi warstwami bez zmian mechanicznych.
+- Zniszczony wariant jest widoczny przed końcowym VFX, a wynik `gate-destroyed` pokazuje ten sam raster pod treścią ekranu porażki.
+- Pełny kontrakt progów, assetów, synchronizacji scen i walidacji określa [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md).
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
 - `RunSession` jest autorytatywnym, niezależnym od Phasera modelem runu; `RunScene` zarządza światem i adapterami, `HudScene` prezentuje snapshot oraz modale, a `ResultScene` pokazuje niezmienny wynik.
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
 - Lokalna telemetria obserwuje granice domeny w trybie deweloperskim, działa fail-open i nie zmienia stanu runu, RNG ani statycznego buildu produkcyjnego.
+- Prezentacja PRD 007 używa typowanego manifestu obrazów i sprite sheetów, priorytetowego kontrolera stanów oraz limitowanych puli VFX; klatki animacji nie sterują logiką ani momentem obrażeń.
+- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; pojedynczy statyczny obiekt zachowuje korpus `300×300`, a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`.
 - Szczegółowa mapa scen, przepływ danych, kontrakty wewnętrzne, systemy, reguły brzegowe oraz narzędzia deweloperskie znajdują się w [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md).
 
 ## Decyzje techniczne
@@ -98,6 +129,10 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - M80 łagodzi pierwsze sześć minut danymi spawnów, zachowując rampę napastników Wrót.
 - Realne runy używają osobnego, wersjonowanego `BalanceRunTraceV1`; lokalny analyzer TypeScript jest uruchamiany przez dev dependency `tsx`, a format nie zależy od biblioteki walidacyjnej runtime.
 - M86 zachowuje zasadę jednej spójnej zmiany na iterację: po liczbowym v3 kandydat v4 nie stroi obrażeń ani fortyfikacji, lecz w izolowanym streamie `gate` wybiera dokładnie jedną z dwóch oznaczonych odpowiedzi defensywnych pierwszego draftu i wymaga osobnego `balanceRevision` oraz zgodnej kohorty obu wariantów.
+- PRD 007 nie dodaje zależności runtime: Phaser ładuje sprite sheety i prowadzi tweens, a deweloperski showcase korzysta z tych samych definicji prezentacji co normalny run.
+- M107 używa natywnego `HTMLAudioElement` poza cyklem scen Phaser, aby zachować ciągłość utworu; nie dodaje zależności runtime ani nie łączy ustawienia muzyki z proceduralnymi efektami.
+- M108 dekoduje krótkie OGG przez istniejący `AudioContext`, bez nowej zależności runtime; niezależny gain SFX obejmuje próbki i syntezę awaryjną, a muzyka zachowuje własny `HTMLAudioElement` i ustawienia.
+- PRD 008 dodaje cztery rastry `256×256` do obecnego bazowego `gate.png` zamiast mnożyć warianty przez kombinacje fortyfikacji; podmiana tekstury pozostaje oddzielona od fizyki, stanu domenowego i warstw VFX.
 
 ## Dokumenty szczegółowe
 
@@ -110,6 +145,8 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakty Gate Fortifications PRD 004: [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md)
 - Kontrakty Game Balance PRD 005: [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md)
 - Kontrakt lokalnej telemetrii balansu PRD 006: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md)
+- Kontrakt animacji, VFX i audio PRD 007: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md)
+- Kontrakt wizualnych stanów uszkodzenia Wrót PRD 008: [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md)
 - Architektura, przepływ danych i kontrakty wewnętrzne: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
@@ -129,23 +166,15 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Test na fizycznym telefonie jest obowiązkową bramką przed publicznym demem, ale nie blokuje wewnętrznego MVP.
 - Hipoteza wydajnościowa końcowego buildu to 60 FPS na desktopie i minimum 30 FPS w emulacji mobile podczas reprezentatywnej końcówki.
 - Co najmniej jeden pełny run jest sprawdzany w normalnym tempie; pozostałe ścieżki i hybrydy mogą używać deweloperskiego przyspieszenia oraz presetów.
-- PRD 001 wymaga dodatkowo scenariusza bez ruchu przegrywającego przed 9:00, sześciu śladów progresji, trzech fal szczytowych, sześciu rzeczywistych walk z Gabrielem i ponownego pomiaru apogeum.
-- Końcowa ręczna bramka PRD 001 obejmuje sześć runów w normalnym tempie i akceptuje dokładnie 3–4 zwycięstwa wraz z potwierdzeniem aktywnego ruchu oraz czytelnej końcówki.
-- PRD 002 wymaga seedowanych śladów pokrycia około 1:00/4:00/8:00/12:00–13:00/15:00, braku biernego przejęcia mapy, trzech specjalizacji, kontroli reakcji łańcuchowych oraz ponownej bramki 3–4 zwycięstw na 6 runów.
-- Ręczna tabela sześciu runów PRD 002 została zaakceptowana; obecny balans jest bardzo trudny, lecz odpowiedni na ten etap.
-- PRD 003 wymaga zwykłej walidacji repozytoryjnej zmian gameplayowych. Ręczna ocena balansu przez użytkownika nie jest milestone'em ani bramką ukończenia implementacji.
-- PRD 004 wymaga testów deterministycznych ofert, izolacji RNG, pojedynczej opening wave po opróżnieniu kolejki każdego z czterech draftów, wszystkich rang i immunitetów dziewięciu runtime'ów, trwałego Ascension przy 90% oraz smoke desktop/mobile i ekranu wyniku.
-- PRD 005 wymaga wyłącznie istniejącej walidacji `./scripts/verify.sh` oraz review zakresu względem kontraktu; wskazane w analizie nowe testy, trace, telemetria i ręczne bramki nie należą do planu.
-- Milestone 80 rozszerza istniejące testy profili dyrektora i resolvera limitów; ręczna bramka użytkownika przeszła w 4/4 runach do `6:00`, z potwierdzonym tempem upgrade'ów, okresowym czyszczeniem ekranu i aktywną obroną Wrót.
-- PRD 006 wymaga wersjonowanego schematu, odzyskiwalnego lokalnego zapisu, pełnej atrybucji obrażeń podstawowych celów, uzgodnienia HP/Souls/Gate, testu neutralności RNG i walidacji jednego runu. Ręczna bramka M85 została zaakceptowana na sześciu ukończonych runach; dedykowany comparator nie jest wymagany.
-- M86 v4 przeszło test dokładnie jednej seedowanej odpowiedzi `Soul Furnace`/`Infernal Pulse` w pierwszym drafcie, wykluczenia drugiej z wildcardu, niezmienności późniejszych draftów i wartości v3, rewizję `prd-005-m86-v4`, pełne `./scripts/verify.sh`, review oraz formalną bramkę sześciu zgodnych runów bez `unknown`.
+- Zakończone bramki PRD 001–006 i M86 pozostają w indeksie `ROADMAP.md`, dokumentach domenowych oraz archiwach milestone'ów; nie są aktywnym planem wykonawczym.
+- PRD 007 wymaga aktualnej macierzy pokrycia, smoke każdej rodziny w deweloperskim showcase i normalnej scenie, regresji mechanicznych przy usuwaniu telegraphów oraz końcowego pełnego runu desktop, smoke mobile i pomiaru 60/30 FPS.
 
 ## Otwarte decyzje i TODO
 
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
 - Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
 - Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.
-- TODO: muzyka i finalna produkcja audio pozostają poza pierwszym MVP; Milestone 13 zapewnia tylko proceduralne sygnały informacji zwrotnej.
+- Finalna produkcja pozostałych nagranych efektów audio nadal pozostaje poza pierwszym MVP; M108 obejmuje wyłącznie trzy sygnały walki Priorytetu A.
 - TODO po pierwszej serii PRD 006: na podstawie rzeczywistego rozmiaru artefaktów zdecydować o retencji, kompresji i ewentualnych notatkach użytkownika; pierwsza wersja niczego nie usuwa automatycznie.
 
 ## Zasady ewolucji
@@ -158,5 +187,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-30.
-- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące PRD 000–005 i ukończone Milestone'y 0–86, w tym zaakceptowane strojenie presji na Wrota i pierwszy Gate Draft v4.
+- Ostatnia aktualizacja: 2026-09-01.
+- Aktualny zakres obowiązywania: wydanie `v0.7.0` obejmujące ukończone Milestone'y 0–109, w tym pełny przyrost PRD 007 oraz wizualne stany uszkodzenia Wrót z PRD 008.

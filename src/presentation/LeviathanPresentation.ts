@@ -5,6 +5,7 @@ import type { RunSnapshot } from "../run/RunSession";
 import { getAbyssVisualProfile } from "../progression/Abyss";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
 import { awakeningTextureKeys, getUpgradeVisualStates, upgradeArt, worldTextureKeys } from "./GameArt";
+import { groundAuraDepth } from "./PresentationDepth";
 
 export class LeviathanPresentation {
     private readonly body: Phaser.GameObjects.Graphics;
@@ -30,7 +31,7 @@ export class LeviathanPresentation {
         this.maw = scene.add.graphics().setDepth(3.4);
         this.wounds = scene.add.graphics().setDepth(3.5);
         this.secondMouth = scene.add.graphics().setDepth(3.4);
-        this.aura = scene.add.graphics().setDepth(2.7);
+        this.aura = scene.add.graphics().setDepth(groundAuraDepth);
         this.abyssLimbs = scene.add.graphics().setDepth(2.75);
         this.abyssEyes = scene.add.graphics().setDepth(3.55);
         this.broodCocoons = scene.add.graphics().setDepth(3.5);
@@ -80,7 +81,7 @@ export class LeviathanPresentation {
             ascendant: snapshot.ascendantPath,
         });
         if (this.rasterArt) {
-            this.redrawRaster(snapshot);
+            this.redrawRaster(snapshot, activeTimeMs);
         } else if (signature !== this.lastSignature) {
             this.lastSignature = signature;
             this.redraw(snapshot);
@@ -125,22 +126,26 @@ export class LeviathanPresentation {
         this.ascendantCrown?.destroy();
     }
 
-    private redrawRaster(snapshot: RunSnapshot): void {
+    private redrawRaster(snapshot: RunSnapshot, activeTimeMs: number): void {
         const states = new Map(getUpgradeVisualStates(snapshot.upgradeRanks).map((state) => [state.id, state]));
-        for (const upgrade of availableUpgrades) {
+        for (const [index, upgrade] of availableUpgrades.entries()) {
             const image = this.mutationImages.get(upgrade.id)!;
             const state = states.get(upgrade.id);
             if (state === undefined) {
                 image.setVisible(false);
                 continue;
             }
+            const phase = activeTimeMs / 620 + index * 0.73;
+            const angle = state.angle + Math.sin(phase) * 0.045;
+            const distance = state.distance * (1 + Math.sin(phase * 0.84) * 0.035);
+            const pulse = 1 + Math.sin(phase * 1.17) * 0.035;
             image
                 .setPosition(
-                    this.anchor.x + Math.cos(state.angle) * state.distance,
-                    this.anchor.y + Math.sin(state.angle) * state.distance,
+                    this.anchor.x + Math.cos(angle) * distance,
+                    this.anchor.y + Math.sin(angle) * distance,
                 )
-                .setDisplaySize(state.size, state.size)
-                .setRotation(state.angle + Math.PI / 2)
+                .setDisplaySize(state.size * pulse, state.size * pulse)
+                .setRotation(angle + Math.PI / 2)
                 .setAlpha(0.72 + state.rank * 0.08)
                 .setVisible(true);
         }

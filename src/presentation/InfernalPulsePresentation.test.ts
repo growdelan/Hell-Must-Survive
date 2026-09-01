@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { getInfernalPulseVisualGeometry } from "./InfernalPulsePresentation";
+import {
+    getInfernalPulseVisualGeometry,
+    getInfernalPulseVisualState,
+    infernalPulseVfxDurationMs,
+} from "./InfernalPulsePresentation";
 
 describe("Infernal Pulse presentation", () => {
     it("rozszerza obrys Wrót o pełny zasięg i zaokrągla narożniki tym samym dystansem", () => {
@@ -20,5 +24,12 @@ describe("Infernal Pulse presentation", () => {
             height: 340,
             cornerRadius: 70,
         });
+    });
+
+    it("utrzymuje czytelny pełny obrys przed końcem impulsu", () => {
+        expect(infernalPulseVfxDurationMs).toBeGreaterThanOrEqual(700);
+        expect(getInfernalPulseVisualState(0.58)).toEqual({ expansionProgress: 1, alpha: 1 });
+        expect(getInfernalPulseVisualState(1).expansionProgress).toBe(1);
+        expect(getInfernalPulseVisualState(1).alpha).toBeCloseTo(0.3);
     });
 });

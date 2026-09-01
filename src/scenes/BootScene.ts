@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 
-import { gameArtAssets, shouldUseProceduralArt } from "../presentation/GameArt";
+import { gameArtAssets, isSpriteSheetAsset, shouldUseProceduralArt } from "../presentation/GameArt";
 
 export class BootScene extends Phaser.Scene {
     public constructor() {
@@ -12,7 +12,11 @@ export class BootScene extends Phaser.Scene {
             return;
         }
         for (const asset of gameArtAssets) {
-            this.load.image(asset.key, asset.path);
+            if (isSpriteSheetAsset(asset)) {
+                this.load.spritesheet(asset.key, asset.path, asset.frameConfig);
+            } else {
+                this.load.image(asset.key, asset.path);
+            }
         }
         this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
             throw new Error(`Nie udało się wczytać rasterowego assetu: ${file.key}`);

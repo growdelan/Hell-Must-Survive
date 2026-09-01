@@ -8,6 +8,23 @@ export interface InfernalPulseVisualGeometry {
     readonly cornerRadius: number;
 }
 
+export interface InfernalPulseVisualState {
+    readonly expansionProgress: number;
+    readonly alpha: number;
+}
+
+export const infernalPulseVfxDurationMs = 760;
+
+export function getInfernalPulseVisualState(progress: number): InfernalPulseVisualState {
+    const safeProgress = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
+    const expansionProgress = Math.min(1, safeProgress / 0.58);
+    const fadeProgress = Math.max(0, (safeProgress - 0.58) / 0.42);
+    return {
+        expansionProgress,
+        alpha: 1 - fadeProgress * 0.7,
+    };
+}
+
 export function getInfernalPulseVisualGeometry(
     gate: GateBounds,
     range: number,

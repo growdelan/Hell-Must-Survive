@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import {
     corruptionChoiceTextureKeys,
+    corruptionActionAssets,
+    corruptionActionTextureKeys,
+    broodActionAssets,
+    broodActionTextureKey,
+    broodAnimationAssets,
+    broodAnimationTextureKeys,
     corruptionTerrainTextureKeys,
+    enemyActionAssets,
+    enemyActionTextureKey,
+    enemyAnimationAssets,
+    enemyAnimationTextureKeys,
     enemyTextureKeys,
     gateAscensionTextureKeys,
     gateDraftArtPaths,
@@ -11,7 +21,15 @@ import {
     gateUpgradeTextureKeys,
     gateBodyContract,
     gateFortificationArtAssets,
+    gateDamageTextureKeys,
+    gabrielActionTextureKey,
+    gabrielAnimationTextureKey,
+    gabrielPresentationAssets,
     gameArtAssets,
+    isSpriteSheetAsset,
+    leviathanAnimationAssets,
+    leviathanAnimationTextureKey,
+    leviathanVfxTextureKeys,
     getScaledCircleBody,
     getCorruptionChoiceTextureKey,
     getUpgradeCardTextureKey,
@@ -28,9 +46,94 @@ describe("katalog rasterowej oprawy", () => {
         expect(gateBodyContract).toEqual({ width: 300, height: 300, isCircle: false });
     });
 
-    it("mapuje komplet ośmiu ról, Lewiatana i Gabriela", () => {
+    it("kataloguje pięć bazowych stanów Wrót bez mnożenia wariantów fortyfikacji", () => {
+        expect(gateDamageTextureKeys).toEqual({
+            intact: "art-world-gate",
+            damaged: "art-world-gate-damaged",
+            heavy: "art-world-gate-heavy",
+            critical: "art-world-gate-critical",
+            destroyed: "art-world-gate-destroyed",
+        });
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/world/gate"))).toEqual([
+            { key: gateDamageTextureKeys.intact, path: "assets/world/gate.png" },
+            { key: gateDamageTextureKeys.damaged, path: "assets/world/gate-damaged.png" },
+            { key: gateDamageTextureKeys.heavy, path: "assets/world/gate-heavy.png" },
+            { key: gateDamageTextureKeys.critical, path: "assets/world/gate-critical.png" },
+            { key: gateDamageTextureKeys.destroyed, path: "assets/world/gate-destroyed.png" },
+        ]);
+    });
+
+    it("mapuje komplet animowanych ról i pozostawia statycznego Lewiatana dla HUD", () => {
         expect(Object.keys(enemyTextureKeys)).toHaveLength(8);
-        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/characters/"))).toHaveLength(10);
+        expect(enemyTextureKeys).toEqual(enemyAnimationTextureKeys);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/characters/")
+            && !asset.path.includes("/animated/"))).toHaveLength(9);
+        expect(gameArtAssets.some((asset) => asset.path === "assets/characters/gabriel.png")).toBe(false);
+    });
+
+    it("kataloguje osiem arkuszy animacji standardowych przeciwników", () => {
+        expect(enemyAnimationAssets).toHaveLength(8);
+        expect(enemyAnimationAssets.every((asset) => isSpriteSheetAsset(asset)
+            && asset.frameConfig.frameWidth === 256 && asset.frameConfig.frameHeight === 320)).toBe(true);
+        expect(enemyAnimationAssets.map((asset) => asset.path)).toEqual([
+            "assets/characters/animated/penitent-sheet-v1.png",
+            "assets/characters/animated/crusader-sheet-v1.png",
+            "assets/characters/animated/longbowman-sheet-v1.png",
+            "assets/characters/animated/templar-sheet-v1.png",
+            "assets/characters/animated/priest-sheet-v1.png",
+            "assets/characters/animated/exorcist-sheet-v1.png",
+            "assets/characters/animated/paladin-sheet-v1.png",
+            "assets/characters/animated/siege-engine-sheet-v1.png",
+        ]);
+    });
+
+    it("kataloguje dedykowany arkusz pocisków, stref i impaktów krucjaty", () => {
+        expect(enemyActionAssets).toEqual([{
+            key: enemyActionTextureKey,
+            path: "assets/fx/enemies/crusade-actions-sheet-v1.png",
+            frameConfig: { frameWidth: 256, frameHeight: 256 },
+        }]);
+    });
+
+    it("kataloguje osobne arkusze animacji i akcji Gabriela", () => {
+        expect(gabrielPresentationAssets).toEqual([
+            {
+                key: gabrielAnimationTextureKey,
+                path: "assets/characters/animated/gabriel-sheet-v1.png",
+                frameConfig: { frameWidth: 256, frameHeight: 320 },
+            },
+            {
+                key: gabrielActionTextureKey,
+                path: "assets/fx/enemies/gabriel-actions-sheet-v1.png",
+                frameConfig: { frameWidth: 256, frameHeight: 256 },
+            },
+        ]);
+    });
+
+    it("kataloguje cztery arkusze pomiotu i wspólny arkusz jego akcji", () => {
+        expect(Object.keys(broodAnimationTextureKeys)).toEqual(["larva", "parasite", "hellspawn", "imp"]);
+        expect(broodAnimationAssets).toHaveLength(4);
+        expect(broodAnimationAssets.every((asset) => asset.frameConfig.frameWidth === 256
+            && asset.frameConfig.frameHeight === 320)).toBe(true);
+        expect(broodActionAssets).toEqual([{
+            key: broodActionTextureKey,
+            path: "assets/fx/leviathan/hellspawn-sheet-v1.png",
+            frameConfig: { frameWidth: 256, frameHeight: 256 },
+        }]);
+    });
+
+    it("kataloguje poprawną geometrię arkusza Lewiatana i dwóch paczek VFX", () => {
+        expect(leviathanAnimationAssets).toHaveLength(3);
+        expect(leviathanAnimationAssets.map((asset) => asset.key)).toEqual([
+            leviathanAnimationTextureKey,
+            leviathanVfxTextureKeys.gluttony,
+            leviathanVfxTextureKeys.abyss,
+        ]);
+        expect(leviathanAnimationAssets[0]).toMatchObject({
+            frameConfig: { frameWidth: 256, frameHeight: 320 },
+        });
+        expect(leviathanAnimationAssets.slice(1).every((asset) => isSpriteSheetAsset(asset)
+            && asset.frameConfig.frameWidth === 256 && asset.frameConfig.frameHeight === 256)).toBe(true);
     });
 
     it("zapewnia osobny moduł i ikonę dla wszystkich 18 upgrade'ów", () => {
@@ -50,6 +153,17 @@ describe("katalog rasterowej oprawy", () => {
         expect(getCorruptionChoiceTextureKey("crimson-dominion", false, ""))
             .toBe("art-corruption-choice-crimson-dominion");
         expect(getCorruptionChoiceTextureKey("crimson-dominion", true, "?proceduralArt=1")).toBeUndefined();
+    });
+
+    it("kataloguje trzy ośmioklatkowe arkusze akcji specjalizacji Corruption", () => {
+        expect(Object.keys(corruptionActionTextureKeys)).toEqual([
+            "crimson-dominion", "abyssal-dominion", "infernal-brood",
+        ]);
+        expect(corruptionActionAssets).toEqual(Object.entries(corruptionActionTextureKeys).map(([specialization, key]) => ({
+            key,
+            path: `assets/fx/corruption/${specialization}-sheet-v1.png`,
+            frameConfig: { frameWidth: 256, frameHeight: 256 },
+        })));
     });
 
     it("kataloguje kompletną oprawę Gate Draft i dziewięć ikon fortyfikacji", () => {
@@ -160,7 +274,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(89);
+        expect(gameArtAssets).toHaveLength(113);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

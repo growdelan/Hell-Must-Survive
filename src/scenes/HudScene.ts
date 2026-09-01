@@ -22,6 +22,12 @@ import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "../presentation
 import { corruptionChoiceLayout } from "../presentation/CorruptionArt";
 import { getCorruptionChoiceText } from "../presentation/CorruptionChoicePresentation";
 import { GateDraftOverlay } from "../presentation/GateDraftOverlay";
+import {
+    choiceExitAnimationMs,
+    getChoiceExitPlan,
+    getHudReactions,
+    shouldAnimateGateWarning,
+} from "../presentation/HudPresentation";
 
 import {
     gameEvents,
@@ -120,12 +126,14 @@ export class HudScene extends Phaser.Scene {
     private activePauseReasons: readonly PauseReason[] = [];
     private choiceInteractionBlocked = false;
     private gateDraftOverlay!: GateDraftOverlay;
+    private previousSnapshot: RunSnapshotPayload | undefined;
 
     public constructor() {
         super("HudScene");
     }
 
     public create(): void {
+        this.previousSnapshot = undefined;
         this.proceduralArt = shouldUseProceduralArt(import.meta.env.DEV, window.location.search);
         this.gateWarningRemainingMs = 0;
         this.gateThresholdWarnings = new GateThresholdWarningQueue();
@@ -168,7 +176,7 @@ export class HudScene extends Phaser.Scene {
             fontSize: "15px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
-        this.gateWarningText = this.add.text(640, 130, "", {
+        this.gateWarningText = this.add.text(640, 156, "", {
             align: "center",
             backgroundColor: "#6b1620",
             color: "#ffe4a8",
@@ -322,6 +330,7 @@ export class HudScene extends Phaser.Scene {
         const gateThreshold = this.gateThresholdWarnings.advance(delta);
         if (gateThreshold !== undefined) {
             this.gateWarningText.setText(`WROTA: POZOSTAŁO ${gateThreshold}% HP`).setVisible(true);
+            this.animateGateWarning();
         } else if (this.gateWarningRemainingMs === 0 && !this.gateOffscreen) {
             this.gateWarningText.setVisible(false);
         } else if (this.gateWarningRemainingMs === 0) {
@@ -510,10 +519,27 @@ export class HudScene extends Phaser.Scene {
 
     private handlePauseChanged(payload: PauseChangedPayload): void {
         this.activePauseReasons = payload.reasons;
-        this.pauseBackdrop.setVisible(payload.paused);
-        this.pauseText
-            .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n"))
-            .setVisible(payload.paused);
+        this.tweens.killTweensOf([this.pauseBackdrop, this.pauseText]);
+        if (payload.paused) {
+            this.pauseBackdrop.setVisible(true).setAlpha(0);
+            this.pauseText
+                .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n"))
+                .setVisible(true)
+                .setAlpha(0)
+                .setScale(0.94);
+            this.tweens.add({ targets: this.pauseBackdrop, alpha: 0.78, duration: 140 });
+            this.tweens.add({ targets: this.pauseText, alpha: 1, scale: 1, duration: 180, ease: "Back.Out" });
+        } else {
+            this.tweens.add({
+                targets: [this.pauseBackdrop, this.pauseText],
+                alpha: 0,
+                duration: 120,
+                onComplete: () => {
+                    this.pauseBackdrop.setVisible(false).setAlpha(1);
+                    this.pauseText.setVisible(false).setAlpha(1).setScale(1);
+                },
+            });
+        }
         this.refreshChoiceModalAvailability();
     }
 
@@ -523,6 +549,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handleRunSnapshotChanged(snapshot: RunSnapshotPayload): void {
+        const reactions = getHudReactions(this.previousSnapshot, snapshot);
         this.leviathanHpBar.setScale(Math.max(0, snapshot.leviathanHp / snapshot.leviathanMaxHp), 1);
         this.gateHpBar.setScale(Math.max(0, snapshot.gateHp / snapshot.gateMaxHp), 1);
         this.leviathanHpText.setText(`${Math.ceil(snapshot.leviathanHp)} / ${snapshot.leviathanMaxHp}`);
@@ -577,7 +604,17 @@ export class HudScene extends Phaser.Scene {
             || transformation === "ABYSS AWAKENS" || transformation === "BENEATH ALL THINGS"
             || transformation === "HELLSPAWN AWAKENS" || transformation === "FATHER OF VERMIN")
             && transformation !== this.lastTransformation) {
-            this.transformationText.setText(transformation).setVisible(true);
+            this.tweens.killTweensOf(this.transformationText);
+            this.transformationText.setText(transformation).setVisible(true).setAlpha(0).setScale(0.78);
+            this.tweens.add({
+                targets: this.transformationText,
+                alpha: 1,
+                scale: 1,
+                duration: 280,
+                ease: "Back.Out",
+                yoyo: true,
+                hold: 1_760,
+            });
             this.transformationRemainingMs = 2600;
         }
         this.lastTransformation = transformation;
@@ -591,10 +628,26 @@ export class HudScene extends Phaser.Scene {
                     : rankLabel;
             })
         ].join("\n"));
+        if (reactions.leviathanHp) this.pulseHud([this.leviathanHpBar, this.leviathanHpText]);
+        if (reactions.gateHp) this.pulseHud([this.gateHpBar, this.gateHpText]);
+        if (reactions.souls || reactions.level) this.pulseHud([this.soulsBar, this.soulsText]);
+        if (reactions.phase) this.pulseHud([this.phaseText], true);
+        if (reactions.corruption) this.pulseHud([this.corruptionBar, this.corruptionText], true);
+        this.previousSnapshot = snapshot;
     }
 
     private handleCrusadePhaseAnnounced(payload: CrusadePhaseAnnouncementPayload): void {
-        this.phaseAnnouncementText.setText(payload.name).setVisible(true);
+        this.tweens.killTweensOf(this.phaseAnnouncementText);
+        this.phaseAnnouncementText.setText(payload.name).setVisible(true).setAlpha(0).setScale(0.82);
+        this.tweens.add({
+            targets: this.phaseAnnouncementText,
+            alpha: 1,
+            scale: 1,
+            duration: 320,
+            ease: "Back.Out",
+            yoyo: true,
+            hold: 2_350,
+        });
         this.phaseAnnouncementRemainingMs = 3_200;
     }
 
@@ -684,6 +737,7 @@ export class HudScene extends Phaser.Scene {
             this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
+        this.animateModalEntry(this.upgradeObjects);
     }
 
     private handleGateDraftOfferChanged(payload: GateDraftOfferPayload): void {
@@ -702,9 +756,21 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handleUpgradeUnlocked(payload: UpgradeUnlockedPayload): void {
+        this.tweens.killTweensOf(this.upgradeUnlockText);
         this.upgradeUnlockText
             .setText(getUpgradeUnlockMessage(payload.coreName, payload.unlockedNames))
-            .setVisible(true);
+            .setVisible(true)
+            .setAlpha(0)
+            .setScale(0.92);
+        this.tweens.add({
+            targets: this.upgradeUnlockText,
+            alpha: 1,
+            scale: 1,
+            duration: 180,
+            ease: "Cubic.Out",
+            yoyo: true,
+            hold: 1_440,
+        });
         this.upgradeUnlockRemainingMs = 2_000;
     }
 
@@ -772,6 +838,7 @@ export class HudScene extends Phaser.Scene {
             this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
+        this.animateModalEntry(this.upgradeObjects);
     }
 
     private updateUpgradeInput(): void {
@@ -843,13 +910,87 @@ export class HudScene extends Phaser.Scene {
         const specialization = this.currentCorruptionChoice.options[index];
         if (specialization !== undefined) {
             this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
+            this.showChoiceReaction(index);
+            this.animateChoiceExit(index);
             this.game.events.emit(gameEvents.corruptionSpecializationChosen, specialization.id);
             return;
         }
         const card = this.currentOffer.cards[index];
         if (card !== undefined) {
             this.suppressJoystickUntilPointerUp = shouldSuppressJoystickAfterUpgradeChoice(source);
+            this.showChoiceReaction(index);
+            this.animateChoiceExit(index);
             this.game.events.emit(gameEvents.upgradeChosen, card.id);
+        }
+    }
+
+    private animateChoiceExit(selectedIndex: number): void {
+        const exitingObjects = this.upgradeObjects;
+        this.upgradeObjects = [];
+        exitingObjects.forEach((object, objectIndex) => {
+            if (object instanceof Phaser.GameObjects.Rectangle) object.disableInteractive();
+            const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
+                & Phaser.GameObjects.Components.Alpha & Phaser.GameObjects.Components.Depth;
+            const plan = getChoiceExitPlan(objectIndex, selectedIndex);
+            target.setDepth(target.depth + 4);
+            this.tweens.killTweensOf(target);
+            this.tweens.add({
+                targets: target,
+                y: target.y + plan.yOffset,
+                scaleX: target.scaleX * plan.scaleMultiplier,
+                scaleY: target.scaleY * plan.scaleMultiplier,
+                alpha: 0,
+                duration: choiceExitAnimationMs,
+                ease: "Cubic.In",
+                onComplete: () => {
+                    if (target.active) target.destroy();
+                },
+            });
+        });
+    }
+
+    private animateModalEntry(objects: readonly Phaser.GameObjects.GameObject[]): void {
+        objects.forEach((object, index) => {
+            const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
+                & Phaser.GameObjects.Components.Alpha;
+            const targetY = target.y;
+            target.setAlpha(0).setY(targetY + 16);
+            this.tweens.add({
+                targets: target,
+                y: targetY,
+                alpha: 1,
+                duration: 180,
+                delay: Math.min(index * 18, 90),
+                ease: "Cubic.Out",
+            });
+        });
+    }
+
+    private showChoiceReaction(index: number): void {
+        const background = this.upgradeObjects[1 + index * 3];
+        const x = background !== undefined && "x" in background ? Number(background.x) : 640;
+        const flash = this.add.circle(x, 390, 92, 0xffd36a, 0.25).setScrollFactor(0).setDepth(36);
+        this.tweens.add({
+            targets: flash,
+            alpha: 0,
+            scale: 1.8,
+            duration: 260,
+            onComplete: () => flash.destroy(),
+        });
+    }
+
+    private pulseHud(targets: readonly Phaser.GameObjects.GameObject[], emphasize = false): void {
+        for (const target of targets) {
+            this.tweens.killTweensOf(target);
+            const alphaTarget = target as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Alpha;
+            alphaTarget.setAlpha(1);
+            this.tweens.add({
+                targets: alphaTarget,
+                alpha: emphasize ? 0.55 : 0.68,
+                duration: 90,
+                yoyo: true,
+                ease: "Sine.InOut",
+            });
         }
     }
 
@@ -899,6 +1040,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handleGateWarning(payload: GateWarningPayload): void {
+        const warningAlreadyActive = this.gateWarningRemainingMs > 0;
         this.gateDirection = payload.direction;
         this.gateOffscreen = payload.offscreen ?? true;
         if (payload.thresholds !== undefined) {
@@ -906,6 +1048,7 @@ export class HudScene extends Phaser.Scene {
             const threshold = this.gateThresholdWarnings.advance(0);
             if (threshold !== undefined) {
                 this.gateWarningText.setText(`WROTA: POZOSTAŁO ${threshold}% HP`).setVisible(true);
+                this.animateGateWarning();
             }
         } else if (this.gateThresholdWarnings.advance(0) !== undefined) {
             return;
@@ -916,6 +1059,22 @@ export class HudScene extends Phaser.Scene {
         } else if (this.gateWarningRemainingMs === 0) {
             this.showGateDirection();
         }
+        if (shouldAnimateGateWarning(payload, warningAlreadyActive) && payload.thresholds === undefined) {
+            this.animateGateWarning();
+        }
+    }
+
+    private animateGateWarning(): void {
+        this.tweens.killTweensOf(this.gateWarningText);
+        this.gateWarningText.setAlpha(1).setScale(1);
+        this.tweens.add({
+            targets: this.gateWarningText,
+            scale: 1.06,
+            alpha: 0.72,
+            duration: 110,
+            yoyo: true,
+            ease: "Sine.InOut",
+        });
     }
 
     private showGateDirection(): void {

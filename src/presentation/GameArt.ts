@@ -1,11 +1,18 @@
 import type { EnemyRole } from "../combat/Combat";
+import type { BroodKind } from "../progression/Hellspawn";
 import { gateUpgradeIds, type GateUpgradeId } from "../progression/GateUpgrades";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
 
-export interface GameArtAsset {
+export interface GameArtImageAsset {
     readonly key: string;
     readonly path: string;
 }
+
+export interface GameArtSpriteSheetAsset extends GameArtImageAsset {
+    readonly frameConfig: Readonly<{ frameWidth: number; frameHeight: number }>;
+}
+
+export type GameArtAsset = GameArtImageAsset | GameArtSpriteSheetAsset;
 
 const assetRoot = "assets";
 
@@ -19,18 +26,47 @@ export const characterTextureKeys = {
     exorcist: "art-character-exorcist",
     paladin: "art-character-paladin",
     "siege-engine": "art-character-siege-engine",
-    gabriel: "art-character-gabriel",
+} as const;
+
+export const leviathanAnimationTextureKey = "art-character-leviathan-animation-v1";
+export const gabrielAnimationTextureKey = "art-character-gabriel-animation-v1";
+export const gabrielActionTextureKey = "art-vfx-enemy-gabriel-actions-v1";
+
+export const enemyAnimationTextureKeys: Readonly<Record<EnemyRole, string>> = {
+    penitent: "art-character-penitent-animation-v1",
+    crusader: "art-character-crusader-animation-v1",
+    longbowman: "art-character-longbowman-animation-v1",
+    templar: "art-character-templar-animation-v1",
+    priest: "art-character-priest-animation-v1",
+    exorcist: "art-character-exorcist-animation-v1",
+    paladin: "art-character-paladin-animation-v1",
+    "siege-engine": "art-character-siege-engine-animation-v1",
+};
+
+export const enemyActionTextureKey = "art-vfx-enemy-crusade-actions-v1";
+
+export const broodAnimationTextureKeys: Readonly<Record<BroodKind, string>> = {
+    larva: "art-character-brood-larva-animation-v1",
+    parasite: "art-character-brood-parasite-animation-v1",
+    hellspawn: "art-character-brood-hellspawn-animation-v1",
+    imp: "art-character-brood-imp-animation-v1",
+};
+
+export const broodActionTextureKey = "art-vfx-leviathan-hellspawn-v1";
+
+export const corruptionActionTextureKeys = {
+    "crimson-dominion": "art-vfx-corruption-crimson-dominion-v1",
+    "abyssal-dominion": "art-vfx-corruption-abyssal-dominion-v1",
+    "infernal-brood": "art-vfx-corruption-infernal-brood-v1",
+} as const;
+
+export const leviathanVfxTextureKeys = {
+    gluttony: "art-vfx-leviathan-gluttony-v1",
+    abyss: "art-vfx-leviathan-abyss-v1",
 } as const;
 
 export const enemyTextureKeys: Readonly<Record<EnemyRole, string>> = {
-    penitent: characterTextureKeys.penitent,
-    crusader: characterTextureKeys.crusader,
-    longbowman: characterTextureKeys.longbowman,
-    templar: characterTextureKeys.templar,
-    priest: characterTextureKeys.priest,
-    exorcist: characterTextureKeys.exorcist,
-    paladin: characterTextureKeys.paladin,
-    "siege-engine": characterTextureKeys["siege-engine"],
+    ...enemyAnimationTextureKeys,
 };
 
 export const worldTextureKeys = {
@@ -38,11 +74,18 @@ export const worldTextureKeys = {
     gate: "art-world-gate",
     soul: "art-world-soul",
     corruption: "art-world-corruption",
-    hellspawn: "art-world-hellspawn",
     gluttonyAwakens: "art-world-gluttony-ascendant",
     abyssAwakens: "art-world-abyss-awakens",
     hellspawnAwakens: "art-world-hellspawn-awakens",
     ascendantCrown: "art-world-ascendant-crown",
+} as const;
+
+export const gateDamageTextureKeys = {
+    intact: worldTextureKeys.gate,
+    damaged: "art-world-gate-damaged",
+    heavy: "art-world-gate-heavy",
+    critical: "art-world-gate-critical",
+    destroyed: "art-world-gate-destroyed",
 } as const;
 
 export const corruptionTerrainTextureKeys = {
@@ -132,7 +175,6 @@ const worldFileNames: Readonly<Record<keyof typeof worldTextureKeys, string>> = 
     gate: "gate",
     soul: "soul",
     corruption: "corruption",
-    hellspawn: "hellspawn",
     gluttonyAwakens: "gluttony-ascendant",
     abyssAwakens: "abyss-awakens",
     hellspawnAwakens: "hellspawn-awakens",
@@ -142,6 +184,12 @@ const worldAssets = Object.entries(worldTextureKeys).map(([name, key]) => ({
     key,
     path: `${assetRoot}/world/${worldFileNames[name as keyof typeof worldTextureKeys]}.png`,
 }));
+const gateDamageAssets: readonly GameArtAsset[] = Object.freeze([
+    { key: gateDamageTextureKeys.damaged, path: `${assetRoot}/world/gate-damaged.png` },
+    { key: gateDamageTextureKeys.heavy, path: `${assetRoot}/world/gate-heavy.png` },
+    { key: gateDamageTextureKeys.critical, path: `${assetRoot}/world/gate-critical.png` },
+    { key: gateDamageTextureKeys.destroyed, path: `${assetRoot}/world/gate-destroyed.png` },
+]);
 const corruptionTerrainAssets = Object.entries(corruptionTerrainTextureKeys).flatMap(([name, key]) => name === "base"
     ? []
     : [{ key, path: `${assetRoot}/corruption/${name}.png` }]);
@@ -183,6 +231,73 @@ const gateAscensionAssets: readonly GameArtAsset[] = [
     },
 ];
 
+export const leviathanAnimationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([
+    {
+        key: leviathanAnimationTextureKey,
+        path: `${assetRoot}/characters/animated/leviathan-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    },
+    {
+        key: leviathanVfxTextureKeys.gluttony,
+        path: `${assetRoot}/fx/leviathan/gluttony-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    },
+    {
+        key: leviathanVfxTextureKeys.abyss,
+        path: `${assetRoot}/fx/leviathan/abyss-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    },
+]);
+
+export const enemyAnimationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(
+    Object.entries(enemyAnimationTextureKeys).map(([role, key]) => ({
+        key,
+        path: `${assetRoot}/characters/animated/${role}-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    })),
+);
+
+export const enemyActionAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([{
+    key: enemyActionTextureKey,
+    path: `${assetRoot}/fx/enemies/crusade-actions-sheet-v1.png`,
+    frameConfig: { frameWidth: 256, frameHeight: 256 },
+}]);
+
+export const gabrielPresentationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([
+    {
+        key: gabrielAnimationTextureKey,
+        path: `${assetRoot}/characters/animated/gabriel-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    },
+    {
+        key: gabrielActionTextureKey,
+        path: `${assetRoot}/fx/enemies/gabriel-actions-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    },
+]);
+
+export const broodAnimationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(
+    Object.entries(broodAnimationTextureKeys).map(([kind, key]) => ({
+        key,
+        path: `${assetRoot}/characters/animated/brood/${kind}-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    })),
+);
+
+export const broodActionAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([{
+    key: broodActionTextureKey,
+    path: `${assetRoot}/fx/leviathan/hellspawn-sheet-v1.png`,
+    frameConfig: { frameWidth: 256, frameHeight: 256 },
+}]);
+
+export const corruptionActionAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(
+    Object.entries(corruptionActionTextureKeys).map(([specialization, key]) => ({
+        key,
+        path: `${assetRoot}/fx/corruption/${specialization}-sheet-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 256 },
+    })),
+);
+
 export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...gateDraftAssets,
     ...gateRuntimeAssets,
@@ -194,10 +309,22 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...mutationAssets,
     ...cardAssets,
     ...worldAssets,
+    ...gateDamageAssets,
     ...corruptionTerrainAssets,
     ...corruptionChoiceAssets,
     ...gateFortificationArtAssets,
+    ...leviathanAnimationAssets,
+    ...enemyAnimationAssets,
+    ...enemyActionAssets,
+    ...gabrielPresentationAssets,
+    ...broodAnimationAssets,
+    ...broodActionAssets,
+    ...corruptionActionAssets,
 ]);
+
+export function isSpriteSheetAsset(asset: GameArtAsset): asset is GameArtSpriteSheetAsset {
+    return "frameConfig" in asset;
+}
 
 export function shouldUseProceduralArt(isDevelopment: boolean, search: string): boolean {
     return isDevelopment && new URLSearchParams(search).get("proceduralArt") === "1";
