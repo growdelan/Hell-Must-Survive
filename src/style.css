@@ -244,6 +244,387 @@ body.gate-draft-active canvas {
     margin: 0 !important;
 }
 
+body.start-screen-active {
+    padding: 0;
+}
+
+body.start-screen-active canvas {
+    visibility: hidden;
+}
+
+.start-screen {
+    position: fixed;
+    z-index: 80;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    color: #f8eee4;
+    background: #090609;
+}
+
+.start-screen__background,
+.start-screen__shade {
+    position: absolute;
+    inset: 0;
+}
+
+.start-screen__background {
+    background-image: var(--start-screen-background);
+    background-position: center;
+    background-size: cover;
+}
+
+.start-screen__shade {
+    background:
+        linear-gradient(180deg, rgba(4, 2, 4, 0.74) 0%, rgba(7, 2, 3, 0.1) 42%, rgba(5, 2, 4, 0.88) 100%),
+        linear-gradient(90deg, rgba(4, 2, 4, 0.75), transparent 38%, transparent 62%, rgba(4, 2, 4, 0.72));
+}
+
+.start-screen__main {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 100%;
+    height: 100%;
+    padding:
+        max(22px, var(--safe-area-top, env(safe-area-inset-top, 0)))
+        max(24px, var(--safe-area-right, env(safe-area-inset-right, 0)))
+        max(20px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)))
+        max(24px, var(--safe-area-left, env(safe-area-inset-left, 0)));
+}
+
+.start-screen__header {
+    text-align: center;
+    text-shadow: 0 4px 14px #000;
+}
+
+.start-screen__eyebrow {
+    margin: 0 0 5px;
+    color: #d99b63;
+    font-size: clamp(9px, 1.2vw, 13px);
+    font-weight: 800;
+    letter-spacing: 0.24em;
+}
+
+.start-screen__header h1,
+.start-screen__credits-panel h2 {
+    margin: 0;
+    color: #ffd68a;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(38px, 5.3vw, 72px);
+    line-height: 0.95;
+    letter-spacing: 0.045em;
+    text-shadow: 0 3px 0 #541319, 0 7px 20px #000;
+}
+
+.start-screen__footer {
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: minmax(280px, 380px) minmax(220px, 310px);
+    justify-content: space-between;
+    align-items: end;
+    gap: 28px;
+    width: min(1120px, 100%);
+    margin: 0 auto;
+}
+
+.start-screen__controls,
+.start-screen__actions,
+.start-screen__credits-panel {
+    border: 2px solid rgba(146, 89, 66, 0.86);
+    border-radius: 5px;
+    background: linear-gradient(180deg, rgba(38, 16, 20, 0.94), rgba(13, 9, 15, 0.96));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68), inset 0 0 22px rgba(136, 32, 25, 0.18);
+}
+
+.start-screen__controls {
+    padding: 14px 18px;
+}
+
+.start-screen__controls h2 {
+    margin: 0 0 7px;
+    color: #f3c76b;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 17px;
+    letter-spacing: 0.14em;
+}
+
+.start-screen__controls p {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 4px 0;
+    color: #cbbfcf;
+    font-size: 11px;
+    letter-spacing: 0.045em;
+}
+
+.start-screen__controls strong {
+    color: #ffe0a0;
+}
+
+.start-screen__controls span {
+    color: #d78355;
+    font-weight: 800;
+}
+
+.start-screen__controls .start-screen__automatic {
+    display: block;
+    margin-top: 10px;
+    color: #f0b95d;
+    font-weight: 800;
+    text-align: center;
+}
+
+.start-screen__actions {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 58px;
+    padding: 15px;
+}
+
+.start-screen__button {
+    min-height: 48px;
+    border: 2px solid #7b514b;
+    border-radius: 3px;
+    color: #ffe8c4;
+    background: #371820;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.start-screen__button--primary {
+    background: #7e2028;
+}
+
+.start-screen__button:hover,
+.start-screen__button:focus-visible,
+.start-screen__button.is-selected {
+    border-color: #ffd078;
+    outline: 2px solid rgba(255, 157, 84, 0.36);
+    outline-offset: 2px;
+    filter: brightness(1.18);
+}
+
+.start-screen__button:disabled {
+    cursor: default;
+}
+
+.start-screen__portrait-notice {
+    margin: 2px 0 0;
+    color: #ffb16f;
+    font-size: 12px;
+    font-weight: 850;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.start-screen__credits[hidden],
+.start-screen__portrait-notice[hidden] {
+    display: none;
+}
+
+.start-screen__credits {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding:
+        max(18px, var(--safe-area-top, env(safe-area-inset-top, 0)))
+        max(18px, var(--safe-area-right, env(safe-area-inset-right, 0)))
+        max(18px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)))
+        max(18px, var(--safe-area-left, env(safe-area-inset-left, 0)));
+    background: rgba(5, 2, 5, 0.82);
+}
+
+.start-screen__credits-panel {
+    width: min(540px, 100%);
+    padding: clamp(22px, 5vh, 44px);
+    text-align: center;
+}
+
+.start-screen__credits-panel h2 {
+    margin-bottom: 24px;
+    font-size: clamp(32px, 5vw, 52px);
+}
+
+.start-screen__credits-panel dl {
+    margin: 0;
+}
+
+.start-screen__credits-panel dl div {
+    margin: 15px 0;
+}
+
+.start-screen__credits-panel dt {
+    color: #c99d75;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.start-screen__credits-panel dd {
+    margin: 3px 0 0;
+    color: #fff0d2;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 22px;
+}
+
+.start-screen__technology {
+    margin: 24px 0;
+    color: #aa99ac;
+    font-size: 12px;
+}
+
+.start-screen__button--return {
+    width: min(260px, 100%);
+}
+
+.start-screen.is-exiting {
+    pointer-events: none;
+}
+
+@media (max-width: 640px), (orientation: portrait) and (max-width: 900px) {
+    .start-screen__shade {
+        background: linear-gradient(180deg, rgba(4, 2, 4, 0.78), rgba(7, 2, 3, 0.28) 32%, rgba(5, 2, 4, 0.94));
+    }
+
+    .start-screen__main {
+        grid-template-rows: auto minmax(32px, 1fr) auto;
+        padding:
+            max(12px, var(--safe-area-top, env(safe-area-inset-top, 0)))
+            max(12px, var(--safe-area-right, env(safe-area-inset-right, 0)))
+            max(10px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)))
+            max(12px, var(--safe-area-left, env(safe-area-inset-left, 0)));
+    }
+
+    .start-screen__eyebrow {
+        font-size: 8px;
+    }
+
+    .start-screen__header h1 {
+        font-size: clamp(29px, 10vw, 42px);
+    }
+
+    .start-screen__footer {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        width: min(420px, 100%);
+    }
+
+    .start-screen__controls {
+        padding: 8px 11px;
+    }
+
+    .start-screen__controls h2 {
+        margin-bottom: 3px;
+        font-size: 12px;
+    }
+
+    .start-screen__controls p {
+        margin: 2px 0;
+        font-size: 9px;
+    }
+
+    .start-screen__controls .start-screen__automatic {
+        margin-top: 5px;
+    }
+
+    .start-screen__actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        margin-bottom: 0;
+        padding: 8px;
+    }
+
+    .start-screen__button {
+        min-height: 42px;
+        font-size: 14px;
+    }
+
+    .start-screen__portrait-notice {
+        grid-column: 1 / -1;
+        font-size: 10px;
+    }
+
+    .start-screen__credits-panel {
+        padding: 20px 15px;
+    }
+
+    .start-screen__credits-panel h2 {
+        margin-bottom: 14px;
+        font-size: 30px;
+    }
+
+    .start-screen__credits-panel dl div {
+        margin: 10px 0;
+    }
+
+    .start-screen__credits-panel dd {
+        font-size: 18px;
+    }
+
+    .start-screen__technology {
+        margin: 16px 0;
+        font-size: 10px;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .start-screen__main {
+        padding:
+            max(8px, var(--safe-area-top, env(safe-area-inset-top, 0)))
+            max(12px, var(--safe-area-right, env(safe-area-inset-right, 0)))
+            max(8px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)))
+            max(12px, var(--safe-area-left, env(safe-area-inset-left, 0)));
+    }
+
+    .start-screen__header h1 {
+        font-size: 34px;
+    }
+
+    .start-screen__footer {
+        grid-template-columns: minmax(270px, 360px) minmax(190px, 260px);
+        gap: 16px;
+    }
+
+    .start-screen__controls {
+        padding: 8px 12px;
+    }
+
+    .start-screen__controls h2 {
+        margin-bottom: 3px;
+        font-size: 12px;
+    }
+
+    .start-screen__controls p {
+        margin: 2px 0;
+        font-size: 9px;
+    }
+
+    .start-screen__controls .start-screen__automatic {
+        margin-top: 5px;
+    }
+
+    .start-screen__actions {
+        gap: 6px;
+        padding: 8px;
+    }
+
+    .start-screen__button {
+        min-height: 38px;
+        font-size: 14px;
+    }
+}
+
 .gate-draft[hidden] {
     display: none;
 }

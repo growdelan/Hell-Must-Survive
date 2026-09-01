@@ -6,27 +6,31 @@
 
 ### Sceny i odpowiedzialności
 
-- `BootScene` ładuje assety, tworzy usługi wspólne i przechodzi do runu.
+- `BootScene` ładuje assety, tworzy usługi wspólne i przechodzi do `StartScene`.
+- `StartScene` utrzymuje stan planszy startowej, montuje responsywną warstwę DOM i dopiero po prawidłowym `START` uruchamia świeży run wraz z HUD-em.
 - `RunScene` utrzymuje świat Phaser, Arcade Physics, encje, kamerę i adaptery systemów rozgrywki.
 - `HudScene` działa równolegle do `RunScene`, renderuje HUD, pauzę, portrait, wybory upgrade'ów i Gate Draft oraz komunikuje się typowanymi zdarzeniami.
-- `ResultScene` prezentuje niezmienny `RunResult` i obsługuje restart albo powrót do ekranu startowego.
+- `ResultScene` prezentuje niezmienny `RunResult` i bezpośrednio obsługuje świeży restart albo replay seeda bez powrotu do `StartScene`.
 - Czysty model `RunSession` jest źródłem stanu runu; sceny nie duplikują reguł progresji, zakończenia ani timera.
 
 ### Przepływ danych
 
-1. Adaptery wejścia łączą aktywne urządzenie w znormalizowany `InputVector`.
-2. `RunScene` przekazuje aktywny czas i wejście do `RunSession` oraz systemów encji.
-3. Systemy walki, Souls, upgrade'ów, Corruption i krucjat zmieniają model przez jawne operacje domenowe.
-4. Na granicy fazy dyrektor przygotowuje przejście bez opening wave; `RunScene` rozstrzyga kolejkę `Gate Draft → Corruption selection → Awakens / Ascendant → Soul level-up → pozostałe powiadomienia` i dopiero po jej całkowitym opróżnieniu zatwierdza fazę oraz spawn.
-5. `RunSession` publikuje zdarzenia przez `GameEventMap`; `HudScene` tylko prezentuje snapshot i wysyła decyzje użytkownika.
-6. Po stanie końcowym tworzony jest niezmienny `RunResult` przekazywany do `ResultScene`.
-7. W lokalnym trybie deweloperskim `BalanceTelemetryRecorder` obserwuje jawne granice domeny i sceny, nie modyfikując `RunSession`, RNG ani aktywnego czasu.
-8. Asynchroniczny sink wysyła ograniczone partie do same-origin collectora Vite, który zapisuje JSONL i checkpoint; analyzer tworzy podsumowanie poza główną pętlą Phaser.
+1. `BootScene` kończy preload i pokazuje `StartScene`; przed świadomym `START` nie istnieje `RunSession`, seed, timer ani recorder telemetrii.
+2. `StartScene` rozstrzyga wejście menu i po jednym prawidłowym `START` uruchamia `RunScene` oraz `HudScene`.
+3. Adaptery wejścia runu łączą aktywne urządzenie w znormalizowany `InputVector`.
+4. `RunScene` przekazuje aktywny czas i wejście do `RunSession` oraz systemów encji.
+5. Systemy walki, Souls, upgrade'ów, Corruption i krucjat zmieniają model przez jawne operacje domenowe.
+6. Na granicy fazy dyrektor przygotowuje przejście bez opening wave; `RunScene` rozstrzyga kolejkę `Gate Draft → Corruption selection → Awakens / Ascendant → Soul level-up → pozostałe powiadomienia` i dopiero po jej całkowitym opróżnieniu zatwierdza fazę oraz spawn.
+7. `RunSession` publikuje zdarzenia przez `GameEventMap`; `HudScene` tylko prezentuje snapshot i wysyła decyzje użytkownika.
+8. Po stanie końcowym tworzony jest niezmienny `RunResult` przekazywany do `ResultScene`, skąd świeży restart lub replay omija `StartScene`.
+9. W lokalnym trybie deweloperskim `BalanceTelemetryRecorder` obserwuje jawne granice domeny i sceny, nie modyfikując `RunSession`, RNG ani aktywnego czasu.
+10. Asynchroniczny sink wysyła ograniczone partie do same-origin collectora Vite, który zapisuje JSONL i checkpoint; analyzer tworzy podsumowanie poza główną pętlą Phaser.
 
 ### Wewnętrzne kontrakty
 
 | Kontrakt | Odpowiedzialność |
 | --- | --- |
+| `StartScreenState` | Prezentacyjne stany `main`, `credits` i `exiting`, wybrana akcja oraz blokada portrait; nie należy do `RunSession`. |
 | `RunConfig` | Seed, krzywe balansu, limity obiektów, fazy oraz wyłącznie deweloperskie przyspieszenie i preset buildu. |
 | `RunSession` | Autorytatywny stan, aktywny timer, faza, HP, progresja, pauzy i zakończenie. |
 | `RunPhase` | `playing`, `levelUp`, `paused`, `won` albo `lost`; uruchomienie scen pozostaje poza modelem runu. |
@@ -100,12 +104,15 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Porażka ma pierwszeństwo przed leczeniem Crimson, przejściem progu Corruption i śmiercią Gabriela; restart usuwa siatkę, źródła rozrostu, specjalizację i wszystkie efekty.
 - Utrata jednego powodu pauzy nie wznawia gry, dopóki pozostaje inny aktywny powód.
 - Sam ekran dotykowy nie klasyfikuje urządzenia jako mobile; polityka portrait używa Client Hints, mobilnego user-agentu i fallbacku iPadOS.
+- `START` w rozpoznanym mobile portrait tylko pokazuje komunikat obrotu; obrót nie zachowuje zamiaru i nie może automatycznie utworzyć runu.
+- Otwarte credits oraz rozpoczęte wyjście blokują wszystkie wejścia startu, a przejście do runu może zostać wykonane tylko raz.
 - Pierwsze osiągnięcie 90% `maximumCoverage` nadaje Gate Fortifications trwałe Ascension; spadek bieżącego pokrycia, Exorcism i późniejsze rozwinięcie rangi nie cofają efektu.
 
 ### Assety i narzędzia deweloperskie
 
 - Build `v0.4.0` używa 55 rasterowych assetów playtestowych z `public/assets`; dla PRD 004 przygotowano dodatkowe ikony, Gate Draft UI, Hellwatchera i VFX dziewięciu fortyfikacji, które będą włączane wraz z odpowiednimi milestone'ami.
 - Proceduralne odpowiedniki pozostają fallbackiem dostępnym tylko w trybie debug; brak wymaganego rastra w produkcji jest jawnym błędem preloadu.
+- Plansza startowa ponownie używa tła Gate Draft `public/assets/ui/gate-draft/gate_draft_background.webp`; responsywny interfejs DOM, przyciemnienie i subtelne animacje nie modyfikują współdzielonego pliku ani nie dodają zależności runtime.
 - Parametr URL seeda, przyspieszenie czasu i presety buildów są dostępne jedynie przy `import.meta.env.DEV`; produkcyjny przepływ losuje root seed, pokazuje go w wyniku i pozwala powtórzyć go bez URL.
 - Proceduralne sygnały WebAudio są odblokowywane dopiero po geście użytkownika i nie wymagają plików audio ani sekretów.
 - Deweloperski parametr `measureGatePerformance=1` uruchamia 30-sekundowy pomiar reprezentatywnej końcówki z Gabrielem, co najmniej 90% Corruption i czterema aktywnymi fortyfikacjami; raport `M59_PERF` używa celu 60 FPS desktop albo 30 FPS mobile.

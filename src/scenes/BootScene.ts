@@ -30,7 +30,6 @@ export class BootScene extends Phaser.Scene {
                 throw new Error(`Brak wymaganych rasterowych assetów: ${missing.map((asset) => asset.key).join(", ")}`);
             }
         }
-        this.scene.start("RunScene");
-        this.scene.launch("HudScene");
+        this.scene.start("StartScene");
     }
 }
