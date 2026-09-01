@@ -176,7 +176,7 @@ export class HudScene extends Phaser.Scene {
             fontSize: "15px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
-        this.gateWarningText = this.add.text(640, 130, "", {
+        this.gateWarningText = this.add.text(640, 156, "", {
             align: "center",
             backgroundColor: "#6b1620",
             color: "#ffe4a8",

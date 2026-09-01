@@ -9,6 +9,7 @@
 
 ## Ostatnia istotna walidacja
 
+- 2026-09-01: M106 — alarm `WROTA SĄ ATAKOWANE` został odsunięty pod pełny blok Corruption. Smoke rzeczywistego ataku z aktywnym bonusem przy `1280×720` i mobile landscape `844×390` potwierdził brak nakładania; brak błędów i ostrzeżeń konsoli. `./scripts/verify.sh` przeszedł — 81 plików, 620 testów, oba typechecki i build produkcyjny.
 - 2026-09-01: po korekcie czytelności progu 75% zestawienie pięciu assetów potwierdziło spójną progresję: prawa wieża zaczyna gasnąć i łuk pęka przed zawaleniem tej części przy 50%; `./scripts/verify.sh` przeszedł — 81 plików, 620 testów, oba typechecki i build produkcyjny.
 - 2026-09-01: M109 — poprawki po review potwierdziły pięć stanów na desktopie i mobile landscape `844×390` z aktywnym `presentationShowcase=gate-sustain`, Ascended Soul Furnace i Soul Ward. Rzeczywiste HP przeszło bez stanu pośredniego `100% → 22,6%`, a legalne leczenie Soul Furnace odwróciło prezentację `74,3% → 76,6%`; brak błędów i ostrzeżeń konsoli.
 - 2026-09-01: M109 — `./scripts/verify.sh` przeszedł: 81 plików, 620 testów, oba typechecki i build produkcyjny. Rzeczywista porażka po dev-only `G` potwierdziła zniszczony wariant podczas VFX i jako tło `ResultScene`.
