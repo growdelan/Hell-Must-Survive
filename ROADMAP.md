@@ -6,7 +6,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-Brak aktywnego milestone'u. Wydanie `v0.7.0` zamyka PRD 007, M106–M108 oraz niezależny przyrost PRD 008 w M109.
+Brak aktywnego milestone'u. Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111. Sprzętowy smoke gamepada został świadomie pominięty przy publikacji; odpowiadającą politykę wejścia chronią testy automatyczne M110.
 
 ## Ukończone milestone'y
 
@@ -24,3 +24,4 @@ Brak aktywnego milestone'u. Wydanie `v0.7.0` zamyka PRD 007, M106–M108 oraz ni
 - [PRD 007 — Milestone 106](docs/archive/roadmap/prd-007-milestone-106.md)
 - [Milestone 107–108 — muzyka i nagrane SFX](docs/archive/roadmap/prd-007-milestones-107-108.md)
 - [PRD 008 — Milestone 109](docs/archive/roadmap/prd-008-milestone-109.md)
+- [PRD 009 — Milestone 110–111](docs/archive/roadmap/prd-009-milestones-110-111.md)

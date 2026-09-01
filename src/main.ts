@@ -5,6 +5,7 @@ import { BootScene } from "./scenes/BootScene";
 import { HudScene } from "./scenes/HudScene";
 import { ResultScene } from "./scenes/ResultScene";
 import { RunScene } from "./scenes/RunScene";
+import { StartScene } from "./scenes/StartScene";
 import { ProceduralAudioController } from "./audio/ProceduralAudio";
 import { MusicController, mountAudioControls } from "./audio/MusicController";
 import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
@@ -34,7 +35,7 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
         activePointers: 2,
         gamepad: true,
     },
-    scene: [BootScene, RunScene, HudScene, ResultScene],
+    scene: [BootScene, StartScene, RunScene, HudScene, ResultScene],
 };
 
 const game = new Phaser.Game(gameConfig);

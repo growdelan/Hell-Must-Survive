@@ -2,16 +2,16 @@
 
 ## Cel
 
-- Problem: kompletna pętla survivors-like i jej diagnostyka działają, lecz statyczne postacie oraz akcje przedstawiane głównie abstrakcyjnymi rysunkami nie wykorzystują jakości obecnych rasterowych assetów i osłabiają dynamikę walki.
+- Problem: wydany build ma kompletną pętlę survivors-like i pełną oprawę runu, lecz po załadowaniu strony natychmiast tworzy run bez przedstawienia tytułu, sterowania ani twórcy gry.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, z pełną oprawą animacji/VFX/proceduralnego audio i lokalną diagnostyką rzeczywistych playtestów.
+- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
 - Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
 
 ## Zakres funkcjonalny
 
 ### Pętla runu
 
-1. Gracz uruchamia run z nowym losowym seedem i w ciągu 10 sekund przejmuje kontrolę nad Lewiatanem.
+1. Po załadowaniu aplikacji gracz świadomie wybiera `START`, uruchamia run z nowym losowym seedem i w ciągu 10 sekund przejmuje kontrolę nad Lewiatanem.
 2. Porusza się po arenie, podczas gdy ataki działają automatycznie.
 3. Broni własnego HP oraz Wrót Piekła przed przeciwnikami o różnych priorytetach celu.
 4. Pokonani przeciwnicy pozostawiają Souls i trwałe Corruption, którego pokrycie tworzy drugi cel runu.
@@ -26,13 +26,15 @@
 
 ### Sterowanie i prezentacja
 
+- Po wejściu albo odświeżeniu strony plansza startowa pokazuje tytuł, sterowanie, `START` i panel `TWÓRCY`; przed prawidłowym startem nie powstaje aktywny run.
+- Plansza obsługuje pointer, klawiaturę i gamepad, pozostaje czytelna w mobile portrait i blokuje tam start do czasu obrotu oraz ponownego potwierdzenia w landscape.
 - Gracz steruje wyłącznie ruchem: klawiaturą, gamepadem albo wirtualnym joystickiem.
 - Wirtualny joystick jest tworzony i aktywny wyłącznie na rozpoznanym urządzeniu mobilnym; wąski viewport ani sam ekran dotykowy nie włączają go na desktopie.
 - Zmiana aktywnego urządzenia wejścia nie wymaga restartu.
 - Utrata fokusu, ręczna pauza, level-up, wybór specjalizacji Corruption i mobilny portrait są niezależnymi powodami zatrzymania gry.
 - Mobile web jest obsługiwane w landscape; portrait na rozpoznanym urządzeniu mobilnym wyświetla blokującą planszę obrotu, natomiast proporcje okna desktopowego nie zatrzymują runu.
 - Gate Draft jest wyjątkiem prezentacyjnym: w mobile portrait pojawia się ponad planszą obrotu jako modal `100dvh`, pozostaje interaktywny i mieści trzy pionowe karty bez scrollowania w `360 × 640 CSS px` z uwzględnieniem safe area.
-- HUD pokazuje HP Lewiatana, HP Wrót, Souls, poziom, timer, fazę, upgrade'y, bieżące pokrycie i progi Corruption oraz zagrożenie Wrót poza ekranem.
+- HUD pokazuje HP Lewiatana, HP Wrót, Souls, poziom, timer, fazę, upgrade'y, bieżące pokrycie i progi Corruption oraz zagrożenie Wrót poza ekranem; stała instrukcja ruchu i etykieta aktywnego wejścia należą wyłącznie do planszy startowej.
 - Gate Draft jest pełnoekranowym modalem z ilustracją Wrót, nazwą nadchodzącej fazy i trzema kartami pokazującymi następną rangę oraz konkretną zmianę wartości; obsługuje mysz, dotyk, klawiaturę i gamepad, a tap dokonuje wyboru bez potwierdzenia.
 - Build playtestowy używa rasterowych assetów z `public/assets`; proceduralne odpowiedniki są dostępne wyłącznie jako fallback deweloperski.
 - PRD 007 ożywia wszystkie postacie, ataki, Corruption, Gate Fortifications, UI i arenę przez małe sprite sheety, tweens oraz limitowane VFX zgodne z obecnym stylem.
@@ -108,10 +110,18 @@
 - Zniszczony wariant jest widoczny przed końcowym VFX, a wynik `gate-destroyed` pokazuje ten sam raster pod treścią ekranu porażki.
 - Pełny kontrakt progów, assetów, synchronizacji scen i walidacji określa [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md).
 
+### Plansza startowa PRD 009
+
+- `BootScene` po preloadzie przechodzi do planszy startowej; dopiero pojedynczy prawidłowy `START` tworzy świeży run i HUD, natomiast restart oraz replay z wyniku nadal omijają menu.
+- Plansza przedstawia `HELL MUST SURVIVE`, kompletne sterowanie, monumentalne Wrota oraz osobny panel credits wskazujący Daniela Wyrzyńskiego jako twórcę oraz autora projektu i realizacji.
+- Pointer, Enter/Spacja i A gamepada aktywują wybraną akcję; credits blokują start, a Esc/B lub `POWRÓT` zamykają panel.
+- W rozpoznanym mobile portrait próba startu pokazuje komunikat obrotu bez zapamiętania intencji; po landscape gracz musi ponownie użyć `START`.
+- Pełny kontrakt przepływu, layoutów, wejścia, audio, HUD-u i walidacji określa [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md).
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
-- `RunSession` jest autorytatywnym, niezależnym od Phasera modelem runu; `RunScene` zarządza światem i adapterami, `HudScene` prezentuje snapshot oraz modale, a `ResultScene` pokazuje niezmienny wynik.
+- `StartScene` zarządza responsywną warstwą DOM i świadomym wejściem do gry; `RunSession` jest autorytatywnym, niezależnym od Phasera modelem utworzonym dopiero dla runu, `RunScene` zarządza światem i adapterami, `HudScene` prezentuje snapshot oraz modale, a `ResultScene` pokazuje niezmienny wynik.
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
 - Lokalna telemetria obserwuje granice domeny w trybie deweloperskim, działa fail-open i nie zmienia stanu runu, RNG ani statycznego buildu produkcyjnego.
 - Prezentacja PRD 007 używa typowanego manifestu obrazów i sprite sheetów, priorytetowego kontrolera stanów oraz limitowanych puli VFX; klatki animacji nie sterują logiką ani momentem obrażeń.
@@ -133,6 +143,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - M107 używa natywnego `HTMLAudioElement` poza cyklem scen Phaser, aby zachować ciągłość utworu; nie dodaje zależności runtime ani nie łączy ustawienia muzyki z proceduralnymi efektami.
 - M108 dekoduje krótkie OGG przez istniejący `AudioContext`, bez nowej zależności runtime; niezależny gain SFX obejmuje próbki i syntezę awaryjną, a muzyka zachowuje własny `HTMLAudioElement` i ustawienia.
 - PRD 008 dodaje cztery rastry `256×256` do obecnego bazowego `gate.png` zamiast mnożyć warianty przez kombinacje fortyfikacji; podmiana tekstury pozostaje oddzielona od fizyki, stanu domenowego i warstw VFX.
+- PRD 009 używa `StartScene` z pełnoekranową warstwą DOM, aby zachować czytelność `100dvh` i safe area również w portrait; ponownie wykorzystuje istniejące tło Gate Draft, animuje je lekkim CSS i nie dodaje zależności runtime ani nowego rastra.
 
 ## Dokumenty szczegółowe
 
@@ -147,6 +158,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakt lokalnej telemetrii balansu PRD 006: [`docs/spec/prd-006-local-balance-telemetry.md`](docs/spec/prd-006-local-balance-telemetry.md)
 - Kontrakt animacji, VFX i audio PRD 007: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md)
 - Kontrakt wizualnych stanów uszkodzenia Wrót PRD 008: [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md)
+- Kontrakt planszy startowej PRD 009: [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md)
 - Architektura, przepływ danych i kontrakty wewnętrzne: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
@@ -168,6 +180,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Co najmniej jeden pełny run jest sprawdzany w normalnym tempie; pozostałe ścieżki i hybrydy mogą używać deweloperskiego przyspieszenia oraz presetów.
 - Zakończone bramki PRD 001–006 i M86 pozostają w indeksie `ROADMAP.md`, dokumentach domenowych oraz archiwach milestone'ów; nie są aktywnym planem wykonawczym.
 - PRD 007 wymaga aktualnej macierzy pokrycia, smoke każdej rodziny w deweloperskim showcase i normalnej scenie, regresji mechanicznych przy usuwaniu telegraphów oraz końcowego pełnego runu desktop, smoke mobile i pomiaru 60/30 FPS.
+- PRD 009 wymaga testów polityki menu, pełnej walidacji repozytorium oraz smoke planszy, credits, audio i przejścia do runu na desktopie, mobile landscape, mobile portrait i gamepadzie.
 
 ## Otwarte decyzje i TODO
 
@@ -188,4 +201,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-01.
-- Aktualny zakres obowiązywania: wydanie `v0.7.0` obejmujące ukończone Milestone'y 0–109, w tym pełny przyrost PRD 007 oraz wizualne stany uszkodzenia Wrót z PRD 008.
+- Aktualny zakres obowiązywania: wydanie `v0.8.0` obejmujące ukończone Milestone'y 0–111, w tym planszę startową PRD 009.

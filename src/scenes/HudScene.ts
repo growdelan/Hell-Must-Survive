@@ -34,7 +34,6 @@ import {
     registryKeys,
     type GateWarningPayload,
     type CrusadePhaseAnnouncementPayload,
-    type InputSourceChangedPayload,
     type PauseChangedPayload,
     type RunSnapshotPayload,
     type UpgradeOfferPayload,
@@ -78,7 +77,6 @@ function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
 export class HudScene extends Phaser.Scene {
     private pauseBackdrop!: Phaser.GameObjects.Rectangle;
     private pauseText!: Phaser.GameObjects.Text;
-    private inputText!: Phaser.GameObjects.Text;
     private joystickKnob: Phaser.GameObjects.Arc | undefined;
     private joystickPointerId: number | undefined;
     private touchJoystickAvailable = false;
@@ -146,14 +144,6 @@ export class HudScene extends Phaser.Scene {
                 fontStyle: "bold",
             })
             .setScrollFactor(0);
-        this.add
-            .text(32, 112, "Ruch: WASD / strzałki / gamepad / dotyk   •   Pauza: Esc / Menu", {
-                color: "#d2c5d6",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: "16px",
-            })
-            .setScrollFactor(0);
-
         this.createHealthBars();
         this.createSoulsBar();
         this.createCorruptionBar();
@@ -230,15 +220,6 @@ export class HudScene extends Phaser.Scene {
             wordWrap: { width: 720 },
         }).setOrigin(0.5).setScrollFactor(0).setDepth(53).setVisible(false);
 
-        this.inputText = this.add
-            .text(1248, 100, "WEJŚCIE: KLAWIATURA", {
-                color: "#a99bad",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: "15px",
-            })
-            .setOrigin(1, 0)
-            .setScrollFactor(0);
-
         this.touchJoystickAvailable = this.isMobileDevice();
         if (this.touchJoystickAvailable) {
             this.createJoystick();
@@ -277,7 +258,6 @@ export class HudScene extends Phaser.Scene {
         );
 
         this.game.events.on(gameEvents.pauseChanged, this.handlePauseChanged, this);
-        this.game.events.on(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
         this.game.events.on(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.on(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.on(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);
@@ -541,11 +521,6 @@ export class HudScene extends Phaser.Scene {
             });
         }
         this.refreshChoiceModalAvailability();
-    }
-
-    private handleInputSourceChanged(payload: InputSourceChangedPayload): void {
-        const labels = { keyboard: "KLAWIATURA", gamepad: "GAMEPAD", touch: "DOTYK" } as const;
-        this.inputText.setText(`WEJŚCIE: ${labels[payload.source]}`);
     }
 
     private handleRunSnapshotChanged(snapshot: RunSnapshotPayload): void {
@@ -1088,7 +1063,6 @@ export class HudScene extends Phaser.Scene {
 
     private cleanup(): void {
         this.game.events.off(gameEvents.pauseChanged, this.handlePauseChanged, this);
-        this.game.events.off(gameEvents.inputSourceChanged, this.handleInputSourceChanged, this);
         this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
         this.game.events.off(gameEvents.upgradeOfferChanged, this.handleUpgradeOfferChanged, this);

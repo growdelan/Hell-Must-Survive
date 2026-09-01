@@ -1,0 +1,92 @@
+# PRD 009 — Kontrakt planszy startowej
+
+## Cel i granica przyrostu
+
+Plansza startowa oddziela załadowanie aplikacji od utworzenia pierwszego runu. Pokazuje tytuł, kompletne sterowanie i credits, a dopiero świadoma akcja `START` uruchamia świeży `RunScene` wraz z `HudScene`.
+
+Przyrost nie zmienia modelu `RunSession`, seeda, gameplayu, restartu ani replay z `ResultScene`. Usuwa wyłącznie dwa nadmiarowe teksty z HUD-u po przeniesieniu instrukcji przed run.
+
+## Przepływ scen
+
+1. `BootScene` ładuje obecny manifest assetów i po jego zweryfikowaniu uruchamia `StartScene`.
+2. `StartScene` montuje pełnoekranową warstwę planszy startowej w `#game`; `RunScene`, `HudScene` i lokalna telemetria runu jeszcze nie działają.
+3. Prawidłowy `START` atomowo blokuje dalsze akcje, usuwa warstwę DOM, uruchamia świeży `RunScene` bez danych seeda i równolegle uruchamia `HudScene`.
+4. Zakończony run nadal przechodzi do `ResultScene`.
+5. `Nowy run` i `Powtórz ten seed` w `ResultScene` uruchamiają kolejne runy bez `StartScene`.
+
+`StartScene` jest granicą prezentacji, nie nową fazą `RunSession`. Przed startem nie istnieje aktywny timer, seed ani artefakt telemetrii.
+
+## Stan i wejście
+
+Plansza ma trzy jawne stany prezentacji:
+
+- `main` — widoczne menu i aktywne akcje `START` oraz `TWÓRCY`;
+- `credits` — widoczny modal, a wszystkie akcje startu są zablokowane;
+- `exiting` — przejście do runu zostało rozpoczęte i każde kolejne wejście jest ignorowane.
+
+Na planszy głównej początkowo wybrany jest `START`. Klawiaturowe strzałki oraz D-pad lub lewy drążek gamepada zmieniają wybór między `START` i `TWÓRCY`; wskazanie albo fokus przycisku synchronizuje widoczny wybór. Enter, Spacja i A gamepada aktywują wybraną akcję, dlatego bez wcześniejszej nawigacji uruchamiają run. Kliknięcie i tapnięcie aktywują wskazany przycisk bez dodatkowego potwierdzenia.
+
+W credits aktywną akcją jest `POWRÓT`. Kliknięcie, tapnięcie, Enter, Spacja lub A na tym przycisku, a także globalne Esc albo B gamepada zamykają panel. Kliknięcie tła niczego nie zmienia. Powrót przywraca wybór `TWÓRCY`, aby zachować kontekst nawigacji.
+
+Wejście gamepada używa detekcji krawędzi, aby przytrzymany kierunek lub przycisk nie powodował wielokrotnych akcji. Flaga `exiting` jest ustawiana przed rozpoczęciem przejścia scen i gwarantuje utworzenie dokładnie jednego runu.
+
+## Mobile portrait
+
+- Rozpoznanie urządzenia korzysta z istniejącej polityki `isRecognizedMobileDevice`/`shouldPauseForPortrait`; sam wąski desktop nie jest traktowany jak mobile.
+- Warstwa startowa pozostaje dostępna i czytelna w portrait.
+- `START` w rozpoznanym mobile portrait pokazuje komunikat `OBRÓĆ URZĄDZENIE DO LANDSCAPE`, nie ustawia stanu oczekującego i nie tworzy runu.
+- Zmiana orientacji usuwa komunikat, gdy viewport jest już landscape, ale nie uruchamia runu. Wymagana jest nowa akcja `START`.
+- Credits pozostają dostępne niezależnie od orientacji.
+
+## Warstwa DOM i układ
+
+`StartScene` zarządza dedykowanym komponentem DOM montowanym wewnątrz `#game`. Warstwa używa `100dvh`, zmiennych safe area oraz dwóch układów:
+
+- landscape/desktop — tytuł i Wrota pozostają centralnym punktem, a panel treści grupuje instrukcję oraz akcje bez zasłaniania głównej sylwetki;
+- mobile portrait — pojedyncza, zwarta kolumna mieści tytuł, instrukcję, akcje i komunikat obrotu w `360×640 CSS px` bez poziomego scrollowania.
+
+Tło używa istniejącego `public/assets/ui/gate-draft/gate_draft_background.webp` z kadrowaniem `cover`, przyciemnieniem pod treścią i bez modyfikowania assetu Gate Draft. Subtelny ruch realizują ograniczone animacje transformacji/jasności tła oraz lekkie warstwy żaru i dymu; nie powstaje kosztowny system cząsteczek ani nowa zależność runtime.
+
+Tytuł brzmi `HELL MUST SURVIVE`. Sekcja sterowania zawsze pokazuje:
+
+- `WASD / STRZAŁKI — RUCH`;
+- `LEWY DRĄŻEK / D-PAD — RUCH`;
+- `JOYSTICK DOTYKOWY — MOBILE`;
+- `ESC / MENU — PAUZA`;
+- `ATAKI WYKONYWANE SĄ AUTOMATYCZNIE`.
+
+Credits pokazują dokładnie:
+
+- `Twórca — Daniel Wyrzyński`;
+- `Projekt i realizacja gry — Daniel Wyrzyński`;
+- `Stworzone przy użyciu TypeScript, Phaser 3 i Vite`.
+
+## Audio i warstwy globalne
+
+Globalny `MusicController`, `ProceduralAudioController` i panel audio pozostają montowane poza cyklem scen. Pierwszy dozwolony gest na planszy odblokowuje audio przez istniejący mechanizm, a muzyka nie restartuje się przy przejściu do runu.
+
+Plansza nie kopiuje ani nie przejmuje ustawień audio. Jej warstwa musi pozostawić panel muzyki/SFX widoczny i interaktywny, także w portrait, bez kolizji z głównymi przyciskami oraz modalem credits.
+
+## Uproszczenie HUD-u
+
+`HudScene` przestaje tworzyć instrukcję `Ruch: ...` oraz wskaźnik `WEJŚCIE: ...`. Nie nasłuchuje już zdarzenia wyłącznie w celu aktualizacji tego wskaźnika. `GameInputController`, zdarzenie zmiany aktywnego źródła, joystick, pauza i oba paski HP zachowują działanie; usunięcie prezentacji nie zmienia modelu wejścia.
+
+## Walidacja
+
+- Testy jednostkowe czystej polityki planszy chronią przejścia `main → credits → main`, wybór akcji, blokadę startu w credits, blokadę portrait bez zapamiętania zamiaru oraz idempotentny `START`.
+- Istniejący test polityki restartu chroni bezpośrednie `fresh` i `replay` z `ResultScene`.
+- Smoke desktop `1280×720` sprawdza mysz, klawiaturę, credits, pojedynczy start, brak aktywnego runu przed startem i ciągłość muzyki.
+- Smoke mobile landscape `844×390` sprawdza tap, czytelność, safe area i uruchomienie runu.
+- Smoke mobile portrait `360×640` sprawdza pełną planszę, credits, komunikat obrotu, brak runu po próbie startu oraz wymaganie ponownego `START` po obrocie.
+- Smoke gamepada sprawdza nawigację, A, B, Menu w runie i brak wielokrotnej akcji po przytrzymaniu.
+- Końcowa walidacja używa `./scripts/verify.sh`, kontroli konsoli i przeglądu zrzutów trzech layoutów; animacja menu zachowuje 60 FPS desktop i minimum 30 FPS w profilu mobile.
+
+## Ryzyka i zabezpieczenia
+
+- Cykl życia DOM: warstwa jest usuwana przy shutdown sceny, aby nie przykryła runu ani nie pozostawiła listenerów.
+- Podwójne wejście: stan `exiting` blokuje pointer, klawiaturę i gamepad przed zmianą scen.
+- Portrait: próba startu nie zapisuje intencji, więc obrót nie może samodzielnie uruchomić runu.
+- Współdzielony asset: ponowne użycie tła nie zmienia klucza, kadrowania ani działania Gate Draft.
+- Audio: plansza korzysta z globalnego odblokowania gestem i nie tworzy drugiego kontrolera.
+
+Dokument jest częścią aktualnej specyfikacji PRD 009. Nadrzędny zakres produktu pozostaje w [`../../prd/009-plansza-startowa.md`](../../prd/009-plansza-startowa.md).
