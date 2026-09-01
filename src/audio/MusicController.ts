@@ -1,3 +1,5 @@
+import type { ProceduralAudioController } from "./ProceduralAudio";
+
 export const musicVolume = 0.05;
 export const musicTrackPath = "/assets/audio/music/ash-crown-march.mp3";
 
@@ -160,8 +162,9 @@ export class MusicController {
     }
 }
 
-export function mountMusicToggle(
-    controller: MusicController,
+export function mountAudioControls(
+    musicController: MusicController,
+    sfxController: ProceduralAudioController,
     documentTarget: Document = document,
     shortcutTarget: Window = window,
 ): () => void {
@@ -177,19 +180,28 @@ export function mountMusicToggle(
                 <path class="music-control__slash" d="M7 6l19 20" />
             </svg>
             <span class="music-control__copy">
-                <span class="music-control__label">MUZYKA</span>
+                <span class="music-control__label">AUDIO</span>
                 <span class="music-control__state"></span>
             </span>
             <span class="music-control__value"></span>
-            <span class="music-control__meter" aria-hidden="true"></span>
         </button>
-        <section class="music-control__panel" id="music-control-panel" aria-label="Ustawienia muzyki" hidden>
-            <div class="music-control__panel-heading">
-                <span>GŁOŚNOŚĆ MUZYKI</span>
-                <output class="music-control__panel-value" for="music-volume"></output>
+        <section class="music-control__panel" id="music-control-panel" aria-label="Ustawienia audio" hidden>
+            <div class="music-control__group">
+                <div class="music-control__panel-heading">
+                    <span>GŁOŚNOŚĆ MUZYKI</span>
+                    <output class="music-control__panel-value music-control__panel-value--music" for="music-volume"></output>
+                </div>
+                <input class="music-control__range music-control__range--music" id="music-volume" type="range" min="1" max="100" step="1" aria-label="Głośność muzyki">
+                <button class="music-control__mute music-control__mute--music" type="button" data-music-toggle></button>
             </div>
-            <input class="music-control__range" id="music-volume" type="range" min="1" max="100" step="1" aria-label="Głośność muzyki">
-            <button class="music-control__mute" type="button" data-music-toggle></button>
+            <div class="music-control__group music-control__group--sfx">
+                <div class="music-control__panel-heading">
+                    <span>GŁOŚNOŚĆ EFEKTÓW</span>
+                    <output class="music-control__panel-value music-control__panel-value--sfx" for="sfx-volume"></output>
+                </div>
+                <input class="music-control__range music-control__range--sfx" id="sfx-volume" type="range" min="1" max="100" step="1" aria-label="Głośność efektów">
+                <button class="music-control__mute music-control__mute--sfx" type="button" data-sfx-toggle></button>
+            </div>
             <span class="music-control__hint">Skrót: M</span>
         </section>
     `;
@@ -197,24 +209,34 @@ export function mountMusicToggle(
     const panel = root.querySelector<HTMLElement>(".music-control__panel")!;
     const stateText = root.querySelector<HTMLElement>(".music-control__state")!;
     const valueText = root.querySelector<HTMLElement>(".music-control__value")!;
-    const panelValue = root.querySelector<HTMLOutputElement>(".music-control__panel-value")!;
-    const range = root.querySelector<HTMLInputElement>(".music-control__range")!;
-    const muteButton = root.querySelector<HTMLButtonElement>(".music-control__mute")!;
+    const musicPanelValue = root.querySelector<HTMLOutputElement>(".music-control__panel-value--music")!;
+    const musicRange = root.querySelector<HTMLInputElement>(".music-control__range--music")!;
+    const musicMuteButton = root.querySelector<HTMLButtonElement>(".music-control__mute--music")!;
+    const sfxPanelValue = root.querySelector<HTMLOutputElement>(".music-control__panel-value--sfx")!;
+    const sfxRange = root.querySelector<HTMLInputElement>(".music-control__range--sfx")!;
+    const sfxMuteButton = root.querySelector<HTMLButtonElement>(".music-control__mute--sfx")!;
     let panelOpen = false;
 
     const refresh = (): void => {
-        const enabled = controller.isEnabled();
-        const volumePercent = Math.round(controller.getVolume() * 100);
-        root.dataset.musicState = enabled ? "playing" : "muted";
-        root.style.setProperty("--music-level", `${volumePercent}%`);
-        stateText.textContent = enabled ? "WŁĄCZONA" : "WYCISZONA";
-        valueText.textContent = `${volumePercent}%`;
-        panelValue.textContent = `${volumePercent}%`;
-        range.value = String(volumePercent);
-        muteButton.textContent = enabled ? "WYŁĄCZ MUZYKĘ" : "WŁĄCZ MUZYKĘ";
-        muteButton.setAttribute("aria-pressed", String(!enabled));
-        button.setAttribute("aria-label", `Otwórz ustawienia muzyki. Muzyka ${enabled ? "włączona" : "wyłączona"}, głośność ${volumePercent}%.`);
-        button.title = "Ustawienia muzyki";
+        const musicEnabled = musicController.isEnabled();
+        const sfxEnabled = sfxController.isEnabled();
+        const musicPercent = Math.round(musicController.getVolume() * 100);
+        const sfxPercent = Math.round(sfxController.getVolume() * 100);
+        root.dataset.musicState = musicEnabled ? "playing" : "muted";
+        root.dataset.sfxState = sfxEnabled ? "playing" : "muted";
+        root.dataset.audioState = musicEnabled || sfxEnabled ? "playing" : "muted";
+        stateText.textContent = `MUZYKA ${musicEnabled ? "WŁ." : "WYŁ."} · SFX ${sfxEnabled ? "WŁ." : "WYŁ."}`;
+        valueText.textContent = `${musicPercent}% / ${sfxPercent}%`;
+        musicPanelValue.textContent = `${musicPercent}%`;
+        musicRange.value = String(musicPercent);
+        musicMuteButton.textContent = musicEnabled ? "WYŁĄCZ MUZYKĘ" : "WŁĄCZ MUZYKĘ";
+        musicMuteButton.setAttribute("aria-pressed", String(!musicEnabled));
+        sfxPanelValue.textContent = `${sfxPercent}%`;
+        sfxRange.value = String(sfxPercent);
+        sfxMuteButton.textContent = sfxEnabled ? "WYŁĄCZ EFEKTY" : "WŁĄCZ EFEKTY";
+        sfxMuteButton.setAttribute("aria-pressed", String(!sfxEnabled));
+        button.setAttribute("aria-label", `Otwórz ustawienia audio. Muzyka ${musicEnabled ? "włączona" : "wyłączona"}, ${musicPercent}%. Efekty ${sfxEnabled ? "włączone" : "wyłączone"}, ${sfxPercent}%.`);
+        button.title = "Ustawienia audio";
     };
     const setPanelOpen = (open: boolean): void => {
         panelOpen = open;
@@ -237,18 +259,26 @@ export function mountMusicToggle(
         ? new ResizeObserver(updatePosition)
         : undefined;
     const toggleFromGesture = (): void => {
-        controller.toggleFromUserGesture();
+        musicController.toggleFromUserGesture();
         refresh();
     };
     const handleButtonClick = (): void => {
         if (!panelOpen) {
-            controller.unlockFromUserGesture();
+            musicController.unlockFromUserGesture();
         }
         setPanelOpen(!panelOpen);
     };
-    const handleMuteClick = (): void => toggleFromGesture();
-    const handleVolumeInput = (): void => {
-        controller.setVolume(Number(range.value) / 100);
+    const handleMusicMuteClick = (): void => toggleFromGesture();
+    const handleMusicVolumeInput = (): void => {
+        musicController.setVolume(Number(musicRange.value) / 100);
+        refresh();
+    };
+    const handleSfxMuteClick = (): void => {
+        sfxController.toggle();
+        refresh();
+    };
+    const handleSfxVolumeInput = (): void => {
+        sfxController.setVolume(Number(sfxRange.value) / 100);
         refresh();
     };
     const handleShortcut = (event: KeyboardEvent): void => {
@@ -278,8 +308,10 @@ export function mountMusicToggle(
     };
 
     button.addEventListener("click", handleButtonClick);
-    muteButton.addEventListener("click", handleMuteClick);
-    range.addEventListener("input", handleVolumeInput);
+    musicMuteButton.addEventListener("click", handleMusicMuteClick);
+    musicRange.addEventListener("input", handleMusicVolumeInput);
+    sfxMuteButton.addEventListener("click", handleSfxMuteClick);
+    sfxRange.addEventListener("input", handleSfxVolumeInput);
     root.addEventListener("keydown", handleControlKeyDown);
     shortcutTarget.addEventListener("keydown", handleShortcut);
     shortcutTarget.addEventListener("resize", updatePosition);
@@ -291,8 +323,10 @@ export function mountMusicToggle(
 
     return () => {
         button.removeEventListener("click", handleButtonClick);
-        muteButton.removeEventListener("click", handleMuteClick);
-        range.removeEventListener("input", handleVolumeInput);
+        musicMuteButton.removeEventListener("click", handleMusicMuteClick);
+        musicRange.removeEventListener("input", handleMusicVolumeInput);
+        sfxMuteButton.removeEventListener("click", handleSfxMuteClick);
+        sfxRange.removeEventListener("input", handleSfxVolumeInput);
         root.removeEventListener("keydown", handleControlKeyDown);
         shortcutTarget.removeEventListener("keydown", handleShortcut);
         shortcutTarget.removeEventListener("resize", updatePosition);

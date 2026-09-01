@@ -8,7 +8,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez redesignu istniejących assetów i bez zmiany mechaniki. Geometryczne telegraphy są usuwane wyłącznie razem z gotowym zastępującym VFX; zachowanie ich mechanicznych timerów jest obowiązkową regresją.
 
-Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–105 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M106 jest `in_progress`.
+Źródła planu: [`prd/007-animacje-vfx-i-audio.md`](prd/007-animacje-vfx-i-audio.md) oraz [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md). Milestone'y 87–105 i niezależny przyrost nagranych SFX M108 są ukończone po automatycznej walidacji, review i zaakceptowanym ręcznym smoke; M106 pozostaje `in_progress`.
 
 ### Milestone 106 — Pełne pokrycie i końcowy polish
 
@@ -29,6 +29,16 @@ PRD 007 dodaje pełną, prostą oprawę animacji, VFX i proceduralnego audio bez
 - **Poza zakresem:** playlista, muzyka zależna od fazy, zmiana miksu efektów i edycja kompozycji.
 - **Walidacja:** test kontrolera, głośności i pamięci ustawień, `./scripts/verify.sh`, smoke panelu desktop/mobile oraz końcowa akceptacja użytkownika.
 - **Ryzyka i zależności:** polityka autoplay wymaga pierwszego gestu użytkownika; M107 jest niezależnym przyrostem i nie zamyka audytu M106.
+
+### Milestone 108 — Nagrane SFX Priorytetu A i regulacja efektów
+
+- **Status:** `done`.
+- **Cel:** zastąpić proceduralne brzmienie trzech najważniejszych sygnałów walki czytelnymi próbkami i dać użytkownikowi niezależną kontrolę głośności efektów.
+- **Zakres:** po cztery dostarczone warianty OGG dla bezpośredniego ataku Lewiatana, trafienia Lewiatana i trafienia Wrót; wyrównanie poziomów; preload po pierwszym geście; rotacja bez natychmiastowego powtarzania; zachowanie cooldownów i proceduralnego fallbacku; osobny suwak SFX `1–100%`, pełne wyciszenie i trwałość obu ustawień w `localStorage`; rozbudowa istniejącego panelu muzyki do wspólnego panelu audio.
+- **Kryteria akceptacji:** każde z trzech cue odtwarza właściwą rodzinę próbek i nie powtarza stale jednego wariantu; brak assetu lub błąd dekodowania uruchamia dotychczasową syntezę; suwak natychmiast skaluje zarówno próbki, jak i proceduralny fallback, a wyciszenie nie zatrzymuje muzyki; ustawienia SFX przetrwają odświeżenie; nie powstaje sieciowy preload przed gestem ani niekontrolowana polifonia.
+- **Poza zakresem:** nagrane odpowiedniki pozostałych cue, edycja muzyki, wspólny suwak master, miks zależny od fazy, nowe zdarzenia dźwiękowe i zmiana mechaniki walki.
+- **Walidacja:** testy mapowania, rotacji, fallbacku, głośności, wyciszenia, pamięci ustawień i odblokowania po geście; `./scripts/verify.sh`; kontrola rozmiaru assetów; ręczny odsłuch normalnego runu na desktopie i mobile landscape oraz smoke panelu przy `1280 × 720` i `640 × 360`.
+- **Ryzyka i zależności:** wygenerowane warianty mają nierówne poziomy wejściowe i wymagają normalizacji; panel musi zachować skrót `M` wyłącznie dla muzyki oraz nie przekazywać interakcji suwaków do sterowania Phaserem; M108 nie zmienia zakresu ani bramki ukończenia M106.
 
 ## Ukończone milestone'y
 

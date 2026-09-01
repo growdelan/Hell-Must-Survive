@@ -38,6 +38,25 @@ export type AudioCue =
     | "win"
     | "loss";
 
+export type SampledSfxCue = "gate-damage" | "leviathan-attack" | "leviathan-hit";
+
+export const sampledSfxPaths: Readonly<Record<SampledSfxCue, readonly string[]>> = {
+    "gate-damage": [1, 2, 3, 4].map((variant) => `/assets/audio/sfx/gate-damage-0${variant}.ogg`),
+    "leviathan-attack": [1, 2, 3, 4].map((variant) => `/assets/audio/sfx/leviathan-attack-0${variant}.ogg`),
+    "leviathan-hit": [1, 2, 3, 4].map((variant) => `/assets/audio/sfx/leviathan-hit-0${variant}.ogg`),
+};
+
+export const sfxVolume = 1;
+
+const sfxEnabledStorageKey = "hell-must-survive:sfx-enabled";
+const sfxVolumeStorageKey = "hell-must-survive:sfx-volume";
+const minimumSfxVolume = 0.01;
+const sampledSfxGains: Readonly<Record<SampledSfxCue, number>> = {
+    "gate-damage": 0.55,
+    "leviathan-attack": 0.42,
+    "leviathan-hit": 0.5,
+};
+
 interface ToneStep {
     readonly frequency: number;
     readonly offsetSeconds: number;
@@ -221,6 +240,14 @@ interface UnlockTarget {
     removeEventListener(type: string, listener: EventListener, options?: EventListenerOptions): void;
 }
 
+interface SfxStorage {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+}
+
+type SampledSfxBuffers = ReadonlyMap<SampledSfxCue, readonly AudioBuffer[]>;
+type SampledSfxLoader = (context: AudioContext) => Promise<SampledSfxBuffers>;
+
 const maximumFrameGain = 0.18;
 
 function getCueFamily(cue: AudioCue): string {
@@ -250,14 +277,24 @@ export class ProceduralAudioController {
     private unlocked = false;
     private destroyed = false;
     private flushScheduled = false;
+    private samplesLoading = false;
+    private enabled: boolean;
+    private volume: number;
+    private masterGain: GainNode | undefined;
+    private sampledBuffers: SampledSfxBuffers = new Map();
     private readonly pendingCues = new Map<string, AudioCue>();
     private readonly lastPlayedAt = new Map<string, number>();
+    private readonly nextSampleIndices = new Map<SampledSfxCue, number>();
 
     public constructor(
         private readonly events: EventSource,
         private readonly unlockTarget: UnlockTarget,
         private readonly createContext: () => AudioContext = () => new AudioContext(),
+        private readonly storage: SfxStorage | undefined = resolveSfxStorage(),
+        private readonly loadSamples: SampledSfxLoader = loadSampledSfx,
     ) {
+        this.enabled = this.readEnabled();
+        this.volume = this.readVolume();
         events.on("audio-cue", this.handleCue);
         unlockTarget.addEventListener("pointerdown", this.unlock, { passive: true });
         unlockTarget.addEventListener("keydown", this.unlock);
@@ -272,6 +309,45 @@ export class ProceduralAudioController {
         void this.context?.close().catch(() => undefined);
     }
 
+    public isEnabled(): boolean {
+        return this.enabled;
+    }
+
+    public getVolume(): number {
+        return this.volume;
+    }
+
+    public toggle(): boolean {
+        this.setEnabled(!this.enabled);
+        return this.enabled;
+    }
+
+    public setEnabled(enabled: boolean): void {
+        if (this.destroyed || enabled === this.enabled) {
+            return;
+        }
+        this.enabled = enabled;
+        this.updateMasterGain();
+        try {
+            this.storage?.setItem(sfxEnabledStorageKey, String(enabled));
+        } catch {
+            // Ustawienie nadal działa w bieżącej sesji, gdy pamięć przeglądarki jest niedostępna.
+        }
+    }
+
+    public setVolume(volume: number): void {
+        if (this.destroyed) {
+            return;
+        }
+        this.volume = clampSfxVolume(volume);
+        this.updateMasterGain();
+        try {
+            this.storage?.setItem(sfxVolumeStorageKey, String(this.volume));
+        } catch {
+            // Poziom nadal działa w bieżącej sesji, gdy pamięć przeglądarki jest niedostępna.
+        }
+    }
+
     private readonly unlock = (): void => {
         if (this.unlocked) {
             return;
@@ -279,7 +355,14 @@ export class ProceduralAudioController {
         try {
             this.context ??= this.createContext();
             void this.context.resume().then(() => {
+                if (this.destroyed) {
+                    return;
+                }
                 this.unlocked = this.context?.state === "running";
+                if (this.unlocked && this.context !== undefined) {
+                    this.ensureMasterGain(this.context);
+                    this.ensureSamplesLoaded(this.context);
+                }
             }).catch(() => undefined);
         } catch {
             this.unlocked = false;
@@ -289,7 +372,7 @@ export class ProceduralAudioController {
     private readonly handleCue = (cue: AudioCue): void => {
         const context = this.context;
         const audibleCue = resolveAudibleCue(cue);
-        if (this.destroyed || !this.unlocked || context === undefined
+        if (this.destroyed || !this.enabled || !this.unlocked || context === undefined
             || context.state !== "running" || audibleCue === undefined) {
             return;
         }
@@ -307,7 +390,7 @@ export class ProceduralAudioController {
     private readonly flushPendingCues = (): void => {
         this.flushScheduled = false;
         const context = this.context;
-        if (this.destroyed || !this.unlocked || context === undefined || context.state !== "running") {
+        if (this.destroyed || !this.enabled || !this.unlocked || context === undefined || context.state !== "running") {
             this.pendingCues.clear();
             return;
         }
@@ -334,6 +417,10 @@ export class ProceduralAudioController {
     };
 
     private playCue(context: AudioContext, cue: AudioCue, now: number, gainScale: number): void {
+        if (isSampledSfxCue(cue) && this.playSampledCue(context, cue, now, gainScale)) {
+            return;
+        }
+        const masterGain = this.ensureMasterGain(context);
         for (const step of cuePlans[cue]) {
             const oscillator = context.createOscillator();
             const gain = context.createGain();
@@ -345,9 +432,109 @@ export class ProceduralAudioController {
             gain.gain.setValueAtTime(0.0001, startsAt);
             gain.gain.exponentialRampToValueAtTime(step.gain * gainScale, startsAt + 0.015);
             gain.gain.exponentialRampToValueAtTime(0.0001, endsAt);
-            oscillator.connect(gain).connect(context.destination);
+            oscillator.connect(gain).connect(masterGain);
             oscillator.start(startsAt);
             oscillator.stop(endsAt + 0.01);
         }
+    }
+
+    private playSampledCue(context: AudioContext, cue: SampledSfxCue, now: number, gainScale: number): boolean {
+        const buffers = this.sampledBuffers.get(cue);
+        if (buffers === undefined || buffers.length === 0) {
+            return false;
+        }
+        const index = this.nextSampleIndices.get(cue) ?? 0;
+        const source = context.createBufferSource();
+        const gain = context.createGain();
+        source.buffer = buffers[index % buffers.length];
+        gain.gain.setValueAtTime(sampledSfxGains[cue] * gainScale, now);
+        source.connect(gain).connect(this.ensureMasterGain(context));
+        source.start(now);
+        this.nextSampleIndices.set(cue, (index + 1) % buffers.length);
+        return true;
+    }
+
+    private ensureMasterGain(context: AudioContext): GainNode {
+        if (this.masterGain === undefined) {
+            this.masterGain = context.createGain();
+            this.masterGain.connect(context.destination);
+            this.updateMasterGain();
+        }
+        return this.masterGain;
+    }
+
+    private updateMasterGain(): void {
+        const context = this.context;
+        if (context !== undefined && this.masterGain !== undefined) {
+            this.masterGain.gain.setValueAtTime(this.enabled ? this.volume : 0, context.currentTime);
+        }
+    }
+
+    private ensureSamplesLoaded(context: AudioContext): void {
+        if (this.samplesLoading) {
+            return;
+        }
+        this.samplesLoading = true;
+        void this.loadSamples(context).then((buffers) => {
+            if (!this.destroyed) {
+                this.sampledBuffers = buffers;
+            }
+        }).catch(() => undefined);
+    }
+
+    private readEnabled(): boolean {
+        try {
+            return this.storage?.getItem(sfxEnabledStorageKey) !== "false";
+        } catch {
+            return true;
+        }
+    }
+
+    private readVolume(): number {
+        try {
+            const storedVolume = this.storage?.getItem(sfxVolumeStorageKey);
+            return storedVolume === null || storedVolume === undefined
+                ? sfxVolume
+                : clampSfxVolume(Number(storedVolume));
+        } catch {
+            return sfxVolume;
+        }
+    }
+}
+
+async function loadSampledSfx(context: AudioContext): Promise<SampledSfxBuffers> {
+    const decoded = new Map<SampledSfxCue, readonly AudioBuffer[]>();
+    await Promise.all((Object.entries(sampledSfxPaths) as [SampledSfxCue, readonly string[]][]).map(async ([cue, paths]) => {
+        const buffers = (await Promise.all(paths.map(async (path) => {
+            try {
+                const response = await fetch(path);
+                if (!response.ok) {
+                    return undefined;
+                }
+                return await context.decodeAudioData(await response.arrayBuffer());
+            } catch {
+                return undefined;
+            }
+        }))).filter((buffer): buffer is AudioBuffer => buffer !== undefined);
+        if (buffers.length > 0) {
+            decoded.set(cue, buffers);
+        }
+    }));
+    return decoded;
+}
+
+function isSampledSfxCue(cue: AudioCue): cue is SampledSfxCue {
+    return cue === "gate-damage" || cue === "leviathan-attack" || cue === "leviathan-hit";
+}
+
+function clampSfxVolume(volume: number): number {
+    return Number.isFinite(volume) ? Math.min(1, Math.max(minimumSfxVolume, volume)) : sfxVolume;
+}
+
+function resolveSfxStorage(): SfxStorage | undefined {
+    try {
+        return typeof window === "undefined" ? undefined : window.localStorage;
+    } catch {
+        return undefined;
     }
 }

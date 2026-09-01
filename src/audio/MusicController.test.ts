@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { MusicController, mountMusicToggle, musicTrackPath, musicVolume } from "./MusicController";
+import type { ProceduralAudioController } from "./ProceduralAudio";
+import { MusicController, mountAudioControls, musicTrackPath, musicVolume } from "./MusicController";
 
 function createHarness(initialSettings: Readonly<Record<string, string>> = {}) {
     const listeners = new Map<string, EventListener>();
@@ -125,20 +126,26 @@ describe("muzyka tła", () => {
         const panel = createElement();
         const stateText = createElement();
         const valueText = createElement();
-        const panelValue = createElement();
-        const range = createElement();
-        const muteButton = {
+        const musicPanelValue = createElement();
+        const musicRange = createElement();
+        const musicMuteButton = {
             ...createElement(),
-            closest: (selector: string) => selector === "[data-music-toggle]" ? muteButton : null,
+            closest: (selector: string) => selector === "[data-music-toggle]" ? musicMuteButton : null,
         };
+        const sfxPanelValue = createElement();
+        const sfxRange = createElement();
+        const sfxMuteButton = createElement();
         const elements = new Map<string, ReturnType<typeof createElement>>([
             [".music-control__button", button],
             [".music-control__panel", panel],
             [".music-control__state", stateText],
             [".music-control__value", valueText],
-            [".music-control__panel-value", panelValue],
-            [".music-control__range", range],
-            [".music-control__mute", muteButton],
+            [".music-control__panel-value--music", musicPanelValue],
+            [".music-control__range--music", musicRange],
+            [".music-control__mute--music", musicMuteButton],
+            [".music-control__panel-value--sfx", sfxPanelValue],
+            [".music-control__range--sfx", sfxRange],
+            [".music-control__mute--sfx", sfxMuteButton],
         ]);
         const root = {
             ...createElement(),
@@ -152,8 +159,20 @@ describe("muzyka tła", () => {
             }),
         };
         const shortcutTarget = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
-        const destroy = mountMusicToggle(
+        let sfxEnabled = true;
+        let sfxVolume = 1;
+        const sfxController = {
+            isEnabled: () => sfxEnabled,
+            getVolume: () => sfxVolume,
+            toggle: () => {
+                sfxEnabled = !sfxEnabled;
+                return sfxEnabled;
+            },
+            setVolume: (volume: number) => { sfxVolume = volume; },
+        } as ProceduralAudioController;
+        const destroy = mountAudioControls(
             harness.controller,
+            sfxController,
             documentTarget as unknown as Document,
             shortcutTarget as unknown as Window,
         );
@@ -172,28 +191,36 @@ describe("muzyka tła", () => {
             key: "ArrowRight",
             repeat: false,
             stopPropagation: stopArrowPropagation,
-            target: range,
+            target: musicRange,
         } as unknown as KeyboardEvent);
         expect(stopArrowPropagation).toHaveBeenCalledOnce();
 
-        range.value = "27";
-        range.listeners.get("input")?.(new Event("input"));
+        musicRange.value = "27";
+        musicRange.listeners.get("input")?.(new Event("input"));
         expect(harness.controller.getVolume()).toBe(0.27);
         expect(harness.audio.volume).toBe(0.27);
         expect(harness.values.get("hell-must-survive:music-volume")).toBe("0.27");
-        expect(valueText.textContent).toBe("27%");
+        expect(valueText.textContent).toBe("27% / 100%");
 
-        harness.listeners.get("pointerdown")?.({ type: "pointerdown", target: muteButton } as unknown as Event);
+        sfxRange.value = "43";
+        sfxRange.listeners.get("input")?.(new Event("input"));
+        expect(sfxVolume).toBe(0.43);
+        expect(sfxPanelValue.textContent).toBe("43%");
+        sfxMuteButton.listeners.get("click")?.(new Event("click"));
+        expect(sfxEnabled).toBe(false);
+        expect(root.dataset.sfxState).toBe("muted");
+
+        harness.listeners.get("pointerdown")?.({ type: "pointerdown", target: musicMuteButton } as unknown as Event);
         const stopEnterPropagation = vi.fn();
         root.listeners.get("keydown")?.({
             key: "Enter",
             repeat: false,
             stopPropagation: stopEnterPropagation,
-            target: muteButton,
+            target: musicMuteButton,
         } as unknown as KeyboardEvent);
         expect(stopEnterPropagation).toHaveBeenCalledOnce();
         expect(harness.audio.play).toHaveBeenCalledOnce();
-        muteButton.listeners.get("click")?.(new Event("click"));
+        musicMuteButton.listeners.get("click")?.(new Event("click"));
         await Promise.resolve();
         expect(harness.controller.isEnabled()).toBe(false);
         expect(root.dataset.musicState).toBe("muted");

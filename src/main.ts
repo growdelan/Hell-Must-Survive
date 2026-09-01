@@ -6,7 +6,7 @@ import { HudScene } from "./scenes/HudScene";
 import { ResultScene } from "./scenes/ResultScene";
 import { RunScene } from "./scenes/RunScene";
 import { ProceduralAudioController } from "./audio/ProceduralAudio";
-import { MusicController, mountMusicToggle } from "./audio/MusicController";
+import { MusicController, mountAudioControls } from "./audio/MusicController";
 import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
 
 const developmentSafeArea = resolveDevelopmentSafeArea(import.meta.env.DEV, window.location.search);
@@ -40,9 +40,9 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
 const game = new Phaser.Game(gameConfig);
 const audio = new ProceduralAudioController(game.events, window);
 const music = new MusicController(window);
-const destroyMusicToggle = mountMusicToggle(music);
+const destroyAudioControls = mountAudioControls(music, audio);
 window.addEventListener("beforeunload", () => {
-    destroyMusicToggle();
+    destroyAudioControls();
     music.destroy();
     audio.destroy();
 }, { once: true });

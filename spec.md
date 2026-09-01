@@ -94,6 +94,12 @@
 - Muzyka jest domyślnie włączona z głośnością `5%`; kontrolka stylizowana na pasek HUD-u w prawym dolnym rogu otwiera panel z suwakiem `1–100%` i pełnym wyciszeniem, a skrót `M` przełącza wyciszenie. Poziom oraz stan są zapamiętywane lokalnie w przeglądarce, a wyłączony stan pokazuje przekreślenie.
 - Start odtwarzania następuje dopiero po geście użytkownika. Proceduralne efekty WebAudio mają niezależny kontroler i miks.
 
+### Nagrane SFX i regulacja efektów M108
+
+- Nagrane próbki zastępują proceduralne brzmienie bezpośredniego ataku Lewiatana, trafienia Lewiatana i trafienia Wrót; każda rodzina ma cztery wyrównane warianty OGG rotowane bez stałego powtarzania.
+- Dotychczasowa synteza WebAudio pozostaje fallbackiem na błąd pobrania lub dekodowania. Próbki są przygotowywane dopiero po pierwszym geście i korzystają z istniejących cooldownów oraz limitów miksu.
+- Wspólny panel audio zawiera niezależny suwak SFX `1–100%` i pełne wyciszenie. Domyślne `100%` oznacza skalibrowany poziom miksu, nie surową amplitudę pliku; poziom i stan są zapamiętywane w `localStorage` i dotyczą również proceduralnego fallbacku.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -116,6 +122,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - M86 zachowuje zasadę jednej spójnej zmiany na iterację: po liczbowym v3 kandydat v4 nie stroi obrażeń ani fortyfikacji, lecz w izolowanym streamie `gate` wybiera dokładnie jedną z dwóch oznaczonych odpowiedzi defensywnych pierwszego draftu i wymaga osobnego `balanceRevision` oraz zgodnej kohorty obu wariantów.
 - PRD 007 nie dodaje zależności runtime: Phaser ładuje sprite sheety i prowadzi tweens, a deweloperski showcase korzysta z tych samych definicji prezentacji co normalny run.
 - M107 używa natywnego `HTMLAudioElement` poza cyklem scen Phaser, aby zachować ciągłość utworu; nie dodaje zależności runtime ani nie łączy ustawienia muzyki z proceduralnymi efektami.
+- M108 dekoduje krótkie OGG przez istniejący `AudioContext`, bez nowej zależności runtime; niezależny gain SFX obejmuje próbki i syntezę awaryjną, a muzyka zachowuje własny `HTMLAudioElement` i ustawienia.
 
 ## Dokumenty szczegółowe
 
@@ -156,7 +163,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
 - Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
 - Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.
-- Finalna produkcja pozostałych nagranych efektów audio nadal pozostaje poza pierwszym MVP; M107 dodaje wyłącznie zatwierdzony utwór tła.
+- Finalna produkcja pozostałych nagranych efektów audio nadal pozostaje poza pierwszym MVP; M108 obejmuje wyłącznie trzy sygnały walki Priorytetu A.
 - TODO po pierwszej serii PRD 006: na podstawie rzeczywistego rozmiaru artefaktów zdecydować o retencji, kompresji i ewentualnych notatkach użytkownika; pierwsza wersja niczego nie usuwa automatycznie.
 
 ## Zasady ewolucji
@@ -169,5 +176,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-08-31.
-- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące ukończone Milestone'y 0–105, M106 przyrostu PRD 007 oraz muzykę tła M107.
+- Ostatnia aktualizacja: 2026-09-01.
+- Aktualny zakres obowiązywania: wydanie `v0.6.1` obejmujące ukończone Milestone'y 0–105, M106 przyrostu PRD 007, muzykę tła M107 oraz ukończony przyrost nagranych SFX M108.
