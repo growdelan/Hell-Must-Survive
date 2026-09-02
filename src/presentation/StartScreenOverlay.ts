@@ -1,4 +1,4 @@
-import { gateDraftArtPaths } from "./GameArt";
+import { startScreenArtPaths } from "./GameArt";
 import type { StartScreenAction, StartScreenState } from "./StartScreenPolicy";
 
 function getPublicAssetUrl(path: string): string {
@@ -25,7 +25,7 @@ export class StartScreenOverlay {
         this.root.className = "start-screen";
         this.root.style.setProperty(
             "--start-screen-background",
-            `url("${getPublicAssetUrl(gateDraftArtPaths.background)}")`,
+            `url("${getPublicAssetUrl(startScreenArtPaths.background)}")`,
         );
         this.root.innerHTML = `
             <div class="start-screen__background" aria-hidden="true"></div>

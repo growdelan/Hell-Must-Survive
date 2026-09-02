@@ -103,7 +103,6 @@ export const corruptionChoiceTextureKeys = {
 
 export const gateDraftTextureKeys = {
     background: "art-gate-draft-background",
-    cardFrame: "art-gate-draft-card-frame",
     ascendedOverlay: "art-gate-draft-ascended-overlay",
     runeFlash: "art-gate-draft-rune-flash",
 } as const;
@@ -117,14 +116,18 @@ export const gateUpgradeTextureKeys = Object.freeze(Object.fromEntries(gateUpgra
     `art-gate-upgrade-${upgradeId}`,
 ])) as Readonly<Record<GateUpgradeId, string>>);
 
-export const gateDraftArtPaths = Object.freeze({
+export const startScreenArtPaths = Object.freeze({
     background: `${assetRoot}/ui/gate-draft/gate_draft_background.webp`,
-    cardFrame: `${assetRoot}/ui/gate-draft/gate_upgrade_card_frame.png`,
+});
+
+export const gateDraftArtPaths = Object.freeze({
+    background: startScreenArtPaths.background,
     ascendedOverlay: `${assetRoot}/ui/gate-draft/gate_upgrade_ascended_overlay.png`,
     runeFlash: `${assetRoot}/fx/ui/gate_rune_flash.png`,
+    selectionRune: `${assetRoot}/ui/gate-draft/gate_selection_rune.svg`,
     upgradeIcons: Object.freeze(Object.fromEntries(gateUpgradeIds.map((upgradeId) => [
         upgradeId,
-        `${assetRoot}/ui/gate-upgrades/icon_${upgradeId}.png`,
+        `${assetRoot}/ui/gate-upgrades/pixel-v1/icon_${upgradeId}.png`,
     ])) as Readonly<Record<GateUpgradeId, string>>),
 });
 
@@ -145,7 +148,7 @@ export const gateRuntimeTextureKeys = {
     brandOfRuinMark: "art-gate-runtime-brand-of-ruin-mark",
 } as const;
 
-export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
+export { gateBodyContract } from "../combat/GateGeometry";
 
 export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
     gluttony: worldTextureKeys.gluttonyAwakens,
@@ -199,7 +202,6 @@ const corruptionChoiceAssets = Object.entries(corruptionChoiceTextureKeys).map((
 }));
 const gateDraftAssets: readonly GameArtAsset[] = [
     { key: gateDraftTextureKeys.background, path: gateDraftArtPaths.background },
-    { key: gateDraftTextureKeys.cardFrame, path: gateDraftArtPaths.cardFrame },
     { key: gateDraftTextureKeys.ascendedOverlay, path: gateDraftArtPaths.ascendedOverlay },
     { key: gateDraftTextureKeys.runeFlash, path: gateDraftArtPaths.runeFlash },
     ...gateUpgradeIds.map((upgradeId) => ({

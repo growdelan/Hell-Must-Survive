@@ -144,6 +144,13 @@ export function getEnemyDisplayWidth(role: EnemyRole, proceduralArt: boolean): n
     return proceduralArt ? definition.proceduralDisplayWidth ?? definition.displayWidth : definition.displayWidth;
 }
 
+export function getEnemyGateAttackRange(role: EnemyRole): number {
+    const definition = enemyDefinitions[role];
+    return role === "penitent" || role === "crusader" || role === "templar" || role === "paladin"
+        ? definition.collisionRadius + 4
+        : definition.attackRange;
+}
+
 export function isEliteEnemyRole(role: EnemyRole): boolean {
     return resolveTargetClass(role) === "elite";
 }

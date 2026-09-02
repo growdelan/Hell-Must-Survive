@@ -14,10 +14,10 @@ import {
 import { performanceMeasurementContracts, performanceProfiles } from "./PerformanceProfile";
 
 describe("lekka bramka techniczna Milestone 59", () => {
-    it("kataloguje i fizycznie dostarcza dokładnie 28 assetów PRD 004", () => {
-        expect(gateFortificationArtAssets).toHaveLength(28);
-        expect(new Set(gateFortificationArtAssets.map(({ key }) => key)).size).toBe(28);
-        expect(new Set(gateFortificationArtAssets.map(({ path }) => path)).size).toBe(28);
+    it("kataloguje i fizycznie dostarcza 27 używanych assetów PRD 004 po M116", () => {
+        expect(gateFortificationArtAssets).toHaveLength(27);
+        expect(new Set(gateFortificationArtAssets.map(({ key }) => key)).size).toBe(27);
+        expect(new Set(gateFortificationArtAssets.map(({ path }) => path)).size).toBe(27);
 
         for (const asset of gateFortificationArtAssets) {
             expect(readFileSync(new URL(`../../public/${asset.path}`, import.meta.url), "utf8").length, asset.path)

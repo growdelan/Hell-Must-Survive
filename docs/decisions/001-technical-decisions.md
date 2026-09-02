@@ -146,3 +146,8 @@ Aktualne, wiążące decyzje techniczne projektu. Ich skrócony indeks znajduje 
 - Uzasadnienie: wspierany Node 20.19 nie uruchamia przenośnie plików TypeScript bez loadera, a nietypowany skrypt JavaScript duplikowałby wersjonowany schemat i agregację używaną przez grę oraz testy.
 - Konsekwencje: osobny `tsconfig` narzędzi wchodzi do repozytoryjnego typechecku; `tsx` i typy Node nie trafiają do produkcyjnego bundla, a walidacja formatu używa jawnych guardów chronionych testami.
 - Dotyczy PRD / milestone'u: PRD 006; Milestone 81 i 84–85.
+
+- Decyzja: hostować statyczny build gry w Cloudflare Pages z produkcją śledzącą branch `main`, bez własnej domeny i bez Cloudflare Access w pierwszym publicznym wdrożeniu.
+- Uzasadnienie: Vite generuje samowystarczalny katalog `dist/`, a Pages zapewnia bezpłatny hosting i natywny CI/CD z prywatnego repozytorium GitHub bez dodawania backendu.
+- Konsekwencje: `npm run build` publikuje `dist/` pod `hell-must-survive.pages.dev`; automatyczne preview innych branchy pozostaje wyłączone, produkcyjna telemetria nadal jest nieaktywna, a każdy znający adres może obecnie uruchomić grę.
+- Dotyczy PRD / milestone'u: operacyjne wdrożenie wydania `v0.8.0` po Milestone 111.

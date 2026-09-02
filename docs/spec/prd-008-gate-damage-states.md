@@ -28,7 +28,7 @@ Warstwa prezentacji wyznacza jeden stan na podstawie niezaokrąglonego ilorazu b
 - Istniejący raster `public/assets/world/gate.png` pozostaje wariantem `intact` i referencją stylu.
 - Cztery dodatkowe rastry `256×256` RGBA reprezentują `damaged`, `heavy`, `critical` i `destroyed`; zachowują ten sam kadr, punkt centralny, skalę oraz bazową sylwetkę tam, gdzie konstrukcja nadal stoi.
 - Każdy wariant ma osobny typowany klucz i wpis w manifeście preloadu. Produkcja traktuje brak wariantu jako błąd, zgodnie z obecnym kontraktem rasterowych assetów.
-- `RunScene` zachowuje jeden statyczny obiekt fizyczny `300×300` i zmienia wyłącznie jego teksturę. Podmiana nie odświeża ani nie zmienia korpusu fizycznego.
+- `RunScene` zachowuje jeden statyczny obiekt fizyczny (od M113: `246×228`, offset Y `+12`, przy ilustracji `300×300`) i zmienia wyłącznie jego teksturę. Podmiana nie odświeża ani nie zmienia korpusu fizycznego.
 - VFX Gate Fortifications, Soul Ward, Ascension, trafień i akcji pozostają osobnymi obiektami na dotychczasowych głębokościach. Stan bazowego rastra nie ukrywa ich i nie tworzy kombinatorycznych wariantów assetów.
 - Proceduralny tryb deweloperski zachowuje obecny placeholder i nie stanowi dowodu wizualnej akceptacji nowych wariantów.
 

@@ -2,6 +2,8 @@
 
 Przeglądarkowy survivors-like w TypeScript, Phaser 3 i Vite. Gracz steruje Lewiatanem, broni Wrót Piekła, rozwija jeden z trzech kierunków mutacji i mierzy się z pięcioma fazami krucjaty oraz finałowym bossem.
 
+Publiczny build: [hell-must-survive.pages.dev](https://hell-must-survive.pages.dev/).
+
 ## Wymagania
 
 - Node.js 20.19+ albo 22.12+.

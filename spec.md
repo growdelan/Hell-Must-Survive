@@ -118,6 +118,17 @@
 - W rozpoznanym mobile portrait próba startu pokazuje komunikat obrotu bez zapamiętania intencji; po landscape gracz musi ponownie użyć `START`.
 - Pełny kontrakt przepływu, layoutów, wejścia, audio, HUD-u i walidacji określa [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md).
 
+### Zaakceptowane poprawki po playtestach M112–M116
+
+Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M114 są ukończone i zaakceptowane po ręcznym smoke, M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika, a M116 ukończono po poprawkach review i potwierdzeniu końcowego smoke przez użytkownika. Wydanie poprawkowe `v0.8.1` obejmuje tę paczkę; produkcja automatycznie śledzi `main`.
+
+- M112: nowy run oraz replay zachowują sprawny ruch bez odświeżenia strony po każdym rodzaju zakończenia; pozostają bezpośrednim przejściem do gry, z dotychczasowymi zasadami seedów i globalnego audio.
+- M113: ilustracja Wrót zachowuje `300×300`; statyczny prostokątny korpus głównej bryły ma `246×228` i środek przesunięty o 12 jednostek w dół względem ilustracji. `GateGeometry` jest wspólnym źródłem kolizji, punktów napastników i odległości efektów, niezależnie od HP. Granica ataku wręcz we Wrota wynosi promień korpusu przeciwnika + 4 jednostki; dystans do Lewiatana i ataki dystansowe pozostają bez zmian. Napastnik z punktem po drugiej stronie Wrót obchodzi obrys podczas kontaktu, zachowując limit i osiem miejsc ataku.
+- M114: wspólny resolver wejścia kieruje Lewiatana stycznie do obrysu powiększonego o promień jego korpusu (42 jednostki). Składowa aktualnego wejścia wzdłuż ściany wyznacza kierunek ślizgu; nie ma sztywnego przypisania przekątnych do obrotu wokół Wrót. Przy ruchu prostopadle w ścianę wybierany jest aktualnie bliższy narożnik: np. samo „góra” od dołu po prawej prowadzi w prawo i dalej w górę. Zapamiętana strona rozstrzyga tylko niemal równą odległość (tolerancja 2 jednostek wokół środka ściany), a nie wymusza dalszej drogi ani ruchu przeciw wskazanej składowej stycznej. Pamięć strony ma 8 jednostek tolerancji ponad próg rozpoczęcia omijania. Wspomaganie nie zwiększa prędkości, działa jednakowo dla klawiatury, joysticka i gamepada oraz kończy się po puszczeniu sterowania albo odsunięciu od przeszkody; nie jest nawigacją po mapie. Ta polityka wyboru kierunku dotyczy gracza.
+- M115: użytkownik zrezygnował ze stałego okręgu zasięgu autoataku 2026-09-02; implementacja została całkowicie wycofana. Gra nie pokazuje wskaźnika zasięgu. Opcjonalny przełącznik w ustawieniach, domyślnie wyłączony, pozostaje pomysłem na przyszłość wymagającym osobnego ustalenia zakresu.
+- M116: Gate Draft używa dziewięciu ilustracji `112×112`, oryginalnego tła Wrót z menu startowego, ramek CSS i runy SVG na siatce pikselowej. Wyłącznie grafiki stosują `image-rendering: pixelated`; tekst pozostaje DOM, a efekty wyboru nie skalują liter. Treści, wartości, układ kart, safe area i obsługa wejścia pozostają bez zmian. Ukryty canvas podczas modala nie może poszerzać viewportu po obrocie urządzenia. Decyzją użytkownika z 2026-09-02 Gate Draft i menu współdzielą oryginalny `gate_draft_background.webp`, ładowany raz przed uruchomieniem menu. Tło korzysta ze zwykłego skalowania; pikselowe skalowanie obejmuje ikony i runę. Nieużywana rasterowa ramka nie jest ładowana. Zasoby i prompty: [`docs/spec/m116-gate-draft-art.md`](docs/spec/m116-gate-draft-art.md).
+- Zakres nie dodaje zależności, nie zmienia silnika i nie obejmuje ogólnego rebalansu. Commit, push i publikacja wymagają osobnego polecenia.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -125,7 +136,7 @@
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
 - Lokalna telemetria obserwuje granice domeny w trybie deweloperskim, działa fail-open i nie zmienia stanu runu, RNG ani statycznego buildu produkcyjnego.
 - Prezentacja PRD 007 używa typowanego manifestu obrazów i sprite sheetów, priorytetowego kontrolera stanów oraz limitowanych puli VFX; klatki animacji nie sterują logiką ani momentem obrażeń.
-- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; pojedynczy statyczny obiekt zachowuje korpus `300×300`, a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`.
+- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; pojedynczy statyczny obiekt zachowuje korpus `246×228` z offsetem Y `+12` (M113), a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`.
 - Szczegółowa mapa scen, przepływ danych, kontrakty wewnętrzne, systemy, reguły brzegowe oraz narzędzia deweloperskie znajdują się w [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md).
 
 ## Decyzje techniczne
@@ -144,6 +155,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - M108 dekoduje krótkie OGG przez istniejący `AudioContext`, bez nowej zależności runtime; niezależny gain SFX obejmuje próbki i syntezę awaryjną, a muzyka zachowuje własny `HTMLAudioElement` i ustawienia.
 - PRD 008 dodaje cztery rastry `256×256` do obecnego bazowego `gate.png` zamiast mnożyć warianty przez kombinacje fortyfikacji; podmiana tekstury pozostaje oddzielona od fizyki, stanu domenowego i warstw VFX.
 - PRD 009 używa `StartScene` z pełnoekranową warstwą DOM, aby zachować czytelność `100dvh` i safe area również w portrait; ponownie wykorzystuje istniejące tło Gate Draft, animuje je lekkim CSS i nie dodaje zależności runtime ani nowego rastra.
+- Statyczny build `dist/` jest publicznie hostowany w Cloudflare Pages pod `hell-must-survive.pages.dev`; push do `main` uruchamia produkcyjny build `npm run build`, natomiast automatyczne preview innych branchy pozostaje wyłączone. Cloudflare Access nie jest obecnie skonfigurowany.
 
 ## Dokumenty szczegółowe
 
@@ -200,5 +212,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-01.
-- Aktualny zakres obowiązywania: wydanie `v0.8.0` obejmujące ukończone Milestone'y 0–111, w tym planszę startową PRD 009.
+- Ostatnia aktualizacja: 2026-09-02.
+- Aktualny zakres obowiązywania: wydanie `v0.8.1`, obejmujące `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115 zamknięto bez zmian runtime po rezygnacji ze wskaźnika; M116 ukończono po poprawkach P2/P3, review i akceptacji końcowego smoke przez użytkownika.

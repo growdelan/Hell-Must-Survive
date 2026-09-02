@@ -15,8 +15,11 @@ import {
     applyEnemyDamage,
     enemyDefinitions,
     getEnemyDisplayWidth,
+    getEnemyGateAttackRange,
     isEliteEnemyRole,
 } from "../combat/EnemyDefinitions";
+import { gateDisplaySize, getGateBounds } from "../combat/GateGeometry";
+import { resolveGateMovement, resolvePlayerGateMovement } from "../combat/GateMovement";
 import { resolveTargetClass } from "../combat/TargetClassification";
 import {
     CategorizedTimedEffectPool,
@@ -347,7 +350,7 @@ const worldWidth = 2400;
 const worldHeight = 1600;
 const playerSpeed = 260;
 const gatePosition = { x: worldWidth / 2, y: worldHeight / 2 };
-const gateBounds = { ...gatePosition, width: gateBodyContract.width, height: gateBodyContract.height };
+const gateBounds = getGateBounds(gatePosition);
 const enemyBlockDistance = 112;
 const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
@@ -382,6 +385,7 @@ interface EnemyEntity {
     gabrielAuraBuffMs: number;
     gateSlowRemainingMs: number;
     gateSlowMultiplier: number;
+    gateApproachSide?: 1 | -1;
     plannedRole: EnemyRole;
     phaseId: string;
     groupKind: string;
@@ -555,6 +559,7 @@ export class RunScene extends Phaser.Scene {
     private transformationRecoveryQueue = new TransformationRecoveryQueue();
     private ended = false;
     private devourCooldownMs = 0;
+    private gateMovementSide: 1 | -1 | undefined;
     private facing = { x: 0, y: -1 };
     private developmentKeys: Phaser.Input.Keyboard.Key[] = [];
     private secondMouthCooldownMs = 0;
@@ -681,8 +686,13 @@ export class RunScene extends Phaser.Scene {
             gatePosition.x,
             gatePosition.y,
             this.proceduralArt ? "gate-placeholder" : worldTextureKeys.gate,
-        ).setDisplaySize(gateBodyContract.width, gateBodyContract.height).setDepth(1);
+        ).setDisplaySize(gateDisplaySize, gateDisplaySize).setDepth(1);
         this.gate.refreshBody();
+        this.gate.body!.setSize(gateBounds.width, gateBounds.height);
+        this.gate.body!.setOffset(
+            (gateDisplaySize - gateBounds.width) / 2,
+            (gateDisplaySize - gateBounds.height) / 2 + gateBodyContract.offsetY,
+        );
         this.syncGateDamagePresentation(this.session.getSnapshot());
         this.hellfireMoatVisual = this.proceduralArt ? undefined : this.add.image(
             gatePosition.x,
@@ -892,6 +902,7 @@ export class RunScene extends Phaser.Scene {
         const input = this.inputController.read();
         if (this.pauseReasons.isPaused) {
             this.leviathan.setVelocity(0, 0);
+            if (input.x === 0 && input.y === 0) this.gateMovementSide = undefined;
             this.captureBalanceTelemetry();
             return;
         }
@@ -917,10 +928,19 @@ export class RunScene extends Phaser.Scene {
             this.facing = { x: input.x, y: input.y };
         }
         const slowMultiplier = this.getLeviathanSlowMultiplier(this.session.getSnapshot().activeTimeMs);
-        this.leviathan.setVelocity(
-            movementLocked ? 0 : input.x * playerSpeed * slowMultiplier,
-            movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
+        const movement = resolvePlayerGateMovement(
+            this.leviathan.body!.center,
+            {
+                x: movementLocked ? 0 : input.x * playerSpeed * slowMultiplier,
+                y: movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
+            },
+            42,
+            gateBounds,
+            delta,
+            this.gateMovementSide,
         );
+        this.gateMovementSide = movement.side;
+        this.leviathan.setVelocity(movement.velocity.x, movement.velocity.y);
         this.updateCombat(activeDelta);
         this.syncGateDamagePresentation(this.session.getSnapshot());
         this.leviathanAnimator?.update(
@@ -1208,6 +1228,7 @@ export class RunScene extends Phaser.Scene {
         this.runEndRecording.reset();
         this.devourCooldownMs = 0;
         this.facing = { x: 0, y: -1 };
+        this.gateMovementSide = undefined;
         this.developmentKeys = [];
         this.secondMouthCooldownMs = 0;
         this.devourAttackNumber = 0;
@@ -1494,7 +1515,7 @@ export class RunScene extends Phaser.Scene {
                 this.gateActionVfx?.play(
                     "gate-hit",
                     this.gate,
-                    gateBodyContract.width * 1.05,
+                    gateDisplaySize * 1.05,
                     rank,
                     afterDamage.gateFortifications.ascended,
                 );
@@ -1623,7 +1644,7 @@ export class RunScene extends Phaser.Scene {
                     gateAttackers,
                     enemy.id,
                     enemy.image,
-                    enemyDefinitions[enemy.role].attackRange,
+                    getEnemyGateAttackRange(enemy.role),
                 ),
                 isElite: isEliteEnemyRole(enemy.role),
             })),
@@ -1692,7 +1713,7 @@ export class RunScene extends Phaser.Scene {
                         gateAttackers,
                         enemy.id,
                         enemy.image,
-                        enemyDefinitions[enemy.role].attackRange,
+                        getEnemyGateAttackRange(enemy.role),
                     ),
                     isElite: isEliteEnemyRole(enemy.role),
                     isBoss: false,
@@ -1811,7 +1832,7 @@ export class RunScene extends Phaser.Scene {
                     gateAttackers,
                     enemy.id,
                     enemy.image,
-                    enemyDefinitions[enemy.role].attackRange,
+                    getEnemyGateAttackRange(enemy.role),
                 ),
             })),
             ...(this.gabriel === undefined ? [] : [{
@@ -2505,12 +2526,14 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         const profile = getHellfireMoatProfile(rank, ascended);
-        const diameter = gateBodyContract.width + profile.radius * 2;
+        const width = gateBounds.width + profile.radius * 2;
+        const height = gateBounds.height + profile.radius * 2;
         if (this.hellfireMoatVisual !== undefined) {
             const activeTimeMs = this.session.getSnapshot().activeTimeMs;
             const pulse = 1 + Math.sin(activeTimeMs / 260) * (0.008 + rank * 0.004);
             this.hellfireMoatVisual
-                .setDisplaySize(diameter * pulse, diameter * pulse)
+                .setPosition(gateBounds.x, gateBounds.y)
+                .setDisplaySize(width * pulse, height * pulse)
                 .setRotation(Math.sin(activeTimeMs / 900) * 0.025)
                 .setAlpha(ascended ? 0.82 : 0.66 + rank * 0.05)
                 .setVisible(true);
@@ -3378,6 +3401,8 @@ export class RunScene extends Phaser.Scene {
             ? gateAttackers.get(enemy.id) ?? getNearestPointOnGateOutline(enemy.image, gateBounds)
             : this.leviathan;
         const distance = distanceBetween(enemy.image, target);
+        const attackRange = objective === "gate" ? getEnemyGateAttackRange(enemy.role) : definition.attackRange;
+        if (objective !== "gate") enemy.gateApproachSide = undefined;
 
         if (enemy.role === "longbowman") {
             const minimumRange = definition.preferredMinimumRange!;
@@ -3400,13 +3425,22 @@ export class RunScene extends Phaser.Scene {
             if (distance > definition.attackRange || enemy.attackCooldownMs > 0) {
                 return [];
             }
-        } else if (distance > definition.attackRange) {
+        } else if (distance > attackRange) {
             this.setEnemyVisualScale(enemy, 1);
-            const velocity = velocityTowardsTarget(
+            let velocity = velocityTowardsTarget(
                 enemy.image,
                 target,
                 definition.speed * effectiveSpeedMultiplier * supportMultipliers.speedMultiplier,
             );
+            // Odległy slot może leżeć za Wrotami; kontakt nie może zablokować dojścia do niego.
+            if (objective === "gate"
+                && distanceToGateOutline(enemy.image, gateBounds) <= definition.collisionRadius + 2) {
+                const approach = resolveGateMovement(
+                    enemy.image, velocity, definition.collisionRadius, gateBounds, delta, enemy.gateApproachSide,
+                );
+                enemy.gateApproachSide = approach.side;
+                velocity = approach.velocity;
+            }
             enemy.image.setVelocity(velocity.x, velocity.y);
             return [];
         } else {
@@ -3423,7 +3457,7 @@ export class RunScene extends Phaser.Scene {
 
         enemy.attackCooldownMs = definition.attackCooldownMs * supportMultipliers.attackCooldownMultiplier;
         if (objective === "gate") {
-            if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, definition.attackRange)) {
+            if (!isGateAttackInRange(gateAttackers, enemy.id, enemy.image, getEnemyGateAttackRange(enemy.role))) {
                 return [];
             }
             this.playEnemyAttackPresentation(enemy, activeTimeMs);
@@ -3532,7 +3566,7 @@ export class RunScene extends Phaser.Scene {
                 gateAttackers,
                 enemy.id,
                 enemy.image,
-                enemyDefinitions[enemy.role].attackRange,
+                getEnemyGateAttackRange(enemy.role),
             )) {
                 enemy.abilityTelegraph = undefined;
                 return { handled: true, attacks: [] };
@@ -3635,7 +3669,7 @@ export class RunScene extends Phaser.Scene {
         }
         const attackPoint = gateAttackers.get(enemy.id) ?? getNearestPointOnGateOutline(enemy.image, gateBounds);
         return distanceBetween(enemy.image, attackPoint) <= enemyDefinitions[enemy.role].attackRange
-            && isGateAttackInRange(gateAttackers, enemy.id, enemy.image, enemyDefinitions[enemy.role].attackRange);
+            && isGateAttackInRange(gateAttackers, enemy.id, enemy.image, getEnemyGateAttackRange(enemy.role));
     }
 
     private renderEnemyAbilityTelegraph(
@@ -4722,8 +4756,7 @@ export class RunScene extends Phaser.Scene {
             byRole[enemy.role] = (byRole[enemy.role] ?? 0) + 1;
             byTargetClass[enemy.targetClass] = (byTargetClass[enemy.targetClass] ?? 0) + 1;
             if (this.telemetryGateAttackers.has(enemy.id)) {
-                const definition = enemyDefinitions[enemy.role];
-                if (isGateAttackInRange(this.telemetryGateAttackers, enemy.id, enemy.image, definition.attackRange)) {
+                if (isGateAttackInRange(this.telemetryGateAttackers, enemy.id, enemy.image, getEnemyGateAttackRange(enemy.role))) {
                     inGateRange += 1;
                     if (enemy.attackCooldownMs <= 0 || enemy.role === "siege-engine" && enemy.abilityCooldownMs <= 0) {
                         readyToAttackGate += 1;
@@ -5467,7 +5500,7 @@ export class RunScene extends Phaser.Scene {
             this.gateActionVfx?.play(
                 "gate-destroyed",
                 this.gate,
-                gateBodyContract.width * 1.35,
+                gateDisplaySize * 1.35,
                 rank,
                 gateSnapshot.ascended,
             );
