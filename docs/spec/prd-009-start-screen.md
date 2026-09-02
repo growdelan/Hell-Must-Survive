@@ -18,17 +18,20 @@ Przyrost nie zmienia modelu `RunSession`, seeda, gameplayu, restartu ani replay 
 
 ## Stan i wejście
 
-Plansza ma trzy jawne stany prezentacji:
+Plansza ma następujące jawne stany prezentacji (rozszerzone przez M118):
 
-- `main` — widoczne menu i aktywne akcje `START` oraz `TWÓRCY`;
+- `main` — widoczne pionowe menu: `START`, `JAK GRAĆ`, `O GRZE`, `TWÓRCY`;
+- `how-to` / `about` — widoczny poradnik lub opis gry, a akcje startu są zablokowane;
 - `credits` — widoczny modal, a wszystkie akcje startu są zablokowane;
 - `exiting` — przejście do runu zostało rozpoczęte i każde kolejne wejście jest ignorowane.
 
-Na planszy głównej początkowo wybrany jest `START`. Klawiaturowe strzałki oraz D-pad lub lewy drążek gamepada zmieniają wybór między `START` i `TWÓRCY`; wskazanie albo fokus przycisku synchronizuje widoczny wybór. Enter, Spacja i A gamepada aktywują wybraną akcję, dlatego bez wcześniejszej nawigacji uruchamiają run. Kliknięcie i tapnięcie aktywują wskazany przycisk bez dodatkowego potwierdzenia.
+Na planszy głównej początkowo wybrany jest `START`. Klawiaturowe strzałki oraz D-pad lub lewy drążek gamepada zmieniają wybór między czterema pozycjami menu; wskazanie albo fokus przycisku synchronizuje widoczny wybór. Enter, Spacja i A gamepada aktywują wybraną akcję, dlatego bez wcześniejszej nawigacji uruchamiają run. Kliknięcie i tapnięcie aktywują wskazany przycisk bez dodatkowego potwierdzenia.
 
 W credits aktywną akcją jest `POWRÓT`. Kliknięcie, tapnięcie, Enter, Spacja lub A na tym przycisku, a także globalne Esc albo B gamepada zamykają panel. Kliknięcie tła niczego nie zmienia. Powrót przywraca wybór `TWÓRCY`, aby zachować kontekst nawigacji.
 
 Wejście gamepada używa detekcji krawędzi, aby przytrzymany kierunek lub przycisk nie powodował wielokrotnych akcji. Flaga `exiting` jest ustawiana przed rozpoczęciem przejścia scen i gwarantuje utworzenie dokładnie jednego runu.
+
+Treści, slajdy, fokus, gesty i obsługę paneli informacyjnych określa [kontrakt M118](m118-start-screen-info.md). Wewnątrz rozwiniętego audio Esc najpierw zamyka jego ustawienia, zgodnie z dotychczasową obsługą audio.
 
 ## Mobile portrait
 

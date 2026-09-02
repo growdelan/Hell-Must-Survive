@@ -6,9 +6,25 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-Brak milestone’ów `planned`, `in_progress` lub `blocked`. Następny zakres wymaga ustalenia z użytkownikiem.
+M118 jest `done`: zakładki informacyjne na ekranie startowym, walidacja i review w bieżącym zadaniu bez subagenta zakończone 2026-09-02. Brak kolejnych zaplanowanych milestone’ów. Użytkownik zaakceptował smoke, zamknięcie oraz pełną publikację `v0.8.3` 2026-09-02.
 
-Aktualne wydanie: `v0.8.2`, tag na `main` (`cd4425b`, merge PR #10); GitHub Release opublikowano 2026-09-02. Obejmuje animację Hellfire Moat (M117) ponad poprawki playtestów i oprawę Gate Draftu z `v0.8.1` (M112–M116).
+Wydanie `v0.8.3` obejmuje M118 ponad `v0.8.2`: pionowe menu, cztery slajdy „Jak grać”, panel „O grze” i poprawki obsługi wejścia oraz layoutów. [GitHub Release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.3).
+
+### M118 — Zakładki „Jak grać” i „O grze” na ekranie startowym
+
+- Status: `done` — implementacja, walidacja i końcowe review bez problemów blokujących; smoke i zamknięcie zaakceptowane przez użytkownika.
+- Cel: przed rozpoczęciem runu wyjaśnić cele przeciwników, trzy sposoby rozwoju i fabularny motyw ludzkiej inwazji na piekło.
+- Branch: `codex/jak-grac-o-grze`.
+- Zakres: dwie nowe pozycje menu otwierające panele w obecnym stylu planszy, umieszczone pionowo pod `START`, a nad `TWÓRCY`; „Jak grać” jako ręcznie przesuwana karuzela dokładnie czterech slajdów z licznikiem `1/4`–`4/4`; „O grze” jako krótki opis gry i jej założenia fabularnego. Treści i zasady interakcji: [kontrakt M118](docs/spec/m118-start-screen-info.md).
+- Slajdy: 1. Cel runu i jednostki atakujące Wrota/Lewiatana, z wyjątkami zmiany celu; 2. Dusze, poziomy i wybór umiejętności; 3. Corruption i progi rozwoju; 4. Gate Draft, rangi fortyfikacji i Ascended.
+- Akceptacja: menu we wszystkich obsługiwanych układach ma jedną pionową kolumnę przycisków, od góry `START`, `JAK GRAĆ`, `O GRZE`, `TWÓRCY`; każde otwarcie poradnika zaczyna się na `1/4`, działa przejście w obie strony, a brzegi nie zapętlają karuzeli. Nie ma piątego slajdu ani automatycznego przesuwania.
+- Akceptacja treści: wszystkie osiem zwykłych ról ma wskazany rzeczywisty priorytet celu; Pokutnicy i Łucznicy mają opisane przełączanie celu, a obszarowe zagrożenie machiny nie jest przedstawione jako bezpieczne dla Lewiatana. Dusze oznaczają zdobywanie poziomów, Corruption osobną specjalizację, a rozwój Wrót osobny wybór bez kosztu dusz. „O grze” nazywa gatunek, rolę Lewiatana i ludzką inwazję.
+- Akceptacja obsługi: mysz/dotyk, przyciski poprzedni/następny, przesunięcie palcem oraz klawiatura i gamepad pozwalają obsłużyć poradnik; `POWRÓT`, Esc i B zamykają panel oraz przywracają wybór otwierającej go pozycji. Panele blokują uruchomienie runu i działają także w mobile portrait.
+- Akceptacja układu: desktop `1280×720`, mobile landscape `844×390` i portrait `360×640` zachowują czytelny tekst, licznik oraz dostępne przyciski bez poziomego scrollowania strony, obcinania treści i kolizji z panelem audio; można przewinąć dłuższą treść pionowo. `START`, `TWÓRCY`, blokada startu w portrait i ciągłość audio zachowują dotychczasowe zachowanie.
+- Poza zakresem: interaktywny tutorial podczas runu, zmiany mechanik lub balansu, nowe assety/audio, przebudowa reszty menu, zapis postępu poradnika, nowe zależności; commit i publikacja zostały osobno autoryzowane po odbiorze.
+- Walidacja implementacji: `./scripts/verify.sh`; proporcjonalne rozszerzenie `StartScreenPolicy.test.ts` chroniące blokadę startu w nowych panelach, granice/reset slajdów i powrót do właściwej pozycji; smoke nowych paneli w trzech layoutach oraz obsługi wejścia, powrotu i startu. Treści sprawdzić względem obecnego targetowania i progresji; nie dodawać testów kopiujących tekst slajdów ani stałe.
+- Ryzyka i zależności: limit czterech slajdów wymaga zwięzłego tekstu, zwłaszcza przy liście jednostek; obsługa poziomego gestu nie może blokować pionowego przewijania. Podstawą jest ukończona plansza PRD 009; źródłem zachowania jest aktualny kod, gdy historyczny GDD opisuje je inaczej. Brak rozpoznanych blokerów.
+- Odbiór 2026-09-02: `./scripts/verify.sh` — 84 pliki / 633 testy, oba typechecki i build PASS. Smoke Chromium desktop/mobile, swipe, scroll, fokus, audio, safe area, start i emulowany gamepad PASS; dodatkowo sprawdzono `640×360`. Review bez subagenta wykrył pomijanie pozycji przy ukośnym ruchu drążka i zbyt małą przestrzeń treści przy otwartym audio w wąskim landscape; oba problemy poprawiono, zweryfikowano i ponowne review nie wykazało problemów blokujących. Dowody i ograniczenia w kontrakcie M118. Użytkownik potwierdził smoke i autoryzował publikację `v0.8.3`.
 
 ## Ukończone milestone'y
 
