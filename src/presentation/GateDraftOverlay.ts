@@ -35,6 +35,7 @@ export class GateDraftOverlay {
             `url("${getPublicAssetUrl(gateDraftArtPaths.background)}")`,
         );
         this.root.innerHTML = `
+            <div class="gate-draft__background" aria-hidden="true"></div>
             <div class="gate-draft__shade"></div>
             <header class="gate-draft__header">
                 <p class="gate-draft__eyebrow">FORTYFIKACJA WRÓT</p>
@@ -43,7 +44,7 @@ export class GateDraftOverlay {
             </header>
             <div class="gate-draft__cards" role="group" aria-label="Wybór fortyfikacji"></div>
             <p class="gate-draft__hint">1–3 WYBIERA • ← → ZMIENIA • ENTER ZATWIERDZA</p>
-            <img class="gate-draft__rune" src="${getPublicAssetUrl(gateDraftArtPaths.runeFlash)}" alt="" />
+            <img class="gate-draft__rune" src="${getPublicAssetUrl(gateDraftArtPaths.selectionRune)}" alt="" />
         `;
         this.phase = this.root.querySelector(".gate-draft__phase")!;
         this.cards = this.root.querySelector(".gate-draft__cards")!;
@@ -63,7 +64,6 @@ export class GateDraftOverlay {
             button.type = "button";
             button.setAttribute("aria-label", `${index + 1}. ${card.name}, ${presentation.badge}, ${presentation.rankLabel}`);
             button.innerHTML = `
-                <img class="gate-draft-card__frame" src="${getPublicAssetUrl(gateDraftArtPaths.cardFrame)}" alt="" />
                 <img class="gate-draft-card__icon" src="${getPublicAssetUrl(gateDraftArtPaths.upgradeIcons[card.id])}" alt="" />
                 <span class="gate-draft-card__copy">
                     <span class="gate-draft-card__topline">

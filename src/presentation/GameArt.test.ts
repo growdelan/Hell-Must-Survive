@@ -35,6 +35,7 @@ import {
     getUpgradeVisualStates,
     shouldUseRasterCardIcons,
     shouldUseProceduralArt,
+    startScreenArtPaths,
     upgradeArt,
 } from "./GameArt";
 import { availableUpgrades } from "../progression/Upgrades";
@@ -161,9 +162,9 @@ describe("katalog rasterowej oprawy", () => {
         })));
     });
 
-    it("kataloguje kompletną oprawę Gate Draft i dziewięć ikon fortyfikacji", () => {
+    it("kataloguje oprawę Gate Draft i zachowuje osobny preload tła menu", () => {
         expect(Object.keys(gateDraftTextureKeys)).toEqual([
-            "background", "cardFrame", "ascendedOverlay", "runeFlash",
+            "background", "ascendedOverlay", "runeFlash",
         ]);
         expect(Object.keys(gateUpgradeTextureKeys)).toEqual(gateUpgradeIds);
         expect(Object.keys(gateDraftArtPaths.upgradeIcons)).toEqual(gateUpgradeIds);
@@ -173,7 +174,9 @@ describe("katalog rasterowej oprawy", () => {
             key: gateDraftTextureKeys.runeFlash,
             path: "assets/fx/ui/gate_rune_flash.png",
         });
-        expect(gateFortificationArtAssets).toHaveLength(28);
+        expect(gateFortificationArtAssets).toHaveLength(27);
+        expect(gameArtAssets).toContainEqual(expect.objectContaining({ path: startScreenArtPaths.background }));
+        expect(gameArtAssets.some((asset) => asset.path.endsWith("/gate_upgrade_card_frame.png"))).toBe(false);
         expect(gameArtAssets).toContainEqual({
             key: gateAscensionTextureKeys.overlay,
             path: "assets/fx/ui/hell_reigns_supreme_overlay.png",
