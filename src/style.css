@@ -938,7 +938,6 @@ body.start-screen-active .music-control {
     z-index: -2;
     inset: 0;
     background: var(--gate-draft-background) center / cover no-repeat;
-    image-rendering: pixelated;
     pointer-events: none;
 }
 

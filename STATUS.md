@@ -3,14 +3,19 @@
 ## Aktualny zakres
 
 - Wydanie `v0.8.0` oraz Milestone'y 0–111 są ukończone.
-- M112–M114 są `done`: M112 zamknięto bez odtworzonej usterki i zmian runtime; M113–M114 ukończono na `codex/playtest-fixes`. Użytkownik zaakceptował hitbox, potwierdził smoke test końcowej wersji omijania i polecił zamknięcie oraz commit/push 2026-09-02. M115 jest `done`: użytkownik zrezygnował ze wskaźnika i polecił zamknięcie milestone’u; całą implementację wycofano. M116 jest `in_progress`: implementacja lokalna gotowa; P2 i P3 z review poprawiono i zweryfikowano, pozostaje ręczna akceptacja.
-- M116: dziewięć nowych ikon `112×112`, niezależne tło `320×180`, ramki i dekoracje CSS, runa SVG oraz efekty wyboru bez skalowania tekstu. Oryginalne tło menu i runa Ascension zachowane. Usunięto poszerzanie viewportu przez ukryty canvas po obrocie podczas draftu. Zmiany są niecommitowane na `codex/playtest-fixes`, bazą jest `c99c0f8`.
+- M112–M114 są `done`: M112 zamknięto bez odtworzonej usterki i zmian runtime; M113–M114 ukończono na `codex/playtest-fixes`. Użytkownik zaakceptował hitbox, potwierdził smoke test końcowej wersji omijania i polecił zamknięcie oraz commit/push 2026-09-02. M115 jest `done`: użytkownik zrezygnował ze wskaźnika i polecił zamknięcie milestone’u; całą implementację wycofano. M116 jest `done`: P2/P3 poprawiono i zweryfikowano, review zakończono bez problemów blokujących; użytkownik potwierdził końcowy smoke i polecił zamknięcie, commit oraz push 2026-09-02.
+- M116: dziewięć nowych ikon `112×112`, oryginalne tło Wrót z ekranu startowego (zmiana na prośbę użytkownika), ramki i dekoracje CSS, runa SVG oraz efekty wyboru bez skalowania tekstu. Oryginalne tło menu i runa Ascension zachowane. Usunięto poszerzanie viewportu przez ukryty canvas po obrocie podczas draftu. Bazową implementację M116 zapisano w rewizji `29bc148`; końcowa korekta tła i zamknięcie milestone’u należą do tej paczki publikacyjnej na `codex/playtest-fixes`.
 - Rewizja `33ff355` jest publicznie wdrożona w Cloudflare Pages pod `https://hell-must-survive.pages.dev/`; produkcja automatycznie śledzi `main`, a preview innych branchy jest wyłączone.
 - PRD 009 dodaje świadomy przepływ `BootScene → StartScene → RunScene + HudScene`, wielowejściową planszę z pełnym sterowaniem i credits, blokadę mobile portrait, finalną oprawę monumentalnych Wrót oraz oczyszczony HUD.
 - Plansza zachowuje globalne ustawienia audio, respektuje safe area i `prefers-reduced-motion`, a restart oraz replay z wyniku nadal omijają menu.
 - Szczegóły M110–M111 przeniesiono do [`docs/archive/roadmap/prd-009-milestones-110-111.md`](docs/archive/roadmap/prd-009-milestones-110-111.md).
 
 ## Ostatnia istotna walidacja
+
+- Zamknięcie M116, 2026-09-02: użytkownik potwierdził smoke końcowego wariantu z tłem menu oraz autoryzował commit i push na `codex/playtest-fixes`. Poniższa pełna walidacja dotyczy niezmienionego kodu końcowej wersji; przy zamknięciu aktualizowano tylko dokumentację.
+
+- Korekta tła M116, 2026-09-02: menu i Gate Draft używają oryginalnego `gate_draft_background.webp`, z pojedynczym preloadem i normalnym skalowaniem tła; ikony, ramki i runa pozostają bez zmian. Poprzednie review po poprawkach P2/P3 zakończono bez problemów blokujących.
+- Walidacja korekty: pełne `./scripts/verify.sh` przeszło — 83 pliki / 630 testów, oba typechecki i build (`.playtest/m116/shared-background-verify.log`). Krótki smoke Chromium `1280×720` potwierdził identyczny asset menu i draftu, normalne skalowanie tła, pikselowe ikony, pojedynczy preload oraz wybór karty i powrót do gry bez błędów strony. Zrzut: `.playtest/m116/shared-background.png`. `git diff --check` bez błędów; bez ciężkich E2E, dodatkowego review, commita i pusha.
 
 - 2026-09-02, poprawki M116 po review: P2 rozwiązano osobnym preloadem tła menu w `gameArtAssets`, P3 usunięciem nieużywanej ramki z katalogu i kluczy tekstur. Rozszerzono istniejący test katalogu o regresję preloadu oraz brak starej ramki; dostosowano bramkę M59 do 27 używanych zasobów fortyfikacji. Testy zmienionego zakresu: 23/23; pełne `./scripts/verify.sh`: 83 pliki / 630 testów, oba typechecki i build. Log: `.playtest/m116/address-review-verify.log`. Pozostaje znane ostrzeżenie Vite o rozmiarze głównego chunka.
 - Celowany smoke po review w Chromium: wstrzymanie pobrania oryginalnego tła przez 700 ms nie pokazuje menu; po zakończeniu pobrania menu i run startują. Oba tła są w preloadzie, zero żądań starej ramki i zero błędów strony. Nie powtarzano ciężkich E2E ani review. `git diff --check` bez błędów; rozmiary kontekstu w limitach.
@@ -34,7 +39,7 @@
 
 ## Aktywne ryzyka i blokery
 
-- M116 nie ma rozpoznanego blokera implementacji; zgłoszone P2/P3 rozwiązano i zweryfikowano; przed oznaczeniem `done` pozostaje ręczna akceptacja wyglądu, a ewentualne ponowne review wyzwala użytkownik. Smoke korzysta z przyspieszenia sesji oraz emulacji mobile/gamepada, nie zastępuje pełnego runu ani testów sprzętowych.
+- M116 zamknięty bez rozpoznanych blokerów; P2/P3 rozwiązano, review przeszło, a końcowy smoke i wygląd zaakceptował użytkownik. Smoke korzysta z przyspieszenia sesji oraz emulacji mobile/gamepada, nie zastępuje pełnego runu ani testów sprzętowych.
 - Brak aktywnego blokera M113–M114 po walidacji i potwierdzeniu smoke przez użytkownika.
 - M112 zamknięto decyzją użytkownika bez potwierdzonej usterki. Próby Chromium przeszły; WebKit nie uruchomił się z powodu brakującej zgodnej wersji lokalnego silnika. Brak nowego testu na fizycznym telefonie/gamepadzie. Nowe odtwarzalne zgłoszenie wymaga ponownej diagnozy.
 - Wdrożenie jest obecnie publiczne i nie używa Cloudflare Access; każdy znający adres może pobrać grę i assety.
@@ -44,7 +49,7 @@
 
 ## Następny krok
 
-Ręczna akceptacja M116 po poprawkach P2/P3 i zamknięcie milestone’u; ewentualne ponowne review wyzwala użytkownik. Nie uruchamiać automatycznie review ani ciężkich/długich E2E. Commit, push i publikacja M116 wymagają osobnego polecenia. Wskaźnik zasięgu włączany opcjonalnie w ustawieniach pozostaje pomysłem na przyszłość poza M116.
+Brak kolejnego zaplanowanego milestone’u po M116. Następny zakres ustalić z użytkownikiem. Commit i push zakończenia M116 na `codex/playtest-fixes` zostały autoryzowane; merge do `main` i wdrożenie produkcyjne wymagają osobnego polecenia. Wskaźnik zasięgu włączany opcjonalnie w ustawieniach pozostaje pomysłem na przyszłość poza M116.
 
 ## Handoff
 

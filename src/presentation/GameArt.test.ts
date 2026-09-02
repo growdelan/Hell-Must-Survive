@@ -162,13 +162,13 @@ describe("katalog rasterowej oprawy", () => {
         })));
     });
 
-    it("kataloguje oprawę Gate Draft i zachowuje osobny preload tła menu", () => {
+    it("kataloguje oprawę Gate Draft i zachowuje preload wspólnego tła menu", () => {
         expect(Object.keys(gateDraftTextureKeys)).toEqual([
             "background", "ascendedOverlay", "runeFlash",
         ]);
         expect(Object.keys(gateUpgradeTextureKeys)).toEqual(gateUpgradeIds);
         expect(Object.keys(gateDraftArtPaths.upgradeIcons)).toEqual(gateUpgradeIds);
-        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-draft/"))).toHaveLength(3);
+        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-draft/"))).toHaveLength(2);
         expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-upgrades/"))).toHaveLength(9);
         expect(gameArtAssets).toContainEqual({
             key: gateDraftTextureKeys.runeFlash,
@@ -272,7 +272,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(113);
+        expect(gameArtAssets).toHaveLength(112);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

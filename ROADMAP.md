@@ -10,7 +10,7 @@ Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111 oraz działa publicznie 
 
 M112–M116 obejmują zaakceptowane poprawki po pierwszych publicznych playtestach, bez nowego PRD. Kolejność: M112 → M113 → M114 → M115 → M116. Bez nowych zależności, zmiany silnika, ogólnego rebalansu ani automatycznych commitów, pusha i publikacji. Każdy milestone wymaga `./scripts/verify.sh`, walidacji zachowania i review proporcjonalnego do ryzyka.
 
-Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użytkownik przejmuje ciężkie/długie E2E jako walidację ręczną oraz review bieżących poprawek; nie uruchamiać review automatycznie. M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika; M116 zaimplementowano lokalnie i oczekuje na ręczną akceptację po poprawkach P2/P3 z review.
+Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użytkownik przejmuje ciężkie/długie E2E jako walidację ręczną oraz review bieżących poprawek; nie uruchamiać review automatycznie. M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika; M116 ukończono; użytkownik potwierdził końcowy smoke test i polecił zamknięcie, commit oraz push 2026-09-02.
 
 ### M112 — Działający ruch po rozpoczęciu kolejnego runu
 
@@ -54,17 +54,17 @@ Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użyt
 
 ### M116 — Spójna pixel-artowa oprawa całego Gate Draftu
 
-- Status: `in_progress` — implementacja gotowa, P2/P3 z review rozwiązane i zweryfikowane; pozostaje ręczna akceptacja użytkownika.
+- Status: `done` — poprawki P2/P3 zweryfikowane, review bez problemów blokujących; końcowy wariant ze wspólnym tłem zaakceptowany przez użytkownika po smoke 2026-09-02.
 - Cel: dopasować ekran rozwoju Wrót do zwykłych kart i niskorozdzielczej oprawy gry.
-- Zakres: dziewięć ilustracji w skali odpowiadającej kartom `112×112`, ramki, tło, dekoracje i efekty wyboru; ostre skalowanie grafik bez rozmywania tekstu; odrębny wariant tła Gate Draftu.
+- Zakres: dziewięć ilustracji w skali odpowiadającej kartom `112×112`, ramki, tło, dekoracje i efekty wyboru; ostre skalowanie grafik bez rozmywania tekstu; oryginalne tło Wrót z menu startowego (decyzja użytkownika z 2026-09-02 zamiast pikselowego wariantu).
 - Poza zakresem: zmiana planszy startowej, tematyki ilustracji, treści, wartości, układu i działania kart.
 - Akceptacja: cały Gate Draft jest stylistycznie spójny; trzy karty mieszczą się bez przewijania w `360×640` z safe area i czytelnymi wartościami; menu zachowuje dotychczasowy wygląd.
 - Walidacja: porównanie ze zwykłymi kartami; smoke `1280×720`, `844×390`, `360×640`, wszystkich sposobów wyboru, powrotu do gry i niezmienionego menu.
-- Ryzyka i zależności: brak zależności; rozdzielić współdzielone zasoby, aby nie zmienić menu ani innych ekranów przez przypadek.
-- Implementacja: dziewięć ikon `112×112`, osobne tło `320×180`, ramki CSS i runa SVG; ostre skalowanie wyłącznie grafik oraz efekty wyboru bez skalowania tekstu. Naprawiono poszerzanie mobilnego viewportu przez ukryty canvas po obrocie podczas Gate Draftu.
-- Wykonana walidacja: `./scripts/verify.sh` — 83 pliki / 630 testów, oba typechecki i build; krótki smoke Chromium trzech rozdzielczości, wszystkich 27 wariantów ikon/rang, safe area, myszy, klawiatury, dotyku i wirtualnego gamepada. Ciężkie E2E i review pominięto na polecenie użytkownika.
+- Ryzyka i zależności: brak zależności; wspólne tło ładować raz, a style Gate Draftu zachować oddzielone od menu.
+- Implementacja: dziewięć ikon `112×112`, oryginalne tło Wrót współdzielone z menu, ramki CSS i runa SVG; ostre skalowanie wyłącznie grafik oraz efekty wyboru bez skalowania tekstu. Naprawiono poszerzanie mobilnego viewportu przez ukryty canvas po obrocie podczas Gate Draftu.
+- Wykonana walidacja: `./scripts/verify.sh` — 83 pliki / 630 testów, oba typechecki i build; krótki smoke Chromium trzech rozdzielczości, wszystkich 27 wariantów ikon/rang, safe area, myszy, klawiatury, dotyku i wirtualnego gamepada. Ciężkie E2E pominięto na polecenie użytkownika. Review wykonano na jego późniejsze żądanie, a końcowy smoke po korekcie tła potwierdził użytkownik.
 
-- Poprawki po review: przywrócono osobny preload tła menu i usunięto preload nieużywanej ramki. Testy zakresu 23/23, pełne `verify.sh` 630/630; celowany smoke potwierdził oczekiwanie menu na pobranie tła, start runu i brak żądań starej ramki.
+- Poprawki po review: zachowano preload tła menu i usunięto preload nieużywanej ramki. Po wyborze wspólnego tła menu i Gate Draft korzystają z jednego wpisu preloadu. Testy zakresu 23/23, pełne `verify.sh` 630/630; celowany smoke potwierdził oczekiwanie menu na pobranie tła, start runu i brak żądań starej ramki.
 
 ## Ukończone milestone'y
 

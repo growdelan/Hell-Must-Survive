@@ -121,7 +121,7 @@ export const startScreenArtPaths = Object.freeze({
 });
 
 export const gateDraftArtPaths = Object.freeze({
-    background: `${assetRoot}/ui/gate-draft/gate_draft_background_pixel_v1.png`,
+    background: startScreenArtPaths.background,
     ascendedOverlay: `${assetRoot}/ui/gate-draft/gate_upgrade_ascended_overlay.png`,
     runeFlash: `${assetRoot}/fx/ui/gate_rune_flash.png`,
     selectionRune: `${assetRoot}/ui/gate-draft/gate_selection_rune.svg`,
@@ -307,7 +307,6 @@ export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze
 ]);
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
-    { key: "art-start-screen-background", path: startScreenArtPaths.background },
     ...characterAssets,
     ...mutationAssets,
     ...cardAssets,
