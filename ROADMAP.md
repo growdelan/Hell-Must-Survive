@@ -6,7 +6,7 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111. Sprzętowy smoke gamepada został świadomie pominięty przy publikacji; odpowiadającą politykę wejścia chronią testy automatyczne M110.
+Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111 oraz działa publicznie pod `hell-must-survive.pages.dev` przez Cloudflare Pages. Produkcja śledzi `main`, a automatyczne preview innych branchy i Cloudflare Access pozostają wyłączone. Sprzętowy smoke gamepada został świadomie pominięty przy publikacji; odpowiadającą politykę wejścia chronią testy automatyczne M110.
 
 M112–M116 obejmują zaakceptowane poprawki po pierwszych publicznych playtestach, bez nowego PRD. Kolejność: M112 → M113 → M114 → M115 → M116. Bez nowych zależności, zmiany silnika, ogólnego rebalansu ani automatycznych commitów, pusha i publikacji. Każdy milestone wymaga `./scripts/verify.sh`, walidacji zachowania i review proporcjonalnego do ryzyka.
 
