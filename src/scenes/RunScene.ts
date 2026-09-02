@@ -61,6 +61,7 @@ import {
     resolveBrandOfRuinDamage,
     withBrandOfRuinAttribution,
 } from "../combat/BrandOfRuin";
+import { HellfireMoatPresentation } from "../presentation/HellfireMoatPresentation";
 import { HellfireMoatRuntime, getHellfireMoatProfile, type HellfireMoatHit } from "../combat/HellfireMoat";
 import {
     ChainsOfDamnationRuntime,
@@ -525,7 +526,7 @@ export class RunScene extends Phaser.Scene {
     private arenaMotes: ArenaMote[] = [];
     private attackGraphics!: Phaser.GameObjects.Graphics;
     private groundAuraGraphics!: Phaser.GameObjects.Graphics;
-    private hellfireMoatVisual: Phaser.GameObjects.Image | undefined;
+    private hellfireMoatVisual: HellfireMoatPresentation | undefined;
     private hellfireMoatRuntime = new HellfireMoatRuntime();
     private infernalArtilleryRuntime = new InfernalArtilleryRuntime();
     private infernalArtilleryProjectileVisuals: Phaser.GameObjects.Image[] = [];
@@ -694,11 +695,7 @@ export class RunScene extends Phaser.Scene {
             (gateDisplaySize - gateBounds.height) / 2 + gateBodyContract.offsetY,
         );
         this.syncGateDamagePresentation(this.session.getSnapshot());
-        this.hellfireMoatVisual = this.proceduralArt ? undefined : this.add.image(
-            gatePosition.x,
-            gatePosition.y,
-            gateRuntimeTextureKeys.hellfireMoat,
-        ).setDepth(0.8).setVisible(false);
+        this.hellfireMoatVisual = this.proceduralArt ? undefined : new HellfireMoatPresentation(this, gateBounds);
         const artilleryPoolCapacity = this.getInfernalArtilleryPoolCapacity();
         this.infernalArtilleryProjectileVisuals = this.proceduralArt ? [] : Array.from(
             { length: artilleryPoolCapacity },
@@ -2521,24 +2518,12 @@ export class RunScene extends Phaser.Scene {
     }
 
     private renderHellfireMoat(rank: 0 | 1 | 2 | 3, ascended: boolean): void {
-        if (rank === 0) {
-            this.hellfireMoatVisual?.setVisible(false);
-            return;
-        }
-        const profile = getHellfireMoatProfile(rank, ascended);
-        const width = gateBounds.width + profile.radius * 2;
-        const height = gateBounds.height + profile.radius * 2;
         if (this.hellfireMoatVisual !== undefined) {
-            const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-            const pulse = 1 + Math.sin(activeTimeMs / 260) * (0.008 + rank * 0.004);
-            this.hellfireMoatVisual
-                .setPosition(gateBounds.x, gateBounds.y)
-                .setDisplaySize(width * pulse, height * pulse)
-                .setRotation(Math.sin(activeTimeMs / 900) * 0.025)
-                .setAlpha(ascended ? 0.82 : 0.66 + rank * 0.05)
-                .setVisible(true);
+            this.hellfireMoatVisual.update(rank, ascended, this.session.getSnapshot().activeTimeMs);
             return;
         }
+        if (rank === 0) return;
+        const profile = getHellfireMoatProfile(rank, ascended);
         this.attackGraphics.fillStyle(0x8f210e, 0.13 + rank * 0.03)
             .fillRoundedRect(
                 gateBounds.x - gateBounds.width / 2 - profile.radius,
@@ -6388,7 +6373,9 @@ export class RunScene extends Phaser.Scene {
                 const diameter = variant === "hellfire-moat" || variant === "infernal-pulse"
                     || variant === "gate-ascension" ? 480
                     : variant === "maw-closure" || variant === "gate-destroyed" ? 300 : 150;
-                this.gateActionVfx?.play(variant, point, diameter, rank, ascended);
+                if (variant !== "hellfire-moat") {
+                    this.gateActionVfx?.play(variant, point, diameter, rank, ascended);
+                }
                 if (variant === "gate-hit") this.gateActionVfx?.react(this.gate, "hit");
                 if (variant === "gate-ascension") this.gateActionVfx?.react(this.gate, "ascension");
                 if (variant === "gate-destroyed") this.gateActionVfx?.react(this.gate, "destroyed");
@@ -6521,6 +6508,8 @@ export class RunScene extends Phaser.Scene {
         this.gabrielActionVfx = undefined;
         this.corruptionActionVfx?.destroy();
         this.corruptionActionVfx = undefined;
+        this.hellfireMoatVisual?.destroy();
+        this.hellfireMoatVisual = undefined;
         this.gateActionVfx?.destroy();
         this.gateActionVfx = undefined;
         this.leviathanAnimator = undefined;

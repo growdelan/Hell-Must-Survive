@@ -2,7 +2,8 @@
 
 ## Aktualny zakres
 
-- Wydanie poprawkowe `v0.8.1` obejmuje ukończone M112–M116 ponad `v0.8.0`; wersje w `package.json` i lockfile są zsynchronizowane. Użytkownik autoryzował PR, merge, usunięcie brancha roboczego oraz tag i GitHub Release.
+- M117 `done`: animowana fosa `Hellfire Moat`, branch `codex/gate-upgrade-animation`. Implementacja i dowody: [`docs/spec/m117-hellfire-moat-animation.md`](docs/spec/m117-hellfire-moat-animation.md). 128 płomieni, atlas 16 klatek, żar i iskry; mechanika bez zmian. Review w bieżącym zadaniu bez subagenta bez uwag; użytkownik potwierdził smoke i zamknięcie 2026-09-02.
+- Wydanie poprawkowe `v0.8.2` obejmuje M117 ponad `v0.8.1`; wersje w `package.json` i lockfile są zsynchronizowane. Użytkownik autoryzował PR, merge, usunięcie brancha roboczego oraz tag i GitHub Release.
 - M112–M114 są `done`: M112 zamknięto bez odtworzonej usterki i zmian runtime; M113–M114 ukończono na `codex/playtest-fixes`. Użytkownik zaakceptował hitbox, potwierdził smoke test końcowej wersji omijania i polecił zamknięcie oraz commit/push 2026-09-02. M115 jest `done`: użytkownik zrezygnował ze wskaźnika i polecił zamknięcie milestone’u; całą implementację wycofano. M116 jest `done`: P2/P3 poprawiono i zweryfikowano, review zakończono bez problemów blokujących; użytkownik potwierdził końcowy smoke i polecił zamknięcie, commit oraz push 2026-09-02.
 - M116: dziewięć nowych ikon `112×112`, oryginalne tło Wrót z ekranu startowego (zmiana na prośbę użytkownika), ramki i dekoracje CSS, runa SVG oraz efekty wyboru bez skalowania tekstu. Oryginalne tło menu i runa Ascension zachowane. Usunięto poszerzanie viewportu przez ukryty canvas po obrocie podczas draftu. Bazową implementację M116 zapisano w rewizji `29bc148`, a końcową korektę tła i zamknięcie w `0e255d8`.
 - Publiczny build jest dostępny pod `https://hell-must-survive.pages.dev/`; produkcja Cloudflare Pages automatycznie śledzi `main`, a preview innych branchy jest wyłączone.
@@ -11,6 +12,8 @@
 - Szczegóły M110–M111 przeniesiono do [`docs/archive/roadmap/prd-009-milestones-110-111.md`](docs/archive/roadmap/prd-009-milestones-110-111.md).
 
 ## Ostatnia istotna walidacja
+
+- M117 / kandydat `v0.8.2`, 2026-09-02: po zmianie wersji `verify.sh` przeszedł (84 pliki / 631 testów, oba typechecki i build). Smoke Chromium desktop/mobile: rangi, Ascended, pauzy, uszkodzenia i trzy restarty/replay bez błędów i narastania obiektów; showcase przeszedł. Chrome/Metal M1: nowa fosa i maska 60 FPS desktop/emulowane mobile w scenariuszu końcówki. Nagranie 12 s i logi: `.playtest/m117/`; walidacja wydania: `release-0.8.2-verify.log`. Szczegóły i ograniczenia w kontrakcie M117.
 
 - Kandydat `v0.8.1`, 2026-09-02: po synchronizacji wersji pakietu i lockfile pełne `./scripts/verify.sh` przeszło — 83 pliki / 630 testów, oba typechecki i build; log `.playtest/m116/release-0.8.1-verify.log`. Końcowy smoke użytkownika pozostaje aktualny; kod rozgrywki i prezentacji nie zmienił się od jego akceptacji.
 
@@ -51,7 +54,7 @@
 
 ## Następny krok
 
-Brak kolejnego zaplanowanego milestone’u po M116. Następny zakres ustalić z użytkownikiem. Użytkownik autoryzował zakończenie PR do `main`, usunięcie `codex/playtest-fixes` oraz publikację tagu i GitHub Release `v0.8.1`. Wskaźnik zasięgu włączany opcjonalnie w ustawieniach pozostaje pomysłem na przyszłość poza M116.
+Brak kolejnego zaplanowanego milestone’u po M117; następny zakres ustalić z użytkownikiem. Publikacja `v0.8.2` (commit, push, PR, merge, usunięcie brancha, tag i Release) autoryzowana 2026-09-02. Opcjonalny wskaźnik zasięgu pozostaje poza aktywnym planem.
 
 ## Handoff
 

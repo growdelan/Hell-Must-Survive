@@ -32,7 +32,7 @@ export class GateActionVfx {
         const image = this.effects.find((candidate) => !candidate.visible) ?? this.effects[0]!;
         const plan = getGateVfxPlan(variant, rank, ascended);
         this.scene.tweens.killTweensOf(image);
-        image.setTexture(plan.textureKey)
+        image.setTexture(plan.textureKey, variant === "hellfire-moat" ? 0 : undefined)
             .setPosition(point.x, point.y)
             .setDisplaySize(diameter, diameter)
             .setRotation(rotation)

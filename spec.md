@@ -129,6 +129,10 @@ Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i wali
 - M116: Gate Draft używa dziewięciu ilustracji `112×112`, oryginalnego tła Wrót z menu startowego, ramek CSS i runy SVG na siatce pikselowej. Wyłącznie grafiki stosują `image-rendering: pixelated`; tekst pozostaje DOM, a efekty wyboru nie skalują liter. Treści, wartości, układ kart, safe area i obsługa wejścia pozostają bez zmian. Ukryty canvas podczas modala nie może poszerzać viewportu po obrocie urządzenia. Decyzją użytkownika z 2026-09-02 Gate Draft i menu współdzielą oryginalny `gate_draft_background.webp`, ładowany raz przed uruchomieniem menu. Tło korzysta ze zwykłego skalowania; pikselowe skalowanie obejmuje ikony i runę. Nieużywana rasterowa ramka nie jest ładowana. Zasoby i prompty: [`docs/spec/m116-gate-draft-art.md`](docs/spec/m116-gate-draft-art.md).
 - Zakres nie dodaje zależności, nie zmienia silnika i nie obejmuje ogólnego rebalansu. Commit, push i publikacja wymagają osobnego polecenia.
 
+### Animacja Hellfire Moat — M117
+
+Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został zastąpiony stale płonącą fosą wokół Wrót: lokalnie animowane płomienie o różnych fazach, rozżarzone podłoże, ograniczone iskry i przezroczyste tło. Fosa zachowuje geometrię i mechanikę aktualnych rang oraz Ascended, a animacja korzysta z czasu aktywnego runu. Kierunek techniczny to współdzielony sprite sheet ognia i ograniczona liczba segmentów w Phaser 3, bez nowych zależności. Plan nie zmienia bazowej ilustracji Wrót, Gate Draftu, audio ani innych fortyfikacji. Szczegółowy kontrakt i odbiór w ruchu: [`docs/spec/m117-hellfire-moat-animation.md`](docs/spec/m117-hellfire-moat-animation.md). M117 jest `done`: review w bieżącym zadaniu bez subagenta zakończono bez uwag, użytkownik potwierdził smoke i zamknięcie 2026-09-02. Zmianę obejmuje wydanie `v0.8.2`.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -213,4 +217,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-02.
-- Aktualny zakres obowiązywania: wydanie `v0.8.1`, obejmujące `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115 zamknięto bez zmian runtime po rezygnacji ze wskaźnika; M116 ukończono po poprawkach P2/P3, review i akceptacji końcowego smoke przez użytkownika.
+- Aktualny zakres obowiązywania: wydanie `v0.8.2` z ukończonym M117 ponad `v0.8.1`, obejmujące `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115 zamknięto bez zmian runtime po rezygnacji ze wskaźnika; M116 ukończono po poprawkach P2/P3, review i akceptacji końcowego smoke przez użytkownika.
