@@ -2,15 +2,17 @@
 
 ## Aktualny zakres
 
-- Wydanie `v0.8.0` oraz Milestone'y 0–111 są ukończone.
+- Wydanie poprawkowe `v0.8.1` obejmuje ukończone M112–M116 ponad `v0.8.0`; wersje w `package.json` i lockfile są zsynchronizowane. Użytkownik autoryzował PR, merge, usunięcie brancha roboczego oraz tag i GitHub Release.
 - M112–M114 są `done`: M112 zamknięto bez odtworzonej usterki i zmian runtime; M113–M114 ukończono na `codex/playtest-fixes`. Użytkownik zaakceptował hitbox, potwierdził smoke test końcowej wersji omijania i polecił zamknięcie oraz commit/push 2026-09-02. M115 jest `done`: użytkownik zrezygnował ze wskaźnika i polecił zamknięcie milestone’u; całą implementację wycofano. M116 jest `done`: P2/P3 poprawiono i zweryfikowano, review zakończono bez problemów blokujących; użytkownik potwierdził końcowy smoke i polecił zamknięcie, commit oraz push 2026-09-02.
-- M116: dziewięć nowych ikon `112×112`, oryginalne tło Wrót z ekranu startowego (zmiana na prośbę użytkownika), ramki i dekoracje CSS, runa SVG oraz efekty wyboru bez skalowania tekstu. Oryginalne tło menu i runa Ascension zachowane. Usunięto poszerzanie viewportu przez ukryty canvas po obrocie podczas draftu. Bazową implementację M116 zapisano w rewizji `29bc148`; końcowa korekta tła i zamknięcie milestone’u należą do tej paczki publikacyjnej na `codex/playtest-fixes`.
-- Rewizja `33ff355` jest publicznie wdrożona w Cloudflare Pages pod `https://hell-must-survive.pages.dev/`; produkcja automatycznie śledzi `main`, a preview innych branchy jest wyłączone.
+- M116: dziewięć nowych ikon `112×112`, oryginalne tło Wrót z ekranu startowego (zmiana na prośbę użytkownika), ramki i dekoracje CSS, runa SVG oraz efekty wyboru bez skalowania tekstu. Oryginalne tło menu i runa Ascension zachowane. Usunięto poszerzanie viewportu przez ukryty canvas po obrocie podczas draftu. Bazową implementację M116 zapisano w rewizji `29bc148`, a końcową korektę tła i zamknięcie w `0e255d8`.
+- Publiczny build jest dostępny pod `https://hell-must-survive.pages.dev/`; produkcja Cloudflare Pages automatycznie śledzi `main`, a preview innych branchy jest wyłączone.
 - PRD 009 dodaje świadomy przepływ `BootScene → StartScene → RunScene + HudScene`, wielowejściową planszę z pełnym sterowaniem i credits, blokadę mobile portrait, finalną oprawę monumentalnych Wrót oraz oczyszczony HUD.
 - Plansza zachowuje globalne ustawienia audio, respektuje safe area i `prefers-reduced-motion`, a restart oraz replay z wyniku nadal omijają menu.
 - Szczegóły M110–M111 przeniesiono do [`docs/archive/roadmap/prd-009-milestones-110-111.md`](docs/archive/roadmap/prd-009-milestones-110-111.md).
 
 ## Ostatnia istotna walidacja
+
+- Kandydat `v0.8.1`, 2026-09-02: po synchronizacji wersji pakietu i lockfile pełne `./scripts/verify.sh` przeszło — 83 pliki / 630 testów, oba typechecki i build; log `.playtest/m116/release-0.8.1-verify.log`. Końcowy smoke użytkownika pozostaje aktualny; kod rozgrywki i prezentacji nie zmienił się od jego akceptacji.
 
 - Zamknięcie M116, 2026-09-02: użytkownik potwierdził smoke końcowego wariantu z tłem menu oraz autoryzował commit i push na `codex/playtest-fixes`. Poniższa pełna walidacja dotyczy niezmienionego kodu końcowej wersji; przy zamknięciu aktualizowano tylko dokumentację.
 
@@ -49,7 +51,7 @@
 
 ## Następny krok
 
-Brak kolejnego zaplanowanego milestone’u po M116. Następny zakres ustalić z użytkownikiem. Commit i push zakończenia M116 na `codex/playtest-fixes` zostały autoryzowane; merge do `main` i wdrożenie produkcyjne wymagają osobnego polecenia. Wskaźnik zasięgu włączany opcjonalnie w ustawieniach pozostaje pomysłem na przyszłość poza M116.
+Brak kolejnego zaplanowanego milestone’u po M116. Następny zakres ustalić z użytkownikiem. Użytkownik autoryzował zakończenie PR do `main`, usunięcie `codex/playtest-fixes` oraz publikację tagu i GitHub Release `v0.8.1`. Wskaźnik zasięgu włączany opcjonalnie w ustawieniach pozostaje pomysłem na przyszłość poza M116.
 
 ## Handoff
 

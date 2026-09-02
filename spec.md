@@ -120,7 +120,7 @@
 
 ### Zaakceptowane poprawki po playtestach M112–M116
 
-Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M114 są ukończone i zaakceptowane po ręcznym smoke, M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika, a M116 ukończono po poprawkach review i potwierdzeniu końcowego smoke przez użytkownika. Publiczna wersja nadal odpowiada `v0.8.0`.
+Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M114 są ukończone i zaakceptowane po ręcznym smoke, M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika, a M116 ukończono po poprawkach review i potwierdzeniu końcowego smoke przez użytkownika. Wydanie poprawkowe `v0.8.1` obejmuje tę paczkę; produkcja automatycznie śledzi `main`.
 
 - M112: nowy run oraz replay zachowują sprawny ruch bez odświeżenia strony po każdym rodzaju zakończenia; pozostają bezpośrednim przejściem do gry, z dotychczasowymi zasadami seedów i globalnego audio.
 - M113: ilustracja Wrót zachowuje `300×300`; statyczny prostokątny korpus głównej bryły ma `246×228` i środek przesunięty o 12 jednostek w dół względem ilustracji. `GateGeometry` jest wspólnym źródłem kolizji, punktów napastników i odległości efektów, niezależnie od HP. Granica ataku wręcz we Wrota wynosi promień korpusu przeciwnika + 4 jednostki; dystans do Lewiatana i ataki dystansowe pozostają bez zmian. Napastnik z punktem po drugiej stronie Wrót obchodzi obrys podczas kontaktu, zachowując limit i osiem miejsc ataku.
@@ -213,4 +213,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-02.
-- Aktualny zakres obowiązywania: wydanie `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115 zamknięto bez zmian runtime po rezygnacji ze wskaźnika; M116 ukończono po poprawkach P2/P3, review i akceptacji końcowego smoke przez użytkownika.
+- Aktualny zakres obowiązywania: wydanie `v0.8.1`, obejmujące `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115 zamknięto bez zmian runtime po rezygnacji ze wskaźnika; M116 ukończono po poprawkach P2/P3, review i akceptacji końcowego smoke przez użytkownika.
