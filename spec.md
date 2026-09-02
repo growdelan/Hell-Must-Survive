@@ -120,11 +120,11 @@
 
 ### Zaakceptowane poprawki po playtestach M112–M116
 
-Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M116 pozostają planowane; do ich ukończenia wcześniejsze sekcje opisują wdrożony stan.
+Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M114 są ukończone i zaakceptowane po ręcznym smoke, a M115–M116 pozostają planowane. Publiczna wersja nadal odpowiada `v0.8.0`.
 
 - M112: nowy run oraz replay zachowują sprawny ruch bez odświeżenia strony po każdym rodzaju zakończenia; pozostają bezpośrednim przejściem do gry, z dotychczasowymi zasadami seedów i globalnego audio.
-- M113: rozmiar ilustracji Wrót pozostaje `300×300`, ale geometria kolizji ma odpowiadać materialnej sylwetce bez pustych marginesów, poświaty i płomieni. Ten sam statyczny obrys, niezależny od HP, będzie podstawą kolizji, punktów napastników i odległości efektów. Napastnicy wręcz podchodzą do powierzchni z uwzględnieniem promienia własnego korpusu i małego marginesu; ataki dystansowe łuczników i machin oraz pozostałe liczby balansu nie zmieniają się.
-- M114: przy ruchu w Wrota Lewiatan łagodnie obchodzi je bliższą stroną, zachowując stronę kontaktu i deterministyczny remis. Wspomaganie nie zwiększa prędkości, działa jednakowo dla wszystkich wejść i kończy się po puszczeniu sterowania albo odsunięciu od przeszkody; nie jest nawigacją po mapie.
+- M113: ilustracja Wrót zachowuje `300×300`; statyczny prostokątny korpus głównej bryły ma `246×228` i środek przesunięty o 12 jednostek w dół względem ilustracji. `GateGeometry` jest wspólnym źródłem kolizji, punktów napastników i odległości efektów, niezależnie od HP. Granica ataku wręcz we Wrota wynosi promień korpusu przeciwnika + 4 jednostki; dystans do Lewiatana i ataki dystansowe pozostają bez zmian. Napastnik z punktem po drugiej stronie Wrót obchodzi obrys podczas kontaktu, zachowując limit i osiem miejsc ataku.
+- M114: wspólny resolver wejścia kieruje Lewiatana stycznie do obrysu powiększonego o promień jego korpusu (42 jednostki). Składowa aktualnego wejścia wzdłuż ściany wyznacza kierunek ślizgu; nie ma sztywnego przypisania przekątnych do obrotu wokół Wrót. Przy ruchu prostopadle w ścianę wybierany jest aktualnie bliższy narożnik: np. samo „góra” od dołu po prawej prowadzi w prawo i dalej w górę. Zapamiętana strona rozstrzyga tylko niemal równą odległość (tolerancja 2 jednostek wokół środka ściany), a nie wymusza dalszej drogi ani ruchu przeciw wskazanej składowej stycznej. Pamięć strony ma 8 jednostek tolerancji ponad próg rozpoczęcia omijania. Wspomaganie nie zwiększa prędkości, działa jednakowo dla klawiatury, joysticka i gamepada oraz kończy się po puszczeniu sterowania albo odsunięciu od przeszkody; nie jest nawigacją po mapie. Ta polityka wyboru kierunku dotyczy gracza.
 - M115: stały cienki okrąg bez wypełnienia pokazuje wyłącznie zasięg podstawowego autoataku, współdzieląc jego promień `200 × aktualny modyfikator`. Nie pokazuje gwarancji zabicia, nie pulsuje i nie zmienia cooldownu ani wyboru celu.
 - M116: cały Gate Draft otrzyma oprawę zgodną ze zwykłymi kartami, w tym ilustracje w skali `112×112`, ramki, własny wariant tła i dekoracje. Tekst, wartości, layout, safe area i obsługa wejścia pozostają bez zmian. Oryginalne tło oraz wygląd menu startowego muszą pozostać niezależne od tej zmiany.
 - Zakres nie dodaje zależności, nie zmienia silnika i nie obejmuje ogólnego rebalansu. Commit, push i publikacja wymagają osobnego polecenia.
@@ -136,7 +136,7 @@ Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i wali
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
 - Lokalna telemetria obserwuje granice domeny w trybie deweloperskim, działa fail-open i nie zmienia stanu runu, RNG ani statycznego buildu produkcyjnego.
 - Prezentacja PRD 007 używa typowanego manifestu obrazów i sprite sheetów, priorytetowego kontrolera stanów oraz limitowanych puli VFX; klatki animacji nie sterują logiką ani momentem obrażeń.
-- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; pojedynczy statyczny obiekt zachowuje korpus `300×300`, a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`.
+- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; pojedynczy statyczny obiekt zachowuje korpus `246×228` z offsetem Y `+12` (M113), a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`.
 - Szczegółowa mapa scen, przepływ danych, kontrakty wewnętrzne, systemy, reguły brzegowe oraz narzędzia deweloperskie znajdują się w [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md).
 
 ## Decyzje techniczne
@@ -211,5 +211,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-01.
-- Aktualny zakres obowiązywania: wydanie `v0.8.0` obejmujące ukończone Milestone'y 0–111, w tym planszę startową PRD 009.
+- Ostatnia aktualizacja: 2026-09-02.
+- Aktualny zakres obowiązywania: wydanie `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115–M116 pozostają planowane.

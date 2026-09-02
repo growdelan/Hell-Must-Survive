@@ -3,12 +3,16 @@
 ## Aktualny zakres
 
 - Wydanie `v0.8.0` oraz Milestone'y 0–111 są ukończone.
-- Zaakceptowano plan M112–M116 po pierwszych publicznych playtestach, bez nowego PRD. M112 jest `done`: użytkownik zamknął nieodtworzone zgłoszenie, którego sam również nie zaobserwował; nie zmieniano kodu. M113–M116 (obrys Wrót, omijanie, okrąg autoataku i pixel-artowy Gate Draft) pozostają `planned` i nie zostały rozpoczęte.
+- M112–M114 są `done`: M112 zamknięto bez odtworzonej usterki i zmian runtime; M113–M114 ukończono na `codex/playtest-fixes`. Użytkownik zaakceptował hitbox, potwierdził smoke test końcowej wersji omijania i polecił zamknięcie oraz commit/push 2026-09-02. M115–M116 pozostają `planned`.
 - PRD 009 dodaje świadomy przepływ `BootScene → StartScene → RunScene + HudScene`, wielowejściową planszę z pełnym sterowaniem i credits, blokadę mobile portrait, finalną oprawę monumentalnych Wrót oraz oczyszczony HUD.
 - Plansza zachowuje globalne ustawienia audio, respektuje safe area i `prefers-reduced-motion`, a restart oraz replay z wyniku nadal omijają menu.
 - Szczegóły M110–M111 przeniesiono do [`docs/archive/roadmap/prd-009-milestones-110-111.md`](docs/archive/roadmap/prd-009-milestones-110-111.md).
 
 ## Ostatnia istotna walidacja
+
+- 2026-09-02, korekta M114: `./scripts/verify.sh` przeszedł — 83 pliki, 630 testów, oba typechecki i build. Regresje odtworzyły wymuszanie kierunku przeciw wejściu oraz wybór dalszego narożnika przez wcześniejszą pamięć strony. Po poprawce przechodzą ślizg na obu ścianach dla czterech przekątnych, zmiana kierunku w kontakcie oraz pełne obejście przy samej „górze” od dołu z prawej i lewej strony; dotychczasowe testy 30/60 kroków/s, prędkości, penetracji i puszczenia wejścia również przechodzą.
+- 2026-09-02: użytkownik potwierdził smoke test końcowej wersji i zaakceptował zamknięcie M113–M114. Review przejął użytkownik; automatycznego review ostatniej korekty nie uruchamiano. `git diff --check` bez błędów. Wcześniejsze review M113 potwierdziło zgodność `StaticBody` z obrysem i dojście ośmiu napastników.
+- Krótki smoke lokalny: plansza startowa → run, widoczna ilustracja Wrót, brak błędów i ostrzeżeń konsoli. Ciężkie/długie E2E pominięto na prośbę użytkownika; ręczny smoke został przez niego potwierdzony.
 
 - 2026-09-02: diagnoza M112 na niezmienionym kodzie `v0.8.0` — `./scripts/verify.sh` przeszedł: 82 pliki, 626 testów, oba typechecki i build; `git diff --check` bez błędów. Reprezentatywne restarty w Chromium desktop i emulowanym mobile, także po Gate Draft i Corruption, zachowały ruch klawiatury, wirtualnego gamepada oraz joysticka touch. Zgłoszonego błędu nie odtworzono; nie wprowadzono poprawki runtime.
 - 2026-09-02: niezależny reviewer powtórzył macierz Chromium desktop/mobile i sprawdził cykl scen oraz wejścia; `DECISION: APPROVED` dla ograniczonego review dowodów, bez potwierdzenia naprawy M112. Harness przyspiesza run, nie zawiera pełnej macierzy obu akcji po każdym zakończeniu ani asercji ustawień audio.
@@ -20,7 +24,7 @@
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera budowania i regresji odtworzonej podczas bieżącej walidacji.
+- Brak aktywnego blokera M113–M114 po walidacji i potwierdzeniu smoke przez użytkownika.
 - M112 zamknięto decyzją użytkownika bez potwierdzonej usterki. Próby Chromium przeszły; WebKit nie uruchomił się z powodu brakującej zgodnej wersji lokalnego silnika. Brak nowego testu na fizycznym telefonie/gamepadzie. Nowe odtwarzalne zgłoszenie wymaga ponownej diagnozy.
 - Użytkownik świadomie zaakceptował publikację bez sprzętowego smoke gamepada D-pad/drążek/A/B/Menu; zachowanie ma pokrycie automatyczne, ale nie zostało potwierdzone na fizycznym kontrolerze.
 - Użytkownik wcześniej zaakceptował wydanie bez ponownego zbiorczego pełnego runu, wspólnego smoke stref Kapłana/Egzorcysty i ponownego odsłuchu ograniczonego miksu; poszczególne rodziny mają wcześniejsze smoke i review.
@@ -28,7 +32,7 @@
 
 ## Następny krok
 
-Praca zakończona na M112. M113 jest najbliższym zaplanowanym milestone'em, ale jego implementacja wymaga kolejnego polecenia użytkownika. Autoryzowano lokalny commit dokumentacji planu i zamknięcia M112, bez pusha; wcześniejsze lokalne zmiany dokumentujące wdrożenie pozostają poza tym commitem.
+Najbliższy planowany milestone: M115 — subtelny wskaźnik zasięgu autoataku; implementacja wymaga osobnego polecenia. M113–M114 zamknięto po potwierdzeniu smoke. Użytkownik autoryzował commit i push brancha `codex/playtest-fixes`; nie obejmuje to merge do `main`. Wcześniejsze lokalne zmiany dokumentujące wdrożenie pozostają poza commitem. Nie uruchamiać automatycznie review — wykonuje je użytkownik.
 
 ## Handoff
 

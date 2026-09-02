@@ -19,7 +19,6 @@ import {
     gateDraftTextureKeys,
     gateRuntimeTextureKeys,
     gateUpgradeTextureKeys,
-    gateBodyContract,
     gateFortificationArtAssets,
     gateDamageTextureKeys,
     gabrielActionTextureKey,
@@ -42,10 +41,6 @@ import { availableUpgrades } from "../progression/Upgrades";
 import { gateUpgradeIds } from "../progression/GateUpgrades";
 
 describe("katalog rasterowej oprawy", () => {
-    it("zachowuje bazowe prostokątne body Wrót", () => {
-        expect(gateBodyContract).toEqual({ width: 300, height: 300, isCircle: false });
-    });
-
     it("kataloguje pięć bazowych stanów Wrót bez mnożenia wariantów fortyfikacji", () => {
         expect(gateDamageTextureKeys).toEqual({
             intact: "art-world-gate",

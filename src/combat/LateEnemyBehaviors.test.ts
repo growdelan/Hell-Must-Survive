@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { getGateBounds } from "./GateGeometry";
+import { enemyDefinitions, getEnemyGateAttackRange } from "./EnemyDefinitions";
 
 import {
     assignGateAttackPoints,
@@ -107,12 +109,21 @@ describe("obrona Wrót", () => {
         expect([...stableWinner.keys()]).toEqual([1]);
     });
 
-    it("pozwala atakować tylko przypisanej jednostce w zasięgu jej własnego punktu", () => {
-        const assignments = new Map([[7, { x: 150, y: 0 }], [8, { x: 0, y: 150 }]]);
+    it("wymaga kontaktu korpusu z własnym punktem Wrót, zachowując ataki dystansowe", () => {
+        const gate = getGateBounds({ x: 0, y: 0 });
+        const attackPoint = getNearestPointOnGateOutline({ x: 500, y: 0 }, gate);
+        const assignments = new Map([[7, attackPoint]]);
+        const range = getEnemyGateAttackRange("penitent");
+        const contact = { x: attackPoint.x + enemyDefinitions.penitent.collisionRadius, y: attackPoint.y };
 
-        expect(isGateAttackInRange(assignments, 7, { x: 250, y: 0 }, 108)).toBe(true);
-        expect(isGateAttackInRange(assignments, 7, { x: 0, y: 250 }, 108)).toBe(false);
-        expect(isGateAttackInRange(assignments, 9, { x: 150, y: 0 }, 108)).toBe(false);
+        expect(isGateAttackInRange(assignments, 7, { x: attackPoint.x + 108, y: attackPoint.y }, range)).toBe(false);
+        expect(isGateAttackInRange(assignments, 7, contact, range)).toBe(true);
+        expect(isGateAttackInRange(assignments, 7, { x: attackPoint.x + range + 0.1, y: attackPoint.y }, range)).toBe(false);
+        expect(isGateAttackInRange(assignments, 9, contact, range)).toBe(false);
+        expect(isGateAttackInRange(assignments, 7, { x: attackPoint.x + 500, y: attackPoint.y },
+            getEnemyGateAttackRange("longbowman"))).toBe(true);
+        expect(isGateAttackInRange(assignments, 7, { x: attackPoint.x + 220, y: attackPoint.y },
+            getEnemyGateAttackRange("siege-engine"))).toBe(true);
     });
 
     it("zgłasza progi 50% i 25% dokładnie przy ich przekroczeniu", () => {

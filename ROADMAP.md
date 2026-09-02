@@ -10,7 +10,7 @@ Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111. Sprzętowy smoke gamepa
 
 M112–M116 obejmują zaakceptowane poprawki po pierwszych publicznych playtestach, bez nowego PRD. Kolejność: M112 → M113 → M114 → M115 → M116. Bez nowych zależności, zmiany silnika, ogólnego rebalansu ani automatycznych commitów, pusha i publikacji. Każdy milestone wymaga `./scripts/verify.sh`, walidacji zachowania i review proporcjonalnego do ryzyka.
 
-Na polecenie użytkownika bieżące wykonanie kończy się na M112. M113–M116 pozostają wyłącznie planem i nie są autoryzowane do dalszej implementacji w tym zadaniu.
+Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użytkownik przejmuje ciężkie/długie E2E jako walidację ręczną oraz review bieżących poprawek; nie uruchamiać review automatycznie. M115–M116 pozostają poza zakresem.
 
 ### M112 — Działający ruch po rozpoczęciu kolejnego runu
 
@@ -25,8 +25,9 @@ Na polecenie użytkownika bieżące wykonanie kończy się na M112. M113–M116 
 
 ### M113 — Ciasny obrys Wrót i ataki wręcz przy ich powierzchni
 
-- Status: `planned`.
+- Status: `done` — implementacja i walidacja automatyczna ukończone; hitbox oraz smoke zaakceptowane przez użytkownika 2026-09-02.
 - Cel: usunąć niewidzialną przeszkodę wokół Wrót i ataki wręcz z nadmiernej odległości.
+- Implementacja: ilustracja `300×300`, korpus `246×228` przesunięty o 12 jednostek w dół; kontakt wręcz przy promieniu przeciwnika + 4 jednostki. Przydzielony punkt po drugiej stronie Wrót pozostaje osiągalny przez lokalne obejście podczas kontaktu.
 - Zakres: rozdzielenie rozmiaru grafiki i statycznej geometrii materialnej sylwetki bez przezroczystych marginesów, poświaty oraz wystających płomieni; wspólny obrys kolizji, punktów napastników i efektów liczonych od Wrót; jeden obrys niezależny od stanu uszkodzenia.
 - Zakres ataków: napastnik wręcz podchodzi do powierzchni; dystans środka uwzględnia promień jego kolizji i mały margines kontaktu zamiast dotychczasowego zasięgu 108 jednostek. Łucznicy i machiny zachowują ataki dystansowe.
 - Poza zakresem: zmniejszenie ilustracji, zmiany HP, obrażeń, cooldownów i limitów napastników oraz dodatkowe strojenie balansu.
@@ -36,9 +37,9 @@ Na polecenie użytkownika bieżące wykonanie kończy się na M112. M113–M116 
 
 ### M114 — Łagodne omijanie Wrót
 
-- Status: `planned`.
+- Status: `done` — omijanie zgodne z aktualnym wejściem i bliższym narożnikiem; smoke oraz zamknięcie zaakceptowane przez użytkownika 2026-09-02. Końcowy odbiór przejął użytkownik, bez automatycznego review korekty.
 - Cel: utrzymywanie kierunku ruchu nie blokuje Lewiatana na Wrotach.
-- Zakres: przy ruchu w przeszkodę kierowanie wzdłuż obrysu ku bliższej drodze obejścia; stałe rozstrzygnięcie remisu i utrzymywanie strony podczas kontaktu; wspólna polityka klawiatury, joysticka i gamepada.
+- Zakres: ślizg wzdłuż ściany zgodny z aktualnym wejściem; przy ruchu prostopadłym wybór bliższego narożnika z bieżącego położenia. Pamięć rozstrzyga niemal remis, ale nie wymusza dalszego narożnika. Bez stałej mapy przekątnych; wspólna polityka klawiatury, joysticka i gamepada.
 - Poza zakresem: nawigacja po całej mapie, przyspieszanie postaci, omijanie innych typów przeszkód.
 - Akceptacja: jeden kierunek prosto na Wrota pozwala stopniowo je obejść; narożnik nie zatrzymuje ruchu; brak drgań, przenikania i ruchu po puszczeniu sterowania; wspomaganie kończy się po odsunięciu od Wrót.
 - Walidacja: testy rozstrzygania ruchu oraz smoke podejść prostych i skośnych, uwzględniający puszczenie wejścia.

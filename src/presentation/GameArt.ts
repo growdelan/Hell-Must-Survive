@@ -145,7 +145,7 @@ export const gateRuntimeTextureKeys = {
     brandOfRuinMark: "art-gate-runtime-brand-of-ruin-mark",
 } as const;
 
-export const gateBodyContract = Object.freeze({ width: 300, height: 300, isCircle: false });
+export { gateBodyContract } from "../combat/GateGeometry";
 
 export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
     gluttony: worldTextureKeys.gluttonyAwakens,
