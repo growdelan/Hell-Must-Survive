@@ -10,7 +10,7 @@ Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111. Sprzętowy smoke gamepa
 
 M112–M116 obejmują zaakceptowane poprawki po pierwszych publicznych playtestach, bez nowego PRD. Kolejność: M112 → M113 → M114 → M115 → M116. Bez nowych zależności, zmiany silnika, ogólnego rebalansu ani automatycznych commitów, pusha i publikacji. Każdy milestone wymaga `./scripts/verify.sh`, walidacji zachowania i review proporcjonalnego do ryzyka.
 
-Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użytkownik przejmuje ciężkie/długie E2E jako walidację ręczną oraz review bieżących poprawek; nie uruchamiać review automatycznie. M115–M116 pozostają poza zakresem.
+Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użytkownik przejmuje ciężkie/długie E2E jako walidację ręczną oraz review bieżących poprawek; nie uruchamiać review automatycznie. M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika; M116 pozostaje planowany.
 
 ### M112 — Działający ruch po rozpoczęciu kolejnego runu
 
@@ -47,13 +47,10 @@ Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użyt
 
 ### M115 — Stały, subtelny wskaźnik zasięgu autoataku
 
-- Status: `planned`.
-- Cel: pokazać dystans podstawowego autoataku bez sugerowania gwarantowanego zabicia.
-- Zakres: cienki okrąg bez wypełnienia, wyśrodkowany na Lewiatanie, pod jednostkami; promień współdzielony z wyborem celu — bazowe 200 jednostek z aktualnymi modyfikatorami.
-- Poza zakresem: zmiana cooldownu, wyboru pojedynczego celu, dodatkowe okręgi umiejętności, pulsowanie i panel ustawień.
-- Akceptacja: granica odpowiada rzeczywistemu zasięgowi, aktualizuje się po zmianie modyfikatorów i pozostaje czytelna na arenie oraz Corruption.
-- Walidacja: istniejące testy wyboru celu, uzupełniane tylko o wartościową brakującą regresję; smoke desktop/mobile i kolejnego runu.
-- Ryzyka i zależności: brak zależności; nie zasłaniać walki ani mylić zasięgu z gwarancją trafienia w danym momencie.
+- Status: `done` — zamknięty decyzją użytkownika 2026-09-02 po rezygnacji z okręgu; cała implementacja została wycofana.
+- Wynik: gra zachowuje dotychczasowy autoatak bez widocznego wskaźnika zasięgu i bez zmian runtime z M115.
+- Walidacja wycofania: `RunScene.ts` identyczny z rewizją `1a5e085` sprzed M115; `git diff --check` bez błędów. Użytkownik potwierdził smoke test i zamknięcie 2026-09-02.
+- Pomysł na przyszłość: opcjonalny wskaźnik włączany w ustawieniach, domyślnie wyłączony; nie jest zatwierdzonym zakresem implementacji ani częścią M116.
 
 ### M116 — Spójna pixel-artowa oprawa całego Gate Draftu
 
