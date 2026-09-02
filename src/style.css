@@ -248,6 +248,7 @@ body.gate-draft-active canvas {
 
 body.start-screen-active {
     padding: 0;
+    touch-action: pan-y;
 }
 
 body.start-screen-active canvas {
@@ -671,7 +672,7 @@ body.start-screen-active .music-control {
     }
 
     .start-screen__actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr;
         gap: 7px;
         margin-bottom: 0;
         padding: 8px;
@@ -905,6 +906,170 @@ body.start-screen-active .music-control {
     body.start-screen-active .music-control__hint {
         margin-top: 4px;
         font-size: 8px;
+    }
+}
+
+.start-screen [hidden] {
+    display: none;
+}
+
+.start-screen__credits--info {
+    padding-bottom: max(76px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 64px));
+}
+
+.start-screen__credits-panel.start-screen__info-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(720px, 100%);
+    max-height: 100%;
+    min-height: 0;
+    padding: 24px;
+    text-align: left;
+}
+
+.start-screen__info-panel > .start-screen__eyebrow {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.start-screen__info-panel h2 {
+    flex-shrink: 0;
+    margin: 0;
+    font-size: 34px;
+}
+
+.start-screen__info-content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 3px 8px 3px 3px;
+    color: #e2d3d6;
+    font-size: 16px;
+    line-height: 1.5;
+    scrollbar-width: thin;
+    scrollbar-color: #a46c4b #190e16;
+}
+
+.start-screen__info-content:focus-visible {
+    outline: 1px solid #ffd078;
+    outline-offset: 1px;
+}
+
+.start-screen__info-content h3 {
+    margin: 0 0 14px;
+    color: #ffd68a;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 23px;
+    line-height: 1.2;
+}
+
+.start-screen__info-content p {
+    margin: 0 0 14px;
+}
+
+.start-screen__info-content p:last-child {
+    margin-bottom: 0;
+}
+
+.start-screen__slide-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    flex-shrink: 0;
+    gap: 16px;
+}
+
+.start-screen__slide-controls .start-screen__button {
+    min-height: 42px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+}
+
+.start-screen__slide-controls .start-screen__button:disabled {
+    opacity: 0.4;
+    transform: none;
+    outline: none;
+    box-shadow: none;
+    filter: none;
+}
+
+.start-screen__slide-counter {
+    color: #ffd68a;
+    font-variant-numeric: tabular-nums;
+}
+
+.start-screen__info-panel .start-screen__button--return {
+    flex-shrink: 0;
+    align-self: center;
+}
+
+body.start-screen-active:has(.start-screen__credits--info) .music-control__panel {
+    top: auto;
+    right: max(10px, var(--safe-area-right, env(safe-area-inset-right, 0)));
+    bottom: max(64px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 54px));
+    transform: none;
+}
+
+body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits--info {
+    padding-right: max(310px, calc(var(--safe-area-right, env(safe-area-inset-right, 0)) + 290px));
+}
+
+@media (max-width: 640px), (orientation: portrait) and (max-width: 900px) {
+    .start-screen__credits-panel.start-screen__info-panel {
+        gap: 10px;
+        padding: 16px;
+    }
+
+    .start-screen__info-panel h2 {
+        font-size: 28px;
+    }
+
+    .start-screen__info-content {
+        font-size: 14px;
+    }
+
+    .start-screen__info-content h3 {
+        font-size: 20px;
+    }
+
+    .start-screen__slide-controls {
+        gap: 8px;
+    }
+
+    .start-screen__slide-controls .start-screen__button {
+        font-size: 10px;
+    }
+
+    body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits--info {
+        padding-right: max(18px, var(--safe-area-right, env(safe-area-inset-right, 0)));
+        padding-bottom: max(300px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 288px));
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .start-screen__credits-panel.start-screen__info-panel {
+        gap: 8px;
+        padding: 12px 18px;
+    }
+
+    .start-screen__info-panel h2 {
+        font-size: 26px;
+    }
+
+    .start-screen__info-content {
+        font-size: 14px;
+    }
+
+    .start-screen__info-content h3 {
+        font-size: 20px;
+        margin-bottom: 10px;
+    }
+
+    body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits--info {
+        padding-right: max(310px, calc(var(--safe-area-right, env(safe-area-inset-right, 0)) + 290px));
+        padding-bottom: max(76px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 64px));
     }
 }
 

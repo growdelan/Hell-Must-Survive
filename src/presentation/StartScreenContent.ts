@@ -1,0 +1,39 @@
+export const howToPlaySlides = [
+    {
+        title: "Broń Wrót i Lewiatana",
+        paragraphs: [
+            "Sterujesz ruchem Lewiatana — ataki wykonują się automatycznie. Pilnuj jego życia i życia Wrót: utrata któregokolwiek kończy run. Pokonaj Sir Gabriela, by zwyciężyć.",
+            "Na Wrota: Pokutnicy i Machiny oblężnicze. Pokutnik zaatakuje cię, gdy podejdziesz blisko; machina zawsze celuje we Wrota, lecz jej uderzenie może zranić też ciebie w pobliżu.",
+            "Na Lewiatana: Krzyżowcy, Templariusze, Kapłani, Egzorcyści i Paladyni.",
+            "Łucznicy: ostrzeliwują Lewiatana, gdy jest w pobliżu; gdy się oddalisz, obierają za cel Wrota.",
+        ],
+    },
+    {
+        title: "Zbieraj dusze, rozwijaj umiejętności",
+        paragraphs: [
+            "Zbieraj dusze pozostawione przez pokonanych wrogów. Wypełnienie paska dusz daje nowy poziom: gra się zatrzymuje, a ty wybierasz jedną z maksymalnie trzech kart umiejętności.",
+            "Rozwijaj ścieżki Gluttony, Abyss i Hellspawn: zdobywaj nowe moce, podnoś ich rangi i łącz ścieżki w hybrydy. Kolejne wybory kształtują twój build Lewiatana.",
+        ],
+    },
+    {
+        title: "Corruption: przejmij arenę",
+        paragraphs: [
+            "Pokonani wrogowie pozostawiają Corruption, które pokrywa arenę i otwiera osobną drogę rozwoju.",
+            "Przy 5% pokrycia wybierz jedną specjalizację: Crimson Dominion, Abyssal Dominion albo Infernal Brood. Przy 20%, 40% i 70% jej kolejne moce odblokowują się automatycznie.",
+            "Ten rozwój jest niezależny od dusz. Samo pokrycie areny nie kończy runu zwycięstwem.",
+        ],
+    },
+    {
+        title: "Wzmacniaj Wrota",
+        paragraphs: [
+            "Przy 3:00, 6:00, 9:00 i 12:00 gra zatrzymuje się na Gate Draft: wybierasz jedną z trzech kart fortyfikacji.",
+            "Odblokuj nową fortyfikację albo podnieś rangę posiadanej, maksymalnie do III. Rozwój Wrót jest niezależny od umiejętności Lewiatana i nie kosztuje dusz.",
+            "Pierwsze osiągnięcie 90% Corruption trwale nadaje obecnym i później zdobytym fortyfikacjom efekty Ascended.",
+        ],
+    },
+] as const;
+
+export const aboutGameParagraphs = [
+    "Ludzkość zaatakowała piekło. Jej krucjata wkroczyła na infernalną arenę, by zniszczyć Wrota Piekła. Tym razem to piekło musi przetrwać.",
+    "Hell Must Survive to gra akcji typu survivors-like z obroną Wrót. Wcielasz się w Lewiatana, walczysz z narastającymi falami ludzi i budujesz swoją potęgę przez umiejętności, Corruption oraz fortyfikacje. Sterujesz ruchem, a ataki wykonują się automatycznie. Przetrwaj około 15-minutowy run i pokonaj Sir Gabriela, chroniąc własne życie oraz Wrota.",
+] as const;

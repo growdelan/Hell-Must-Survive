@@ -23,6 +23,8 @@ npm run dev
 
 Gra działa na desktopie i mobile web w orientacji landscape.
 
+Ekran startowy ma pionowe menu: `START`, `JAK GRAĆ`, `O GRZE`, `TWÓRCY`. Poradnik obejmuje cztery slajdy o przeciwnikach i rozwoju; można zmieniać je przyciskami, strzałkami lewo/prawo, gamepadem lub poziomym gestem na telefonie. Oba panele informacyjne są dostępne także w portrait. `POWRÓT`, Esc lub B gamepada wracają do menu.
+
 Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje ignorowany przez Git artefakt w `.playtest/balance-runs/`. Scenariusze automatyczne i build produkcyjny nie zapisują telemetrii.
 
 ## Sterowanie

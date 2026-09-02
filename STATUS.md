@@ -2,16 +2,15 @@
 
 ## Aktualny zakres
 
-- Brak aktywnych lub zaplanowanych milestone’ów. M112–M117 są `done`: poprawiono obrys i omijanie Wrót, oprawę Gate Draftu oraz animację Hellfire Moat. M112 zamknięto bez odtworzenia usterki i zmian runtime; M115 wycofano na prośbę użytkownika.
-- Wydanie `v0.8.2` opublikowano 2026-09-02: `main`, commit `cd4425b` (merge PR #10), tag `v0.8.2`, wersja pakietu i lockfile `0.8.2`. [GitHub Release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.2) potwierdzono podczas resume. Publikacja nie jest już oczekującym krokiem.
+- M118 jest `done` w zakresie wydania `v0.8.3`: zakładki „Jak grać” (cztery slajdy) i „O grze” na planszy startowej. Zakres, treści i odbiór zapisano w [kontrakcie M118](docs/spec/m118-start-screen-info.md). Implementacja, walidacja i review w bieżącym zadaniu bez subagenta są zakończone; brak problemów blokujących. Użytkownik potwierdził smoke i zamknięcie 2026-09-02 oraz autoryzował commit, push, PR, merge, usunięcie brancha i publikację tagu/Release.
+- Wersja pakietu i lockfile: `0.8.3`. Wydanie obejmuje M118 ponad `v0.8.2`; źródłem stanu publikacji jest [GitHub Release v0.8.3](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.3).
 - Publiczny adres gry: [Cloudflare Pages](https://hell-must-survive.pages.dev/). Produkcja automatycznie śledzi `main`; preview innych branchy i Cloudflare Access pozostają wyłączone. Bieżący resume nie obejmował ponownego smoke wdrożenia.
 
 ## Ostatnia istotna walidacja
 
-- Kompakcja dokumentacji, 2026-09-02: `./scripts/verify.sh` przeszedł — 84 pliki / 631 testów, oba typechecki i build; zachowane ostrzeżenie o wielkości chunka. Sprawdzono 23 lokalne linki w zmienionych dokumentach, `git diff --check` i limity kontekstu — bez błędów. Kod i zachowanie gry bez zmian.
-
-- M117 / kandydat `v0.8.2`, 2026-09-02: `./scripts/verify.sh` przeszedł — 84 pliki / 631 testów, oba typechecki i build. Smoke Chromium desktop/mobile objął rangi, Ascended, pauzy, uszkodzenia i trzy restarty/replay, bez błędów i narastania obiektów; showcase przeszedł.
-- Chrome/Metal M1: fosa i maska osiągnęły 60 FPS desktop/emulowane mobile w scenariuszu końcówki. Review w bieżącym zadaniu bez subagenta bez uwag; użytkownik zaakceptował smoke i zamknięcie 2026-09-02. Nagranie 12 s oraz logi w `.playtest/m117/`, walidacja wydania w `release-0.8.2-verify.log`; warunki i ograniczenia w kontrakcie M117.
+- M118, 2026-09-02: `./scripts/verify.sh` przeszedł — 84 pliki / 633 testy, oba typechecki i build; zachowane ostrzeżenie Vite o wielkości chunka. Walidacja kandydata wydania: `.playtest/m118/release-0.8.3-verify.log`; walidacja implementacji: `.playtest/m118/verify.log`.
+- Smoke Chromium: desktop `1280×720`, mobile landscape `844×390`, portrait `360×640`, również z emulowanym safe area. Potwierdzono pionowe menu, cztery slajdy i ich granice/reset, powrót, blokadę startu w panelach i portrait, świadomy start po obrocie, swipe i pionowy scroll, Tab/Shift+Tab z rozwiniętym audio oraz regulację głośności bez zmiany slajdu. Emulowany gamepad: D-pad, drążek, A/B i przytrzymanie. Brak błędów konsoli; zrzuty oceniono wizualnie. Dowody: `.playtest/m118/smoke.mjs`, `smoke.log` i PNG w tym samym katalogu.
+- Review względem `HEAD` bez subagenta: dwa wykryte problemy (ukośny drążek pomijający pozycję menu i zbyt małe pole tekstu przy audio w `640×360`) poprawiono. Regresja jednostkowa oraz `.playtest/m118/review-smoke.mjs` / `review-smoke.log` potwierdzają naprawy, przewijanie gamepadem i układ z audio w `640×360`, `844×390`, `360×640`. Ponowne read-only review: brak problemów blokujących. `git diff --check`, 55 lokalnych linków i limity kontekstu — PASS.
 
 ## Aktywne ryzyka i blokery
 
@@ -23,12 +22,13 @@
 
 ## Następny krok
 
-Ustalić z użytkownikiem kolejny zakres po M117. Opcjonalny wskaźnik zasięgu pozostaje pomysłem poza aktywnym planem.
+Ustalić kolejny zakres po M118. Opcjonalny wskaźnik zasięgu pozostaje pomysłem poza aktywnym planem.
 
 ## Handoff
 
 - [ROADMAP.md](ROADMAP.md) — aktywny plan i indeks zakończonych prac.
 - [spec.md](spec.md) — aktualne kontrakty, decyzje i indeks dokumentów szczegółowych.
+- [Kontrakt M118](docs/spec/m118-start-screen-info.md) — kontrakt i treść zakładek „Jak grać” oraz „O grze”.
 - [Kontrakt M117](docs/spec/m117-hellfire-moat-animation.md) — animowana fosa, walidacja i ograniczenia.
 - [Oprawa M116](docs/spec/m116-gate-draft-art.md) — zasoby i decyzje Gate Draftu.
 - [Architektura bazowa](docs/spec/system-architecture.md) — mapa systemu.

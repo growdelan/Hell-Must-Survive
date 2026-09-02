@@ -3,22 +3,26 @@ import Phaser from "phaser";
 import { shouldPauseForPortrait, type MobileDeviceSignals } from "../playtest/MobileOrientation";
 import { StartScreenOverlay } from "../presentation/StartScreenOverlay";
 import {
-    closeStartScreenCredits,
+    closeStartScreenPanel,
     createStartScreenState,
     moveStartScreenSelection,
-    openStartScreenCredits,
+    moveStartScreenSlide,
+    openStartScreenPanel,
     reconcileStartScreenOrientation,
     requestRunStart,
     resolveStartScreenGamepadEdges,
     selectStartScreenAction,
     type StartScreenAction,
     type StartScreenGamepadState,
+    type StartScreenPanel,
     type StartScreenState,
 } from "../presentation/StartScreenPolicy";
 
 const releasedGamepadState: StartScreenGamepadState = {
     previous: false,
     next: false,
+    slidePrevious: false,
+    slideNext: false,
     confirm: false,
     back: false,
 };
@@ -43,13 +47,14 @@ export class StartScene extends Phaser.Scene {
         }
         this.overlay = new StartScreenOverlay(
             gameElement,
-            this.handleStart,
-            this.handleCredits,
+            this.handleAction,
             this.handleReturn,
             this.handleSelectionChanged,
+            this.handleSlide,
         );
         this.overlay.render(this.state);
         window.addEventListener("keydown", this.handleKeyDown);
+        window.addEventListener("keydown", this.handleFocusNavigation, true);
         window.addEventListener("resize", this.handleOrientationChange);
         window.addEventListener("orientationchange", this.handleOrientationChange);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
@@ -64,22 +69,22 @@ export class StartScene extends Phaser.Scene {
         const current: StartScreenGamepadState = gamepad === null || gamepad === undefined
             ? releasedGamepadState
             : {
-                previous: gamepad.up || gamepad.left
-                    || gamepad.leftStick.y < -gamepadNavigationThreshold
-                    || gamepad.leftStick.x < -gamepadNavigationThreshold,
-                next: gamepad.down || gamepad.right
-                    || gamepad.leftStick.y > gamepadNavigationThreshold
-                    || gamepad.leftStick.x > gamepadNavigationThreshold,
+                previous: gamepad.up || gamepad.leftStick.y < -gamepadNavigationThreshold,
+                next: gamepad.down || gamepad.leftStick.y > gamepadNavigationThreshold,
+                slidePrevious: gamepad.left || gamepad.leftStick.x < -gamepadNavigationThreshold,
+                slideNext: gamepad.right || gamepad.leftStick.x > gamepadNavigationThreshold,
                 confirm: gamepad.A,
                 back: gamepad.B,
             };
-        const edges = resolveStartScreenGamepadEdges(this.gamepadState, current);
+        const edges = resolveStartScreenGamepadEdges(this.gamepadState, current, this.state.view);
         this.gamepadState = edges.state;
         if (edges.back) {
-            this.closeCredits();
+            this.closePanel();
             return;
         }
-        if (edges.move !== undefined) {
+        if (edges.slide !== undefined) {
+            this.handleSlide(edges.slide);
+        } else if (edges.move !== undefined) {
             this.moveSelection(edges.move);
         }
         if (edges.confirm) {
@@ -88,6 +93,10 @@ export class StartScene extends Phaser.Scene {
     }
 
     private moveSelection(direction: -1 | 1): void {
+        if (this.state.view !== "main") {
+            if (this.state.view !== "exiting") this.overlay?.movePanelSelection(direction);
+            return;
+        }
         this.state = moveStartScreenSelection(this.state, direction);
         this.overlay?.render(this.state);
         if (this.state.view === "main") {
@@ -96,28 +105,24 @@ export class StartScene extends Phaser.Scene {
     }
 
     private activateSelectedAction(): void {
-        if (this.state.view === "credits") {
-            this.closeCredits();
-        } else if (this.state.selectedAction === "credits") {
-            this.openCredits();
-        } else {
-            this.startRun();
+        if (this.state.view === "main") {
+            this.handleAction(this.state.selectedAction);
+        } else if (this.state.view !== "exiting") {
+            this.overlay?.activatePanelSelection();
         }
     }
 
-    private openCredits(): void {
-        this.state = openStartScreenCredits(this.state);
+    private openPanel(panel: StartScreenPanel): void {
+        this.state = openStartScreenPanel(this.state, panel);
         this.overlay?.render(this.state);
-        if (this.state.view === "credits") {
-            this.overlay?.focusReturn();
-        }
+        if (this.state.view === panel) this.overlay?.focusReturn();
     }
 
-    private closeCredits(): void {
+    private closePanel(): void {
         const previousView = this.state.view;
-        this.state = closeStartScreenCredits(this.state);
+        this.state = closeStartScreenPanel(this.state);
         this.overlay?.render(this.state);
-        if (previousView === "credits" && this.state.view === "main") {
+        if (previousView !== "main" && this.state.view === "main") {
             this.overlay?.focusSelected(this.state.selectedAction);
         }
     }
@@ -137,33 +142,50 @@ export class StartScene extends Phaser.Scene {
         return shouldPauseForPortrait(getMobileDeviceSignals(), window.innerWidth, window.innerHeight);
     }
 
-    private readonly handleStart = (): void => this.startRun();
-    private readonly handleCredits = (): void => this.openCredits();
-    private readonly handleReturn = (): void => this.closeCredits();
+    private readonly handleAction = (action: StartScreenAction): void => {
+        if (action === "start") this.startRun();
+        else this.openPanel(action);
+    };
+    private readonly handleReturn = (): void => this.closePanel();
+    private readonly handleSlide = (direction: -1 | 1): void => {
+        this.state = moveStartScreenSlide(this.state, direction);
+        this.overlay?.render(this.state);
+    };
     private readonly handleSelectionChanged = (action: StartScreenAction): void => {
         this.state = selectStartScreenAction(this.state, action);
         this.overlay?.render(this.state);
+    };
+    private readonly handleFocusNavigation = (event: KeyboardEvent): void => {
+        // Panel audio zatrzymuje propagację klawiszy; Tab musi obejmować oba panele.
+        if (event.key === "Tab" && this.state.view !== "main" && this.state.view !== "exiting") {
+            this.overlay?.cyclePanelFocus(event);
+        }
     };
     private readonly handleKeyDown = (event: KeyboardEvent): void => {
         if (event.repeat || this.state.view === "exiting") {
             return;
         }
         const target = event.target;
-        if (target instanceof Element && target.closest(".music-control") !== null) {
-            return;
-        }
+        const panelActive = this.state.view !== "main";
         if (event.key === "Escape") {
-            if (this.state.view === "credits") {
+            if (panelActive) {
                 event.preventDefault();
-                this.closeCredits();
+                this.closePanel();
             }
             return;
         }
-        const previous = event.key === "ArrowUp" || event.key === "ArrowLeft";
-        const next = event.key === "ArrowDown" || event.key === "ArrowRight";
-        if (previous || next) {
+        if (target instanceof Element && target.closest(".music-control") !== null) return;
+        const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
+        const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+        if (horizontal && this.state.view === "how-to") {
             event.preventDefault();
-            this.moveSelection(previous ? -1 : 1);
+            this.handleSlide(event.key === "ArrowLeft" ? -1 : 1);
+            return;
+        }
+        if (vertical && target instanceof Element && target.closest(".start-screen__info-content") !== null) return;
+        if (vertical || (horizontal && this.state.view === "main")) {
+            event.preventDefault();
+            this.moveSelection(event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1);
             return;
         }
         if ((event.key === "Enter" || event.key === " ")
@@ -179,6 +201,7 @@ export class StartScene extends Phaser.Scene {
 
     private cleanup(): void {
         window.removeEventListener("keydown", this.handleKeyDown);
+        window.removeEventListener("keydown", this.handleFocusNavigation, true);
         window.removeEventListener("resize", this.handleOrientationChange);
         window.removeEventListener("orientationchange", this.handleOrientationChange);
         this.overlay?.destroy();

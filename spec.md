@@ -2,9 +2,9 @@
 
 ## Cel
 
-- Problem: wydany build ma kompletną pętlę survivors-like i pełną oprawę runu, lecz po załadowaniu strony natychmiast tworzy run bez przedstawienia tytułu, sterowania ani twórcy gry.
+- Problem: wydany build ma kompletną pętlę survivors-like i planszę startową ze sterowaniem oraz twórcą, lecz przed runem nie wyjaśnia celów przeciwników, sposobów rozwoju ani fabularnego motywu ludzkiej inwazji na piekło.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
+- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową z krótkim poradnikiem i opisem gry, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
 - Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
 
 ## Zakres funkcjonalny
@@ -133,6 +133,13 @@ Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i wali
 
 Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został zastąpiony stale płonącą fosą wokół Wrót: lokalnie animowane płomienie o różnych fazach, rozżarzone podłoże, ograniczone iskry i przezroczyste tło. Fosa zachowuje geometrię i mechanikę aktualnych rang oraz Ascended, a animacja korzysta z czasu aktywnego runu. Kierunek techniczny to współdzielony sprite sheet ognia i ograniczona liczba segmentów w Phaser 3, bez nowych zależności. Plan nie zmienia bazowej ilustracji Wrót, Gate Draftu, audio ani innych fortyfikacji. Szczegółowy kontrakt i odbiór w ruchu: [`docs/spec/m117-hellfire-moat-animation.md`](docs/spec/m117-hellfire-moat-animation.md). M117 jest `done`: review w bieżącym zadaniu bez subagenta zakończono bez uwag, użytkownik potwierdził smoke i zamknięcie 2026-09-02. Zmianę obejmuje wydanie `v0.8.2`.
 
+### Zakładki „Jak grać” i „O grze” — M118
+
+- Na polecenie użytkownika z 2026-09-02 plansza startowa została rozszerzona o dwie pozycje `JAK GRAĆ` i `O GRZE`, umieszczone pionowo pod `START`, a nad `TWÓRCY`. Kolejność od góry we wszystkich układach: `START` → `JAK GRAĆ` → `O GRZE` → `TWÓRCY`.
+- „Jak grać” obejmuje dokładnie cztery ręcznie przesuwane slajdy z licznikiem `1/4`–`4/4`: cele przeciwników i obrona, rozwój umiejętności dzięki duszom, Corruption oraz rozwój Wrót. Opis priorytetów uwzględnia warunkową zmianę celu Pokutników i Łuczników.
+- „O grze” opisuje survivors-like o Lewiatanie broniącym Wrót Piekła przed inwazją ludzkości. Oba panele pozostają dostępne także w portrait i blokują start do czasu powrotu do menu.
+- Treść, nawigację i granice przyrostu określa [kontrakt M118](docs/spec/m118-start-screen-info.md). Jest to rozszerzenie kontraktu PRD 009 w zakresie wydania `v0.8.3`; walidację, review i akceptację użytkownika odnotowano w `STATUS.md`.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -159,6 +166,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - M108 dekoduje krótkie OGG przez istniejący `AudioContext`, bez nowej zależności runtime; niezależny gain SFX obejmuje próbki i syntezę awaryjną, a muzyka zachowuje własny `HTMLAudioElement` i ustawienia.
 - PRD 008 dodaje cztery rastry `256×256` do obecnego bazowego `gate.png` zamiast mnożyć warianty przez kombinacje fortyfikacji; podmiana tekstury pozostaje oddzielona od fizyki, stanu domenowego i warstw VFX.
 - PRD 009 używa `StartScene` z pełnoekranową warstwą DOM, aby zachować czytelność `100dvh` i safe area również w portrait; ponownie wykorzystuje istniejące tło Gate Draft, animuje je lekkim CSS i nie dodaje zależności runtime ani nowego rastra.
+- M118 rozszerza tę samą warstwę DOM i politykę wejścia o panele informacyjne oraz indeks slajdu; treści są statyczne, bez tworzenia runu, zapisu postępu, nowych scen Phaser ani zależności.
 - Statyczny build `dist/` jest publicznie hostowany w Cloudflare Pages pod `hell-must-survive.pages.dev`; push do `main` uruchamia produkcyjny build `npm run build`, natomiast automatyczne preview innych branchy pozostaje wyłączone. Cloudflare Access nie jest obecnie skonfigurowany.
 
 ## Dokumenty szczegółowe
@@ -175,6 +183,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakt animacji, VFX i audio PRD 007: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md)
 - Kontrakt wizualnych stanów uszkodzenia Wrót PRD 008: [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md)
 - Kontrakt planszy startowej PRD 009: [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md)
+- Kontrakt zakładek „Jak grać” i „O grze” M118: [`docs/spec/m118-start-screen-info.md`](docs/spec/m118-start-screen-info.md)
 - Architektura, przepływ danych i kontrakty wewnętrzne: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
@@ -218,3 +227,4 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-02.
 - Aktualny zakres obowiązywania: wydanie `v0.8.2` z ukończonym M117 ponad `v0.8.1`, obejmujące `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115 zamknięto bez zmian runtime po rezygnacji ze wskaźnika; M116 ukończono po poprawkach P2/P3, review i akceptacji końcowego smoke przez użytkownika.
+- Przyrost `v0.8.3`: M118 (`done`) — zakładki „Jak grać” i „O grze”; użytkownik potwierdził smoke, zamknięcie i pełną publikację 2026-09-02.

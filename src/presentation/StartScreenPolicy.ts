@@ -1,12 +1,16 @@
-export const startScreenActions = ["start", "credits"] as const;
+import { howToPlaySlides } from "./StartScreenContent";
+
+export const startScreenActions = ["start", "how-to", "about", "credits"] as const;
 
 export type StartScreenAction = typeof startScreenActions[number];
-export type StartScreenView = "main" | "credits" | "exiting";
+export type StartScreenPanel = Exclude<StartScreenAction, "start">;
+export type StartScreenView = "main" | StartScreenPanel | "exiting";
 
 export interface StartScreenState {
     readonly view: StartScreenView;
     readonly selectedAction: StartScreenAction;
     readonly portraitBlocked: boolean;
+    readonly helpSlide: number;
 }
 
 export interface StartRequestResult {
@@ -17,6 +21,8 @@ export interface StartRequestResult {
 export interface StartScreenGamepadState {
     readonly previous: boolean;
     readonly next: boolean;
+    readonly slidePrevious: boolean;
+    readonly slideNext: boolean;
     readonly confirm: boolean;
     readonly back: boolean;
 }
@@ -24,6 +30,7 @@ export interface StartScreenGamepadState {
 export interface StartScreenGamepadEdges {
     readonly state: StartScreenGamepadState;
     readonly move?: -1 | 1;
+    readonly slide?: -1 | 1;
     readonly confirm: boolean;
     readonly back: boolean;
 }
@@ -33,6 +40,7 @@ export function createStartScreenState(): StartScreenState {
         view: "main",
         selectedAction: "start",
         portraitBlocked: false,
+        helpSlide: 0,
     };
 }
 
@@ -52,15 +60,21 @@ export function moveStartScreenSelection(state: StartScreenState, direction: -1 
     return { ...state, selectedAction: startScreenActions[nextIndex]! };
 }
 
-export function openStartScreenCredits(state: StartScreenState): StartScreenState {
+export function openStartScreenPanel(state: StartScreenState, panel: StartScreenPanel): StartScreenState {
     return state.view === "main"
-        ? { ...state, view: "credits", selectedAction: "credits" }
+        ? { ...state, view: panel, selectedAction: panel, helpSlide: 0 }
         : state;
 }
 
-export function closeStartScreenCredits(state: StartScreenState): StartScreenState {
-    return state.view === "credits"
-        ? { ...state, view: "main", selectedAction: "credits" }
+export function closeStartScreenPanel(state: StartScreenState): StartScreenState {
+    return state.view !== "main" && state.view !== "exiting"
+        ? { ...state, view: "main", selectedAction: state.view }
+        : state;
+}
+
+export function moveStartScreenSlide(state: StartScreenState, direction: -1 | 1): StartScreenState {
+    return state.view === "how-to"
+        ? { ...state, helpSlide: Math.max(0, Math.min(howToPlaySlides.length - 1, state.helpSlide + direction)) }
         : state;
 }
 
@@ -92,6 +106,7 @@ export function reconcileStartScreenOrientation(
 export function resolveStartScreenGamepadEdges(
     previous: StartScreenGamepadState | undefined,
     current: StartScreenGamepadState,
+    view: StartScreenView = "main",
 ): StartScreenGamepadEdges {
     if (previous === undefined) {
         return {
@@ -100,11 +115,18 @@ export function resolveStartScreenGamepadEdges(
             back: false,
         };
     }
-    const previousPressed = current.previous && !previous.previous;
-    const nextPressed = current.next && !previous.next;
+    const mainMenu = view === "main";
+    // W menu obie osie oznaczają ten sam ruch, również gdy próg przekroczą w różnych klatkach.
+    const previousPressed = (current.previous || (mainMenu && current.slidePrevious))
+        && !(previous.previous || (mainMenu && previous.slidePrevious));
+    const nextPressed = (current.next || (mainMenu && current.slideNext))
+        && !(previous.next || (mainMenu && previous.slideNext));
+    const slidePreviousPressed = view === "how-to" && current.slidePrevious && !previous.slidePrevious;
+    const slideNextPressed = view === "how-to" && current.slideNext && !previous.slideNext;
     return {
         state: current,
         ...(previousPressed === nextPressed ? {} : { move: previousPressed ? -1 as const : 1 as const }),
+        ...(slidePreviousPressed === slideNextPressed ? {} : { slide: slidePreviousPressed ? -1 as const : 1 as const }),
         confirm: current.confirm && !previous.confirm,
         back: current.back && !previous.back,
     };
