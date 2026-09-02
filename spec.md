@@ -118,6 +118,17 @@
 - W rozpoznanym mobile portrait próba startu pokazuje komunikat obrotu bez zapamiętania intencji; po landscape gracz musi ponownie użyć `START`.
 - Pełny kontrakt przepływu, layoutów, wejścia, audio, HUD-u i walidacji określa [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md).
 
+### Zaakceptowane poprawki po playtestach M112–M116
+
+Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M116 pozostają planowane; do ich ukończenia wcześniejsze sekcje opisują wdrożony stan.
+
+- M112: nowy run oraz replay zachowują sprawny ruch bez odświeżenia strony po każdym rodzaju zakończenia; pozostają bezpośrednim przejściem do gry, z dotychczasowymi zasadami seedów i globalnego audio.
+- M113: rozmiar ilustracji Wrót pozostaje `300×300`, ale geometria kolizji ma odpowiadać materialnej sylwetce bez pustych marginesów, poświaty i płomieni. Ten sam statyczny obrys, niezależny od HP, będzie podstawą kolizji, punktów napastników i odległości efektów. Napastnicy wręcz podchodzą do powierzchni z uwzględnieniem promienia własnego korpusu i małego marginesu; ataki dystansowe łuczników i machin oraz pozostałe liczby balansu nie zmieniają się.
+- M114: przy ruchu w Wrota Lewiatan łagodnie obchodzi je bliższą stroną, zachowując stronę kontaktu i deterministyczny remis. Wspomaganie nie zwiększa prędkości, działa jednakowo dla wszystkich wejść i kończy się po puszczeniu sterowania albo odsunięciu od przeszkody; nie jest nawigacją po mapie.
+- M115: stały cienki okrąg bez wypełnienia pokazuje wyłącznie zasięg podstawowego autoataku, współdzieląc jego promień `200 × aktualny modyfikator`. Nie pokazuje gwarancji zabicia, nie pulsuje i nie zmienia cooldownu ani wyboru celu.
+- M116: cały Gate Draft otrzyma oprawę zgodną ze zwykłymi kartami, w tym ilustracje w skali `112×112`, ramki, własny wariant tła i dekoracje. Tekst, wartości, layout, safe area i obsługa wejścia pozostają bez zmian. Oryginalne tło oraz wygląd menu startowego muszą pozostać niezależne od tej zmiany.
+- Zakres nie dodaje zależności, nie zmienia silnika i nie obejmuje ogólnego rebalansu. Commit, push i publikacja wymagają osobnego polecenia.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.

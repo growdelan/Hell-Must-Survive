@@ -6,7 +6,63 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-Brak aktywnego milestone'u. Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111. Sprzętowy smoke gamepada został świadomie pominięty przy publikacji; odpowiadającą politykę wejścia chronią testy automatyczne M110.
+Wydanie `v0.8.0` zamyka PRD 009 i Milestone'y 110–111. Sprzętowy smoke gamepada został świadomie pominięty przy publikacji; odpowiadającą politykę wejścia chronią testy automatyczne M110.
+
+M112–M116 obejmują zaakceptowane poprawki po pierwszych publicznych playtestach, bez nowego PRD. Kolejność: M112 → M113 → M114 → M115 → M116. Bez nowych zależności, zmiany silnika, ogólnego rebalansu ani automatycznych commitów, pusha i publikacji. Każdy milestone wymaga `./scripts/verify.sh`, walidacji zachowania i review proporcjonalnego do ryzyka.
+
+Na polecenie użytkownika bieżące wykonanie kończy się na M112. M113–M116 pozostają wyłącznie planem i nie są autoryzowane do dalszej implementacji w tym zadaniu.
+
+### M112 — Działający ruch po rozpoczęciu kolejnego runu
+
+- Status: `done` — zamknięcie diagnozy na jawną decyzję użytkownika; zgłoszenie nieodtworzone, bez zmian runtime.
+- Cel: usunąć konieczność odświeżania strony po wybraniu nowego runu.
+- Zakres: odtworzenie błędu przede wszystkim na klawiaturze; naprawa rzeczywistej przyczyny w cyklu zakończenia i uruchomienia scen; obsługa `Nowy run` i `Powtórz ten seed`.
+- Poza zakresem: zmiana polityki seedów, powrót do menu i reset globalnych ustawień audio.
+- Akceptacja: po zwycięstwie, śmierci Lewiatana i zniszczeniu Wrót ponowne naciśnięcie WASD lub strzałek porusza postacią bez odświeżenia, dodatkowego kliknięcia ani przełączania pauzy; co najmniej trzy kolejne restarty działają poprawnie.
+- Walidacja: minimalna regresja odtworzonego błędu, browser smoke cyklu scen oraz kontrola dotyku i gamepada.
+- Ryzyka i zależności: brak zależności; nie zakładać przyczyny przed reprodukcją.
+- Zamknięcie 2026-09-02: próby Chromium desktop/mobile i ich niezależne powtórzenie potwierdziły sprawny ruch po trzech rodzajach końca; review dowodów `APPROVED`, bez rund poprawek. Użytkownik również nie zaobserwował usterki i zaakceptował zamknięcie bez implementacji oraz dalszej reprodukcji. Nie jest to deklaracja naprawy błędu; nowe odtwarzalne zgłoszenie wymaga ponownej diagnozy. Ograniczenia walidacji pozostają w `STATUS.md`.
+
+### M113 — Ciasny obrys Wrót i ataki wręcz przy ich powierzchni
+
+- Status: `planned`.
+- Cel: usunąć niewidzialną przeszkodę wokół Wrót i ataki wręcz z nadmiernej odległości.
+- Zakres: rozdzielenie rozmiaru grafiki i statycznej geometrii materialnej sylwetki bez przezroczystych marginesów, poświaty oraz wystających płomieni; wspólny obrys kolizji, punktów napastników i efektów liczonych od Wrót; jeden obrys niezależny od stanu uszkodzenia.
+- Zakres ataków: napastnik wręcz podchodzi do powierzchni; dystans środka uwzględnia promień jego kolizji i mały margines kontaktu zamiast dotychczasowego zasięgu 108 jednostek. Łucznicy i machiny zachowują ataki dystansowe.
+- Poza zakresem: zmniejszenie ilustracji, zmiany HP, obrażeń, cooldownów i limitów napastników oraz dodatkowe strojenie balansu.
+- Akceptacja: Lewiatan przechodzi przez puste marginesy, lecz nie przez bryłę; napastnik wręcz podchodzi do Wrót przed zadaniem obrażeń.
+- Walidacja: regresje geometrii i granicy kontaktu; smoke czterech stron, narożników, fortyfikacji i reprezentatywnego oblężenia.
+- Ryzyka i zależności: ciaśniejsza geometria zmienia presję i zasięgi efektów mierzone od obrysu; brak zależności funkcjonalnej.
+
+### M114 — Łagodne omijanie Wrót
+
+- Status: `planned`.
+- Cel: utrzymywanie kierunku ruchu nie blokuje Lewiatana na Wrotach.
+- Zakres: przy ruchu w przeszkodę kierowanie wzdłuż obrysu ku bliższej drodze obejścia; stałe rozstrzygnięcie remisu i utrzymywanie strony podczas kontaktu; wspólna polityka klawiatury, joysticka i gamepada.
+- Poza zakresem: nawigacja po całej mapie, przyspieszanie postaci, omijanie innych typów przeszkód.
+- Akceptacja: jeden kierunek prosto na Wrota pozwala stopniowo je obejść; narożnik nie zatrzymuje ruchu; brak drgań, przenikania i ruchu po puszczeniu sterowania; wspomaganie kończy się po odsunięciu od Wrót.
+- Walidacja: testy rozstrzygania ruchu oraz smoke podejść prostych i skośnych, uwzględniający puszczenie wejścia.
+- Ryzyka i zależności: zależy od M113; zachować ręczną kontrolę kierunku i nie zwiększać prędkości.
+
+### M115 — Stały, subtelny wskaźnik zasięgu autoataku
+
+- Status: `planned`.
+- Cel: pokazać dystans podstawowego autoataku bez sugerowania gwarantowanego zabicia.
+- Zakres: cienki okrąg bez wypełnienia, wyśrodkowany na Lewiatanie, pod jednostkami; promień współdzielony z wyborem celu — bazowe 200 jednostek z aktualnymi modyfikatorami.
+- Poza zakresem: zmiana cooldownu, wyboru pojedynczego celu, dodatkowe okręgi umiejętności, pulsowanie i panel ustawień.
+- Akceptacja: granica odpowiada rzeczywistemu zasięgowi, aktualizuje się po zmianie modyfikatorów i pozostaje czytelna na arenie oraz Corruption.
+- Walidacja: istniejące testy wyboru celu, uzupełniane tylko o wartościową brakującą regresję; smoke desktop/mobile i kolejnego runu.
+- Ryzyka i zależności: brak zależności; nie zasłaniać walki ani mylić zasięgu z gwarancją trafienia w danym momencie.
+
+### M116 — Spójna pixel-artowa oprawa całego Gate Draftu
+
+- Status: `planned`.
+- Cel: dopasować ekran rozwoju Wrót do zwykłych kart i niskorozdzielczej oprawy gry.
+- Zakres: dziewięć ilustracji w skali odpowiadającej kartom `112×112`, ramki, tło, dekoracje i efekty wyboru; ostre skalowanie grafik bez rozmywania tekstu; odrębny wariant tła Gate Draftu.
+- Poza zakresem: zmiana planszy startowej, tematyki ilustracji, treści, wartości, układu i działania kart.
+- Akceptacja: cały Gate Draft jest stylistycznie spójny; trzy karty mieszczą się bez przewijania w `360×640` z safe area i czytelnymi wartościami; menu zachowuje dotychczasowy wygląd.
+- Walidacja: porównanie ze zwykłymi kartami; smoke `1280×720`, `844×390`, `360×640`, wszystkich sposobów wyboru, powrotu do gry i niezmienionego menu.
+- Ryzyka i zależności: brak zależności; rozdzielić współdzielone zasoby, aby nie zmienić menu ani innych ekranów przez przypadek.
 
 ## Ukończone milestone'y
 
