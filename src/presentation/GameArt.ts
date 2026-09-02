@@ -210,7 +210,11 @@ const gateDraftAssets: readonly GameArtAsset[] = [
     })),
 ];
 const gateRuntimeAssets: readonly GameArtAsset[] = [
-    { key: gateRuntimeTextureKeys.hellfireMoat, path: `${assetRoot}/fx/gate/hellfire_moat_mask.png` },
+    {
+        key: gateRuntimeTextureKeys.hellfireMoat,
+        path: `${assetRoot}/fx/gate/hellfire_moat_flames_v1.png`,
+        frameConfig: { frameWidth: 64, frameHeight: 64 },
+    },
     { key: gateRuntimeTextureKeys.infernalFireball, path: `${assetRoot}/fx/gate/infernal_fireball.png` },
     { key: gateRuntimeTextureKeys.infernalFireballImpact, path: `${assetRoot}/fx/gate/infernal_fireball_impact.png` },
     { key: gateRuntimeTextureKeys.chainSegment, path: `${assetRoot}/fx/gate/chain_segment.png` },

@@ -187,7 +187,8 @@ describe("katalog rasterowej oprawy", () => {
         });
         expect(gameArtAssets).toContainEqual({
             key: gateRuntimeTextureKeys.hellfireMoat,
-            path: "assets/fx/gate/hellfire_moat_mask.png",
+            path: "assets/fx/gate/hellfire_moat_flames_v1.png",
+            frameConfig: { frameWidth: 64, frameHeight: 64 },
         });
         expect(gameArtAssets).toContainEqual({
             key: gateRuntimeTextureKeys.infernalFireball,

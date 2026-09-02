@@ -6,6 +6,8 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
+M117 — Animowana płonąca fosa Hellfire Moat — ukończony w wydaniu poprawkowym `v0.8.2`. Review w bieżącym zadaniu bez subagenta zakończono bez uwag; użytkownik potwierdził smoke oraz autoryzował pełną publikację 2026-09-02. Brak kolejnych zaplanowanych milestone’ów.
+
 Wydanie poprawkowe `v0.8.1` obejmuje zamknięte M112–M116. PR do `main`, usunięcie brancha roboczego i publikacja tagu oraz GitHub Release zostały autoryzowane przez użytkownika.
 
 Wydanie `v0.8.0` zamknęło PRD 009 i Milestone'y 110–111. Publiczny build działa pod `hell-must-survive.pages.dev` przez Cloudflare Pages. Produkcja śledzi `main`, a automatyczne preview innych branchy i Cloudflare Access pozostają wyłączone. Sprzętowy smoke gamepada został świadomie pominięty przy publikacji; odpowiadającą politykę wejścia chronią testy automatyczne M110.
@@ -67,6 +69,19 @@ Zakończona paczka obejmuje M113–M114 na branchu `codex/playtest-fixes`. Użyt
 - Wykonana walidacja: `./scripts/verify.sh` — 83 pliki / 630 testów, oba typechecki i build; krótki smoke Chromium trzech rozdzielczości, wszystkich 27 wariantów ikon/rang, safe area, myszy, klawiatury, dotyku i wirtualnego gamepada. Ciężkie E2E pominięto na polecenie użytkownika. Review wykonano na jego późniejsze żądanie, a końcowy smoke po korekcie tła potwierdził użytkownik.
 
 - Poprawki po review: zachowano preload tła menu i usunięto preload nieużywanej ramki. Po wyborze wspólnego tła menu i Gate Draft korzystają z jednego wpisu preloadu. Testy zakresu 23/23, pełne `verify.sh` 630/630; celowany smoke potwierdził oczekiwanie menu na pobranie tła, start runu i brak żądań starej ramki.
+
+### M117 — Animowana płonąca fosa Hellfire Moat
+
+- Status: `done` — review w bieżącym zadaniu bez subagenta zakończone bez uwag; smoke i zamknięcie zaakceptowane przez użytkownika 2026-09-02.
+- Cel: zastąpić pulsujący raster ulepszenia `hellfire_moat` wiarygodną, stale płonącą fosą wokół Wrót w świecie gry.
+- Zakres: dedykowana prezentacja fosy, animowane płomienie o różnych fazach, rozżarzone podłoże i ograniczone iskry; przezroczyste tło, dopasowanie do obrysu Wrót i zasięgu aktualnej rangi; integracja z normalnym runem i showcase `gate-fire`.
+- Kierunek techniczny: mały zapętlony sprite sheet ognia rozmieszczony segmentami wokół fosy, ze wspólną teksturą i przesunięciami faz; nieruchome zakotwiczenie fosy, animacja według czasu aktywnej gry. Szczegóły: [`docs/spec/m117-hellfire-moat-animation.md`](docs/spec/m117-hellfire-moat-animation.md).
+- Poza zakresem: obrażenia, ticki, burn, zasięgi, balans rang/Ascended, kolizje, inne fortyfikacje, bazowa ilustracja Wrót, karty i tło Gate Draftu, audio oraz nowe zależności.
+- Akceptacja: płomienie lokalnie rosną, wyginają się i gasną przez całą pętlę; nie wystarcza puls skali/alpha ani obrót całego rastra. Ogień otacza wszystkie strony Wrót, bez prostokątnego tła, widocznych szwów i zsynchronizowanego „oddychania” całości. Wrota i pobliskie postacie pozostają czytelne. Rangi I–III i Ascended działają, brak ulepszenia oznacza brak fosy.
+- Akceptacja cyklu życia: pauza i modale zatrzymują animację, wznowienie nie powoduje przeskoku; restart, replay i zakończenie runu nie zostawiają efektów ani nie zwiększają liczby obiektów.
+- Walidacja: `./scripts/verify.sh`; istniejące regresje mechaniki fosy; krótki smoke desktop `1280×720` i mobile landscape `844×390`, wszystkich rang i Ascended oraz cyklu pauza/wznowienie/restart. Co najmniej 10-sekundowe nagranie kilku pętli w normalnym tempie do oceny użytkownika; kontrola czytelności przy przeciwnikach i uszkodzonych Wrotach oraz pomiar w reprezentatywnym obciążeniu względem celów 60/30 FPS. Nowy test tylko dla konkretnej luki lub odtworzonej regresji.
+- Wykonana walidacja: `verify.sh` — 84 pliki / 631 testów, oba typechecki i build; smoke desktop/mobile rang, Ascended, pauz i trzech restartów/replay, bez błędów i narastania obiektów. Chrome/Metal M1: 60 FPS dla nowej fosy i maski na desktopie i w emulacji mobile. Nagranie 12 s: `.playtest/m117/hellfire-moat.mp4`. Warunki i ograniczenia w kontrakcie M117.
+- Ryzyka i zależności: dziedziczy geometrię M113 i prezentację M100; największe ryzyka to sztuczne powtarzanie segmentów, szwy, zasłanianie jednostek i koszt przezroczystych warstw. Review zakończono bez problemów blokujących; użytkownik zaakceptował końcowy smoke i zamknięcie.
 
 ## Ukończone milestone'y
 
