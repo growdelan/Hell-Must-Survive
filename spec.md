@@ -2,7 +2,7 @@
 
 ## Cel
 
-- Problem: wydany build ma kompletną pętlę survivors-like i planszę startową ze sterowaniem oraz twórcą, lecz przed runem nie wyjaśnia celów przeciwników, sposobów rozwoju ani fabularnego motywu ludzkiej inwazji na piekło.
+- Problem bieżącego przyrostu: wydany build `v0.8.3` ma kompletną pętlę survivors-like i planszę startową z poradnikiem, lecz pełny wspólny korpus Wrót blokuje przechodzenie Lewiatana za ich górną częścią. M119 ma udostępnić graczowi przejście nad niską podstawą bez zmiany hitboxa Wrót dla mobków.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
 - Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową z krótkim poradnikiem i opisem gry, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
 - Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
@@ -123,7 +123,7 @@
 Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M114 są ukończone i zaakceptowane po ręcznym smoke, M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika, a M116 ukończono po poprawkach review i potwierdzeniu końcowego smoke przez użytkownika. Wydanie poprawkowe `v0.8.1` obejmuje tę paczkę; produkcja automatycznie śledzi `main`.
 
 - M112: nowy run oraz replay zachowują sprawny ruch bez odświeżenia strony po każdym rodzaju zakończenia; pozostają bezpośrednim przejściem do gry, z dotychczasowymi zasadami seedów i globalnego audio.
-- M113: ilustracja Wrót zachowuje `300×300`; statyczny prostokątny korpus głównej bryły ma `246×228` i środek przesunięty o 12 jednostek w dół względem ilustracji. `GateGeometry` jest wspólnym źródłem kolizji, punktów napastników i odległości efektów, niezależnie od HP. Granica ataku wręcz we Wrota wynosi promień korpusu przeciwnika + 4 jednostki; dystans do Lewiatana i ataki dystansowe pozostają bez zmian. Napastnik z punktem po drugiej stronie Wrót obchodzi obrys podczas kontaktu, zachowując limit i osiem miejsc ataku.
+- M113: ilustracja Wrót zachowuje `300×300`; statyczny prostokątny korpus głównej bryły ma `246×228` i środek przesunięty o 12 jednostek w dół względem ilustracji. `GateGeometry` jest wspólnym źródłem kolizji, punktów napastników i odległości efektów, niezależnie od HP. Planowany M119 wydziela jedynie obrys kolizji i wspomagania ruchu gracza; pełny kontrakt dla mobków i efektów pozostaje bez zmian. Granica ataku wręcz we Wrota wynosi promień korpusu przeciwnika + 4 jednostki; dystans do Lewiatana i ataki dystansowe pozostają bez zmian. Napastnik z punktem po drugiej stronie Wrót obchodzi obrys podczas kontaktu, zachowując limit i osiem miejsc ataku.
 - M114: wspólny resolver wejścia kieruje Lewiatana stycznie do obrysu powiększonego o promień jego korpusu (42 jednostki). Składowa aktualnego wejścia wzdłuż ściany wyznacza kierunek ślizgu; nie ma sztywnego przypisania przekątnych do obrotu wokół Wrót. Przy ruchu prostopadle w ścianę wybierany jest aktualnie bliższy narożnik: np. samo „góra” od dołu po prawej prowadzi w prawo i dalej w górę. Zapamiętana strona rozstrzyga tylko niemal równą odległość (tolerancja 2 jednostek wokół środka ściany), a nie wymusza dalszej drogi ani ruchu przeciw wskazanej składowej stycznej. Pamięć strony ma 8 jednostek tolerancji ponad próg rozpoczęcia omijania. Wspomaganie nie zwiększa prędkości, działa jednakowo dla klawiatury, joysticka i gamepada oraz kończy się po puszczeniu sterowania albo odsunięciu od przeszkody; nie jest nawigacją po mapie. Ta polityka wyboru kierunku dotyczy gracza.
 - M115: użytkownik zrezygnował ze stałego okręgu zasięgu autoataku 2026-09-02; implementacja została całkowicie wycofana. Gra nie pokazuje wskaźnika zasięgu. Opcjonalny przełącznik w ustawieniach, domyślnie wyłączony, pozostaje pomysłem na przyszłość wymagającym osobnego ustalenia zakresu.
 - M116: Gate Draft używa dziewięciu ilustracji `112×112`, oryginalnego tła Wrót z menu startowego, ramek CSS i runy SVG na siatce pikselowej. Wyłącznie grafiki stosują `image-rendering: pixelated`; tekst pozostaje DOM, a efekty wyboru nie skalują liter. Treści, wartości, układ kart, safe area i obsługa wejścia pozostają bez zmian. Ukryty canvas podczas modala nie może poszerzać viewportu po obrocie urządzenia. Decyzją użytkownika z 2026-09-02 Gate Draft i menu współdzielą oryginalny `gate_draft_background.webp`, ładowany raz przed uruchomieniem menu. Tło korzysta ze zwykłego skalowania; pikselowe skalowanie obejmuje ikony i runę. Nieużywana rasterowa ramka nie jest ładowana. Zasoby i prompty: [`docs/spec/m116-gate-draft-art.md`](docs/spec/m116-gate-draft-art.md).
@@ -140,6 +140,14 @@ Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został 
 - „O grze” opisuje survivors-like o Lewiatanie broniącym Wrót Piekła przed inwazją ludzkości. Oba panele pozostają dostępne także w portrait i blokują start do czasu powrotu do menu.
 - Treść, nawigację i granice przyrostu określa [kontrakt M118](docs/spec/m118-start-screen-info.md). Jest to rozszerzenie kontraktu PRD 009 w zakresie wydania `v0.8.3`; walidację, review i akceptację użytkownika odnotowano w `STATUS.md`.
 
+### Przejście Lewiatana za Wrotami — M119 (`in_progress`, odbiór wizualny)
+
+- Źródłem zakresu jest zgłoszenie użytkownika ze screenem z 2026-09-03, bez nowego PRD. Żółty prostokąt przy podstawie Wrót wyznacza interpretowany obszar nieprzechodni tylko dla gracza; ponad nim Lewiatan może przejść za górną częścią ilustracji w obie strony.
+- Osobny collider i wspomaganie ruchu M114 korzystają z jednej niskiej podstawy `246×80`, offset Y `+86`, przy zachowaniu szerokości `246` i dolnej krawędzi `Y +126` względem środka Wrót. Wymiary są zaimplementowane i porównane z proporcjami screena, ale wysokość oczekuje na odbiór użytkownika. Promień korpusu Lewiatana pozostaje `42`; zaznaczenie opisuje przeszkodę, nie linię środka postaci.
+- `gateBodyContract` i `getGateBounds` nadal oznaczają pełne `246×228`, offset Y `+12`, dla mobków, punktów ataku, dystansów efektów i fortyfikacji. Nie zmieniają się AI, zasięgi ani hitboxy jednostek.
+- Wrota zasłaniają nakładające się fragmenty sprite'a i warstw ciała Lewiatana przechodzącego za nimi; od przodu postać pozostaje nad Wrotami. Rozwiązanie jest lokalne dla pary gracz–Wrota, bez globalnego sortowania świata po Y, nowych assetów i zmiany reguł trafień. Uszkodzenie, leczenie oraz restart nie zmieniają geometrii.
+- Pełne kryteria, ryzyka i wykonana walidacja: [kontrakt M119](docs/spec/m119-leviathan-behind-gate.md). Przyrost jest zaimplementowany lokalnie; opublikowane `v0.8.3` go nie zawiera.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -147,7 +155,7 @@ Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został 
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
 - Lokalna telemetria obserwuje granice domeny w trybie deweloperskim, działa fail-open i nie zmienia stanu runu, RNG ani statycznego buildu produkcyjnego.
 - Prezentacja PRD 007 używa typowanego manifestu obrazów i sprite sheetów, priorytetowego kontrolera stanów oraz limitowanych puli VFX; klatki animacji nie sterują logiką ani momentem obrażeń.
-- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; pojedynczy statyczny obiekt zachowuje korpus `246×228` z offsetem Y `+12` (M113), a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`.
+- Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; statyczny obiekt zachowuje pełny korpus `246×228` z offsetem Y `+12` (M113), a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`. M119 dodaje niewidoczny prostokąt ze statycznym ciałem `246×80` tylko dla Lewiatana, usuwany przy zamknięciu sceny. W `POST_UPDATE` ustalana jest lokalna relacja postaci do Wrót, bez zmiany geometrii mobków i walki.
 - Szczegółowa mapa scen, przepływ danych, kontrakty wewnętrzne, systemy, reguły brzegowe oraz narzędzia deweloperskie znajdują się w [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md).
 
 ## Decyzje techniczne
@@ -167,6 +175,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - PRD 008 dodaje cztery rastry `256×256` do obecnego bazowego `gate.png` zamiast mnożyć warianty przez kombinacje fortyfikacji; podmiana tekstury pozostaje oddzielona od fizyki, stanu domenowego i warstw VFX.
 - PRD 009 używa `StartScene` z pełnoekranową warstwą DOM, aby zachować czytelność `100dvh` i safe area również w portrait; ponownie wykorzystuje istniejące tło Gate Draft, animuje je lekkim CSS i nie dodaje zależności runtime ani nowego rastra.
 - M118 rozszerza tę samą warstwę DOM i politykę wejścia o panele informacyjne oraz indeks slajdu; treści są statyczne, bez tworzenia runu, zapisu postępu, nowych scen Phaser ani zależności.
+- M119 rozdziela obrys Wrót gracza od niezmienionego obrysu mobków: collider i resolver ruchu gracza mają wspólną niską geometrię, a dotychczasowy kontrakt pozostaje źródłem dla pozostałych systemów. Warstwy ciała postaci w lokalnym obszarze za Wrotami zachowują wzajemną kolejność między terenem (`0.5`) i Wrotami (`1`); przed nimi wracają do pierwotnych głębokości. Aury podłoża, mobki i samodzielne VFX nie są przestawiane. Działa w WebGL i Canvas bez masek bitmapowych i nowych zależności.
 - Statyczny build `dist/` jest publicznie hostowany w Cloudflare Pages pod `hell-must-survive.pages.dev`; push do `main` uruchamia produkcyjny build `npm run build`, natomiast automatyczne preview innych branchy pozostaje wyłączone. Cloudflare Access nie jest obecnie skonfigurowany.
 
 ## Dokumenty szczegółowe
@@ -184,6 +193,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakt wizualnych stanów uszkodzenia Wrót PRD 008: [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md)
 - Kontrakt planszy startowej PRD 009: [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md)
 - Kontrakt zakładek „Jak grać” i „O grze” M118: [`docs/spec/m118-start-screen-info.md`](docs/spec/m118-start-screen-info.md)
+- Kontrakt przejścia Lewiatana za Wrotami M119 (odbiór wizualny): [`docs/spec/m119-leviathan-behind-gate.md`](docs/spec/m119-leviathan-behind-gate.md)
 - Architektura, przepływ danych i kontrakty wewnętrzne: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
@@ -225,6 +235,6 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-02.
-- Aktualny zakres obowiązywania: wydanie `v0.8.2` z ukończonym M117 ponad `v0.8.1`, obejmujące `v0.8.0` (M0–M111), zamknięta diagnoza M112 i ukończone M113–M114; M115 zamknięto bez zmian runtime po rezygnacji ze wskaźnika; M116 ukończono po poprawkach P2/P3, review i akceptacji końcowego smoke przez użytkownika.
-- Przyrost `v0.8.3`: M118 (`done`) — zakładki „Jak grać” i „O grze”; użytkownik potwierdził smoke, zamknięcie i pełną publikację 2026-09-02.
+- Ostatnia aktualizacja: 2026-09-03.
+- Aktualne wydanie: `v0.8.3`, M118 (`done`) ponad `v0.8.2` z M117, obejmujące wcześniejsze M0–M116. M112 zamknięto po diagnozie, M115 bez zmian runtime po rezygnacji ze wskaźnika. Użytkownik potwierdził smoke, zamknięcie i publikację M118 2026-09-02.
+- Przyrost na `codex/drobne-poprawki`: M119 (`in_progress`) — przejście Lewiatana za Wrotami, przy niezmienionym pełnym hitboxie mobków. Implementacja i walidacja zakończone; do zamknięcia pozostaje odbiór wysokości przez użytkownika. Commit i push brancha autoryzowane osobno; bez publikacji i ustalania kolejnego numeru wydania.
