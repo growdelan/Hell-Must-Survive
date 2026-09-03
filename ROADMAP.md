@@ -6,9 +6,11 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-M120 jest `done`: implementacja, walidacja i osobno wywołane review zakończone bez problemów; użytkownik zaakceptował wygląd oraz zamknięcie 2026-09-03. Brak kolejnych zaplanowanych milestone’ów. M119 jest `done`; implementacja i dokumentacja odbioru są zapisane na `codex/drobne-poprawki` (`3137eab`, `d6ef30e`), bez merge i wydania.
+Poprawka startu muzyki (2026-09-03): `done` — odtwarzanie dopiero po zaakceptowanym `START`; menu, panele, ustawienia audio i zablokowany start w portrait pozostają ciche. Zachowane wyciszenie i globalny kontroler utworu po rozpoczęciu gry. Regresja `MusicController`, smoke Chromium i `./scripts/verify.sh` PASS (636 testów). Użytkownik zaakceptował poprawkę i publikację w `v0.8.4`.
 
-Wydanie `v0.8.3` obejmuje M118 ponad `v0.8.2`: pionowe menu, cztery slajdy „Jak grać”, panel „O grze” i poprawki obsługi wejścia oraz layoutów. [GitHub Release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.3).
+M120 jest `done`: implementacja, walidacja i osobno wywołane review zakończone bez problemów; użytkownik zaakceptował wygląd oraz zamknięcie 2026-09-03. Brak kolejnych zaplanowanych milestone’ów. M119 jest `done`; implementacja i dokumentacja odbioru są zapisane na `codex/drobne-poprawki` (`3137eab`, `d6ef30e`). M119, M120 i poprawka muzyki stanowią zakres `v0.8.4`; autoryzowano PR, merge do `main`, usunięcie brancha oraz tag/release.
+
+Wydanie `v0.8.4` obejmuje przejście za Wrotami M119, animację Infernal Spines M120 oraz start muzyki dopiero po START, ponad `v0.8.3` z M118. Docelowy [GitHub Release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.4).
 
 ### M120 — Efektowna animacja Infernal Spines
 
@@ -19,7 +21,7 @@ Wydanie `v0.8.3` obejmuje M118 ponad `v0.8.2`: pionowe menu, cztery slajdy „Ja
 - Poza zakresem: balans i moment rozliczenia obrażeń, zasięgi, wybór/liczba celów, kolizje, inne skille, audio, screen shake, nowe zależności i wydanie. Commit i push na branch autoryzowano osobno 2026-09-03.
 - Walidacja: `./scripts/verify.sh`, celowany smoke WebGL/Canvas desktop `1280×720` i mobile `844×390`, nagrania przed/po, `git diff --check` i niezależne review przed publikacją. Test regresyjny tylko dla konkretnego błędu albo wartościowej nowej logiki; szczegóły w kontrakcie.
 - Ryzyka i zależności: współdzielona pula i atlas Hellspawn, pozycje celu po trafieniu, kontrast na Corruption oraz warstwy M119. Wykorzystać istniejący model PRD 007; nie wiązać mechaniki z klatkami animacji.
-- Wynik implementacji: osobny przezroczysty arkusz 8 klatek kolca + 4 trafienia, około 400 ms, osobna pula 12 par sprite'ów i wspólna ścieżka run/showcase. `./scripts/verify.sh` PASS: 85 plików / 636 testów, oba typechecki i build. Smoke desktop/mobile, WebGL/Canvas, R1–R3, śmierć celu, Gabriel, pauza, restart/replay i izolacja puli PASS; nagrania i ograniczenia w kontrakcie M120. Użytkownik polecił commit i push na `codex/drobne-poprawki`; bez PR-a, merge i wydania.
+- Wynik implementacji: osobny przezroczysty arkusz 8 klatek kolca + 4 trafienia, około 400 ms, osobna pula 12 par sprite'ów i wspólna ścieżka run/showcase. `./scripts/verify.sh` PASS: 85 plików / 636 testów, oba typechecki i build. Smoke desktop/mobile, WebGL/Canvas, R1–R3, śmierć celu, Gabriel, pauza, restart/replay i izolacja puli PASS; nagrania i ograniczenia w kontrakcie M120. Użytkownik polecił commit i push na `codex/drobne-poprawki`; publikację `v0.8.4` autoryzowano osobno po odbiorze poprawki muzyki.
 
 ### M119 — Przejście Lewiatana za Wrotami
 

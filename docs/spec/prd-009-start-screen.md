@@ -66,7 +66,7 @@ Credits pokazują dokładnie:
 
 ## Audio i warstwy globalne
 
-Globalny `MusicController`, `ProceduralAudioController` i panel audio pozostają montowane poza cyklem scen. Pierwszy dozwolony gest na planszy odblokowuje audio przez istniejący mechanizm, a muzyka nie restartuje się przy przejściu do runu.
+Globalny `MusicController`, `ProceduralAudioController` i panel audio pozostają montowane poza cyklem scen. Muzyka rozpoczyna się dopiero po zaakceptowaniu `START` uruchamiającego pierwszy run, z uwzględnieniem zapisanego wyciszenia. Pozostałe gesty na planszy, panele i ustawienia audio oraz zablokowany start w portrait nie uruchamiają muzyki. Po rozpoczęciu gry utwór zachowuje ciągłość między scenami i kolejnymi runami. Odblokowanie proceduralnych SFX pozostaje niezależne.
 
 Plansza nie kopiuje ani nie przejmuje ustawień audio. Jej warstwa musi pozostawić panel muzyki/SFX widoczny i interaktywny, także w portrait, bez kolizji z głównymi przyciskami oraz modalem credits.
 

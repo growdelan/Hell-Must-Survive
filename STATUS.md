@@ -2,14 +2,16 @@
 
 ## Aktualny zakres
 
+- Poprawka startu muzyki ukończona i zaakceptowana przez użytkownika (2026-09-03): muzyka rusza dopiero po zaakceptowanym `START`, z respektowaniem wyciszenia. Menu, panele, ustawienia audio i odrzucony start w portrait pozostają ciche. Wchodzi do zakresu `v0.8.4`.
 - M120 jest `done`: nowa klatkowa animacja Infernal Spines jest zaimplementowana i zweryfikowana, z czytelnym kolcem od Lewiatana do celu, impaktem i rozpadem. Osobny arkusz/pula, bez zmian mechaniki i audio. [Kontrakt M120](docs/spec/m120-infernal-spines-animation.md). Osobno wywołane review w bieżącym zadaniu, bez subagenta, zakończono bez problemów. Użytkownik zaakceptował wygląd i zamknięcie 2026-09-03.
 - M119 jest `done`: osobna niska podstawa kolizji dla Lewiatana umożliwia przejście za górną częścią Wrót. Użytkownik potwierdził wysokość `246×80`, offset Y `+86`, i zamknięcie 2026-09-03. Pełny hitbox mobków, punkty ataku i geometria fortyfikacji pozostają bez zmian. [Kontrakt M119](docs/spec/m119-leviathan-behind-gate.md) opisuje zaakceptowane zachowanie i odbiór.
-- Branch: `codex/drobne-poprawki`. M119 zapisano w `3137eab`, odbiór w `d6ef30e`. Użytkownik autoryzował commit i push implementacji oraz zamknięcia M120 na ten branch. PR, merge i wydanie nie należą do tego polecenia.
-- Aktualne wydanie i wersja pakietu/lockfile: `0.8.3`, M118 `done`. [GitHub Release v0.8.3](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.3). Szczegóły ukończonego M118 przeniesiono do archiwum roadmapy; aktualny kontrakt pozostaje w `docs/spec/`.
-- Publiczny adres gry: [Cloudflare Pages](https://hell-must-survive.pages.dev/). Produkcja automatycznie śledzi `main`; preview innych branchy i Cloudflare Access pozostają wyłączone. M119 i M120 sprawdzono lokalnie; zmiany na branchu nie należą do wydanego `v0.8.3`.
+- Zakres publikacji `v0.8.4`: M119 (`3137eab`, odbiór `d6ef30e`), M120 (`5461a86`) i poprawka muzyki. Użytkownik 2026-09-03 autoryzował commit/push, PR do `main`, merge, usunięcie `codex/drobne-poprawki` oraz tag i GitHub Release.
+- Wersja pakietu/lockfile i zakres wydania: `0.8.4` — M119, M120 i muzyka po START, ponad `v0.8.3` z M118. Docelowy [GitHub Release v0.8.4](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.4).
+- Publiczny adres gry: [Cloudflare Pages](https://hell-must-survive.pages.dev/). Produkcja automatycznie śledzi `main`; preview innych branchy i Cloudflare Access pozostają wyłączone. M119, M120 i poprawkę muzyki obejmuje zakres `v0.8.4`; merge do `main` uruchamia wdrożenie.
 
 ## Ostatnia istotna walidacja
 
+- Poprawka muzyki, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 636 testów, oba typechecki i build; znane ostrzeżenie Vite ~1,58 MB. Rozszerzony test regresyjny `MusicController` odtwarzał błąd przed naprawą, po naprawie PASS. Smoke rzeczywistego odtwarzania Chromium: menu/panele/audio ciche, START myszą i Enter, emulowany mobile portrait → landscape z dotykiem, zapisane wyciszenie i późniejsze M PASS; zero błędów runtime/konsoli. Dowody: `.playtest/music-start/smoke.mjs`, `smoke.log`, `verify.log`; ponowna walidacja wersji `0.8.4`: `release-verify.log` PASS. Bez testu na fizycznym telefonie/gamepadzie ani w Safari. `git diff --check` PASS.
 - Review M120, 2026-09-03: read-only w bieżącym zadaniu, bez subagenta — brak problemów krytycznych, ważnych i drobnych wymagających poprawy. Dodatkowa próba runtime: 12 klatek, zbieżny/bliski/odległy cel, poprawna geometria, pauza i zakończenie animacji PASS; brak błędów konsoli. Po review zmieniono wyłącznie dokumentację odbioru.
 - M120, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 636 testów, oba typechecki i build; znane ostrzeżenie Vite o chunku ~1,58 MB. Dwa nowe testy geometrii chronią trafienie w obrócony/odległy cel i grubość przy bliskim trafieniu; zaktualizowano istniejący test katalogu assetów.
 - Smoke M120 PASS: Chromium WebGL desktop `1280×720`, mobile landscape `844×390`, Canvas i showcase; obrażenia/cooldowny R1–R3, brak/pojedynczy cel, zabójczy hit, Gabriel, ruch, pauza, izolacja puli od pomiotu, powtarzany R3 bez wzrostu liczby obiektów, Corruption i mutacje/Ascendant, Wrota, restart/replay. Nagrania przed/po i referencje Gluttony/Abyss: `.playtest/m120/`; logi `smoke.log`, `boss-and-comparison.log`, `verify.log`. Zrzuty oceniono wizualnie, brak błędów konsoli. Kontrolowane próby nie zastępują pełnego runu ani fizycznego telefonu.
@@ -29,7 +31,7 @@
 
 ## Następny krok
 
-Ustalić następny zakres po ukończonym M120. PR, merge i wydanie wymagają osobnego polecenia. Opcjonalny wskaźnik zasięgu pozostaje poza aktywnym planem.
+Po publikacji `v0.8.4` ustalić następny zakres. Brak kolejnych zaplanowanych milestone'ów. Opcjonalny wskaźnik zasięgu pozostaje poza aktywnym planem.
 
 ## Handoff
 

@@ -8,6 +8,7 @@ import { RunScene } from "./scenes/RunScene";
 import { StartScene } from "./scenes/StartScene";
 import { ProceduralAudioController } from "./audio/ProceduralAudio";
 import { MusicController, mountAudioControls } from "./audio/MusicController";
+import { gameEvents } from "./gameEvents";
 import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
 
 const developmentSafeArea = resolveDevelopmentSafeArea(import.meta.env.DEV, window.location.search);
@@ -41,6 +42,7 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
 const game = new Phaser.Game(gameConfig);
 const audio = new ProceduralAudioController(game.events, window);
 const music = new MusicController(window);
+game.events.on(gameEvents.runStartConfirmed, () => music.startFromUserGesture());
 const destroyAudioControls = mountAudioControls(music, audio);
 window.addEventListener("beforeunload", () => {
     destroyAudioControls();

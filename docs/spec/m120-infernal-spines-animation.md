@@ -64,3 +64,5 @@ Cel: już na R1 gracz bez debug overlayu rozpoznaje, że Lewiatan zaatakował ko
 - Osobny read-only przegląd diffu względem `HEAD` w bieżącym zadaniu, bez subagenta: brak problemów krytycznych, ważnych ani drobnych wymagających poprawy. Zweryfikowano mechanikę, pulę, lifecycle, asset, geometrię i adekwatność wcześniejszych testów/smoke.
 - Dodatkowa próba runtime bez zapisu plików: 12 klatek, nakładający się, bliski i odległy ukośny cel, skończone transformacje i poprawne wyrównanie źródła/celu, zatrzymanie klatek w pauzie oraz zakończenie animacji PASS. Brak błędów konsoli.
 - Użytkownik potwierdził wygląd słowami „jest świetnie”, zaakceptował zamknięcie M120 i polecił commit/push. Po review kod i asset nie były zmieniane; zaktualizowano dokumentację odbioru.
+
+- Publikacja 2026-09-03: po odbiorze poprawki muzyki użytkownik autoryzował wspólne wydanie `v0.8.4` obejmujące M119, M120 i muzykę po START, wraz z PR-em, merge i usunięciem brancha. Zastępuje to wcześniejsze ograniczenie publikacji do commit/push.

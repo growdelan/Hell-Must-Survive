@@ -34,6 +34,7 @@ export class MusicController {
     private enabled: boolean;
     private volume: number;
     private unlocked = false;
+    private runStarted = false;
     private destroyed = false;
 
     public constructor(
@@ -77,6 +78,11 @@ export class MusicController {
         }
         this.unlocked = true;
         this.tryPlay();
+    }
+
+    public startFromUserGesture(): void {
+        this.runStarted = true;
+        this.unlockFromUserGesture();
     }
 
     public setEnabled(enabled: boolean): void {
@@ -155,7 +161,7 @@ export class MusicController {
     }
 
     private tryPlay(): void {
-        if (this.destroyed || !this.unlocked || !this.enabled || !this.audio.paused) {
+        if (this.destroyed || !this.runStarted || !this.unlocked || !this.enabled || !this.audio.paused) {
             return;
         }
         void this.audio.play().catch(() => undefined);

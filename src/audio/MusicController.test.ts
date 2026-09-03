@@ -28,7 +28,7 @@ function createHarness(initialSettings: Readonly<Record<string, string>> = {}) {
 }
 
 describe("muzyka tła", () => {
-    it("uruchamia zapętlony utwór z głośnością 5% dopiero po geście", async () => {
+    it("nie uruchamia muzyki od nawigacji ani ustawień menu przed rozpoczęciem gry", async () => {
         const harness = createHarness();
         expect(musicVolume).toBe(0.05);
         expect(harness.audio.loop).toBe(true);
@@ -38,14 +38,24 @@ describe("muzyka tła", () => {
         expect(harness.audio.play).not.toHaveBeenCalled();
 
         harness.listeners.get("pointerdown")?.(new Event("pointerdown"));
+        harness.listeners.get("keydown")?.(new Event("keydown"));
+        harness.controller.unlockFromUserGesture();
+        harness.controller.toggleFromUserGesture();
+        harness.controller.toggleFromUserGesture();
         await Promise.resolve();
 
+        expect(harness.audio.play).not.toHaveBeenCalled();
+        harness.controller.startFromUserGesture();
+        await Promise.resolve();
+        expect(harness.audio.play).toHaveBeenCalledOnce();
+        harness.controller.startFromUserGesture();
         expect(harness.audio.play).toHaveBeenCalledOnce();
         harness.controller.destroy();
     });
 
     it("zapamiętuje wyłączenie i wznawia muzykę po ponownym włączeniu", async () => {
         const harness = createHarness();
+        harness.controller.startFromUserGesture();
         harness.listeners.get("keydown")?.(new Event("keydown"));
         await Promise.resolve();
 
@@ -59,8 +69,9 @@ describe("muzyka tła", () => {
         harness.controller.destroy();
     });
 
-    it("respektuje zapisane wyłączenie także po pierwszym geście", async () => {
+    it("respektuje zapisane wyłączenie także po START", async () => {
         const harness = createHarness({ "hell-must-survive:music-enabled": "false" });
+        harness.controller.startFromUserGesture();
         harness.listeners.get("pointerdown")?.(new Event("pointerdown"));
         await Promise.resolve();
 
@@ -184,7 +195,7 @@ describe("muzyka tła", () => {
         await Promise.resolve();
         expect(panel.hidden).toBe(false);
         expect(harness.controller.isEnabled()).toBe(true);
-        expect(harness.audio.play).toHaveBeenCalledOnce();
+        expect(harness.audio.play).not.toHaveBeenCalled();
 
         const stopArrowPropagation = vi.fn();
         root.listeners.get("keydown")?.({
@@ -219,12 +230,12 @@ describe("muzyka tła", () => {
             target: musicMuteButton,
         } as unknown as KeyboardEvent);
         expect(stopEnterPropagation).toHaveBeenCalledOnce();
-        expect(harness.audio.play).toHaveBeenCalledOnce();
+        expect(harness.audio.play).not.toHaveBeenCalled();
         musicMuteButton.listeners.get("click")?.(new Event("click"));
         await Promise.resolve();
         expect(harness.controller.isEnabled()).toBe(false);
         expect(root.dataset.musicState).toBe("muted");
-        expect(harness.audio.play).toHaveBeenCalledOnce();
+        expect(harness.audio.play).not.toHaveBeenCalled();
 
         destroy();
         harness.controller.destroy();

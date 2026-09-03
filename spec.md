@@ -2,7 +2,7 @@
 
 ## Cel
 
-- Problem bieżącego przyrostu: użytkownik nie dostrzega krótkiego efektu Infernal Spines. M120 zastępuje go zaakceptowaną animacją kolca od Lewiatana do trafionego celu, porównywalną z oprawą Gluttony/Abyss, bez zmian mechaniki. M119 — przejście za Wrotami — jest ukończony na branchu, poza wydanym `v0.8.3`.
+- Problem bieżącego przyrostu: użytkownik nie dostrzega krótkiego efektu Infernal Spines. M120 zastępuje go zaakceptowaną animacją kolca od Lewiatana do trafionego celu, porównywalną z oprawą Gluttony/Abyss, bez zmian mechaniki. M119 — przejście za Wrotami — jest ukończony; oba przyrosty wraz z muzyką po START obejmuje zakres `v0.8.4`.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
 - Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową z krótkim poradnikiem i opisem gry, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
 - Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
@@ -92,9 +92,9 @@
 
 ### Muzyka tła M107
 
-- Dostarczony utwór `Ash Crown March` jest pojedynczym, zapętlonym tłem całej aplikacji i nie restartuje się przy pauzie, modalach ani zmianie sceny.
+- Dostarczony utwór `Ash Crown March` jest pojedynczym, zapętlonym tłem od rozpoczęcia pierwszego runu i nie restartuje się przy pauzie, modalach ani zmianie sceny.
 - Muzyka jest domyślnie włączona z głośnością `5%`; kontrolka stylizowana na pasek HUD-u w prawym dolnym rogu otwiera panel z suwakiem `1–100%` i pełnym wyciszeniem, a skrót `M` przełącza wyciszenie. Poziom oraz stan są zapamiętywane lokalnie w przeglądarce, a wyłączony stan pokazuje przekreślenie.
-- Start odtwarzania następuje dopiero po geście użytkownika. Proceduralne efekty WebAudio mają niezależny kontroler i miks.
+- Start odtwarzania następuje dopiero po zaakceptowanej akcji `START`, uruchamiającej pierwszy run. Nawigacja menu, panele informacyjne i ustawienia audio nie uruchamiają muzyki; blokada startu w mobile portrait także zachowuje ciszę. Zapisane wyciszenie obowiązuje również po `START`. Proceduralne efekty WebAudio mają niezależny kontroler i miks.
 
 ### Nagrane SFX i regulacja efektów M108
 
@@ -146,7 +146,7 @@ Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został 
 - Osobny collider i wspomaganie ruchu M114 korzystają z jednej niskiej podstawy `246×80`, offset Y `+86`, przy zachowaniu szerokości `246` i dolnej krawędzi `Y +126` względem środka Wrót. Użytkownik zaakceptował te wymiary względem screena 2026-09-03. Promień korpusu Lewiatana pozostaje `42`; zaznaczenie opisuje przeszkodę, nie linię środka postaci.
 - `gateBodyContract` i `getGateBounds` nadal oznaczają pełne `246×228`, offset Y `+12`, dla mobków, punktów ataku, dystansów efektów i fortyfikacji. Nie zmieniają się AI, zasięgi ani hitboxy jednostek.
 - Wrota zasłaniają nakładające się fragmenty sprite'a i warstw ciała Lewiatana przechodzącego za nimi; od przodu postać pozostaje nad Wrotami. Rozwiązanie jest lokalne dla pary gracz–Wrota, bez globalnego sortowania świata po Y, nowych assetów i zmiany reguł trafień. Uszkodzenie, leczenie oraz restart nie zmieniają geometrii.
-- Pełne kryteria, ryzyka i wykonana walidacja: [kontrakt M119](docs/spec/m119-leviathan-behind-gate.md). Przyrost jest zaimplementowany lokalnie; opublikowane `v0.8.3` go nie zawiera.
+- Pełne kryteria, ryzyka i wykonana walidacja: [kontrakt M119](docs/spec/m119-leviathan-behind-gate.md). Przyrost wchodzi do zakresu `v0.8.4`.
 
 ### Efektowna animacja Infernal Spines — M120 (`done`)
 
@@ -245,6 +245,6 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-03.
-- Bieżący przyrost: M120 (`done`) — efektowna animacja Infernal Spines zaimplementowana, zweryfikowana i zaakceptowana przez użytkownika 2026-09-03; osobno wywołane review zakończone bez problemów. Commit i push na branch autoryzowane, bez nowego wydania.
-- Aktualne wydanie: `v0.8.3`, M118 (`done`) ponad `v0.8.2` z M117, obejmujące wcześniejsze M0–M116. M112 zamknięto po diagnozie, M115 bez zmian runtime po rezygnacji ze wskaźnika. Użytkownik potwierdził smoke, zamknięcie i publikację M118 2026-09-02.
-- Przyrost na `codex/drobne-poprawki`: M119 (`done`) — przejście Lewiatana za Wrotami, przy niezmienionym pełnym hitboxie mobków. Implementacja, walidacja i review zakończone; użytkownik potwierdził wysokość oraz zamknięcie 2026-09-03 i autoryzował commit/push dokumentacji odbioru. Bez publikacji i ustalania kolejnego numeru wydania.
+- Bieżący przyrost: M120 (`done`) — efektowna animacja Infernal Spines zaimplementowana, zweryfikowana i zaakceptowana przez użytkownika 2026-09-03; osobno wywołane review zakończone bez problemów. Przyrost wchodzi do zakresu `v0.8.4`.
+- Zakres wydania `v0.8.4`: M119, M120 i zaakceptowana poprawka startu muzyki, ponad `v0.8.3` z M118. Użytkownik autoryzował pełną publikację 2026-09-03.
+- Przyrost na `codex/drobne-poprawki`: M119 (`done`) — przejście Lewiatana za Wrotami, przy niezmienionym pełnym hitboxie mobków. Implementacja, walidacja i review zakończone; użytkownik potwierdził wysokość oraz zamknięcie 2026-09-03 i autoryzował commit/push dokumentacji odbioru. Publikację w `v0.8.4` autoryzowano osobno po odbiorze poprawki muzyki.
