@@ -1,11 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { getGateBounds } from "./GateGeometry";
+import { getGateBounds, getPlayerGateBounds } from "./GateGeometry";
 import { resolveGateMovement, resolvePlayerGateMovement } from "./GateMovement";
 import { distanceToGateOutline } from "./LateEnemyBehaviors";
 
-const gate = getGateBounds({ x: 0, y: 0 });
+const gate = getPlayerGateBounds({ x: 0, y: 0 });
 
 describe("omijanie Wrót", () => {
+    it("przepuszcza Lewiatana za Wrotami w obie strony, ale mobek nadal obchodzi pełną bryłę", () => {
+        const enemyGate = getGateBounds({ x: 0, y: 0 });
+        for (const direction of [-1, 1]) {
+            const velocity = { x: direction * 260, y: 0 };
+            let position = { x: -direction * 200, y: gate.y - gate.height / 2 - 50 };
+            for (let frame = 0; frame < 100; frame += 1) {
+                const movement = resolvePlayerGateMovement(position, velocity, 42, gate, 1000 / 60);
+                expect(movement.velocity).toEqual(velocity);
+                position = { x: position.x + movement.velocity.x / 60, y: position.y };
+                expect(distanceToGateOutline(position, gate)).toBeGreaterThanOrEqual(42);
+            }
+            expect(position.x * direction).toBeGreaterThan(200);
+            const enemy = { x: -direction * (enemyGate.width / 2 + 13), y: position.y };
+            const blocked = resolveGateMovement(enemy, velocity, 12, enemyGate, 1000 / 60);
+            expect(blocked.velocity.x).toBeCloseTo(0);
+            expect(Math.abs(blocked.velocity.y)).toBe(260);
+        }
+    });
+
     it("ślizga się zgodnie z wejściem na obu ścianach, także po zmianie kierunku", () => {
         for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
             const position = { x: -x * (gate.width / 2 + 43), y: gate.y - y * 20 };
@@ -86,6 +105,7 @@ describe("omijanie Wrót", () => {
     });
 
     it("przepuszcza ruch w pustym górnym marginesie ilustracji i kieruje wzdłuż materialnej bryły", () => {
+        const gate = getGateBounds({ x: 0, y: 0 });
         const velocity = { x: 50, y: 0 };
         const margin = { x: -60, y: -140 };
         expect(resolveGateMovement(margin, velocity, 12, gate, 16).velocity).toEqual(velocity);

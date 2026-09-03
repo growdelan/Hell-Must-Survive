@@ -5,7 +5,7 @@ import type { RunSnapshot } from "../run/RunSession";
 import { getAbyssVisualProfile } from "../progression/Abyss";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
 import { awakeningTextureKeys, getUpgradeVisualStates, upgradeArt, worldTextureKeys } from "./GameArt";
-import { groundAuraDepth } from "./PresentationDepth";
+import { getLeviathanBehindGateDepth, groundAuraDepth } from "./PresentationDepth";
 
 export class LeviathanPresentation {
     private readonly body: Phaser.GameObjects.Graphics;
@@ -21,6 +21,8 @@ export class LeviathanPresentation {
     private readonly awakeningImages = new Map<UpgradePath, Phaser.GameObjects.Image>();
     private readonly ascendantCrown: Phaser.GameObjects.Image | undefined;
     private lastSignature = "";
+    private behindGate = false;
+    private readonly bodyDepths: ReadonlyArray<readonly [Phaser.GameObjects.Graphics | Phaser.GameObjects.Image, number]>;
 
     public constructor(
         scene: Phaser.Scene,
@@ -57,6 +59,19 @@ export class LeviathanPresentation {
                 .setDepth(2.62)
                 .setAlpha(0.78)
                 .setVisible(false);
+        }
+        this.bodyDepths = [this.body, this.maw, this.wounds, this.secondMouth, this.abyssLimbs,
+            this.abyssEyes, this.broodCocoons, this.infernalSpines,
+            ...this.mutationImages.values(), ...this.awakeningImages.values(),
+            ...(this.ascendantCrown ? [this.ascendantCrown] : [])]
+            .map(object => [object, object.depth] as const);
+    }
+
+    public setBehindGate(behindGate: boolean): void {
+        if (this.behindGate === behindGate) return;
+        this.behindGate = behindGate;
+        for (const [object, frontDepth] of this.bodyDepths) {
+            object.setDepth(behindGate ? getLeviathanBehindGateDepth(frontDepth) : frontDepth);
         }
     }
 

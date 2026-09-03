@@ -7,6 +7,7 @@ import type { CorruptionSpecialization } from "./corruption/CorruptionProgressio
 import type { GateDraftCard } from "./progression/GateDraft";
 
 export const gameEvents = {
+    runStartConfirmed: "run-start-confirmed",
     inputSourceChanged: "input-source-changed",
     pauseChanged: "pause-changed",
     touchVectorChanged: "touch-vector-changed",

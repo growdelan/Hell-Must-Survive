@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { gameEvents } from "../gameEvents";
 
 import { shouldPauseForPortrait, type MobileDeviceSignals } from "../playtest/MobileOrientation";
 import { StartScreenOverlay } from "../presentation/StartScreenOverlay";
@@ -134,6 +135,8 @@ export class StartScene extends Phaser.Scene {
         if (!request.startRun) {
             return;
         }
+        // Odtwarzanie musi ruszyć w obsłudze START, zanim Phaser odroczy zmianę sceny.
+        this.game.events.emit(gameEvents.runStartConfirmed);
         this.scene.start("RunScene");
         this.scene.launch("HudScene");
     }

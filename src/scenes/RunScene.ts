@@ -18,7 +18,7 @@ import {
     getEnemyGateAttackRange,
     isEliteEnemyRole,
 } from "../combat/EnemyDefinitions";
-import { gateDisplaySize, getGateBounds } from "../combat/GateGeometry";
+import { gateDisplaySize, getGateBounds, getPlayerGateBounds } from "../combat/GateGeometry";
 import { resolveGateMovement, resolvePlayerGateMovement } from "../combat/GateMovement";
 import { resolveTargetClass } from "../combat/TargetClassification";
 import {
@@ -243,7 +243,7 @@ import {
     getCorruptionLayerMotion,
     getSoulAnimatedScale,
 } from "../presentation/WorldPresentation";
-import { groundAuraDepth } from "../presentation/PresentationDepth";
+import { getLeviathanBehindGateDepth, groundAuraDepth } from "../presentation/PresentationDepth";
 import {
     beneathAllThingsCooldownMs,
     beneathAllThingsRadius,
@@ -352,6 +352,7 @@ const worldHeight = 1600;
 const playerSpeed = 260;
 const gatePosition = { x: worldWidth / 2, y: worldHeight / 2 };
 const gateBounds = getGateBounds(gatePosition);
+const playerGateBounds = getPlayerGateBounds(gatePosition);
 const enemyBlockDistance = 112;
 const corruptionCellSize = 40;
 const leviathanBaseAttackCooldownMs = 560;
@@ -510,6 +511,7 @@ export class RunScene extends Phaser.Scene {
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Sprite;
     private gate!: Phaser.Physics.Arcade.Image;
+    private playerGateBody!: Phaser.GameObjects.Rectangle;
     private gateDamageVisualState: GateDamageVisualState | undefined;
     private developmentGateDamageState: GateDamageVisualState | undefined;
     private pauseKey!: Phaser.Input.Keyboard.Key;
@@ -695,6 +697,10 @@ export class RunScene extends Phaser.Scene {
             (gateDisplaySize - gateBounds.height) / 2 + gateBodyContract.offsetY,
         );
         this.syncGateDamagePresentation(this.session.getSnapshot());
+        this.playerGateBody = this.add.rectangle(
+            playerGateBounds.x, playerGateBounds.y, playerGateBounds.width, playerGateBounds.height,
+        ).setVisible(false);
+        this.physics.add.existing(this.playerGateBody, true);
         this.hellfireMoatVisual = this.proceduralArt ? undefined : new HellfireMoatPresentation(this, gateBounds);
         const artilleryPoolCapacity = this.getInfernalArtilleryPoolCapacity();
         this.infernalArtilleryProjectileVisuals = this.proceduralArt ? [] : Array.from(
@@ -821,8 +827,10 @@ export class RunScene extends Phaser.Scene {
         registerGateBodyColliders(
             (body, gate) => this.physics.add.collider(body, gate),
             this.gate,
-            [this.leviathan, this.enemyPool],
+            [this.enemyPool],
         );
+        this.physics.add.collider(this.leviathan, this.playerGateBody);
+        this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncLeviathanGateOcclusion, this);
         this.attackGraphics = this.add.graphics().setDepth(4);
         this.groundAuraGraphics = this.add.graphics().setDepth(groundAuraDepth);
         this.enemyActionVfx = this.proceduralArt ? undefined : new EnemyActionVfx(
@@ -932,7 +940,7 @@ export class RunScene extends Phaser.Scene {
                 y: movementLocked ? 0 : input.y * playerSpeed * slowMultiplier,
             },
             42,
-            gateBounds,
+            playerGateBounds,
             delta,
             this.gateMovementSide,
         );
@@ -2925,9 +2933,10 @@ export class RunScene extends Phaser.Scene {
         if (profile === undefined || this.infernalSpinesCooldownMs > 0) {
             return;
         }
+        const targets = this.getBroodTargets();
         const hits = resolveInfernalSpines(
             this.leviathan,
-            this.getBroodTargets(),
+            targets,
             rank,
             this.getSpecializationRangeMultiplier(),
         );
@@ -2951,10 +2960,10 @@ export class RunScene extends Phaser.Scene {
         }
         this.infernalSpinesVfxTargets = [...resolveBroodVfxTargetPoints(
             hits.map((hit) => hit.targetId),
-            this.getBroodTargets(),
+            targets,
         )];
         for (const target of this.infernalSpinesVfxTargets) {
-            this.broodActionVfx?.playSpines(this.leviathan, target);
+            this.broodActionVfx?.playSpines(this.leviathan, target, rank);
         }
         this.emitAudioCue("hellspawn-attack");
         this.emitAudioCue("hellspawn-impact");
@@ -5536,6 +5545,18 @@ export class RunScene extends Phaser.Scene {
         return true;
     }
 
+    private syncLeviathanGateOcclusion(): void {
+        // Obejmuje również obrót i pulsowanie korony, by zmieniać warstwy poza nakładaniem rastrów.
+        const visualMargin = 160;
+        const center = this.leviathan.body!.center;
+        const behindGate = center.y < playerGateBounds.y
+            && center.y > gatePosition.y - gateDisplaySize / 2 - visualMargin
+            && Math.abs(center.x - gatePosition.x) < gateDisplaySize / 2 + visualMargin;
+        const depth = behindGate ? getLeviathanBehindGateDepth(3) : 3;
+        if (this.leviathan.depth !== depth) this.leviathan.setDepth(depth);
+        this.leviathanPresentation.setBehindGate(behindGate);
+    }
+
     private syncGateDamagePresentation(snapshot: RunSnapshot): void {
         if (this.proceduralArt) return;
         const state = this.developmentGateDamageState
@@ -6256,6 +6277,7 @@ export class RunScene extends Phaser.Scene {
             playGabriel();
             this.presentationShowcaseEvent = this.time.addEvent({ delay: 1_050, loop: true, callback: playGabriel });
         } else if (showcase === "brood") {
+            const rank = this.presentationShowcaseOptions?.rank ?? 3;
             const kinds: readonly BroodKind[] = ["larva", "parasite", "hellspawn", "imp"];
             const sprites = kinds.map((kind, index) => {
                 const sprite = this.add.sprite(
@@ -6288,7 +6310,17 @@ export class RunScene extends Phaser.Scene {
                 const familyEffects: readonly BroodVfxVariant[] = this.presentationShowcaseOptions?.hybrid
                     ? [...coreEffects, "brood-feast", "tentacled-brood"] : coreEffects;
                 const effect = familyEffects[sequence % familyEffects.length]!;
-                this.broodActionVfx?.play(effect, this.leviathan, effect === "explosion" ? 180 : 110);
+                if (effect === "spike" || effect === "spike-impact") {
+                    for (let index = 0; index < rank; index += 1) {
+                        const angle = -Math.PI / 2 + index * Math.PI * 2 / rank;
+                        this.broodActionVfx?.playSpines(this.leviathan, {
+                            x: this.leviathan.x + Math.cos(angle) * 145,
+                            y: this.leviathan.y + Math.sin(angle) * 145,
+                        }, rank);
+                    }
+                } else {
+                    this.broodActionVfx?.play(effect, this.leviathan, effect === "explosion" ? 180 : 110);
+                }
                 this.emitAudioCue(state === "birth" ? "hellspawn-birth"
                     : state === "attack" ? "hellspawn-attack" : "hellspawn-impact");
                 sequence += 1;
@@ -6479,6 +6511,8 @@ export class RunScene extends Phaser.Scene {
     }
 
     private cleanup(): void {
+        this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncLeviathanGateOcclusion, this);
+        this.playerGateBody?.destroy();
         window.removeEventListener("blur", this.handleBlur);
         window.removeEventListener("focus", this.handleFocus);
         document.removeEventListener("visibilitychange", this.handleVisibilityChange);
