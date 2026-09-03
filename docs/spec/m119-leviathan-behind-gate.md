@@ -1,6 +1,6 @@
 # M119 — Przejście Lewiatana za Wrotami
 
-Status: `in_progress`, 2026-09-03 — lokalna implementacja i walidacja zakończone, wysokość przejścia oczekuje na odbiór użytkownika. Źródło: bezpośrednia prośba użytkownika i screen `codex-clipboard-8acce530-32fa-4ffc-9adf-dd49b4be3c0f.png` z żółtym prostokątem przy dolnej podstawie Wrót. Nie ma osobnego PRD. Przyrost na `codex/drobne-poprawki` nie jest opublikowany i nie należy do wydanego `v0.8.3`.
+Status: `done`, 2026-09-03 — implementacja, walidacja i review zakończone; użytkownik potwierdził wysokość przejścia oraz zamknięcie. Źródło: bezpośrednia prośba użytkownika i screen `codex-clipboard-8acce530-32fa-4ffc-9adf-dd49b4be3c0f.png` z żółtym prostokątem przy dolnej podstawie Wrót. Nie ma osobnego PRD. Implementacja `3137eab` jest wypchnięta na `codex/drobne-poprawki`, ale nie jest wydaniem i nie należy do opublikowanego `v0.8.3`.
 
 ## Efekt dla gracza
 
@@ -15,11 +15,11 @@ Współrzędne odnoszą się do środka ilustracji Wrót `300×300`; dodatnie Y 
 | Konsument | Obrys Wrót | Granice względem środka ilustracji |
 | --- | --- | --- |
 | Mobki, punkty ataku, dystanse efektów i fortyfikacje | Bez zmian: `246×228`, offset Y `+12` | X `−123…+123`, Y `−102…+126` |
-| Wyłącznie kolizja i wspomaganie ruchu Lewiatana | Zaimplementowana podstawa `246×80`, offset Y `+86`; odbiór wizualny w toku | X `−123…+123`, Y `+46…+126` |
+| Wyłącznie kolizja i wspomaganie ruchu Lewiatana | Zaakceptowana podstawa `246×80`, offset Y `+86` | X `−123…+123`, Y `+46…+126` |
 
-Wysokość `80` jest zaokrąglonym punktem wyjścia z proporcji zaznaczenia (wysokość około jednej trzeciej szerokości), a nie dokładnym pomiarem jednostek świata. Zachować szerokość i dolną krawędź starego obrysu; podczas implementacji porównać górną krawędź z referencją na pomocniczym overlayu i potwierdzić wygląd w ruchu z użytkownikiem. Ewentualna korekta dotyczy tylko wysokości i wynikowego offsetu obrysu gracza; zapisać ostateczne wartości tutaj i w `spec.md`.
+Wysokość `80` wyprowadzono z proporcji zaznaczenia (wysokość około jednej trzeciej szerokości), zachowując szerokość i dolną krawędź starego obrysu. Porównano ją z referencją na pomocniczym overlayu; użytkownik zaakceptował wynik 2026-09-03. Ostateczne wartości to `246×80`, offset Y `+86`.
 
-Promień korpusu Lewiatana pozostaje `42`. Dla roboczej podstawy środek korpusu może przejść wzdłuż jej górnej krawędzi przy Y nie większym niż `+4`; smoke używa niewielkiego dodatniego odstępu od styku, aby sprawdzić wolne przejście bez wejścia w podstawę. Nie zmniejszać hitboxa postaci, aby dopasować grafikę do zaznaczenia.
+Promień korpusu Lewiatana pozostaje `42`. Dla zaakceptowanej podstawy środek korpusu może przejść wzdłuż jej górnej krawędzi przy Y nie większym niż `+4`; smoke używa niewielkiego dodatniego odstępu od styku, aby sprawdzić wolne przejście bez wejścia w podstawę. Nie zmniejszać hitboxa postaci, aby dopasować grafikę do zaznaczenia.
 
 ## Granice implementacji
 
@@ -41,7 +41,7 @@ Promień korpusu Lewiatana pozostaje `42`. Dla roboczej podstawy środek korpusu
 
 - Rozdzielenie samej fizyki bez resolvera nadal będzie odpychało postać przed starą bryłą. Niezależne warstwy mutacji mogą pozostawać nad Wrotami mimo schowania głównego sprite'a.
 - Różne dostępne obszary ruchu gracza i mobków mogą tworzyć miejsce trudniej dostępne dla przeciwnika wręcz. Sprawdzić zachowanie w smoke; nie kompensować go samodzielnie zmianą AI lub balansu. Ewentualny problem wymaga osobnej decyzji użytkownika.
-- Do kalibracji pozostaje wysokość obrysu w odniesieniu do screena, nie zakres zmiany hitboxa mobków. Testy emulowane nie zastępują fizycznego telefonu/gamepada.
+- Wysokość obrysu zaakceptowano bez zmiany hitboxa mobków. Testy emulowane nie zastępują fizycznego telefonu/gamepada.
 - Główne pliki: `src/combat/GateGeometry.ts`, `src/combat/GateMovement.ts`, `src/combat/GateMovement.test.ts`, `src/scenes/RunScene.ts`, `src/presentation/LeviathanPresentation.ts` oraz `src/presentation/PresentationDepth.ts`.
 - Kontekst izolacji: `src/combat/LateEnemyBehaviors.ts` i istniejące testy, `src/presentation/GameArt.ts` (reeksport pełnego kontraktu), `src/presentation/GatePresentation.ts` i [architektura](system-architecture.md).
 
@@ -52,7 +52,7 @@ Promień korpusu Lewiatana pozostaje `42`. Dla roboczej podstawy środek korpusu
 - `GateMovement.test.ts`: istniejące regresje gracza korzystają z niskiej podstawy; dodano jeden scenariusz przejścia przez dawniej blokowany obszar w obu kierunkach z równoczesną kontrolą obejścia pełnej bryły przez mobka. Test pustego górnego marginesu dla mobków nadal używa pełnego obrysu. Nie dodano testów samych stałych ani mocków collidera.
 - `./scripts/verify.sh`: PASS — 84 pliki / 634 testy, oba typechecki i build, z dotychczasowym ostrzeżeniem Vite o wielkości chunka (~1,58 MB).
 - `.playtest/m119/smoke.mjs` i `smoke.log`: PASS w Chromium desktop `1280×720` i mobile landscape `844×390` (UA telefonu). Ruch klawiaturą, rzeczywistymi zdarzeniami dotyku joysticka i emulowanym drążkiem; oba kierunki, podstawa z każdej strony, narożniki, puszczenie wejścia, pełna kolizja mobka, zasłanianie mutacji/Awakens/Ascendant, Hellfire Moat i Demonic Battlements, uszkodzenie i legalne leczenie Soul Furnace. Restart i replay nie mnożą colliderów ani korpusów, stary korpus jest usuwany, a głębokość postaci wraca do stanu początkowego. Dodatkowy smoke w Canvas PASS. Brak błędów konsoli.
-- Zrzuty `desktop-geometry.png`, `desktop-behind.png`, `desktop-front.png` i odpowiedniki mobile dokumentują proporcje podstawy oraz przód/tył; `*-mutations.png`, `*-damaged.png` i `canvas-behind.png` dokumentują pozostałe warianty. Zrzuty oceniono wizualnie; końcowa wysokość nadal wymaga potwierdzenia przez użytkownika.
+- Zrzuty `desktop-geometry.png`, `desktop-behind.png`, `desktop-front.png` i odpowiedniki mobile dokumentują proporcje podstawy oraz przód/tył; `*-mutations.png`, `*-damaged.png` i `canvas-behind.png` dokumentują pozostałe warianty. Zrzuty oceniono wizualnie; użytkownik potwierdził końcową wysokość 2026-09-03.
 - `.playtest/m119/review-smoke.mjs` i `review-smoke.log`: legalny Pokutnik dochodzi do punktu na pełnym obrysie i uszkadza Wrota; inny Pokutnik w zasięgu kontaktu zadaje obrażenia Lewiatanowi renderowanemu za Wrotami. Gabriel ma dokładnie jeden dotychczasowy collider do pełnej bryły, nie do podstawy gracza. D-pad oraz powrót klawiaturą działają. `passage.webm` przedstawia przejście w obu kierunkach i obejście podstawy.
-- Osobny read-only przegląd diffu względem `HEAD` w bieżącym zadaniu, bez subagenta: brak problemów blokujących. M119 nie obejmuje fizycznego telefonu/gamepada, pełnego 15-minutowego runu, przekrojowej oceny balansu nowej dostępnej przestrzeni, commita ani publikacji.
-- Użytkownik osobno autoryzował commit i push na `codex/drobne-poprawki` 2026-09-03; nie obejmuje to PR-a, merge, wydania ani potwierdzenia wysokości przejścia.
+- Osobny read-only przegląd diffu implementacji w bieżącym zadaniu, bez subagenta: brak problemów blokujących. Walidacja M119 nie obejmuje fizycznego telefonu/gamepada, pełnego 15-minutowego runu ani przekrojowej oceny balansu nowej dostępnej przestrzeni.
+- Użytkownik potwierdził wysokość i zamknięcie M119 2026-09-03 oraz polecił commit i push dokumentacji odbioru na `codex/drobne-poprawki`. Nie obejmuje to PR-a, merge ani wydania.

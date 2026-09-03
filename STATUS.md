@@ -2,8 +2,8 @@
 
 ## Aktualny zakres
 
-- M119 jest `in_progress`: osobna niska podstawa kolizji dla Lewiatana, umożliwiająca przejście za górną częścią Wrót zgodnie ze screenem użytkownika z 2026-09-03. Pełny hitbox mobków, punkty ataku i geometria fortyfikacji pozostają bez zmian. [Kontrakt M119](docs/spec/m119-leviathan-behind-gate.md) opisuje zakres, robocze wymiary i odbiór.
-- Branch: `codex/drobne-poprawki`. Implementacja, walidacja i lokalne review M119 zakończone; do zamknięcia pozostaje odbiór wysokości podstawy `246×80`, offset Y `+86`, przez użytkownika. Użytkownik autoryzował commit i push 2026-09-03, bez PR-a, merge i wydania. Zakres commita obejmuje implementację oraz jej wcześniejszą dokumentację planistyczną.
+- M119 jest `done`: osobna niska podstawa kolizji dla Lewiatana umożliwia przejście za górną częścią Wrót. Użytkownik potwierdził wysokość `246×80`, offset Y `+86`, i zamknięcie 2026-09-03. Pełny hitbox mobków, punkty ataku i geometria fortyfikacji pozostają bez zmian. [Kontrakt M119](docs/spec/m119-leviathan-behind-gate.md) opisuje zaakceptowane zachowanie i odbiór.
+- Branch: `codex/drobne-poprawki`. Implementacja, walidacja i lokalne review są zakończone; commit implementacji `3137eab` został wypchnięty na `origin/codex/drobne-poprawki`. Bieżące polecenie autoryzuje commit i push dokumentacji potwierdzonego odbioru, bez PR-a, merge i wydania. Kod gry nie zmienia się.
 - Aktualne wydanie i wersja pakietu/lockfile: `0.8.3`, M118 `done`. [GitHub Release v0.8.3](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.3). Szczegóły ukończonego M118 przeniesiono do archiwum roadmapy; aktualny kontrakt pozostaje w `docs/spec/`.
 - Publiczny adres gry: [Cloudflare Pages](https://hell-must-survive.pages.dev/). Produkcja automatycznie śledzi `main`; preview innych branchy i Cloudflare Access pozostają wyłączone. M119 sprawdzono lokalnie; produkcja nadal zawiera `v0.8.3`.
 
@@ -15,7 +15,7 @@
 
 ## Aktywne ryzyka i blokery
 
-- Brak rozpoznanych blokerów technicznych M119. Wysokość podstawy `80` wymaga odbioru użytkownika względem screena. Nowa dostępna przestrzeń może ograniczać presję wręcz w niektórych pozycjach; smoke potwierdza brak dodanej nietykalności, ale nie stanowi przekrojowego testu balansu ani pełnego runu. Bez zmian AI i rebalansu.
+- Brak rozpoznanych blokerów M119; wysokość została zaakceptowana przez użytkownika. Nowa dostępna przestrzeń może ograniczać presję wręcz w niektórych pozycjach; smoke potwierdza brak dodanej nietykalności, ale nie stanowi przekrojowego testu balansu ani pełnego runu. Bez zmian AI i rebalansu.
 - Kontrola linków: 56 poprawnych, zero nowych błędnych; `docs/spec/system-architecture.md` ma 5 zastanych błędnych ścieżek względnych do PRD 001–005 (potwierdzone względem `HEAD`). Pozostawione poza zakresem M119, bez wpływu na runtime.
 - M112: nowe odtwarzalne zgłoszenie ruchu po restarcie wymaga ponownej diagnozy. Próby Chromium przeszły; WebKit nie uruchomił się z powodu brakującego zgodnego silnika. Brak nowego testu na fizycznym telefonie/gamepadzie.
 - Użytkownik zaakceptował publikację bez sprzętowego smoke gamepada D-pad/drążek/A/B/Menu, ponownego zbiorczego pełnego runu, wspólnego smoke stref Kapłana/Egzorcysty i ponownego odsłuchu ograniczonego miksu. Poszczególne obszary mają wcześniejsze testy, smoke i review.
@@ -24,7 +24,7 @@
 
 ## Następny krok
 
-Użytkownik sprawdza wysokość przejścia w lokalnym buildzie lub na `.playtest/m119/passage.webm` i `desktop-geometry.png`. Po jego akceptacji zamknąć M119 albo skorygować wyłącznie wysokość/offset podstawy gracza. PR, merge i wydanie wymagają osobnego polecenia; autoryzacja commita i pusha nie oznacza odbioru wizualnego. Opcjonalny wskaźnik zasięgu pozostaje poza aktywnym planem.
+Ustalić następny zakres po ukończonym M119. PR, merge i wydanie wymagają osobnego polecenia. Opcjonalny wskaźnik zasięgu pozostaje poza aktywnym planem.
 
 ## Handoff
 
