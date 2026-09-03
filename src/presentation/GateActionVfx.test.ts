@@ -26,7 +26,7 @@ function createImage(): Record<string, any> {
     });
     for (const method of [
         "setTexture", "setDisplaySize", "setRotation", "setDepth", "setAlpha", "setTint", "clearTint",
-        "setAngle", "destroy",
+        "setAngle", "destroy", "setFrame", "setOrigin",
     ]) {
         image[method] = vi.fn(() => image);
     }
@@ -34,7 +34,7 @@ function createImage(): Record<string, any> {
 }
 
 describe("pula VFX Wrót", () => {
-    it("recyklinguje pełną pulę oraz obejmuje pauzą i resetem aktywne efekty", () => {
+    it("nie nadpisuje aktywnego wybuchu po zapełnieniu puli; zwalnia sloty po wznowieniu", () => {
         const images: Array<Record<string, any>> = [];
         const tweens = new Map<Record<string, any>, { pause: ReturnType<typeof vi.fn>; resume: ReturnType<typeof vi.fn> }>();
         const scene = {
@@ -67,7 +67,15 @@ describe("pula VFX Wrót", () => {
 
         expect(images).toHaveLength(8);
         expect(images.filter(({ visible }) => visible)).toHaveLength(8);
-        expect(images[0]).toMatchObject({ x: 99, y: 99 });
+        expect(images[0]).toMatchObject({ x: 0, y: 0 });
+        vfx.setPaused(true);
+        vfx.beginFrame(600);
+        expect(images.filter(({ visible }) => visible)).toHaveLength(8);
+        vfx.setPaused(false);
+        vfx.beginFrame(600);
+        expect(images.some(({ visible }) => visible)).toBe(false);
+        vfx.play("infernal-artillery", { x: 99, y: 99 }, 100, 3, true);
+        expect(images[0]).toMatchObject({ x: 99, y: 99, visible: true });
 
         const gate = createImage();
         gate.scaleX = 2;

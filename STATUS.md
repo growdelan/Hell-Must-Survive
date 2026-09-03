@@ -2,15 +2,19 @@
 
 ## Aktualny zakres
 
+- M121 jest `done` na `codex/poprawki-animacji`: paszcza Wrót; ogień/kolce Corruption; eksplozje Flames of Retaliation i Infernal Artillery; szczelina Abyssal Dominion; cztery ataki Gabriela. [Kontrakt M121](docs/spec/m121-animation-polish.md). Implementacja A–E, review i zaakceptowane poprawki są wykonane; użytkownik potwierdził smoke i odbiór wyglądu 2026-09-03. Dodatkowy kandydat — efekty pomiotu — pozostaje poza zakresem.
 - Poprawka startu muzyki ukończona i zaakceptowana przez użytkownika (2026-09-03): muzyka rusza dopiero po zaakceptowanym `START`, z respektowaniem wyciszenia. Menu, panele, ustawienia audio i odrzucony start w portrait pozostają ciche. Wchodzi do zakresu `v0.8.4`.
 - M120 jest `done`: nowa klatkowa animacja Infernal Spines jest zaimplementowana i zweryfikowana, z czytelnym kolcem od Lewiatana do celu, impaktem i rozpadem. Osobny arkusz/pula, bez zmian mechaniki i audio. [Kontrakt M120](docs/spec/m120-infernal-spines-animation.md). Osobno wywołane review w bieżącym zadaniu, bez subagenta, zakończono bez problemów. Użytkownik zaakceptował wygląd i zamknięcie 2026-09-03.
 - M119 jest `done`: osobna niska podstawa kolizji dla Lewiatana umożliwia przejście za górną częścią Wrót. Użytkownik potwierdził wysokość `246×80`, offset Y `+86`, i zamknięcie 2026-09-03. Pełny hitbox mobków, punkty ataku i geometria fortyfikacji pozostają bez zmian. [Kontrakt M119](docs/spec/m119-leviathan-behind-gate.md) opisuje zaakceptowane zachowanie i odbiór.
-- Zakres publikacji `v0.8.4`: M119 (`3137eab`, odbiór `d6ef30e`), M120 (`5461a86`) i poprawka muzyki. Użytkownik 2026-09-03 autoryzował commit/push, PR do `main`, merge, usunięcie `codex/drobne-poprawki` oraz tag i GitHub Release.
-- Wersja pakietu/lockfile i zakres wydania: `0.8.4` — M119, M120 i muzyka po START, ponad `v0.8.3` z M118. Docelowy [GitHub Release v0.8.4](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.4).
-- Publiczny adres gry: [Cloudflare Pages](https://hell-must-survive.pages.dev/). Produkcja automatycznie śledzi `main`; preview innych branchy i Cloudflare Access pozostają wyłączone. M119, M120 i poprawkę muzyki obejmuje zakres `v0.8.4`; merge do `main` uruchamia wdrożenie.
+- Bazą nowego brancha jest opublikowane `v0.8.4`: M119 (`3137eab`, odbiór `d6ef30e`), M120 (`5461a86`) i poprawka muzyki (`c507f91`), po merge PR #12 do `main` (`cf61e13`). Podczas resume potwierdzono tag, GitHub Release i usunięcie zdalnego `codex/drobne-poprawki`; lokalna referencja śledząca może być nieaktualna.
+- Wersja pakietu/lockfile: `0.8.5`. Zakres wydania poprawkowego obejmuje M121 ponad opublikowanym `v0.8.4`; użytkownik autoryzował commit, push, PR, merge, usunięcie brancha oraz [tag i GitHub Release v0.8.5](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.5).
+- Publiczny adres gry: [Cloudflare Pages](https://hell-must-survive.pages.dev/). Produkcja automatycznie śledzi `main`; preview innych branchy i Cloudflare Access pozostają wyłączone. M121 obejmuje zakres `v0.8.5`; merge do `main` uruchamia wdrożenie.
 
 ## Ostatnia istotna walidacja
 
+- M121, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 638 testów, oba typechecki i build. Test geometrii chroni źródło i koniec ukośnego promienia/szarży po ruchu bossa oraz pełną strefę obrażeń szarży; test showcase chroni wywołanie dźwięku dokładnie przy wykonaniu ataku. Kontrola sześciu atlasów dekoduje RGBA i chroni 16 niepustych klatek oraz przezroczyste granice. Rozszerzony test puli Wrót chroni aktywne sekwencje i pauzę. Rzeczywisty przebieg riftu sprawdza smoke `RunScene`, bez asercji indeksów klatek i mocków Phasera. Kontrolowane próby rzeczywistej sceny: trafienie/chybienie czterech ataków w obu fazach, ogień 5/20/40/70% przy aktywności/tłumieniu i przyjęcia puli Corruption (4 rifty / 6 kolców, zwolnienie po 360 ms) PASS.
+- M121 smoke WebGL desktop `1280×720`, emulowane mobile `844×390` i Canvas PASS: dziewięć sekwencji A–E, pauza/wznowienie i pełne wygaszenie; po trzech restartach stabilne obiekty/listenery/timery. Zrzuty oceniono wizualnie; użytkownik potwierdził smoke i końcowy odbiór wyglądu. Nagrania przed/po i podgląd `.playtest/m121/index.html` są zachowane lokalnie.
+- M121 wydajność: 30 s aktywnej walki, 42 mobki + Gabriel, R3/Ascended czterech fortyfikacji, Corruption 70%, Apple M1 / Chromium ANGLE Metal. Desktop przed/po: 60,03/60,04 FPS, p95 16,7/16,8 ms; emulowane mobile: 60,01/60,03 FPS, p95 16,7/16,7 ms. Nowe tekstury: 9,22 MB PNG / około 36 MiB RGBA bez mipmap. Review wykazało brak problemów krytycznych i ważnych; poprawiono zasięg ostrzeżenia szarży, moment dźwięku showcase, marginesy dwóch atlasów, martwy helper riftu oraz brak trwałej regresji granic atlasów. Po poprawkach smoke desktop/mobile/Canvas PASS i zero nieprzezroczystych pikseli na granicach komórek. Dowody i ograniczenia: [kontrakt M121](docs/spec/m121-animation-polish.md), `.playtest/m121/`.
 - Poprawka muzyki, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 636 testów, oba typechecki i build; znane ostrzeżenie Vite ~1,58 MB. Rozszerzony test regresyjny `MusicController` odtwarzał błąd przed naprawą, po naprawie PASS. Smoke rzeczywistego odtwarzania Chromium: menu/panele/audio ciche, START myszą i Enter, emulowany mobile portrait → landscape z dotykiem, zapisane wyciszenie i późniejsze M PASS; zero błędów runtime/konsoli. Dowody: `.playtest/music-start/smoke.mjs`, `smoke.log`, `verify.log`; ponowna walidacja wersji `0.8.4`: `release-verify.log` PASS. Bez testu na fizycznym telefonie/gamepadzie ani w Safari. `git diff --check` PASS.
 - Review M120, 2026-09-03: read-only w bieżącym zadaniu, bez subagenta — brak problemów krytycznych, ważnych i drobnych wymagających poprawy. Dodatkowa próba runtime: 12 klatek, zbieżny/bliski/odległy cel, poprawna geometria, pauza i zakończenie animacji PASS; brak błędów konsoli. Po review zmieniono wyłącznie dokumentację odbioru.
 - M120, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 636 testów, oba typechecki i build; znane ostrzeżenie Vite o chunku ~1,58 MB. Dwa nowe testy geometrii chronią trafienie w obrócony/odległy cel i grubość przy bliskim trafieniu; zaktualizowano istniejący test katalogu assetów.
@@ -21,6 +25,7 @@
 
 ## Aktywne ryzyka i blokery
 
+- M121: odbiór wyglądu i review zakończone; brak rozpoznanych problemów blokujących. Nowe assety pochodzą z imagegen; sześć osobnych arkuszy zwiększa transfer i pamięć tekstur. Pomiary na M1 spełniają cel; emulacja nie zastępuje fizycznego telefonu ani Safari. Kontrolowane sceny i testy domenowe nie zastępują pełnego runu.
 - M120: odbiór wyglądu i review zakończone, brak rozpoznanych blokerów. Asset wygenerowano przez `imagegen`; po jawnej zgodzie użytkownika skrypt usunął błędne tło i wyrównał klatki. Brak rozpoznanych blokerów technicznych po wykonanej walidacji.
 - Brak rozpoznanych blokerów M119; wysokość została zaakceptowana przez użytkownika. Nowa dostępna przestrzeń może ograniczać presję wręcz w niektórych pozycjach; smoke potwierdza brak dodanej nietykalności, ale nie stanowi przekrojowego testu balansu ani pełnego runu. Bez zmian AI i rebalansu.
 - Kontrola linków: 56 poprawnych, zero nowych błędnych; `docs/spec/system-architecture.md` ma 5 zastanych błędnych ścieżek względnych do PRD 001–005 (potwierdzone względem `HEAD`). Pozostawione poza zakresem M119, bez wpływu na runtime.
@@ -31,12 +36,13 @@
 
 ## Następny krok
 
-Po publikacji `v0.8.4` ustalić następny zakres. Brak kolejnych zaplanowanych milestone'ów. Opcjonalny wskaźnik zasięgu pozostaje poza aktywnym planem.
+Opublikować zaakceptowane M121 jako `v0.8.5`: commit i push brancha, PR do `main`, merge, usunięcie brancha roboczego oraz tag i GitHub Release. Po publikacji brak aktywnych milestone'ów.
 
 ## Handoff
 
 - [ROADMAP.md](ROADMAP.md) — aktywny plan i indeks zakończonych prac.
 - [spec.md](spec.md) — aktualne kontrakty, decyzje i indeks dokumentów szczegółowych.
+- [Kontrakt M121](docs/spec/m121-animation-polish.md) — pięć punktów odbioru, granice mechaniki, kolejność, walidacja i pliki startowe.
 - [Kontrakt M120](docs/spec/m120-infernal-spines-animation.md) — docelowa animacja, kryteria, walidacja i pliki startowe.
 - [Kontrakt M119](docs/spec/m119-leviathan-behind-gate.md) — obrysy, zasłanianie, walidacja i mapa plików do implementacji.
 - [Architektura bazowa](docs/spec/system-architecture.md) — mapa systemu.

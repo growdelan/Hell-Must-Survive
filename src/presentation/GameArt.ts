@@ -30,6 +30,7 @@ export const characterTextureKeys = {
 
 export const leviathanAnimationTextureKey = "art-character-leviathan-animation-v1";
 export const gabrielAnimationTextureKey = "art-character-gabriel-animation-v1";
+export const gabrielAttackAnimationTextureKey = "art-vfx-gabriel-attacks-v2";
 export const gabrielActionTextureKey = "art-vfx-enemy-gabriel-actions-v1";
 
 export const enemyAnimationTextureKeys: Readonly<Record<EnemyRole, string>> = {
@@ -54,6 +55,12 @@ export const broodAnimationTextureKeys: Readonly<Record<BroodKind, string>> = {
 
 export const broodActionTextureKey = "art-vfx-leviathan-hellspawn-v1";
 export const infernalSpinesTextureKey = "art-vfx-infernal-spines-v1";
+
+export const corruptionAnimationTextureKeys = {
+    fire: "art-corruption-fire-v2",
+    spikes: "art-corruption-spikes-v2",
+    rift: "art-corruption-rift-v2",
+} as const;
 
 export const corruptionActionTextureKeys = {
     "crimson-dominion": "art-vfx-corruption-crimson-dominion-v1",
@@ -131,6 +138,11 @@ export const gateDraftArtPaths = Object.freeze({
         `${assetRoot}/ui/gate-upgrades/pixel-v1/icon_${upgradeId}.png`,
     ])) as Readonly<Record<GateUpgradeId, string>>),
 });
+
+export const gateAnimationTextureKeys = {
+    maw: "art-gate-maw-bite-v2",
+    explosions: "art-gate-explosions-v2",
+} as const;
 
 export const gateRuntimeTextureKeys = {
     hellfireMoat: "art-gate-runtime-hellfire-moat",
@@ -211,6 +223,10 @@ const gateDraftAssets: readonly GameArtAsset[] = [
     })),
 ];
 const gateRuntimeAssets: readonly GameArtAsset[] = [
+    { key: gateAnimationTextureKeys.explosions, path: `${assetRoot}/fx/gate/explosions-sheet-v2.png`,
+        frameConfig: { frameWidth: 313, frameHeight: 313 } },
+    { key: gateAnimationTextureKeys.maw, path: `${assetRoot}/fx/gate/maw-bite-sheet-v2.png`,
+        frameConfig: { frameWidth: 313, frameHeight: 313 } },
     {
         key: gateRuntimeTextureKeys.hellfireMoat,
         path: `${assetRoot}/fx/gate/hellfire_moat_flames_v1.png`,
@@ -271,6 +287,8 @@ export const enemyActionAssets: readonly GameArtSpriteSheetAsset[] = Object.free
 }]);
 
 export const gabrielPresentationAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze([
+    { key: gabrielAttackAnimationTextureKey, path: `${assetRoot}/fx/enemies/gabriel-attacks-sheet-v2.png`,
+        frameConfig: { frameWidth: 313, frameHeight: 313 } },
     {
         key: gabrielAnimationTextureKey,
         path: `${assetRoot}/characters/animated/gabriel-sheet-v1.png`,
@@ -331,6 +349,10 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...broodAnimationAssets,
     ...broodActionAssets,
     ...corruptionActionAssets,
+    ...Object.entries(corruptionAnimationTextureKeys).map(([name, key]) => ({
+        key, path: `${assetRoot}/fx/corruption/${name}-sheet-v2.png`,
+        frameConfig: { frameWidth: 313, frameHeight: 313 },
+    })),
 ]);
 
 export function isSpriteSheetAsset(asset: GameArtAsset): asset is GameArtSpriteSheetAsset {

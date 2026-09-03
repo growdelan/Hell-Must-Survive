@@ -2,7 +2,7 @@
 
 ## Cel
 
-- Problem bieżącego przyrostu: użytkownik nie dostrzega krótkiego efektu Infernal Spines. M120 zastępuje go zaakceptowaną animacją kolca od Lewiatana do trafionego celu, porównywalną z oprawą Gluttony/Abyss, bez zmian mechaniki. M119 — przejście za Wrotami — jest ukończony; oba przyrosty wraz z muzyką po START obejmuje zakres `v0.8.4`.
+- M121 (`done`) zastąpił wybrane nieruchome lub skalowane efekty Wrót, Corruption i Gabriela rzeczywistym ruchem kształtu i materiału bez zmian mechaniki. Użytkownik potwierdził smoke i odbiór 2026-09-03; zakres stanowi wydanie poprawkowe `v0.8.5` ponad opublikowanym `v0.8.4`.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
 - Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową z krótkim poradnikiem i opisem gry, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
 - Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
@@ -154,6 +154,13 @@ Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został 
 - Oprawa zachowuje obecną mechanikę, moment obrażeń i miks audio. Efekt działa w normalnym trybie rasterowym; sam proceduralny fallback ani pokaz oddzielnego błysku nie stanowią odbioru. Kryteria, nagrania przed/po, granice i mapa plików: [kontrakt M120](docs/spec/m120-infernal-spines-animation.md).
 - Wdrożono osobny arkusz `1536×1024` z 12 klatkami `512×256`: osiem klatek wysunięcia/rozpadu (20 FPS, około 400 ms) oraz cztery trafienia (16 FPS). Osobna pula 12 par chroni kolce przed efektami pomiotu. Pozycje trafień są zapamiętywane przed rozliczeniem obrażeń. Implementacja przeszła testy i smoke; osobno wywołane review w bieżącym zadaniu bez subagenta nie wykazało problemów. Użytkownik zaakceptował wygląd i zamknięcie 2026-09-03.
 
+### Animacje Wrót, Corruption i ataków Gabriela — M121 (`done`)
+
+- Źródłem jest rozmowa z 2026-09-03, bez nowego PRD. Plan na `codex/poprawki-animacji` obejmuje paszczę Maw Beneath the Gate, ogień/kolce Infernal Brood z Corruption, eksplozje Flames of Retaliation i Infernal Artillery, szczelinę/przyciągnięcie Abyssal Dominion oraz cztery ataki Gabriela (`charge`, `wide-strike`, `aura`, `beam`).
+- Docelowo zmieniają się kształt i materiał efektu: paszcza gryzie, kolce wyrastają z ziemi, płomienie i wnętrze szczeliny pracują, a promień/cięcie bossa zachowują źródło i kierunek. Punktem odniesienia są M117/M120 i Gluttony/Abyss; samo skalowanie całego obrazu nie stanowi odbioru. Wdrożono sześć osobnych arkuszy oraz animacje A–E w runie i showcase; użytkownik zaakceptował wygląd po końcowym smoke.
+- Mechanika, RNG, momenty trafień, pule wpływające na przyjęcie zdarzeń, geometria i audio pozostają zgodne z bazą. Zmiany dotyczą produkcyjnej prezentacji oraz tych samych ścieżek w showcase; pauza i cleanup obejmują pełny cykl VFX. M117/M120 i pozostałe efekty pomiotu pozostają poza zakresem.
+- [Kontrakt M121](docs/spec/m121-animation-polish.md) zawiera pięć wymaganych punktów odbioru, kolejność, mapę plików, granice, ryzyka oraz nagrania i smoke potrzebne do oceny. Odbiór użytkownika objął animacje w zwykłym tempie na desktopie i mobile landscape; cały zakres, walidacja i review zostały zakończone.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -185,6 +192,7 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - Statyczny build `dist/` jest publicznie hostowany w Cloudflare Pages pod `hell-must-survive.pages.dev`; push do `main` uruchamia produkcyjny build `npm run build`, natomiast automatyczne preview innych branchy pozostaje wyłączone. Cloudflare Access nie jest obecnie skonfigurowany.
 
 - M120 używa klatkowego rastra i osobnej ograniczonej puli Phaser 3 bez nowej zależności. Dane trafienia z domeny uruchamiają prezentację, nigdy odwrotnie; pełny efekt współdzielą normalny run i showcase. Asset kolców pozostaje odizolowany od indeksów pozostałych akcji Hellspawn.
+- M121 wykorzystuje osobne arkusze klatek, lokalne animowane warstwy i ograniczone pule w istniejącym Phaser 3, bez nowych zależności ani ogólnego frameworka VFX. Dłuższy wizualny zanik Corruption nie może wydłużać zajęcia istniejącej puli warunkującej wykonanie trafień; jego cykl życia musi być oddzielony od przyjęcia zdarzenia. Szczegóły w kontrakcie M121.
 
 ## Dokumenty szczegółowe
 
@@ -203,6 +211,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakt zakładek „Jak grać” i „O grze” M118: [`docs/spec/m118-start-screen-info.md`](docs/spec/m118-start-screen-info.md)
 - Kontrakt przejścia Lewiatana za Wrotami M119: [`docs/spec/m119-leviathan-behind-gate.md`](docs/spec/m119-leviathan-behind-gate.md)
 - Kontrakt nowej animacji Infernal Spines M120: [`docs/spec/m120-infernal-spines-animation.md`](docs/spec/m120-infernal-spines-animation.md)
+- Animacje Wrót, Corruption i ataków Gabriela M121: [`docs/spec/m121-animation-polish.md`](docs/spec/m121-animation-polish.md)
 - Architektura, przepływ danych i kontrakty wewnętrzne: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
@@ -245,6 +254,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-03.
-- Bieżący przyrost: M120 (`done`) — efektowna animacja Infernal Spines zaimplementowana, zweryfikowana i zaakceptowana przez użytkownika 2026-09-03; osobno wywołane review zakończone bez problemów. Przyrost wchodzi do zakresu `v0.8.4`.
-- Zakres wydania `v0.8.4`: M119, M120 i zaakceptowana poprawka startu muzyki, ponad `v0.8.3` z M118. Użytkownik autoryzował pełną publikację 2026-09-03.
-- Przyrost na `codex/drobne-poprawki`: M119 (`done`) — przejście Lewiatana za Wrotami, przy niezmienionym pełnym hitboxie mobków. Implementacja, walidacja i review zakończone; użytkownik potwierdził wysokość oraz zamknięcie 2026-09-03 i autoryzował commit/push dokumentacji odbioru. Publikację w `v0.8.4` autoryzowano osobno po odbiorze poprawki muzyki.
+- Bieżący przyrost: M121 (`done`) — pięć punktów odbioru animacji Wrót, Corruption i Gabriela na `codex/poprawki-animacji`. Implementacja, assety, walidacja, review i poprawki są ukończone; użytkownik potwierdził smoke i zamknięcie 2026-09-03.
+- Wydanie: `v0.8.5` obejmuje M121 ponad opublikowanym `v0.8.4` (`cf61e13`, merge PR #12). Użytkownik autoryzował pełną publikację: commit, push, PR, merge, usunięcie brancha, tag i GitHub Release.

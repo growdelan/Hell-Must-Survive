@@ -6,7 +6,6 @@ import {
     CorruptionActionVfx,
     getCorruptionShowcaseSteps,
     getCorruptionVfxFrame,
-    getRiftLifecycleVariant,
 } from "./CorruptionActionVfx";
 
 function createImage(): Record<string, any> {
@@ -25,7 +24,7 @@ function createImage(): Record<string, any> {
         return image;
     });
     for (const method of [
-        "setDepth", "setTexture", "setPosition", "setDisplaySize", "setRotation", "clearTint", "setAlpha", "destroy",
+        "setOrigin", "setFrame", "setDepth", "setTexture", "setPosition", "setDisplaySize", "setRotation", "clearTint", "setAlpha", "destroy",
     ]) {
         image[method] = vi.fn(() => image);
     }
@@ -43,12 +42,6 @@ describe("rasterowe VFX specjalizacji Corruption", () => {
 
         expect(crimson.map(({ frame }) => frame)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
         expect(new Set([crimson[0]!.textureKey, abyssal.textureKey, infernal.textureKey]).size).toBe(3);
-    });
-
-    it("pokazuje narodziny, aktywność i zanik riftu bez wpływania na jego czas domenowy", () => {
-        expect(getRiftLifecycleVariant(1_000, 1_000)).toBe("abyssal-rift-birth");
-        expect(getRiftLifecycleVariant(600, 1_000)).toBe("abyssal-rift-active");
-        expect(getRiftLifecycleVariant(100, 1_000)).toBe("abyssal-rift-collapse");
     });
 
     it("prowadzi showcase każdej specjalizacji przez progi 5/20/40/70", () => {
@@ -93,7 +86,7 @@ describe("rasterowe VFX specjalizacji Corruption", () => {
         expect(images.slice(transientLimit).some(({ visible }) => visible)).toBe(false);
         vfx.renderUnder("crimson-regeneration", { x: 2, y: 3 }, 135);
         expect(images[transientLimit]!.setDepth).toHaveBeenLastCalledWith(1.85);
-        vfx.play("infernal-spikes-impact", { x: 4, y: 6 }, 88);
+        vfx.play("crimson-death-heal", { x: 4, y: 6 }, 88);
         expect(images[0]!.setDepth).toHaveBeenLastCalledWith(3.72);
         vfx.setPaused(true);
         vfx.setPaused(false);
