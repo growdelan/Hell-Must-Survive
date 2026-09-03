@@ -6,5 +6,5 @@ declare const __SOURCE_DIRTY__: boolean;
 declare const __SOURCE_FINGERPRINT__: string;
 
 declare module "node:fs" {
-    export function readFileSync(path: URL, encoding: "utf8"): string;
+    export function readFileSync(path: URL, encoding: "utf8" | "base64"): string;
 }

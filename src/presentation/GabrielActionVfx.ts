@@ -1,12 +1,13 @@
 import Phaser from "phaser";
 
 import {
+    gabrielAttackTelegraphMs,
     gabrielBeamHalfWidth,
     gabrielChargeHalfWidth,
     gabrielLaneLengthMultiplier,
     type GabrielAttack,
 } from "../combat/Gabriel";
-import { gabrielActionTextureKey } from "./GameArt";
+import { gabrielActionTextureKey, gabrielAttackAnimationTextureKey } from "./GameArt";
 import { groundAuraDepth } from "./PresentationDepth";
 
 const gabrielTelegraphDepth = 3.95;
@@ -47,23 +48,48 @@ export function getGabrielTelegraphGeometry(
     source: WorldPoint,
     target: WorldPoint,
     radius: number,
-): Readonly<{ x: number; y: number; width: number; height: number; rotation: number }> {
-    if (attack === "charge" || attack === "beam") {
-        const distance = Math.hypot(target.x - source.x, target.y - source.y) * gabrielLaneLengthMultiplier;
-        return {
-            x: source.x + (target.x - source.x) * gabrielLaneLengthMultiplier / 2,
-            y: source.y + (target.y - source.y) * gabrielLaneLengthMultiplier / 2,
-            width: distance,
-            height: (attack === "charge" ? gabrielChargeHalfWidth : gabrielBeamHalfWidth) * 2,
-            rotation: Math.atan2(target.y - source.y, target.x - source.x),
-        };
-    }
-    return { x: source.x, y: source.y, width: radius * 2, height: radius * 2, rotation: 0 };
+): ReturnType<typeof getGabrielAttackGeometry> {
+    // Obrażenia szarży sięgają za punkt przemieszczenia; ostrzeżenie obejmuje cały ten pas.
+    const warningTarget = attack === "charge" ? {
+        x: source.x + (target.x - source.x) * gabrielLaneLengthMultiplier,
+        y: source.y + (target.y - source.y) * gabrielLaneLengthMultiplier,
+    } : target;
+    return getGabrielAttackGeometry(attack, source, warningTarget, radius);
 }
+
+export function getGabrielAttackGeometry(
+    attack: GabrielAttack, source: WorldPoint, target: WorldPoint, radius: number,
+): Readonly<{ x: number; y: number; width: number; height: number; rotation: number; originX: number }> {
+    const rotation = Math.atan2(target.y - source.y, target.x - source.x);
+    if (attack === "charge" || attack === "beam") {
+        const length = Math.hypot(target.x - source.x, target.y - source.y)
+            * (attack === "beam" ? gabrielLaneLengthMultiplier : 1);
+        return { x: source.x, y: source.y, width: Math.max(1, length) / 0.8,
+            height: (attack === "beam" ? gabrielBeamHalfWidth : gabrielChargeHalfWidth) * 2 / 0.75,
+            rotation, originX: 0.1 };
+    }
+    return { x: source.x, y: source.y, width: radius * 2.4, height: radius * 2.4,
+        rotation: attack === "wide-strike" ? rotation : 0, originX: 0.5 };
+}
+
+const attackFrames: Readonly<Record<GabrielAttack, number>> = {
+    charge: 0, "wide-strike": 4, aura: 8, beam: 12,
+};
 
 export class GabrielActionVfx {
     private readonly telegraph: Phaser.GameObjects.Image;
     private readonly effects: Phaser.GameObjects.Image[];
+    private showcaseAttack: {
+        attack: GabrielAttack; source: WorldPoint; target: WorldPoint; radius: number; elapsedMs: number;
+        onImpact?: () => void;
+    } | undefined;
+
+    public previewAttack(
+        attack: GabrielAttack, source: WorldPoint, target: WorldPoint, radius: number, onImpact?: () => void,
+    ): void {
+        this.showcaseAttack = { attack, source: { x: source.x, y: source.y },
+            target: { x: target.x, y: target.y }, radius, elapsedMs: 0, onImpact };
+    }
 
     public constructor(private readonly scene: Phaser.Scene) {
         this.telegraph = scene.add.image(0, 0, gabrielActionTextureKey, 0)
@@ -75,8 +101,20 @@ export class GabrielActionVfx {
             .setVisible(false));
     }
 
-    public beginFrame(): void {
+    public beginFrame(deltaMs = 0): void {
         this.telegraph.setVisible(false);
+        if (this.showcaseAttack === undefined) return;
+        const preview = this.showcaseAttack;
+        preview.elapsedMs += deltaMs;
+        const durationMs = gabrielAttackTelegraphMs[preview.attack];
+        if (preview.elapsedMs < durationMs) {
+            this.renderTelegraph(preview.attack, preview.source, preview.target,
+                preview.elapsedMs / durationMs, preview.radius);
+        } else {
+            this.showcaseAttack = undefined;
+            this.playAttack(preview.attack, preview.source, preview.target, preview.radius);
+            preview.onImpact?.();
+        }
     }
 
     public renderTelegraph(
@@ -87,7 +125,9 @@ export class GabrielActionVfx {
         radius: number,
     ): void {
         const geometry = getGabrielTelegraphGeometry(attack, source, target, radius);
-        this.telegraph.setTexture(gabrielActionTextureKey, getGabrielVfxFrame(attack))
+        this.telegraph.setTexture(gabrielAttackAnimationTextureKey,
+            attackFrames[attack] + Math.min(1, Math.floor(progress * 2)))
+            .setOrigin(geometry.originX, 0.5)
             .setPosition(geometry.x, geometry.y)
             .setDisplaySize(geometry.width, geometry.height)
             .setRotation(geometry.rotation)
@@ -98,6 +138,7 @@ export class GabrielActionVfx {
 
     public renderPurge(source: WorldPoint, radius: number, progress: number): void {
         this.telegraph.setTexture(gabrielActionTextureKey, getGabrielVfxFrame("purge"))
+            .setOrigin(0.5)
             .setPosition(source.x, source.y)
             .setDisplaySize(radius * 2, radius * 2)
             .setRotation(0)
@@ -106,10 +147,30 @@ export class GabrielActionVfx {
             .setVisible(true);
     }
 
+    public playAttack(attack: GabrielAttack, source: WorldPoint, target: WorldPoint, radius: number): void {
+        const image = this.effects.find((candidate) => !candidate.visible);
+        if (image === undefined) return;
+        this.scene.tweens.killTweensOf(image);
+        const geometry = getGabrielAttackGeometry(attack, source, target, radius);
+        image.setTexture(gabrielAttackAnimationTextureKey, attackFrames[attack])
+            .setOrigin(geometry.originX, 0.5).setPosition(geometry.x, geometry.y)
+            .setDisplaySize(geometry.width, geometry.height).setRotation(geometry.rotation)
+            .setDepth(getGabrielEffectDepth(attack)).clearTint().setAlpha(1).setVisible(true);
+        this.scene.tweens.add({
+            targets: image, alpha: 0, duration: attack === "aura" ? 600 : 400,
+            ease: "Cubic.easeIn",
+            onUpdate: (tween: Phaser.Tweens.Tween) => image.setFrame(attackFrames[attack]
+                + Math.min(3, Math.floor(tween.progress * 4))),
+            onComplete: () => image.setVisible(false),
+        });
+    }
+
     public play(variant: GabrielVfxVariant, point: WorldPoint, diameter: number, rotation = 0): void {
-        const image = this.effects.find((candidate) => !candidate.visible) ?? this.effects[0]!;
+        const image = this.effects.find((candidate) => !candidate.visible);
+        if (image === undefined) return;
         this.scene.tweens.killTweensOf(image);
         image.setTexture(gabrielActionTextureKey, getGabrielVfxFrame(variant))
+            .setOrigin(0.5)
             .setPosition(point.x, point.y)
             .setDisplaySize(diameter * 0.7, diameter * 0.7)
             .setRotation(rotation)
@@ -139,6 +200,7 @@ export class GabrielActionVfx {
     }
 
     public destroy(): void {
+        this.showcaseAttack = undefined;
         this.telegraph.destroy();
         for (const image of this.effects) {
             this.scene.tweens.killTweensOf(image);

@@ -22,6 +22,7 @@ import {
     gateUpgradeTextureKeys,
     gateFortificationArtAssets,
     gateDamageTextureKeys,
+    gabrielAttackAnimationTextureKey,
     gabrielActionTextureKey,
     gabrielAnimationTextureKey,
     gabrielPresentationAssets,
@@ -94,6 +95,11 @@ describe("katalog rasterowej oprawy", () => {
 
     it("kataloguje osobne arkusze animacji i akcji Gabriela", () => {
         expect(gabrielPresentationAssets).toEqual([
+            {
+                key: gabrielAttackAnimationTextureKey,
+                path: "assets/fx/enemies/gabriel-attacks-sheet-v2.png",
+                frameConfig: { frameWidth: 313, frameHeight: 313 },
+            },
             {
                 key: gabrielAnimationTextureKey,
                 path: "assets/characters/animated/gabriel-sheet-v1.png",
@@ -179,7 +185,7 @@ describe("katalog rasterowej oprawy", () => {
             key: gateDraftTextureKeys.runeFlash,
             path: "assets/fx/ui/gate_rune_flash.png",
         });
-        expect(gateFortificationArtAssets).toHaveLength(27);
+        expect(gateFortificationArtAssets).toHaveLength(29);
         expect(gameArtAssets).toContainEqual(expect.objectContaining({ path: startScreenArtPaths.background }));
         expect(gameArtAssets.some((asset) => asset.path.endsWith("/gate_upgrade_card_frame.png"))).toBe(false);
         expect(gameArtAssets).toContainEqual({
@@ -278,7 +284,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(113);
+        expect(gameArtAssets).toHaveLength(119);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")

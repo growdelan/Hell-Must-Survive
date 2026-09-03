@@ -6,11 +6,29 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
+Brak aktywnych milestone'ów. M121 został zaakceptowany i zamknięty 2026-09-03; pełna publikacja wydania poprawkowego `v0.8.5` została autoryzowana osobnym poleceniem użytkownika.
+
+## Ostatnio ukończone przyrosty
+
+### M121 — Animacje Wrót, Corruption i ataków Gabriela
+
+- Status: `done` — 2026-09-03: implementacja, walidacja i kolejne rundy review zakończone bez problemów; użytkownik potwierdził smoke, zaakceptował wygląd A–E i polecił pełną publikację `v0.8.5`.
+- Cel: pięć wskazanych rodzin otrzymuje widoczny ruch kształtu i materiału, na poziomie zaakceptowanych M117/M120 i Gluttony/Abyss, przy niezmienionej mechanice.
+- Zakres: A — Maw Beneath the Gate; B — ogień i kolce Infernal Brood z Corruption; C — Flames of Retaliation i impakt Infernal Artillery; D — szczelina/przyciągnięcie Abyssal Dominion; E — `charge`, `wide-strike`, `aura` i `beam` Gabriela. Nowe klatki, produkcyjne assety, ograniczone pule oraz integracja normalnego runu i istniejących showcase. [Kontrakt i mapa plików M121](docs/spec/m121-animation-polish.md).
+- Akceptacja obrazu: paszcza otwiera się, gryzie i zapada; kolce wyrastają z ziemi i rozpadają się; ogień/wybuchy zmieniają kształt; szczelina ma ruch wnętrza; cztery ataki bossa mają odrębny przebieg, a promień łączy źródło z osią ataku. Samo skalowanie/alpha statycznej ilustracji nie wystarcza. Użytkownik odebrał A–E po smoke w tempie 1×, obejmującym wielokrotne aktywacje każdego efektu i co najmniej 10 sekund ciągłego ognia.
+- Akceptacja funkcjonalna: rangi I–III/Ascended zmienianych fortyfikacji, legalne progi 5/20/40/70% Corruption i obie fazy Gabriela; niezmienione wartości, czas trafień, targetowanie, RNG, geometria, kontrola i liczba proców. VFX działa przy ruchu/śmierci celu, pauzie, restart/replay, w tłumie i na Corruption; pule nie nadpisują własnej aktywnej sekwencji. Wszystkie punkty A–E zostały zaakceptowane.
+- Kolejność realizacji: zapis stanu przed zmianą → A (paszcza) → B (ogień/kolce) → D (rift) → C (eksplozje) → E (boss) → wspólny odbiór. Każdy punkt zawiera pełną integrację i celowany smoke; to punkty odbioru jednego milestone'u, nie osobne zadania infrastrukturalne.
+- Poza zakresem: balans, audio, UI, shake/błyski, nowe ataki, redesign postaci, pozostałe efekty Gabriela, zwykli przeciwnicy, Crimson Dominion, pozostałe efekty pomiotu i fortyfikacje oraz ponowna przebudowa M117/M120. Bez nowych zależności i ogólnego refaktoru VFX. Numer wydania, commit, push i publikacja zostały autoryzowane osobnym poleceniem po odbiorze.
+- Walidacja: `./scripts/verify.sh`, `git diff --check`, nagrania przed/po, showcase i smoke zwykłej sceny WebGL desktop `1280×720` / emulowane mobile `844×390`, reprezentatywny Canvas, cykl pauzy/puli i co najmniej trzy restarty. Porównawczy pomiar minimum 30 sekund rzeczywistej końcówki, cel 60/30 FPS, raport rozmiaru/pamięci tekstur. Niezależne review implementacji i odbiór użytkownika przed zamknięciem; nowe testy tylko dla konkretnej realnej regresji lub wartościowej nowej logiki.
+- Ryzyka i zależności: wspólne atlasy/pule, podwójne ścieżki VFX Wrót, pozycje sprzed przemieszczenia/śmierci, tłumienie Corruption i warstwy M119, koszt przezroczystych tekstur. Istniejąca pula Corruption wpływa na wykonanie trafień — dłuższa animacja nie może zmienić czasu zajęcia tej puli ani odrzucania proców. Techniczne podstawy PRD 007, M117, M119 i M120 są ukończone; brak rozpoznanego blokera; odbiór został zakończony.
+
+- Wynik implementacji: sześć osobnych arkuszy, wspólne ścieżki run/showcase, pełny zacisk paszczy, pętle ognia, erupcja kolców, rift z kierunkowym przyciągnięciem, dwa wybuchy i cztery ataki Gabriela. `verify.sh` PASS (638 testów); pomiar 30 s walki ~60 FPS desktop/mobile. Review zakończono bez problemów krytycznych i ważnych; poprawiono zasięg ostrzeżenia szarży, synchronizację dźwięku showcase, marginesy atlasów kolców i eksplozji oraz trwałą regresję granic atlasów. Martwy helper riftu usunięto, a wygląd jego przebiegu pozostaje sprawdzany przez smoke `RunScene`. Szczegóły walidacji i lokalne materiały w kontrakcie. Zakres stanowi wydanie poprawkowe `v0.8.5`.
+
 Poprawka startu muzyki (2026-09-03): `done` — odtwarzanie dopiero po zaakceptowanym `START`; menu, panele, ustawienia audio i zablokowany start w portrait pozostają ciche. Zachowane wyciszenie i globalny kontroler utworu po rozpoczęciu gry. Regresja `MusicController`, smoke Chromium i `./scripts/verify.sh` PASS (636 testów). Użytkownik zaakceptował poprawkę i publikację w `v0.8.4`.
 
-M120 jest `done`: implementacja, walidacja i osobno wywołane review zakończone bez problemów; użytkownik zaakceptował wygląd oraz zamknięcie 2026-09-03. Brak kolejnych zaplanowanych milestone’ów. M119 jest `done`; implementacja i dokumentacja odbioru są zapisane na `codex/drobne-poprawki` (`3137eab`, `d6ef30e`). M119, M120 i poprawka muzyki stanowią zakres `v0.8.4`; autoryzowano PR, merge do `main`, usunięcie brancha oraz tag/release.
+M120 jest `done`: implementacja, walidacja i osobno wywołane review zakończone bez problemów; użytkownik zaakceptował wygląd oraz zamknięcie 2026-09-03. M119 jest `done`; implementacja i dokumentacja odbioru są zapisane w `3137eab` i `d6ef30e`. M119, M120 i poprawka muzyki zostały opublikowane w `v0.8.4` po merge PR #12 do `main` (`cf61e13`); zdalny branch `codex/drobne-poprawki` został usunięty. M119/M120 pozostają niżej jako bezpośrednie zależności i wzorce odbioru M121.
 
-Wydanie `v0.8.4` obejmuje przejście za Wrotami M119, animację Infernal Spines M120 oraz start muzyki dopiero po START, ponad `v0.8.3` z M118. Docelowy [GitHub Release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.4).
+Wydanie `v0.8.4` obejmuje przejście za Wrotami M119, animację Infernal Spines M120 oraz start muzyki dopiero po START, ponad `v0.8.3` z M118. Opublikowany [GitHub Release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.4).
 
 ### M120 — Efektowna animacja Infernal Spines
 
