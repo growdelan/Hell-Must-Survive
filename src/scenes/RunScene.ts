@@ -2933,9 +2933,10 @@ export class RunScene extends Phaser.Scene {
         if (profile === undefined || this.infernalSpinesCooldownMs > 0) {
             return;
         }
+        const targets = this.getBroodTargets();
         const hits = resolveInfernalSpines(
             this.leviathan,
-            this.getBroodTargets(),
+            targets,
             rank,
             this.getSpecializationRangeMultiplier(),
         );
@@ -2959,10 +2960,10 @@ export class RunScene extends Phaser.Scene {
         }
         this.infernalSpinesVfxTargets = [...resolveBroodVfxTargetPoints(
             hits.map((hit) => hit.targetId),
-            this.getBroodTargets(),
+            targets,
         )];
         for (const target of this.infernalSpinesVfxTargets) {
-            this.broodActionVfx?.playSpines(this.leviathan, target);
+            this.broodActionVfx?.playSpines(this.leviathan, target, rank);
         }
         this.emitAudioCue("hellspawn-attack");
         this.emitAudioCue("hellspawn-impact");
@@ -6276,6 +6277,7 @@ export class RunScene extends Phaser.Scene {
             playGabriel();
             this.presentationShowcaseEvent = this.time.addEvent({ delay: 1_050, loop: true, callback: playGabriel });
         } else if (showcase === "brood") {
+            const rank = this.presentationShowcaseOptions?.rank ?? 3;
             const kinds: readonly BroodKind[] = ["larva", "parasite", "hellspawn", "imp"];
             const sprites = kinds.map((kind, index) => {
                 const sprite = this.add.sprite(
@@ -6308,7 +6310,17 @@ export class RunScene extends Phaser.Scene {
                 const familyEffects: readonly BroodVfxVariant[] = this.presentationShowcaseOptions?.hybrid
                     ? [...coreEffects, "brood-feast", "tentacled-brood"] : coreEffects;
                 const effect = familyEffects[sequence % familyEffects.length]!;
-                this.broodActionVfx?.play(effect, this.leviathan, effect === "explosion" ? 180 : 110);
+                if (effect === "spike" || effect === "spike-impact") {
+                    for (let index = 0; index < rank; index += 1) {
+                        const angle = -Math.PI / 2 + index * Math.PI * 2 / rank;
+                        this.broodActionVfx?.playSpines(this.leviathan, {
+                            x: this.leviathan.x + Math.cos(angle) * 145,
+                            y: this.leviathan.y + Math.sin(angle) * 145,
+                        }, rank);
+                    }
+                } else {
+                    this.broodActionVfx?.play(effect, this.leviathan, effect === "explosion" ? 180 : 110);
+                }
                 this.emitAudioCue(state === "birth" ? "hellspawn-birth"
                     : state === "attack" ? "hellspawn-attack" : "hellspawn-impact");
                 sequence += 1;

@@ -3,6 +3,7 @@ import Phaser from "phaser";
 import type { BroodKind } from "../progression/Hellspawn";
 import { broodActionTextureKey, broodAnimationTextureKeys } from "./GameArt";
 import { getBroodDisplayWidth } from "./BroodAnimation";
+import { InfernalSpinesVfx } from "./InfernalSpinesVfx";
 
 interface WorldPoint {
     readonly x: number;
@@ -44,8 +45,10 @@ export function resolveBroodVfxTargetPoints(
 
 export class BroodActionVfx {
     private readonly effects: Phaser.GameObjects.Image[];
+    private readonly spines: InfernalSpinesVfx;
 
     public constructor(private readonly scene: Phaser.Scene, effectLimit: number) {
+        this.spines = new InfernalSpinesVfx(scene);
         this.effects = Array.from({ length: Math.max(8, effectLimit) }, () => scene.add
             .image(0, 0, broodActionTextureKey, 0)
             .setDepth(4.08)
@@ -74,10 +77,8 @@ export class BroodActionVfx {
         });
     }
 
-    public playSpines(source: WorldPoint, target: WorldPoint): void {
-        const rotation = Phaser.Math.Angle.Between(source.x, source.y, target.x, target.y) + Math.PI / 2;
-        this.play("spike", target, 90, rotation);
-        this.play("spike-impact", target, 76);
+    public playSpines(source: WorldPoint, target: WorldPoint, rank = 1): void {
+        this.spines.play(source, target, rank);
     }
 
     public playDeath(kind: BroodKind, point: WorldPoint): void {
@@ -100,6 +101,7 @@ export class BroodActionVfx {
     }
 
     public setPaused(paused: boolean): void {
+        this.spines.setPaused(paused);
         for (const image of this.effects) {
             for (const tween of this.scene.tweens.getTweensOf(image)) {
                 if (paused) tween.pause(); else tween.resume();
@@ -108,6 +110,7 @@ export class BroodActionVfx {
     }
 
     public destroy(): void {
+        this.spines.destroy();
         for (const image of this.effects) {
             this.scene.tweens.killTweensOf(image);
             image.destroy();

@@ -53,6 +53,7 @@ export const broodAnimationTextureKeys: Readonly<Record<BroodKind, string>> = {
 };
 
 export const broodActionTextureKey = "art-vfx-leviathan-hellspawn-v1";
+export const infernalSpinesTextureKey = "art-vfx-infernal-spines-v1";
 
 export const corruptionActionTextureKeys = {
     "crimson-dominion": "art-vfx-corruption-crimson-dominion-v1",
@@ -294,6 +295,10 @@ export const broodActionAssets: readonly GameArtSpriteSheetAsset[] = Object.free
     key: broodActionTextureKey,
     path: `${assetRoot}/fx/leviathan/hellspawn-sheet-v1.png`,
     frameConfig: { frameWidth: 256, frameHeight: 256 },
+}, {
+    key: infernalSpinesTextureKey,
+    path: `${assetRoot}/fx/leviathan/infernal-spines-sheet-v1.png`,
+    frameConfig: { frameWidth: 512, frameHeight: 256 },
 }]);
 
 export const corruptionActionAssets: readonly GameArtSpriteSheetAsset[] = Object.freeze(

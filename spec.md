@@ -2,7 +2,7 @@
 
 ## Cel
 
-- Problem bieżącego przyrostu: wydany build `v0.8.3` ma kompletną pętlę survivors-like i planszę startową z poradnikiem, lecz pełny wspólny korpus Wrót blokuje przechodzenie Lewiatana za ich górną częścią. M119 ma udostępnić graczowi przejście nad niską podstawą bez zmiany hitboxa Wrót dla mobków.
+- Problem bieżącego przyrostu: użytkownik nie dostrzega krótkiego efektu Infernal Spines. M120 zastępuje go zaakceptowaną animacją kolca od Lewiatana do trafionego celu, porównywalną z oprawą Gluttony/Abyss, bez zmian mechaniki. M119 — przejście za Wrotami — jest ukończony na branchu, poza wydanym `v0.8.3`.
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
 - Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową z krótkim poradnikiem i opisem gry, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
 - Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
@@ -148,6 +148,12 @@ Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został 
 - Wrota zasłaniają nakładające się fragmenty sprite'a i warstw ciała Lewiatana przechodzącego za nimi; od przodu postać pozostaje nad Wrotami. Rozwiązanie jest lokalne dla pary gracz–Wrota, bez globalnego sortowania świata po Y, nowych assetów i zmiany reguł trafień. Uszkodzenie, leczenie oraz restart nie zmieniają geometrii.
 - Pełne kryteria, ryzyka i wykonana walidacja: [kontrakt M119](docs/spec/m119-leviathan-behind-gate.md). Przyrost jest zaimplementowany lokalnie; opublikowane `v0.8.3` go nie zawiera.
 
+### Efektowna animacja Infernal Spines — M120 (`done`)
+
+- Zgłoszenie użytkownika z 2026-09-03 zastępuje obecne skalowanie dwóch rastrów na celu klatkowym wysunięciem organicznego, rozżarzonego kolca z Lewiatana, wyraźnym trafieniem i schowaniem/rozpadem. Atak jest czytelny już na R1; rangi pokazują do 1/2/3 kolców zgodnie z faktycznymi trafieniami.
+- Oprawa zachowuje obecną mechanikę, moment obrażeń i miks audio. Efekt działa w normalnym trybie rasterowym; sam proceduralny fallback ani pokaz oddzielnego błysku nie stanowią odbioru. Kryteria, nagrania przed/po, granice i mapa plików: [kontrakt M120](docs/spec/m120-infernal-spines-animation.md).
+- Wdrożono osobny arkusz `1536×1024` z 12 klatkami `512×256`: osiem klatek wysunięcia/rozpadu (20 FPS, około 400 ms) oraz cztery trafienia (16 FPS). Osobna pula 12 par chroni kolce przed efektami pomiotu. Pozycje trafień są zapamiętywane przed rozliczeniem obrażeń. Implementacja przeszła testy i smoke; osobno wywołane review w bieżącym zadaniu bez subagenta nie wykazało problemów. Użytkownik zaakceptował wygląd i zamknięcie 2026-09-03.
+
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
@@ -178,6 +184,8 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 - M119 rozdziela obrys Wrót gracza od niezmienionego obrysu mobków: collider i resolver ruchu gracza mają wspólną niską geometrię, a dotychczasowy kontrakt pozostaje źródłem dla pozostałych systemów. Warstwy ciała postaci w lokalnym obszarze za Wrotami zachowują wzajemną kolejność między terenem (`0.5`) i Wrotami (`1`); przed nimi wracają do pierwotnych głębokości. Aury podłoża, mobki i samodzielne VFX nie są przestawiane. Działa w WebGL i Canvas bez masek bitmapowych i nowych zależności.
 - Statyczny build `dist/` jest publicznie hostowany w Cloudflare Pages pod `hell-must-survive.pages.dev`; push do `main` uruchamia produkcyjny build `npm run build`, natomiast automatyczne preview innych branchy pozostaje wyłączone. Cloudflare Access nie jest obecnie skonfigurowany.
 
+- M120 używa klatkowego rastra i osobnej ograniczonej puli Phaser 3 bez nowej zależności. Dane trafienia z domeny uruchamiają prezentację, nigdy odwrotnie; pełny efekt współdzielą normalny run i showcase. Asset kolców pozostaje odizolowany od indeksów pozostałych akcji Hellspawn.
+
 ## Dokumenty szczegółowe
 
 Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów zamiast kopiować ich pełną treść:
@@ -194,6 +202,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakt planszy startowej PRD 009: [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md)
 - Kontrakt zakładek „Jak grać” i „O grze” M118: [`docs/spec/m118-start-screen-info.md`](docs/spec/m118-start-screen-info.md)
 - Kontrakt przejścia Lewiatana za Wrotami M119: [`docs/spec/m119-leviathan-behind-gate.md`](docs/spec/m119-leviathan-behind-gate.md)
+- Kontrakt nowej animacji Infernal Spines M120: [`docs/spec/m120-infernal-spines-animation.md`](docs/spec/m120-infernal-spines-animation.md)
 - Architektura, przepływ danych i kontrakty wewnętrzne: [`docs/spec/system-architecture.md`](docs/spec/system-architecture.md)
 - Pakiet analityczny i wartości startowe P0: [`docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md`](docs/product/Hell_Must_Survive_Propozycja_Balansu_v0.4.0_2026-08-22.md)
 - Obszary domenowe i kontrakty: `docs/spec/`
@@ -236,5 +245,6 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-03.
+- Bieżący przyrost: M120 (`done`) — efektowna animacja Infernal Spines zaimplementowana, zweryfikowana i zaakceptowana przez użytkownika 2026-09-03; osobno wywołane review zakończone bez problemów. Commit i push na branch autoryzowane, bez nowego wydania.
 - Aktualne wydanie: `v0.8.3`, M118 (`done`) ponad `v0.8.2` z M117, obejmujące wcześniejsze M0–M116. M112 zamknięto po diagnozie, M115 bez zmian runtime po rezygnacji ze wskaźnika. Użytkownik potwierdził smoke, zamknięcie i publikację M118 2026-09-02.
 - Przyrost na `codex/drobne-poprawki`: M119 (`done`) — przejście Lewiatana za Wrotami, przy niezmienionym pełnym hitboxie mobków. Implementacja, walidacja i review zakończone; użytkownik potwierdził wysokość oraz zamknięcie 2026-09-03 i autoryzował commit/push dokumentacji odbioru. Bez publikacji i ustalania kolejnego numeru wydania.

@@ -6,9 +6,20 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
-M119 jest `done`: implementacja przejścia Lewiatana za Wrotami, walidacja i review zakończone; użytkownik potwierdził wysokość i zamknięcie 2026-09-03. Pełny hitbox Wrót dla przeciwników pozostaje bez zmian. Użytkownik autoryzował commit i push dokumentacji odbioru na `codex/drobne-poprawki`; bez PR-a, merge i wydania. Brak kolejnych zaplanowanych milestone'ów.
+M120 jest `done`: implementacja, walidacja i osobno wywołane review zakończone bez problemów; użytkownik zaakceptował wygląd oraz zamknięcie 2026-09-03. Brak kolejnych zaplanowanych milestone’ów. M119 jest `done`; implementacja i dokumentacja odbioru są zapisane na `codex/drobne-poprawki` (`3137eab`, `d6ef30e`), bez merge i wydania.
 
 Wydanie `v0.8.3` obejmuje M118 ponad `v0.8.2`: pionowe menu, cztery slajdy „Jak grać”, panel „O grze” i poprawki obsługi wejścia oraz layoutów. [GitHub Release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.3).
+
+### M120 — Efektowna animacja Infernal Spines
+
+- Status: `done` — 2026-09-03: implementacja i walidacja PASS, osobno wywołane review w bieżącym zadaniu bez subagenta nie wykazało problemów; użytkownik zaakceptował wygląd i zamknięcie.
+- Cel: atak kolców jest zauważalny już na R1 i dorównuje czytelnością animacjom Gluttony/Abyss.
+- Zakres: diagnoza obecnej prezentacji w normalnym runie; klatkowe wysunięcie organicznego, rozżarzonego kolca z Lewiatana do celu, impakt i schowanie/rozpad; warianty dla 1–3 faktycznie trafionych celów, podłączenie produkcyjnych assetów, puli, pauzy oraz pełnego efektu w showcase. [Kontrakt M120](docs/spec/m120-infernal-spines-animation.md).
+- Akceptacja: nagranie R1/R2/R3 w normalnej prędkości pokazuje źródło, kierunek i trafienie; efekt widoczny w desktop i mobile landscape także na Corruption i przy pomiocie. Poprawne działanie w ruchu, po zabiciu celu, zza Wrót, po pauzie i restarcie; brak ucinania trzech kolców przez pulę. Użytkownik odebrał wygląd 2026-09-03.
+- Poza zakresem: balans i moment rozliczenia obrażeń, zasięgi, wybór/liczba celów, kolizje, inne skille, audio, screen shake, nowe zależności i wydanie. Commit i push na branch autoryzowano osobno 2026-09-03.
+- Walidacja: `./scripts/verify.sh`, celowany smoke WebGL/Canvas desktop `1280×720` i mobile `844×390`, nagrania przed/po, `git diff --check` i niezależne review przed publikacją. Test regresyjny tylko dla konkretnego błędu albo wartościowej nowej logiki; szczegóły w kontrakcie.
+- Ryzyka i zależności: współdzielona pula i atlas Hellspawn, pozycje celu po trafieniu, kontrast na Corruption oraz warstwy M119. Wykorzystać istniejący model PRD 007; nie wiązać mechaniki z klatkami animacji.
+- Wynik implementacji: osobny przezroczysty arkusz 8 klatek kolca + 4 trafienia, około 400 ms, osobna pula 12 par sprite'ów i wspólna ścieżka run/showcase. `./scripts/verify.sh` PASS: 85 plików / 636 testów, oba typechecki i build. Smoke desktop/mobile, WebGL/Canvas, R1–R3, śmierć celu, Gabriel, pauza, restart/replay i izolacja puli PASS; nagrania i ograniczenia w kontrakcie M120. Użytkownik polecił commit i push na `codex/drobne-poprawki`; bez PR-a, merge i wydania.
 
 ### M119 — Przejście Lewiatana za Wrotami
 

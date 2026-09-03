@@ -6,6 +6,7 @@ import {
     corruptionActionTextureKeys,
     broodActionAssets,
     broodActionTextureKey,
+    infernalSpinesTextureKey,
     broodAnimationAssets,
     broodAnimationTextureKeys,
     corruptionTerrainTextureKeys,
@@ -106,7 +107,7 @@ describe("katalog rasterowej oprawy", () => {
         ]);
     });
 
-    it("kataloguje cztery arkusze pomiotu i wspólny arkusz jego akcji", () => {
+    it("kataloguje arkusze pomiotu, jego wspólne akcje i osobne klatki kolców", () => {
         expect(Object.keys(broodAnimationTextureKeys)).toEqual(["larva", "parasite", "hellspawn", "imp"]);
         expect(broodAnimationAssets).toHaveLength(4);
         expect(broodAnimationAssets.every((asset) => asset.frameConfig.frameWidth === 256
@@ -115,6 +116,10 @@ describe("katalog rasterowej oprawy", () => {
             key: broodActionTextureKey,
             path: "assets/fx/leviathan/hellspawn-sheet-v1.png",
             frameConfig: { frameWidth: 256, frameHeight: 256 },
+        }, {
+            key: infernalSpinesTextureKey,
+            path: "assets/fx/leviathan/infernal-spines-sheet-v1.png",
+            frameConfig: { frameWidth: 512, frameHeight: 256 },
         }]);
     });
 
@@ -273,7 +278,7 @@ describe("katalog rasterowej oprawy", () => {
     });
 
     it("wskazuje public/assets bez duplikatów kluczy ani ścieżek", () => {
-        expect(gameArtAssets).toHaveLength(112);
+        expect(gameArtAssets).toHaveLength(113);
         expect(new Set(gameArtAssets.map((asset) => asset.key)).size).toBe(gameArtAssets.length);
         expect(new Set(gameArtAssets.map((asset) => asset.path)).size).toBe(gameArtAssets.length);
         expect(gameArtAssets.every((asset) => asset.path.startsWith("assets/")
