@@ -1,11 +1,12 @@
 import Phaser from "phaser";
 
 import { registryKeys } from "../gameEvents";
-import type { LossReason, RunResult } from "../run/RunSession";
+import { attachRunSettlement, type LossReason, type RunResult } from "../run/RunSession";
 import {
     getGateRunResultLines,
     getRunResultLines,
     getRunResultTip,
+    getSettlementLines,
     runResultLayout,
 } from "../presentation/RunResultPresentation";
 import { getGateResultBackgroundTextureKey } from "../presentation/GatePresentation";
@@ -34,6 +35,8 @@ export class ResultScene extends Phaser.Scene {
     }
 
     public create(): void {
+        const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        this.result = attachRunSettlement(this.result, metaProfileController.settle(this.result));
         this.exiting = false;
         this.resultObjects = [];
         this.cameras.main.setBackgroundColor("#10090e");
@@ -86,6 +89,24 @@ export class ResultScene extends Phaser.Scene {
                 },
             ).setOrigin(0.5);
             this.resultObjects.push(gateDetails);
+        }
+        const settlementLines = getSettlementLines(this.result);
+        if (settlementLines.length > 0) {
+            const settlementDetails = this.add.text(
+                640,
+                runResultLayout.settlementY,
+                settlementLines.join("\n"),
+                {
+                    align: "center",
+                    color: "#f3c77d",
+                    fontFamily: "system-ui, sans-serif",
+                    fontSize: `${runResultLayout.settlementFontSize}px`,
+                    fontStyle: "bold",
+                    lineSpacing: runResultLayout.settlementLineSpacing,
+                    wordWrap: { width: 1080 },
+                },
+            ).setOrigin(0.5);
+            this.resultObjects.push(settlementDetails);
         }
         const tip = this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
             align: "center",

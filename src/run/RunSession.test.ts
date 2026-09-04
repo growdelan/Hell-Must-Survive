@@ -321,6 +321,7 @@ describe("RunSession", () => {
 
         expect(session.getSnapshot()).toMatchObject({
             gluttonyAwakened: true,
+            firstAwakenedPath: "gluttony",
             level: 13,
             pathPoints: { gluttony: 12 },
         });

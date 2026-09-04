@@ -4,12 +4,14 @@
 
 - Produkcyjną bazą jest opublikowane `v0.8.5`: PR #13 scalony do `main` jako `db6a136`, tag i GitHub Release istnieją, a Cloudflare Pages śledzi `main`.
 - M119–M121 oraz poprawka startu muzyki są `done`; szczegóły zakończonych prac: [archiwum v0.8.4–v0.8.5](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
-- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. M122 jest ukończony; M123–M130 pozostają w planie.
+- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. M122–M123 są ukończone; M124–M130 pozostają w planie.
 - M122 dodał wersjonowany `MetaProfileV1`, fail-open adapter magazynu i kontroler, stabilne identyfikatory oraz niezmienny `RunMetaConfig` przekazywany przez start, wynik i replay. Bazowy run zachowuje dotychczasowe ustawienia, a replay dostaje nowy `settlementId`.
+- M123 dodał czysty, idempotentny settlement Żaru, audyt formalnego wyniku, bonusy profilu, prawo Drugiego Kręgu i kompaktowy paragon na ekranie wyniku. Runy deweloperskie i nieukończone nie wypłacają nagrody.
 - Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
 
+- M123, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 89 plików / 675 testów i build Vite; niezależne review po jednej rundzie poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M122, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 88 plików / 648 testów i build Vite; niezależne review po dwóch rundach poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E wymagające rozegrania pełnego meczu pominięto zgodnie z zakresem pracy.
 - Plan PRD 010, 2026-09-04: `./scripts/verify.sh` PASS — limity kontekstu, oba typechecki, 85 plików / 638 testów i build Vite; lokalne odnośniki zmienionej dokumentacji istnieją, a `git diff --check` nie zgłasza błędów.
 - `v0.8.5` / M121, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 638 testów, oba typechecki i build.
@@ -27,7 +29,7 @@
 
 ## Następny krok
 
-Rozpocząć M123 — Żar i idempotentne rozliczenie wyniku — bez ciężkiego E2E wymagającego rozegrania pełnego meczu.
+Rozpocząć M124 — warianty Awakens ścieżki Gluttony — bez ciężkiego E2E wymagającego rozegrania pełnego meczu.
 
 ## Handoff
 

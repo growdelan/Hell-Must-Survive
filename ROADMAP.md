@@ -30,7 +30,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M123 — Żar i idempotentne rozliczenie wyniku
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** rozliczać każdy ukończony formalny run dokładnie raz i uczynić Żar czytelną walutą stałych odblokowań, bez nagradzania restartów ani nieukończonych prób.
 - **Kryteria akceptacji:**
   - porażka przyznaje bazowy Żar według czasu: przed `0:30` — 0, od `0:30` — 1 za każde pełne 30 sekund, maksymalnie 5 do `2:59`, następnie progi `3:00/6:00/9:00/12:00/Gabriel` — `30/60/100/150/180`, a zwycięstwo — 280;

@@ -1,6 +1,8 @@
 import { createDefaultMetaProfile, freezeMetaProfile, type MetaProfileV1 } from "./MetaProfile";
 import { MetaProfileStorage } from "./MetaProfileStorage";
 import type { RunMetaSelection } from "./RunMetaConfig";
+import type { RunResult } from "../run/RunSession";
+import { settleRun, type RunSettlementOutcome } from "./Settlement";
 
 export interface MetaProfileControllerState {
     readonly profile: MetaProfileV1;
@@ -35,6 +37,23 @@ export class MetaProfileController {
         }
         this.state = Object.freeze({ profile: snapshot, persistent: true, warnings: Object.freeze([]) });
         return true;
+    }
+
+    public settle(result: RunResult): RunSettlementOutcome {
+        const settlement = settleRun(this.state.profile, result);
+        if (!settlement.receipt.eligible) {
+            return Object.freeze({ status: "ineligible", receipt: settlement.receipt });
+        }
+        if (settlement.receipt.alreadySettled) {
+            return Object.freeze({ status: "duplicate", receipt: settlement.receipt });
+        }
+        if (!this.replaceProfile(settlement.profile)) {
+            return Object.freeze({
+                status: "save-failed",
+                receipt: Object.freeze({ ...settlement.receipt, totalAward: 0, balance: this.state.profile.ember.balance }),
+            });
+        }
+        return Object.freeze({ status: "settled", receipt: settlement.receipt });
     }
 
     public reset(): boolean {

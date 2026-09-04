@@ -1,5 +1,6 @@
 import { applyDamage } from "../combat/Combat";
 import type { RunMetaConfig } from "../meta/RunMetaConfig";
+import type { RunSettlementOutcome } from "../meta/Settlement";
 import { deriveSeed, SeededRandom } from "../progression/SeededRandom";
 import { createGateDraftOffer, type GateDraftCard } from "../progression/GateDraft";
 import {
@@ -86,6 +87,7 @@ export interface RunSnapshot {
     readonly abyssAwakened: boolean;
     readonly hellspawnAwakened: boolean;
     readonly ascendantPath?: UpgradePath;
+    readonly firstAwakenedPath?: UpgradePath;
     readonly devouredEnemies: number;
     readonly bottomlessDevoursTowardNext: number;
     readonly bottomlessBonusMaxHp: number;
@@ -123,6 +125,13 @@ export interface RunResult {
     readonly souls?: Readonly<RunSoulSummary>;
     readonly gate?: Readonly<GateRunSummary>;
     readonly metaConfig?: RunMetaConfig;
+    readonly metaAudit?: Readonly<{
+        formal: boolean;
+        awakenedPaths: readonly UpgradePath[];
+        firstAwakenedPath?: UpgradePath;
+        reachedGabriel: boolean;
+    }>;
+    readonly settlement?: RunSettlementOutcome;
 }
 
 export interface DevourReward {
@@ -149,6 +158,17 @@ export function attachGateRunSummary(result: RunResult, gate: Readonly<GateRunSu
 
 export function attachRunMetaConfig(result: RunResult, metaConfig: RunMetaConfig): RunResult {
     return Object.freeze({ ...result, metaConfig });
+}
+
+export function attachRunMetaAudit(result: RunResult, audit: NonNullable<RunResult["metaAudit"]>): RunResult {
+    return Object.freeze({
+        ...result,
+        metaAudit: Object.freeze({ ...audit, awakenedPaths: Object.freeze([...audit.awakenedPaths]) }),
+    });
+}
+
+export function attachRunSettlement(result: RunResult, settlement: RunSettlementOutcome): RunResult {
+    return Object.freeze({ ...result, settlement });
 }
 
 const defaultConfig: RunConfig = {
@@ -190,6 +210,7 @@ export class RunSession {
     private abyssAwakened = false;
     private hellspawnAwakened = false;
     private ascendantPath: UpgradePath | undefined;
+    private firstAwakenedPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
     private readonly gateRandom: SeededRandom;
     private currentGateOffer = emptyGateDraftOffer;
@@ -565,6 +586,7 @@ export class RunSession {
             abyssAwakened: this.abyssAwakened,
             hellspawnAwakened: this.hellspawnAwakened,
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
+            ...(this.firstAwakenedPath === undefined ? {} : { firstAwakenedPath: this.firstAwakenedPath }),
             devouredEnemies: this.devouredEnemies,
             bottomlessDevoursTowardNext: this.bottomlessProgress,
             bottomlessBonusMaxHp: this.bottomlessBonusMaxHp,
@@ -639,9 +661,17 @@ export class RunSession {
     }
 
     private refreshTransformations(): void {
+        const newlyAwakened = !this.gluttonyAwakened && this.getPathPoints("gluttony") >= gluttonyAwakeningThreshold
+            ? "gluttony"
+            : !this.abyssAwakened && this.getPathPoints("abyss") >= abyssAwakeningThreshold
+                ? "abyss"
+                : !this.hellspawnAwakened && this.getPathPoints("hellspawn") >= hellspawnAwakeningThreshold
+                    ? "hellspawn"
+                    : undefined;
         this.gluttonyAwakened ||= this.getPathPoints("gluttony") >= gluttonyAwakeningThreshold;
         this.abyssAwakened ||= this.getPathPoints("abyss") >= abyssAwakeningThreshold;
         this.hellspawnAwakened ||= this.getPathPoints("hellspawn") >= hellspawnAwakeningThreshold;
+        this.firstAwakenedPath ??= newlyAwakened;
     }
 
     private getPathPoints(path: UpgradePath): number {

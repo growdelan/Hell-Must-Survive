@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { MetaProfileController } from "./MetaProfileController";
 import { createDefaultMetaProfile, type MetaProfileV1 } from "./MetaProfile";
 import { MetaProfileStorage, metaProfileStorageKey, type MetaStorage } from "./MetaProfileStorage";
+import { createDefaultRunMetaSelection, createRunMetaConfig } from "./RunMetaConfig";
+import { createRunSeed } from "../progression/SeededRandom";
+import type { RunResult } from "../run/RunSession";
 
 class MemoryStorage implements MetaStorage {
     public readonly values = new Map<string, string>();
@@ -94,4 +97,40 @@ describe("magazyn profilu meta", () => {
         expect(memory.values.get("hell-must-survive:sfx-volume")).toBe("0.5");
         expect(controller.getState().profile).toEqual(createDefaultMetaProfile());
     });
+
+    it("błąd zapisu settlementu nie wypłaca Żaru ani nie zatwierdza identyfikatora", () => {
+        const memory = new MemoryStorage();
+        const controller = new MetaProfileController(new MetaProfileStorage(memory));
+        memory.throwOn = "set";
+
+        const outcome = controller.settle(createFormalResult("failed-settlement"));
+
+        expect(outcome.status).toBe("save-failed");
+        expect(outcome.receipt).toMatchObject({ totalAward: 0, balance: 0 });
+        expect(controller.getState().profile.ember.balance).toBe(0);
+        expect(controller.getState().profile.recentSettlementIds).not.toContain("failed-settlement");
+    });
 });
+
+function createFormalResult(settlementId: string): RunResult {
+    return {
+        runId: 1,
+        outcome: "lost",
+        reason: "leviathan-destroyed",
+        seed: 1,
+        activeTimeMs: 30_000,
+        leviathanHp: 0,
+        gateHp: 650,
+        enemiesDefeated: 0,
+        build: { level: 1, pathPoints: { gluttony: 0, abyss: 0, hellspawn: 0 }, upgrades: [] },
+        stats: { enemiesDefeated: 0, devouredEnemies: 0 },
+        hp: { leviathan: { current: 0, max: 420 }, gate: { current: 650, max: 650 } },
+        corruption: { finalCoverage: 0, maximumCoverage: 0, highestStage: "stain" },
+        metaConfig: createRunMetaConfig(
+            createDefaultRunMetaSelection(),
+            createRunSeed(1, "crypto"),
+            () => settlementId,
+        ),
+        metaAudit: { formal: true, awakenedPaths: [], reachedGabriel: false },
+    };
+}

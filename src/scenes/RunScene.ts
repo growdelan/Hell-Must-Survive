@@ -150,6 +150,7 @@ import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } f
 import { RunEndRecordingGuard } from "../run/RunEndRecordingGuard";
 import {
     attachGateRunSummary,
+    attachRunMetaAudit,
     attachRunMetaConfig,
     attachRunSoulSummary,
     hasRunEnded,
@@ -5443,12 +5444,24 @@ export class RunScene extends Phaser.Scene {
                 ? {}
                 : { gateHpAtGabriel: this.gateRunSummaryState.getGateHpAtGabriel() }),
         }));
-        const result = attachRunMetaConfig(attachRunSoulSummary(gateResult, {
+        const runSnapshot = this.session.getSnapshot();
+        const result = attachRunMetaAudit(attachRunMetaConfig(attachRunSoulSummary(gateResult, {
             produced: ledger.soulsProduced,
             collected: ledger.soulsCollected,
             remaining: ledger.soulsCurrentlyOnArena,
             lost: ledger.soulsLost,
-        }), this.runMetaConfig);
+        }), this.runMetaConfig), {
+            formal: !import.meta.env.DEV,
+            awakenedPaths: [
+                ...(runSnapshot.gluttonyAwakened ? ["gluttony" as const] : []),
+                ...(runSnapshot.abyssAwakened ? ["abyss" as const] : []),
+                ...(runSnapshot.hellspawnAwakened ? ["hellspawn" as const] : []),
+            ],
+            ...(runSnapshot.firstAwakenedPath === undefined
+                ? {}
+                : { firstAwakenedPath: runSnapshot.firstAwakenedPath }),
+            reachedGabriel: gateResult.gate?.gateHpAtGabriel !== undefined,
+        });
 
         const shouldRecordRunEnd = this.runEndRecording.claim();
         if (shouldRecordRunEnd) {

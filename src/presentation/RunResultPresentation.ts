@@ -21,7 +21,11 @@ export const runResultLayout = Object.freeze({
     mainColumnX: 350,
     columnWidth: 520,
     gateMaximumCharactersPerLine: 58,
-    tipY: 485,
+    settlementY: 486,
+    settlementFontSize: 14,
+    settlementLineSpacing: 2,
+    settlementAvailableHeight: 42,
+    tipY: 530,
 });
 
 export function formatRunTime(milliseconds: number): string {
@@ -54,6 +58,22 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         `HP Lewiatana: ${Math.ceil(result.hp.leviathan.current)}/${result.hp.leviathan.max}`,
         `HP Wrót: ${Math.ceil(result.hp.gate.current)}/${result.hp.gate.max}`,
     ].flatMap((line) => wrapResultLine(line, maximumCharactersPerLine));
+}
+
+export function getSettlementLines(result: RunResult): readonly string[] {
+    const settlement = result.settlement;
+    if (settlement === undefined) return [];
+    if (settlement.status === "ineligible") return ["Żar: run deweloperski — brak trwałej nagrody"];
+    if (settlement.status === "save-failed") return ["Żar: zapis nieudany — saldo bez zmian"];
+    if (settlement.status === "duplicate") {
+        return [`Żar: wynik już rozliczony   •   Saldo: ${settlement.receipt.balance}`];
+    }
+    const receipt = settlement.receipt;
+    const firstTimeTotal = receipt.firstTimeBonuses.reduce((sum, bonus) => sum + bonus.amount, 0);
+    return [
+        `Żar: baza ${receipt.baseEmber}   •   Pakty +${receipt.pactBonus}   •   Bonusy jednorazowe +${firstTimeTotal}`,
+        `Wypłata: +${receipt.totalAward}   •   Saldo: ${receipt.balance}`,
+    ];
 }
 
 export function getGateRunResultLines(result: RunResult): readonly string[] {
