@@ -12,7 +12,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M122 — Trwały profil meta i niezmienna konfiguracja runu
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** wprowadzić wersjonowany profil meta oraz jeden jawny, niezmienny zestaw ustawień opisujący meta-warunki runu, bez zmiany zachowania bazowej rozgrywki.
 - **Kryteria akceptacji:**
   - istnieje `MetaProfileV1` z walidacją, wartościami domyślnymi, wersją schematu i bezpiecznym odczytem niepełnych lub uszkodzonych danych;

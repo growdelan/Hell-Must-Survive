@@ -148,7 +148,21 @@ import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
 import { RunEndRecordingGuard } from "../run/RunEndRecordingGuard";
-import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession, type RunSnapshot } from "../run/RunSession";
+import {
+    attachGateRunSummary,
+    attachRunMetaConfig,
+    attachRunSoulSummary,
+    hasRunEnded,
+    RunSession,
+    type RunSnapshot,
+} from "../run/RunSession";
+import {
+    createDefaultRunMetaSelection,
+    createReplayRunMetaConfig,
+    createRunMetaConfig,
+    type RunMetaConfig,
+    type RunMetaSelection,
+} from "../meta/RunMetaConfig";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import {
     getDevourProfile,
@@ -506,6 +520,9 @@ interface GabrielEscortSpawnResult {
 
 export class RunScene extends Phaser.Scene {
     private replaySeed: number | undefined;
+    private requestedMetaSelection: RunMetaSelection | undefined;
+    private replayMetaConfig: RunMetaConfig | undefined;
+    private runMetaConfig!: RunMetaConfig;
     private runSeed!: RunSeed;
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Sprite;
@@ -665,8 +682,14 @@ export class RunScene extends Phaser.Scene {
         super("RunScene");
     }
 
-    public init(data: { readonly seed?: number } = {}): void {
+    public init(data: {
+        readonly seed?: number;
+        readonly metaSelection?: RunMetaSelection;
+        readonly replayMetaConfig?: RunMetaConfig;
+    } = {}): void {
         this.replaySeed = data.seed;
+        this.requestedMetaSelection = data.metaSelection;
+        this.replayMetaConfig = data.replayMetaConfig;
     }
 
     public create(): void {
@@ -1019,6 +1042,9 @@ export class RunScene extends Phaser.Scene {
         this.pendingGateAscension = false;
         this.gateAscensionUsesPhaseQueue = false;
         this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
+        this.runMetaConfig = this.replayMetaConfig === undefined
+            ? createRunMetaConfig(this.requestedMetaSelection ?? createDefaultRunMetaSelection(), this.runSeed)
+            : createReplayRunMetaConfig(this.replayMetaConfig, this.runSeed);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.gateDamageVisualState = undefined;
         this.developmentGateDamageState = resolveGateDamageShowcaseState(
@@ -5417,12 +5443,12 @@ export class RunScene extends Phaser.Scene {
                 ? {}
                 : { gateHpAtGabriel: this.gateRunSummaryState.getGateHpAtGabriel() }),
         }));
-        const result = attachRunSoulSummary(gateResult, {
+        const result = attachRunMetaConfig(attachRunSoulSummary(gateResult, {
             produced: ledger.soulsProduced,
             collected: ledger.soulsCollected,
             remaining: ledger.soulsCurrentlyOnArena,
             lost: ledger.soulsLost,
-        });
+        }), this.runMetaConfig);
 
         const shouldRecordRunEnd = this.runEndRecording.claim();
         if (shouldRecordRunEnd) {

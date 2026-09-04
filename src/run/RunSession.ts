@@ -1,4 +1,5 @@
 import { applyDamage } from "../combat/Combat";
+import type { RunMetaConfig } from "../meta/RunMetaConfig";
 import { deriveSeed, SeededRandom } from "../progression/SeededRandom";
 import { createGateDraftOffer, type GateDraftCard } from "../progression/GateDraft";
 import {
@@ -121,6 +122,7 @@ export interface RunResult {
     readonly corruption: CorruptionRunSummary;
     readonly souls?: Readonly<RunSoulSummary>;
     readonly gate?: Readonly<GateRunSummary>;
+    readonly metaConfig?: RunMetaConfig;
 }
 
 export interface DevourReward {
@@ -143,6 +145,10 @@ export function attachGateRunSummary(result: RunResult, gate: Readonly<GateRunSu
         damageBySource: Object.freeze({ ...gate.damageBySource }),
     });
     return Object.freeze({ ...result, gate: immutableGate });
+}
+
+export function attachRunMetaConfig(result: RunResult, metaConfig: RunMetaConfig): RunResult {
+    return Object.freeze({ ...result, metaConfig });
 }
 
 const defaultConfig: RunConfig = {

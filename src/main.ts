@@ -8,13 +8,17 @@ import { RunScene } from "./scenes/RunScene";
 import { StartScene } from "./scenes/StartScene";
 import { ProceduralAudioController } from "./audio/ProceduralAudio";
 import { MusicController, mountAudioControls } from "./audio/MusicController";
-import { gameEvents } from "./gameEvents";
+import { gameEvents, registryKeys } from "./gameEvents";
 import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
+import { MetaProfileController } from "./meta/MetaProfileController";
+import { MetaProfileStorage, resolveMetaStorage } from "./meta/MetaProfileStorage";
 
 const developmentSafeArea = resolveDevelopmentSafeArea(import.meta.env.DEV, window.location.search);
 if (developmentSafeArea !== undefined) {
     applySafeAreaVariables(document.documentElement.style, developmentSafeArea);
 }
+
+const metaProfileController = new MetaProfileController(new MetaProfileStorage(resolveMetaStorage(window)));
 
 const gameConfig: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
@@ -35,6 +39,9 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
     input: {
         activePointers: 2,
         gamepad: true,
+    },
+    callbacks: {
+        preBoot: (game) => game.registry.set(registryKeys.metaProfileController, metaProfileController),
     },
     scene: [BootScene, StartScene, RunScene, HudScene, ResultScene],
 };

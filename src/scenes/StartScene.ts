@@ -1,5 +1,6 @@
 import Phaser from "phaser";
-import { gameEvents } from "../gameEvents";
+import { gameEvents, registryKeys } from "../gameEvents";
+import type { MetaProfileController } from "../meta/MetaProfileController";
 
 import { shouldPauseForPortrait, type MobileDeviceSignals } from "../playtest/MobileOrientation";
 import { StartScreenOverlay } from "../presentation/StartScreenOverlay";
@@ -137,7 +138,8 @@ export class StartScene extends Phaser.Scene {
         }
         // Odtwarzanie musi ruszyć w obsłudze START, zanim Phaser odroczy zmianę sceny.
         this.game.events.emit(gameEvents.runStartConfirmed);
-        this.scene.start("RunScene");
+        const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        this.scene.start("RunScene", { metaSelection: metaProfileController.getRunSelection() });
         this.scene.launch("HudScene");
     }
 

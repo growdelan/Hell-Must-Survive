@@ -4,11 +4,13 @@
 
 - Produkcyjną bazą jest opublikowane `v0.8.5`: PR #13 scalony do `main` jako `db6a136`, tag i GitHub Release istnieją, a Cloudflare Pages śledzi `main`.
 - M119–M121 oraz poprawka startu muzyki są `done`; szczegóły zakończonych prac: [archiwum v0.8.4–v0.8.5](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
-- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. Implementację dzieli plan M122–M130; na tym etapie zmieniono wyłącznie dokumentację i nie dotknięto kodu aplikacji.
+- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. M122 jest ukończony; M123–M130 pozostają w planie.
+- M122 dodał wersjonowany `MetaProfileV1`, fail-open adapter magazynu i kontroler, stabilne identyfikatory oraz niezmienny `RunMetaConfig` przekazywany przez start, wynik i replay. Bazowy run zachowuje dotychczasowe ustawienia, a replay dostaje nowy `settlementId`.
 - Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
 
+- M122, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 88 plików / 648 testów i build Vite; niezależne review po dwóch rundach poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E wymagające rozegrania pełnego meczu pominięto zgodnie z zakresem pracy.
 - Plan PRD 010, 2026-09-04: `./scripts/verify.sh` PASS — limity kontekstu, oba typechecki, 85 plików / 638 testów i build Vite; lokalne odnośniki zmienionej dokumentacji istnieją, a `git diff --check` nie zgłasza błędów.
 - `v0.8.5` / M121, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 638 testów, oba typechecki i build.
 - Smoke WebGL desktop `1280×720`, emulowane mobile `844×390` i Canvas objął animacje A–E, pauzę, restart/replay i pule; wynik PASS. Użytkownik potwierdził odbiór wyglądu.
@@ -25,7 +27,7 @@
 
 ## Następny krok
 
-Rozpocząć M122 — trwały `MetaProfileV1`, adapter magazynu, stabilne identyfikatory i niezmienny `RunMetaConfig` — osobnym poleceniem implementacyjnym.
+Rozpocząć M123 — Żar i idempotentne rozliczenie wyniku — bez ciężkiego E2E wymagającego rozegrania pełnego meczu.
 
 ## Handoff
 

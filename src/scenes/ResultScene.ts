@@ -10,6 +10,7 @@ import {
 } from "../presentation/RunResultPresentation";
 import { getGateResultBackgroundTextureKey } from "../presentation/GatePresentation";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
+import type { MetaProfileController } from "../meta/MetaProfileController";
 
 const lossLabels: Record<LossReason, string> = {
     "leviathan-destroyed": "LEWIATAN ZOSTAŁ POKONANY",
@@ -185,7 +186,13 @@ export class ResultScene extends Phaser.Scene {
         this.registry.remove(registryKeys.runSnapshot);
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);
-        this.scene.start("RunScene", getRunStartData(action, this.result.seed));
+        const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        this.scene.start("RunScene", getRunStartData(
+            action,
+            this.result.seed,
+            metaProfileController.getRunSelection(),
+            this.result.metaConfig,
+        ));
         this.scene.launch("HudScene");
     }
 

@@ -28,6 +28,7 @@ export const gameEvents = {
 } as const;
 
 export const registryKeys = {
+    metaProfileController: "meta-profile-controller",
     pauseState: "pause-state",
     runSnapshot: "run-snapshot",
     upgradeOffer: "upgrade-offer",
