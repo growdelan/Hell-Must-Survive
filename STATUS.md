@@ -4,14 +4,16 @@
 
 - Produkcyjną bazą jest opublikowane `v0.8.5`: PR #13 scalony do `main` jako `db6a136`, tag i GitHub Release istnieją, a Cloudflare Pages śledzi `main`.
 - M119–M121 oraz poprawka startu muzyki są `done`; szczegóły zakończonych prac: [archiwum v0.8.4–v0.8.5](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
-- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. M122–M124 są ukończone; M125–M130 pozostają w planie.
+- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. M122–M125 są ukończone; M126–M130 pozostają w planie.
 - M122 dodał wersjonowany `MetaProfileV1`, fail-open adapter magazynu i kontroler, stabilne identyfikatory oraz niezmienny `RunMetaConfig` przekazywany przez start, wynik i replay. Bazowy run zachowuje dotychczasowe ustawienia, a replay dostaje nowy `settlementId`.
 - M123 dodał czysty, idempotentny settlement Żaru, audyt formalnego wyniku, bonusy profilu, prawo Drugiego Kręgu i kompaktowy paragon na ekranie wyniku. Runy deweloperskie i nieukończone nie wypłacają nagrody.
 - M124 dodał warianty Gluttony `Second Heart` i `Feeding Frenzy`, zachowując bazowy `Infernal Rebirth`; krótkie okno Devour używa aktywnego czasu i czyści się między runami.
+- M125 dodał warianty Abyss `Void Shelter` i `Event Horizon`; przyciągnięcie respektuje granice i Wrota, nie przeciąga celu przez Lewiatana, a Gabriel pozostaje nieruchomy.
 - Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
 
+- M125, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 90 plików / 687 testów i build Vite; niezależne review po jednej poprawce zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M124, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 90 plików / 682 testy i build Vite; niezależne review bez poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M123, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 89 plików / 675 testów i build Vite; niezależne review po jednej rundzie poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M122, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 88 plików / 648 testów i build Vite; niezależne review po dwóch rundach poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E wymagające rozegrania pełnego meczu pominięto zgodnie z zakresem pracy.
@@ -31,7 +33,7 @@
 
 ## Następny krok
 
-Rozpocząć M125 — warianty Awakens ścieżki Abyss — bez ciężkiego E2E wymagającego rozegrania pełnego meczu.
+Rozpocząć M126 — warianty Awakens ścieżki Hellspawn — bez ciężkiego E2E wymagającego rozegrania pełnego meczu.
 
 ## Handoff
 

@@ -24,6 +24,24 @@ export function resolveAwakensVariantPlan(path: UpgradePath, variantId: AwakensV
             effect: "feeding-frenzy",
         });
     }
+    if (path === "abyss" && variantId === "void-shelter") {
+        return Object.freeze({
+            variantId,
+            recovery: Object.freeze({ healingFraction: 0, protectionMs: 1_800, ...noDisplacement }),
+        });
+    }
+    if (path === "abyss" && variantId === "event-horizon") {
+        return Object.freeze({
+            variantId,
+            recovery: Object.freeze({
+                healingFraction: 0.05,
+                protectionMs: 600,
+                radius: 240,
+                regularDisplacement: -90,
+                eliteDisplacement: -25,
+            }),
+        });
+    }
     return Object.freeze({ variantId: "infernal-rebirth", recovery: transformationRecoveryProfiles.awakens });
 }
 

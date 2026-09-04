@@ -67,7 +67,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M125 — Warianty Awakens ścieżki Abyss
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dostarczyć dwa warianty Abyss oparte na chwilowym bezpieczeństwie albo repozycjonowaniu pola walki.
 - **Kryteria akceptacji:**
   - `Void Shelter` nie leczy i nie odpycha, ale daje 1800 ms ochrony po pierwszym Awakens Abyss;

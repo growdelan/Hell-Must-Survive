@@ -20,7 +20,7 @@ export interface TransformationRecoveryProfile {
 
 export interface RecoveryEnemy extends WorldPoint {
     readonly id: number;
-    readonly role: EnemyRole;
+    readonly role: EnemyRole | "gabriel";
     readonly collisionRadius: number;
 }
 
@@ -84,7 +84,8 @@ export class TransformationRecoveryQueue {
     }
 }
 
-export function getTransformationDisplacement(role: EnemyRole, profile: TransformationRecoveryProfile): number {
+export function getTransformationDisplacement(role: EnemyRole | "gabriel", profile: TransformationRecoveryProfile): number {
+    if (role === "gabriel") return 0;
     return isEliteEnemyRole(role) ? profile.eliteDisplacement : profile.regularDisplacement;
 }
 
@@ -100,13 +101,25 @@ export function resolveTransformationDisplacement(
         return { x: enemy.x, y: enemy.y };
     }
 
+    const displacement = getTransformationDisplacement(enemy.role, profile);
+    if (distance === 0 && displacement < 0) {
+        return { x: enemy.x, y: enemy.y };
+    }
     const direction = distance === 0
         ? directionFromEnemyId(enemy.id)
         : { x: (enemy.x - origin.x) / distance, y: (enemy.y - origin.y) / distance };
-    const displacement = getTransformationDisplacement(enemy.role, profile);
+    const appliedDisplacement = displacement < 0 ? Math.max(displacement, -distance) : displacement;
     const target = {
-        x: clamp(enemy.x + direction.x * displacement, world.left + enemy.collisionRadius, world.right - enemy.collisionRadius),
-        y: clamp(enemy.y + direction.y * displacement, world.top + enemy.collisionRadius, world.bottom - enemy.collisionRadius),
+        x: clamp(
+            enemy.x + direction.x * appliedDisplacement,
+            world.left + enemy.collisionRadius,
+            world.right - enemy.collisionRadius,
+        ),
+        y: clamp(
+            enemy.y + direction.y * appliedDisplacement,
+            world.top + enemy.collisionRadius,
+            world.bottom - enemy.collisionRadius,
+        ),
     };
 
     return clipBeforeGate(enemy, target, enemy.collisionRadius, gate);
