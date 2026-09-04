@@ -155,7 +155,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M130 — Kwalifikacja ekonomii i balansu PRD 010
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** potwierdzić na kontrolowanych danych i smoke testach, że meta-progresja tworzy regrywalność bez skrócenia pierwszego runu, pionowego power creep i dominującej strategii.
 - **Kryteria akceptacji:**
   - w kontrolowanej kohorcie co najmniej 80% profili zdobywa pierwszy wariant po 2–3 formalnych runach;

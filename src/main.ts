@@ -13,8 +13,10 @@ import { gameEvents, registryKeys } from "./gameEvents";
 import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
 import { MetaProfileController } from "./meta/MetaProfileController";
 import { MetaProfileStorage, resolveMetaStorage } from "./meta/MetaProfileStorage";
+import { resolveDevelopmentRenderer } from "./playtest/MetaSmoke";
 
 const developmentSafeArea = resolveDevelopmentSafeArea(import.meta.env.DEV, window.location.search);
+const developmentRenderer = resolveDevelopmentRenderer(import.meta.env.DEV, window.location.search);
 if (developmentSafeArea !== undefined) {
     applySafeAreaVariables(document.documentElement.style, developmentSafeArea);
 }
@@ -22,7 +24,7 @@ if (developmentSafeArea !== undefined) {
 const metaProfileController = new MetaProfileController(new MetaProfileStorage(resolveMetaStorage(window)));
 
 const gameConfig: Phaser.Types.Core.GameConfig = {
-    type: Phaser.AUTO,
+    type: developmentRenderer === "canvas" ? Phaser.CANVAS : Phaser.AUTO,
     parent: "game",
     backgroundColor: "#0b0b12",
     width: 1280,

@@ -325,3 +325,9 @@ UI obsługuje pointer, dotyk, klawiaturę i gamepad. Menu działa w mobile portr
 - Alternatywne Ascendant, nowe karty, stałe buffy i consumables.
 - Emulacja starych wersji gry dla replayu.
 - Ogólny edytor demonów, aren albo Kręgów.
+
+## Wynik kwalifikacji M130
+
+Kontrolowana kwalifikacja, dokładne wyniki i ograniczenia dowodów są zapisane w [raporcie M130](prd-010-m130-qualification.md). Komenda `npm run meta:qualify` uruchamia powtarzalny audyt na produkcyjnych regułach settlementu, zakupów, Paktów, inicjalizacji runu i resolverach wariantów. Automatyczny wynik nie zawiera ręcznie ustawionych flag smoke. Startowe wartości Żaru, kosztów i siły wariantów pozostają bez korekty: spełniają progi modelu kontrolowanego.
+
+Macierz proxy nie zastępuje kohorty prawdziwych graczy. Przed publicznym demem nadal wymagane są normalnotempowe sparowane playtesty wariantów oraz sprzętowy smoke telefonu, Safari i fizycznego gamepada.

@@ -2,7 +2,7 @@
 
 ## Cel
 
-- PRD 010 (`planned`) dodaje poziomą meta-progresję Lewiatana ponad opublikowanym `v0.8.5`: lokalny profil, Żar, sześć wariantów pierwszego Awakens, trzy dobrowolne Pakty oraz fundament wielu Kręgów bez wzmacniania bazowego runu.
+- PRD 010 (`implemented`) dodaje poziomą meta-progresję Lewiatana ponad opublikowanym `v0.8.5`: lokalny profil, Żar, sześć wariantów pierwszego Awakens, trzy dobrowolne Pakty oraz fundament wielu Kręgów bez wzmacniania bazowego runu. Kontrolowaną kwalifikację M130 i granice dowodów opisuje [`docs/spec/prd-010-m130-qualification.md`](docs/spec/prd-010-m130-qualification.md).
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
 - Oczekiwany rezultat: wymagający, atrakcyjny wizualnie, około 15-minutowy run z trwałą pętlą `run → Żar → odblokowanie → konfiguracja → kolejny run`, która zwiększa regrywalność przez sidegrade'y i dobrowolną trudność.
 - Poza zakresem: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, alternatywne Ascendant, stałe buffy, konta i cloud sync, czwarta główna ścieżka Corruption, `Crusade Adaptation`, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy oraz zewnętrzny backend.
@@ -218,7 +218,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 ## Otwarte decyzje i TODO
 
-- PRD 010 nie ma otwartej decyzji produktowej blokującej M122. Startowe liczby Żaru, wariantów i Paktów są kandydatami wymagającymi walidacji przed M130, nie TODO blokującym implementację fundamentu.
+- M130 zakwalifikował startowe liczby Żaru, wariantów i Paktów bez korekty w kontrolowanym modelu domenowym; normalnotempowe sparowane playtesty i sprzętowy smoke pozostają bramką przed publicznym demem.
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
 - Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
 - Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.

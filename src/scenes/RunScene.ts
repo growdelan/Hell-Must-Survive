@@ -148,6 +148,7 @@ import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
 import { RunEndRecordingGuard } from "../run/RunEndRecordingGuard";
+import { createRunInitialization } from "../run/RunInitialization";
 import {
     attachGateRunSummary,
     attachRunMetaAudit,
@@ -157,16 +158,8 @@ import {
     RunSession,
     type RunSnapshot,
 } from "../run/RunSession";
+import { type RunMetaConfig, type RunMetaSelection } from "../meta/RunMetaConfig";
 import {
-    createDefaultRunMetaSelection,
-    createReplayRunMetaConfig,
-    createRunMetaConfig,
-    type RunMetaConfig,
-    type RunMetaSelection,
-} from "../meta/RunMetaConfig";
-import {
-    createPactRunProfile,
-    getPactGateMaxHp,
     getPactLeviathanDamage,
     type PactRunProfile,
 } from "../meta/PactRules";
@@ -1062,10 +1055,6 @@ export class RunScene extends Phaser.Scene {
         this.pendingGateAscension = false;
         this.gateAscensionUsesPhaseQueue = false;
         this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
-        this.runMetaConfig = this.replayMetaConfig === undefined
-            ? createRunMetaConfig(this.requestedMetaSelection ?? createDefaultRunMetaSelection(), this.runSeed)
-            : createReplayRunMetaConfig(this.replayMetaConfig, this.runSeed);
-        this.pactRunProfile = createPactRunProfile(this.runMetaConfig.pactRanks);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.gateDamageVisualState = undefined;
         this.developmentGateDamageState = resolveGateDamageShowcaseState(
@@ -1094,10 +1083,18 @@ export class RunScene extends Phaser.Scene {
         const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
             ? availableUpgrades
             : availableUpgrades.filter((upgrade) => antiCampingUpgradeIds.includes(upgrade.id));
-        this.session = new RunSession({
+        const initialization = createRunInitialization({
+            runSeed: this.runSeed,
+            ...(this.requestedMetaSelection === undefined ? {} : { selection: this.requestedMetaSelection }),
+            ...(this.replayMetaConfig === undefined ? {} : { replayMetaConfig: this.replayMetaConfig }),
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
-            gateMaxHp: getPactGateMaxHp(this.developmentRunPolicy?.gateMaxHp ?? 650, this.pactRunProfile),
+            gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
+        });
+        this.runMetaConfig = initialization.metaConfig;
+        this.pactRunProfile = initialization.pactProfile;
+        this.session = new RunSession({
+            ...initialization.sessionConfig,
             ...(this.getPresentationShowcaseRanks() !== undefined
                 ? { initialUpgradeRanks: this.getPresentationShowcaseRanks() }
                 : this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
@@ -1105,7 +1102,7 @@ export class RunScene extends Phaser.Scene {
                     : measuresLateGamePerformance
                         ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                         : {}),
-        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
+        }, this.runSeed.root, scenarioUpgradeDefinitions, initialization.offerSeed, initialization.gateSeed);
         if (this.presentationShowcase !== undefined && isGateShowcase(this.presentationShowcase)) {
             const rank = this.presentationShowcaseOptions?.rank ?? 3;
             for (const upgradeId of getGateShowcaseUpgrades(this.presentationShowcase)) {

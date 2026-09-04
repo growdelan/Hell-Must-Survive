@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { gameEvents, registryKeys } from "../gameEvents";
 import type { MetaProfileController } from "../meta/MetaProfileController";
+import { shouldOpenMetaSmoke } from "../playtest/MetaSmoke";
 
 import { shouldPauseForPortrait, type MobileDeviceSignals } from "../playtest/MobileOrientation";
 import { StartScreenOverlay } from "../presentation/StartScreenOverlay";
@@ -42,6 +43,10 @@ export class StartScene extends Phaser.Scene {
 
     public create(): void {
         const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        if (shouldOpenMetaSmoke(import.meta.env.DEV, window.location.search)) {
+            this.scene.start("MetaScene", { returnTo: "start" });
+            return;
+        }
         this.state = createStartScreenState(
             metaProfileController.getState().profile.completedChallenges.includes("first-formal-result"),
         );
