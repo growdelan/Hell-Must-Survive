@@ -5,7 +5,7 @@ import { transformationRecoveryProfiles, type TransformationRecoveryProfile } fr
 export interface AwakensVariantPlan {
     readonly variantId: AwakensVariantId;
     readonly recovery: TransformationRecoveryProfile;
-    readonly effect?: "feeding-frenzy";
+    readonly effect?: "feeding-frenzy" | "brood-bloom" | "molting-brood";
 }
 
 const noDisplacement = Object.freeze({ radius: 0, regularDisplacement: 0, eliteDisplacement: 0 });
@@ -40,6 +40,20 @@ export function resolveAwakensVariantPlan(path: UpgradePath, variantId: AwakensV
                 regularDisplacement: -90,
                 eliteDisplacement: -25,
             }),
+        });
+    }
+    if (path === "hellspawn" && variantId === "brood-bloom") {
+        return Object.freeze({
+            variantId,
+            recovery: Object.freeze({ healingFraction: 0.05, protectionMs: 500, ...noDisplacement }),
+            effect: "brood-bloom",
+        });
+    }
+    if (path === "hellspawn" && variantId === "molting-brood") {
+        return Object.freeze({
+            variantId,
+            recovery: Object.freeze({ healingFraction: 0, protectionMs: 500, ...noDisplacement }),
+            effect: "molting-brood",
         });
     }
     return Object.freeze({ variantId: "infernal-rebirth", recovery: transformationRecoveryProfiles.awakens });

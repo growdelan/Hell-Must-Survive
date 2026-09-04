@@ -5397,6 +5397,20 @@ export class RunScene extends Phaser.Scene {
         if (plan?.effect === "feeding-frenzy") {
             this.feedingFrenzy.activate(activeTimeMs);
         }
+        if (plan?.effect === "brood-bloom") {
+            this.syncBroodBuild();
+            const spawned = this.broodSystem.spawnFromAwakens(
+                this.leviathan,
+                (point) => this.isBroodSuppressedAt(point, activeTimeMs),
+            );
+            for (const entity of spawned) {
+                this.broodActionVfx?.play("brood-feast", entity, 92);
+            }
+            if (spawned.length > 0) this.emitAudioCue("hellspawn-birth");
+        }
+        if (plan?.effect === "molting-brood") {
+            this.broodSystem.applyMoltingBrood();
+        }
         if (plan !== undefined) {
             this.balanceTelemetry?.record("awakens-variant-activated", activeTimeMs, {
                 path: firstAwakenedPath,

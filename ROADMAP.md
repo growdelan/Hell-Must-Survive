@@ -83,7 +83,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M126 — Warianty Awakens ścieżki Hellspawn
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dostarczyć dwa warianty Hellspawn wykorzystujące istniejącą pulę potomstwa bez niekontrolowanego spawnu ani rekursji.
 - **Kryteria akceptacji:**
   - `Brood Bloom` leczy 5%, daje 500 ms ochrony i próbuje utworzyć do 3 larw z poszanowaniem limitu puli, suppressora i źródła spawnu;

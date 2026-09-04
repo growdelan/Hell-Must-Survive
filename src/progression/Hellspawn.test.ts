@@ -22,6 +22,85 @@ const fullRanks: HellspawnRanks = {
 };
 
 describe("ścieżka Hellspawn", () => {
+    it("Brood Bloom tworzy do trzech larw z provenance wariantu i respektuje pełną pulę", () => {
+        const system = new BroodSystem({ maxActive: 2, poolCapacity: 2 });
+        const spawned = system.spawnFromAwakens({ x: 10, y: 20 });
+
+        expect(spawned).toHaveLength(2);
+        expect(spawned.every((entity) => entity.kind === "larva"
+            && entity.spawnSource === "awakens-variant")).toBe(true);
+        expect(system.spawnFromAwakens({ x: 10, y: 20 })).toEqual([]);
+    });
+
+    it("Brood Bloom respektuje suppressor i nie uruchamia rekurencyjnego spawnu", () => {
+        const system = new BroodSystem({ maxActive: 8 });
+        expect(system.spawnFromAwakens({ x: 0, y: 0 }, () => true)).toEqual([]);
+        const spawned = system.spawnFromAwakens({ x: 0, y: 0 }, () => false);
+        system.advance(1_100, { x: 0, y: 0 }, []);
+        system.retire(spawned[0]!.id, "killed");
+
+        expect(system.getActive()).toHaveLength(2);
+        expect(system.getActive().every((entity) => entity.spawnSource === "awakens-variant")).toBe(true);
+    });
+
+    it("Molting Brood wybiera cztery najstarsze jednostki, pomija Impa i odświeża lifetime", () => {
+        const system = new BroodSystem({ maxActive: 8, impLimit: 2 });
+        system.setBuild({ ...fullRanks, broodmother: 0 }, false);
+        const spawned = Array.from({ length: 6 }, (_, index) => system.spawn("hellspawn", { x: index, y: 0 })!);
+        const imp = system.spawn("imp", { x: 10, y: 0 })!;
+        system.advance(2_000, { x: 0, y: 0 }, []);
+
+        const selected = system.applyMoltingBrood();
+
+        expect(selected.map(({ id }) => id)).toEqual(spawned.slice(0, 4).map(({ id }) => id));
+        expect(selected.every((entity) => entity.remainingMs === 11_000 && entity.activityMultiplier === 1.25)).toBe(true);
+        expect(selected.map(({ id }) => id)).not.toContain(imp.id);
+        expect(system.getActive().filter((entity) => entity.activityMultiplier === 1.25)).toHaveLength(4);
+    });
+
+    it("Molting Brood mnoży ruch i atak przez 1,25 bez kumulacji ani przedłużenia", () => {
+        const normal = new BroodSystem({ maxActive: 4 });
+        const boosted = new BroodSystem({ maxActive: 4 });
+        normal.spawn("hellspawn", { x: 0, y: 0 });
+        boosted.spawn("hellspawn", { x: 0, y: 0 });
+        boosted.applyMoltingBrood();
+        const farTarget = [{ id: 1, x: 1_000, y: 0, hp: 1_000 }];
+        normal.advance(1_000, { x: 0, y: 0 }, farTarget);
+        boosted.advance(1_000, { x: 0, y: 0 }, farTarget);
+        expect(boosted.getActive()[0]!.x).toBeCloseTo(normal.getActive()[0]!.x * 1.25);
+
+        boosted.applyMoltingBrood();
+        boosted.advance(7_000, { x: 0, y: 0 }, []);
+        expect(boosted.getActive()[0]!.activityMultiplier).toBe(1);
+    });
+
+    it("Molting Brood nie stosuje boosta do części dużej klatki po ósmej sekundzie", () => {
+        const system = new BroodSystem({ maxActive: 4 });
+        system.spawn("hellspawn", { x: 0, y: 0 });
+        system.applyMoltingBrood();
+
+        system.advance(9_000, { x: 0, y: 0 }, [{ id: 1, x: 10_000, y: 0, hp: 1_000 }]);
+
+        expect(system.getActive()[0]!.x).toBeCloseTo(145 * (8 * 1.25 + 1));
+        expect(system.getActive()[0]!.activityMultiplier).toBe(1);
+    });
+
+    it("Molting Brood przyspiesza cooldown ataku i czyści boost przy recyklingu", () => {
+        const system = new BroodSystem({ maxActive: 4 });
+        const entity = system.spawn("hellspawn", { x: 0, y: 0 })!;
+        system.applyMoltingBrood();
+        const target = [{ id: 1, x: 0, y: 0, hp: 1_000 }];
+        expect(system.advance(1, { x: 0, y: 0 }, target).hits).toHaveLength(1);
+        expect(system.advance(640, { x: 0, y: 0 }, target).hits).toHaveLength(1);
+        system.retire(entity.id, "restart");
+        const reused = system.spawn("hellspawn", { x: 0, y: 0 })!;
+        expect(reused.id).toBe(entity.id);
+        expect(reused.activityMultiplier).toBe(1);
+    });
+
+    it("Molting Brood jest bezpieczny bez aktywnego potomstwa", () => {
+        expect(new BroodSystem({ maxActive: 4 }).applyMoltingBrood()).toEqual([]);
+    });
     it("stosuje wartości P0 wyłącznie dla pierwszych rang źródeł i kolców", () => {
         expect([1, 2, 3].map(getBroodWithinChance)).toEqual([0.25, 0.38, 0.50]);
         expect(getBroodWithinChance(2)).toBe(0.38);

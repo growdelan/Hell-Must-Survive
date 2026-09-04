@@ -202,3 +202,19 @@ describe("okno Feeding Frenzy", () => {
         expect(window.getSnapshot()).toEqual({ expiresAtMs: 0, remainingProcs: 0 });
     });
 });
+
+describe("warianty Awakens Hellspawn", () => {
+    it("Brood Bloom leczy 5%, chroni 500 ms, a Molting Brood tylko chroni", () => {
+        const bloom = resolveAwakensVariantPlan("hellspawn", "brood-bloom");
+        const molting = resolveAwakensVariantPlan("hellspawn", "molting-brood");
+
+        expect(bloom).toMatchObject({
+            effect: "brood-bloom",
+            recovery: { healingFraction: 0.05, protectionMs: 500, radius: 0 },
+        });
+        expect(molting).toMatchObject({
+            effect: "molting-brood",
+            recovery: { healingFraction: 0, protectionMs: 500, radius: 0 },
+        });
+    });
+});
