@@ -341,6 +341,7 @@ import {
     type PlaytestScenario,
 } from "../playtest/PlaytestScenarios";
 import { availableUpgrades, isHybridUpgrade } from "../progression/Upgrades";
+import { FeedingFrenzyWindow, resolveAwakensVariantPlan } from "../progression/AwakensVariants";
 import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
 import { decideSoulSpawn, getSoulPresentation, SoulLedger } from "../progression/Souls";
 import {
@@ -584,6 +585,7 @@ export class RunScene extends Phaser.Scene {
     private developmentKeys: Phaser.Input.Keyboard.Key[] = [];
     private secondMouthCooldownMs = 0;
     private devourAttackNumber = 0;
+    private feedingFrenzy = new FeedingFrenzyWindow();
     private leviathanPresentation!: LeviathanPresentation;
     private leviathanAnimator: LeviathanAnimator | undefined;
     private leviathanActionVfx: LeviathanActionVfx | undefined;
@@ -1263,6 +1265,7 @@ export class RunScene extends Phaser.Scene {
         this.developmentKeys = [];
         this.secondMouthCooldownMs = 0;
         this.devourAttackNumber = 0;
+        this.feedingFrenzy = new FeedingFrenzyWindow();
         this.tentacleCooldownMs = 0;
         this.feedingTentaclesRuntime = new FeedingTentaclesRuntime();
         this.beneathCooldownMs = 0;
@@ -1373,6 +1376,7 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        this.feedingFrenzy.clearExpired(activeTimeMs);
         this.renderTransformationRecovery(activeTimeMs);
         const corruptionGrew = this.advanceCorruptionGrowth(delta, activeTimeMs);
         const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
@@ -2855,7 +2859,16 @@ export class RunScene extends Phaser.Scene {
                 false,
             ).fillPath();
         }
-        this.devourCooldownMs = attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs;
+        const baseCooldownMs = attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs;
+        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        this.devourCooldownMs = this.feedingFrenzy.applySuccessfulDevour(activeTimeMs, baseCooldownMs);
+        if (this.devourCooldownMs !== baseCooldownMs) {
+            this.balanceTelemetry?.record("feeding-frenzy-consumed", activeTimeMs, {
+                baseCooldownMs,
+                cooldownMs: this.devourCooldownMs,
+                ...this.feedingFrenzy.getSnapshot(),
+            });
+        }
     }
 
     private performRupture(batch: DevourBatch): void {
@@ -5353,10 +5366,15 @@ export class RunScene extends Phaser.Scene {
         }
 
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        const snapshot = this.session.getSnapshot();
+        const firstAwakenedPath = snapshot.firstAwakenedPath;
+        const plan = recoveries.includes("awakens") && firstAwakenedPath !== undefined
+            ? resolveAwakensVariantPlan(firstAwakenedPath, this.runMetaConfig.awakensVariants[firstAwakenedPath])
+            : undefined;
         const batch = resolveTransformationRecoveryBatch(
             recoveries,
             activeTimeMs,
-            this.session.getSnapshot().leviathanMaxHp,
+            snapshot.leviathanMaxHp,
             this.leviathan,
             this.enemies.map((enemy) => ({
                 id: enemy.id,
@@ -5367,6 +5385,7 @@ export class RunScene extends Phaser.Scene {
             })),
             { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
             gateBounds,
+            plan === undefined ? {} : { awakens: plan.recovery },
         );
         if (batch === undefined) {
             return;
@@ -5374,6 +5393,16 @@ export class RunScene extends Phaser.Scene {
 
         if (batch.clearsTemporarySlows) {
             this.leviathanSlows = [];
+        }
+        if (plan?.effect === "feeding-frenzy") {
+            this.feedingFrenzy.activate(activeTimeMs);
+        }
+        if (plan !== undefined) {
+            this.balanceTelemetry?.record("awakens-variant-activated", activeTimeMs, {
+                path: firstAwakenedPath,
+                variantId: plan.variantId,
+                effect: plan.effect,
+            });
         }
         const beforeHp = this.session.getSnapshot().leviathanHp;
         this.session.healLeviathan(batch.healingAmount);
@@ -5578,6 +5607,7 @@ export class RunScene extends Phaser.Scene {
             return true;
         }
         this.ended = true;
+        this.feedingFrenzy.clear();
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
         this.physics.world.pause();
         this.scene.stop("HudScene");

@@ -94,7 +94,8 @@ export type BalanceEventTypeV1 =
     | "phase-prepared" | "phase-committed" | "pause-changed"
     | "enemy-spawned" | "enemy-removed" | "objective-damage" | "objective-healing" | "ward-absorbed"
     | "souls-changed" | "upgrade-offered" | "upgrade-selected" | "gate-draft-opened" | "gate-upgrade-selected"
-    | "corruption-offered" | "corruption-selected" | "progression-threshold" | "gate-contribution";
+    | "corruption-offered" | "corruption-selected" | "progression-threshold" | "gate-contribution"
+    | "awakens-variant-activated" | "feeding-frenzy-consumed";
 
 export interface BalanceEventV1<T = unknown> {
     readonly schemaVersion: 1;

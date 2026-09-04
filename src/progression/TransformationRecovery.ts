@@ -120,6 +120,7 @@ export function resolveTransformationRecoveryBatch(
     enemies: readonly RecoveryEnemy[],
     world: WorldBounds,
     gate: RecoveryGateBounds,
+    profileOverrides: Readonly<Partial<Record<TransformationRecoveryKind, TransformationRecoveryProfile>>> = {},
 ): TransformationRecoveryBatch | undefined {
     if (recoveries.length === 0) {
         return undefined;
@@ -132,7 +133,7 @@ export function resolveTransformationRecoveryBatch(
     let vfxRadius = 0;
     let positions = enemies.map((enemy) => ({ ...enemy }));
     for (const recovery of recoveries) {
-        const profile = transformationRecoveryProfiles[recovery];
+        const profile = profileOverrides[recovery] ?? transformationRecoveryProfiles[recovery];
         healingAmount += safeMaxHp * profile.healingFraction;
         protectionUntilMs = Math.max(protectionUntilMs, safeActiveTimeMs + profile.protectionMs);
         vfxRadius = Math.max(vfxRadius, profile.radius);

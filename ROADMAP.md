@@ -50,7 +50,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M124 — Warianty Awakens ścieżki Gluttony
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dostarczyć dwa poziome warianty pierwszego Awakens Gluttony, które zmieniają sposób odzyskania kontroli, ale nie zwiększają bezpośrednio obrażeń ani Souls.
 - **Kryteria akceptacji:**
   - bazowy `Infernal Rebirth` nadal leczy 12% maksymalnego HP, daje 900 ms ochrony i odpycha wrogów z siłą 200, z oporem 80 dla zwykłych i 20 dla elit;
