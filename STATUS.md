@@ -2,47 +2,35 @@
 
 ## Aktualny zakres
 
-- M121 jest `done` na `codex/poprawki-animacji`: paszcza Wrót; ogień/kolce Corruption; eksplozje Flames of Retaliation i Infernal Artillery; szczelina Abyssal Dominion; cztery ataki Gabriela. [Kontrakt M121](docs/spec/m121-animation-polish.md). Implementacja A–E, review i zaakceptowane poprawki są wykonane; użytkownik potwierdził smoke i odbiór wyglądu 2026-09-03. Dodatkowy kandydat — efekty pomiotu — pozostaje poza zakresem.
-- Poprawka startu muzyki ukończona i zaakceptowana przez użytkownika (2026-09-03): muzyka rusza dopiero po zaakceptowanym `START`, z respektowaniem wyciszenia. Menu, panele, ustawienia audio i odrzucony start w portrait pozostają ciche. Wchodzi do zakresu `v0.8.4`.
-- M120 jest `done`: nowa klatkowa animacja Infernal Spines jest zaimplementowana i zweryfikowana, z czytelnym kolcem od Lewiatana do celu, impaktem i rozpadem. Osobny arkusz/pula, bez zmian mechaniki i audio. [Kontrakt M120](docs/spec/m120-infernal-spines-animation.md). Osobno wywołane review w bieżącym zadaniu, bez subagenta, zakończono bez problemów. Użytkownik zaakceptował wygląd i zamknięcie 2026-09-03.
-- M119 jest `done`: osobna niska podstawa kolizji dla Lewiatana umożliwia przejście za górną częścią Wrót. Użytkownik potwierdził wysokość `246×80`, offset Y `+86`, i zamknięcie 2026-09-03. Pełny hitbox mobków, punkty ataku i geometria fortyfikacji pozostają bez zmian. [Kontrakt M119](docs/spec/m119-leviathan-behind-gate.md) opisuje zaakceptowane zachowanie i odbiór.
-- Bazą nowego brancha jest opublikowane `v0.8.4`: M119 (`3137eab`, odbiór `d6ef30e`), M120 (`5461a86`) i poprawka muzyki (`c507f91`), po merge PR #12 do `main` (`cf61e13`). Podczas resume potwierdzono tag, GitHub Release i usunięcie zdalnego `codex/drobne-poprawki`; lokalna referencja śledząca może być nieaktualna.
-- Wersja pakietu/lockfile: `0.8.5`. Zakres wydania poprawkowego obejmuje M121 ponad opublikowanym `v0.8.4`; użytkownik autoryzował commit, push, PR, merge, usunięcie brancha oraz [tag i GitHub Release v0.8.5](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.8.5).
-- Publiczny adres gry: [Cloudflare Pages](https://hell-must-survive.pages.dev/). Produkcja automatycznie śledzi `main`; preview innych branchy i Cloudflare Access pozostają wyłączone. M121 obejmuje zakres `v0.8.5`; merge do `main` uruchamia wdrożenie.
+- Produkcyjną bazą jest opublikowane `v0.8.5`: PR #13 scalony do `main` jako `db6a136`, tag i GitHub Release istnieją, a Cloudflare Pages śledzi `main`.
+- M119–M121 oraz poprawka startu muzyki są `done`; szczegóły zakończonych prac: [archiwum v0.8.4–v0.8.5](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
+- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. Implementację dzieli plan M122–M130; na tym etapie zmieniono wyłącznie dokumentację i nie dotknięto kodu aplikacji.
+- Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
 
-- M121, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 638 testów, oba typechecki i build. Test geometrii chroni źródło i koniec ukośnego promienia/szarży po ruchu bossa oraz pełną strefę obrażeń szarży; test showcase chroni wywołanie dźwięku dokładnie przy wykonaniu ataku. Kontrola sześciu atlasów dekoduje RGBA i chroni 16 niepustych klatek oraz przezroczyste granice. Rozszerzony test puli Wrót chroni aktywne sekwencje i pauzę. Rzeczywisty przebieg riftu sprawdza smoke `RunScene`, bez asercji indeksów klatek i mocków Phasera. Kontrolowane próby rzeczywistej sceny: trafienie/chybienie czterech ataków w obu fazach, ogień 5/20/40/70% przy aktywności/tłumieniu i przyjęcia puli Corruption (4 rifty / 6 kolców, zwolnienie po 360 ms) PASS.
-- M121 smoke WebGL desktop `1280×720`, emulowane mobile `844×390` i Canvas PASS: dziewięć sekwencji A–E, pauza/wznowienie i pełne wygaszenie; po trzech restartach stabilne obiekty/listenery/timery. Zrzuty oceniono wizualnie; użytkownik potwierdził smoke i końcowy odbiór wyglądu. Nagrania przed/po i podgląd `.playtest/m121/index.html` są zachowane lokalnie.
-- M121 wydajność: 30 s aktywnej walki, 42 mobki + Gabriel, R3/Ascended czterech fortyfikacji, Corruption 70%, Apple M1 / Chromium ANGLE Metal. Desktop przed/po: 60,03/60,04 FPS, p95 16,7/16,8 ms; emulowane mobile: 60,01/60,03 FPS, p95 16,7/16,7 ms. Nowe tekstury: 9,22 MB PNG / około 36 MiB RGBA bez mipmap. Review wykazało brak problemów krytycznych i ważnych; poprawiono zasięg ostrzeżenia szarży, moment dźwięku showcase, marginesy dwóch atlasów, martwy helper riftu oraz brak trwałej regresji granic atlasów. Po poprawkach smoke desktop/mobile/Canvas PASS i zero nieprzezroczystych pikseli na granicach komórek. Dowody i ograniczenia: [kontrakt M121](docs/spec/m121-animation-polish.md), `.playtest/m121/`.
-- Poprawka muzyki, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 636 testów, oba typechecki i build; znane ostrzeżenie Vite ~1,58 MB. Rozszerzony test regresyjny `MusicController` odtwarzał błąd przed naprawą, po naprawie PASS. Smoke rzeczywistego odtwarzania Chromium: menu/panele/audio ciche, START myszą i Enter, emulowany mobile portrait → landscape z dotykiem, zapisane wyciszenie i późniejsze M PASS; zero błędów runtime/konsoli. Dowody: `.playtest/music-start/smoke.mjs`, `smoke.log`, `verify.log`; ponowna walidacja wersji `0.8.4`: `release-verify.log` PASS. Bez testu na fizycznym telefonie/gamepadzie ani w Safari. `git diff --check` PASS.
-- Review M120, 2026-09-03: read-only w bieżącym zadaniu, bez subagenta — brak problemów krytycznych, ważnych i drobnych wymagających poprawy. Dodatkowa próba runtime: 12 klatek, zbieżny/bliski/odległy cel, poprawna geometria, pauza i zakończenie animacji PASS; brak błędów konsoli. Po review zmieniono wyłącznie dokumentację odbioru.
-- M120, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 636 testów, oba typechecki i build; znane ostrzeżenie Vite o chunku ~1,58 MB. Dwa nowe testy geometrii chronią trafienie w obrócony/odległy cel i grubość przy bliskim trafieniu; zaktualizowano istniejący test katalogu assetów.
-- Smoke M120 PASS: Chromium WebGL desktop `1280×720`, mobile landscape `844×390`, Canvas i showcase; obrażenia/cooldowny R1–R3, brak/pojedynczy cel, zabójczy hit, Gabriel, ruch, pauza, izolacja puli od pomiotu, powtarzany R3 bez wzrostu liczby obiektów, Corruption i mutacje/Ascendant, Wrota, restart/replay. Nagrania przed/po i referencje Gluttony/Abyss: `.playtest/m120/`; logi `smoke.log`, `boss-and-comparison.log`, `verify.log`. Zrzuty oceniono wizualnie, brak błędów konsoli. Kontrolowane próby nie zastępują pełnego runu ani fizycznego telefonu.
-- M119, 2026-09-03: `./scripts/verify.sh` PASS — 84 pliki / 634 testy, oba typechecki i build; znane ostrzeżenie Vite o wielkości chunka. Rozszerzono istniejące testy ruchu zamiast dodawać testy stałych lub mocków collidera.
-- Smoke Chromium desktop `1280×720` i mobile landscape `844×390`: przejście w obie strony, podstawa/narożniki, klawiatura, rzeczywiste zdarzenia dotyku joysticka i emulowany drążek/D-pad, mutacje/Awakens/Ascendant, fortyfikacje, uszkodzenie/leczenie oraz restart/replay PASS. Renderer Canvas PASS. Pełna bryła mobków i Gabriela zachowana; rzeczywiste ataki na Wrota i Lewiatana za nimi działają. Brak błędów konsoli. Dowody: `.playtest/m119/smoke.mjs`, `smoke.log`, `review-smoke.mjs`, `review-smoke.log`, PNG i `passage.webm`.
-- Osobny read-only przegląd diffu względem `HEAD` w bieżącym zadaniu, bez subagenta: brak problemów blokujących. Zrzuty oceniono wizualnie. `git diff --check` i limity kontekstu — PASS; szczegóły w kontrakcie M119.
+- Plan PRD 010, 2026-09-04: `./scripts/verify.sh` PASS — limity kontekstu, oba typechecki, 85 plików / 638 testów i build Vite; lokalne odnośniki zmienionej dokumentacji istnieją, a `git diff --check` nie zgłasza błędów.
+- `v0.8.5` / M121, 2026-09-03: `./scripts/verify.sh` PASS — 85 plików / 638 testów, oba typechecki i build.
+- Smoke WebGL desktop `1280×720`, emulowane mobile `844×390` i Canvas objął animacje A–E, pauzę, restart/replay i pule; wynik PASS. Użytkownik potwierdził odbiór wyglądu.
+- Pomiar 30 sekund reprezentatywnej końcówki na Apple M1 utrzymał około 60 FPS desktop/mobile. Nowe tekstury M121 zajmują 9,22 MB PNG / około 36 MiB RGBA.
 
 ## Aktywne ryzyka i blokery
 
-- M121: odbiór wyglądu i review zakończone; brak rozpoznanych problemów blokujących. Nowe assety pochodzą z imagegen; sześć osobnych arkuszy zwiększa transfer i pamięć tekstur. Pomiary na M1 spełniają cel; emulacja nie zastępuje fizycznego telefonu ani Safari. Kontrolowane sceny i testy domenowe nie zastępują pełnego runu.
-- M120: odbiór wyglądu i review zakończone, brak rozpoznanych blokerów. Asset wygenerowano przez `imagegen`; po jawnej zgodzie użytkownika skrypt usunął błędne tło i wyrównał klatki. Brak rozpoznanych blokerów technicznych po wykonanej walidacji.
-- Brak rozpoznanych blokerów M119; wysokość została zaakceptowana przez użytkownika. Nowa dostępna przestrzeń może ograniczać presję wręcz w niektórych pozycjach; smoke potwierdza brak dodanej nietykalności, ale nie stanowi przekrojowego testu balansu ani pełnego runu. Bez zmian AI i rebalansu.
-- Kontrola linków: 56 poprawnych, zero nowych błędnych; `docs/spec/system-architecture.md` ma 5 zastanych błędnych ścieżek względnych do PRD 001–005 (potwierdzone względem `HEAD`). Pozostawione poza zakresem M119, bez wpływu na runtime.
-- M112: nowe odtwarzalne zgłoszenie ruchu po restarcie wymaga ponownej diagnozy. Próby Chromium przeszły; WebKit nie uruchomił się z powodu brakującego zgodnego silnika. Brak nowego testu na fizycznym telefonie/gamepadzie.
-- Użytkownik zaakceptował publikację bez sprzętowego smoke gamepada D-pad/drążek/A/B/Menu, ponownego zbiorczego pełnego runu, wspólnego smoke stref Kapłana/Egzorcysty i ponownego odsłuchu ograniczonego miksu. Poszczególne obszary mają wcześniejsze testy, smoke i review.
-- Wdrożenie jest publiczne; każdy znający adres może pobrać grę i assety. Przed publicznym demem pozostaje ustalenie minimalnej macierzy fizycznych telefonów, przeglądarek i systemów.
-- Znane ostrzeżenie Vite: główny chunk około 1,58 MB. Animowane rastry i VFX zajmują około 20 MB, audio około 5,7 MB.
+- Brak blokera planowania PRD 010.
+- Produkcja nie przechowuje trwałego sygnału wcześniejszego zwycięstwa; automatyczne prawo Drugiego Kręgu może obejmować dopiero zwycięstwa zapisane po wdrożeniu profilu meta.
+- Startowe ceny, nagrody i siła wariantów są świadomymi kandydatami PRD; M130 musi potwierdzić tempo 2–3 runów do pierwszego zakupu, maksymalnie około 6 godzin do funkcjonalnej puli i brak wariantu dominującego.
+- M112: zgłoszenie ruchu po restarcie pozostaje do ponownej diagnozy; próby Chromium przeszły, a WebKit nie uruchomił się z powodu brakującego zgodnego silnika.
+- Przed publicznym demem pozostaje sprzętowy smoke fizycznych telefonów, Safari i gamepada oraz ustalenie minimalnej macierzy wsparcia.
+- Znane ostrzeżenie Vite: główny chunk około 1,58 MB; animowane rastry/VFX około 20 MB, audio około 5,7 MB.
 
 ## Następny krok
 
-Opublikować zaakceptowane M121 jako `v0.8.5`: commit i push brancha, PR do `main`, merge, usunięcie brancha roboczego oraz tag i GitHub Release. Po publikacji brak aktywnych milestone'ów.
+Rozpocząć M122 — trwały `MetaProfileV1`, adapter magazynu, stabilne identyfikatory i niezmienny `RunMetaConfig` — osobnym poleceniem implementacyjnym.
 
 ## Handoff
 
-- [ROADMAP.md](ROADMAP.md) — aktywny plan i indeks zakończonych prac.
-- [spec.md](spec.md) — aktualne kontrakty, decyzje i indeks dokumentów szczegółowych.
-- [Kontrakt M121](docs/spec/m121-animation-polish.md) — pięć punktów odbioru, granice mechaniki, kolejność, walidacja i pliki startowe.
-- [Kontrakt M120](docs/spec/m120-infernal-spines-animation.md) — docelowa animacja, kryteria, walidacja i pliki startowe.
-- [Kontrakt M119](docs/spec/m119-leviathan-behind-gate.md) — obrysy, zasłanianie, walidacja i mapa plików do implementacji.
-- [Architektura bazowa](docs/spec/system-architecture.md) — mapa systemu.
+- [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md) — wymagania produktu, ekonomia, warianty Awakens, Pakty i fundament wielu Kręgów.
+- [Specyfikacja PRD 010](docs/spec/prd-010-meta-progression.md) — kontrakty danych, settlementu, mechanik, UI, replayu i walidacji.
+- [ROADMAP.md](ROADMAP.md) — aktywny plan i indeks ukończonych prac.
+- [spec.md](spec.md) — indeks aktualnych kontraktów i decyzji.
+- [Architektura bazowa](docs/spec/system-architecture.md) — mapa istniejącego systemu.
