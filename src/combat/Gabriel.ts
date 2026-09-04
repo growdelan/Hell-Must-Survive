@@ -75,11 +75,16 @@ export interface GabrielAttackTelegraphUpdate {
 }
 
 export class GabrielBattle {
-    private hp = gabrielMaxHp;
+    private hp: number;
     private phase: GabrielPhase = 1;
 
+    public constructor(private readonly maxHp = gabrielMaxHp) {
+        this.maxHp = Number.isFinite(maxHp) && maxHp > 0 ? maxHp : gabrielMaxHp;
+        this.hp = this.maxHp;
+    }
+
     public get snapshot(): Readonly<{ hp: number; maxHp: number; phase: GabrielPhase; defeated: boolean }> {
-        return Object.freeze({ hp: this.hp, maxHp: gabrielMaxHp, phase: this.phase, defeated: this.hp <= 0 });
+        return Object.freeze({ hp: this.hp, maxHp: this.maxHp, phase: this.phase, defeated: this.hp <= 0 });
     }
 
     public applyDamage(damage: number, _execution = false, _displacement?: WorldPoint): GabrielDamageResult {
@@ -87,7 +92,7 @@ export class GabrielBattle {
         if (Number.isFinite(damage) && damage > 0 && this.hp > 0) {
             this.hp = Math.max(0, this.hp - damage);
         }
-        if (this.hp > 0 && this.hp <= gabrielMaxHp / 2) {
+        if (this.hp > 0 && this.hp <= this.maxHp / 2) {
             this.phase = 2;
         }
         return {

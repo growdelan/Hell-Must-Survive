@@ -164,6 +164,12 @@ import {
     type RunMetaConfig,
     type RunMetaSelection,
 } from "../meta/RunMetaConfig";
+import {
+    createPactRunProfile,
+    getPactGateMaxHp,
+    getPactLeviathanDamage,
+    type PactRunProfile,
+} from "../meta/PactRules";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import {
     getDevourProfile,
@@ -525,6 +531,7 @@ export class RunScene extends Phaser.Scene {
     private requestedMetaSelection: RunMetaSelection | undefined;
     private replayMetaConfig: RunMetaConfig | undefined;
     private runMetaConfig!: RunMetaConfig;
+    private pactRunProfile!: PactRunProfile;
     private runSeed!: RunSeed;
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Sprite;
@@ -1048,6 +1055,7 @@ export class RunScene extends Phaser.Scene {
         this.runMetaConfig = this.replayMetaConfig === undefined
             ? createRunMetaConfig(this.requestedMetaSelection ?? createDefaultRunMetaSelection(), this.runSeed)
             : createReplayRunMetaConfig(this.replayMetaConfig, this.runSeed);
+        this.pactRunProfile = createPactRunProfile(this.runMetaConfig.pactRanks);
         const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
         this.gateDamageVisualState = undefined;
         this.developmentGateDamageState = resolveGateDamageShowcaseState(
@@ -1078,7 +1086,7 @@ export class RunScene extends Phaser.Scene {
             : availableUpgrades.filter((upgrade) => antiCampingUpgradeIds.includes(upgrade.id));
         this.session = new RunSession({
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
-            gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
+            gateMaxHp: getPactGateMaxHp(this.developmentRunPolicy?.gateMaxHp ?? 650, this.pactRunProfile),
             broodLimit: this.performanceProfile.broodLimit,
             ...(this.getPresentationShowcaseRanks() !== undefined
                 ? { initialUpgradeRanks: this.getPresentationShowcaseRanks() }
@@ -1511,13 +1519,15 @@ export class RunScene extends Phaser.Scene {
         if (tickDamage.gate > 0) {
             this.emitAudioCue("gate-damage");
         }
+        const pactDamage = getPactLeviathanDamage(tickDamage.leviathan, gabrielDamage, this.pactRunProfile);
+        const pactLeviathanDamage = resolveTransformationLeviathanDamage(
+            pactDamage.enemy,
+            pactDamage.gabriel,
+            activeTimeMs,
+            this.transformationProtectionUntilMs,
+        );
         const balancedLeviathanDamage = scaleIncomingDamage(
-            resolveTransformationLeviathanDamage(
-                tickDamage.leviathan,
-                gabrielDamage,
-                activeTimeMs,
-                this.transformationProtectionUntilMs,
-            ),
+            pactLeviathanDamage,
             playtestBalanceProfile.incomingLeviathanDamageMultiplier,
         );
         const balancedGateDamage = scaleIncomingDamage(tickDamage.gate, playtestBalanceProfile.incomingGateDamageMultiplier);
@@ -4349,7 +4359,7 @@ export class RunScene extends Phaser.Scene {
             strokeThickness: 5,
         }).setOrigin(0.5).setDepth(7);
         this.gabriel = {
-            battle: new GabrielBattle(),
+            battle: new GabrielBattle(gabrielMaxHp * this.pactRunProfile.gabrielHpMultiplier),
             image,
             animator,
             healthText,
@@ -4900,18 +4910,25 @@ export class RunScene extends Phaser.Scene {
             if (nominalTotal <= 0) {
                 continue;
             }
-            const scaledTotal = target === "gate"
-                ? scaleIncomingDamage(nominalTotal, playtestBalanceProfile.incomingGateDamageMultiplier)
-                : scaleIncomingDamage(nominalTotal, playtestBalanceProfile.incomingLeviathanDamageMultiplier);
+            const scaledSources = targetSources.map(({ attack, source }) => {
+                const pactMultiplier = target === "gate" ? 1
+                    : source.kind === "gabriel"
+                        ? this.pactRunProfile.gabrielDamageMultiplier
+                        : this.pactRunProfile.enemyLeviathanDamageMultiplier;
+                const balanceMultiplier = target === "gate"
+                    ? playtestBalanceProfile.incomingGateDamageMultiplier
+                    : playtestBalanceProfile.incomingLeviathanDamageMultiplier;
+                return { attack, source, scaledDamage: scaleIncomingDamage(attack.damage * pactMultiplier, balanceMultiplier) };
+            });
+            const scaledTotal = scaledSources.reduce((total, source) => total + source.scaledDamage, 0);
             const hpBefore = target === "gate" ? before.gateHp : before.leviathanHp;
             const hpAfter = target === "gate" ? after.gateHp : after.leviathanHp;
             const hpDamageTotal = Math.max(0, hpBefore - hpAfter);
             const wardBefore = before.gateFortifications.soulWardHp;
             const wardAfter = after.gateFortifications.soulWardHp;
             const wardTotal = target === "gate" ? Math.max(0, wardBefore - wardAfter) : 0;
-            for (const { attack, source } of targetSources) {
-                const share = attack.damage / nominalTotal;
-                const scaledDamage = scaledTotal * share;
+            for (const { attack, source, scaledDamage } of scaledSources) {
+                const share = scaledTotal > 0 ? scaledDamage / scaledTotal : 0;
                 const payload: ObjectiveDamagePayloadV1 = {
                     target,
                     source,
@@ -5531,7 +5548,8 @@ export class RunScene extends Phaser.Scene {
                 build: result.build,
                 evidence: {
                     validationKind: evidencePolicy.validationKind,
-                    bossDefeatSource: validation && this.scenarioBossBuildDamage >= gabrielMaxHp
+                    bossDefeatSource: validation && this.scenarioBossBuildDamage
+                        >= gabrielMaxHp * this.pactRunProfile.gabrielHpMultiplier
                         ? "build-combat"
                         : validation
                             ? "not-defeated-by-build"
@@ -5560,7 +5578,9 @@ export class RunScene extends Phaser.Scene {
                 activeTimeMs: result.activeTimeMs,
                 build: result.build,
                 evidence: {
-                    bossDefeatSource: this.scenarioBossBuildDamage >= gabrielMaxHp ? "build-combat" : "not-defeated-by-build",
+                    bossDefeatSource: this.scenarioBossBuildDamage
+                        >= gabrielMaxHp * this.pactRunProfile.gabrielHpMultiplier
+                        ? "build-combat" : "not-defeated-by-build",
                     bossDamageDealtByBuild: this.scenarioBossBuildDamage,
                     leviathanDamageReceived: this.scenarioLeviathanDamageReceived,
                     gateDamageReceived: this.scenarioGateDamageReceived,

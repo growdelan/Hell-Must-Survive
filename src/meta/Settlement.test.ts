@@ -43,6 +43,11 @@ describe("settlement runu", () => {
         expect(settled.receipt.totalAward).toBe(610);
         expect(settled.profile.ember).toEqual({ balance: 610, totalEarned: 610, totalSpent: 0 });
         expect(settled.profile.circleEntitlements).toContain("second-circle-entitlement");
+        expect(settled.profile.unlockedPactRanks).toEqual({
+            "broken-bastion": 1,
+            "blood-price": 1,
+            "unbroken-champion": 1,
+        });
         expect(settled.profile.demons.leviathan?.paths.gluttony).toEqual({ awakened: true, ascendant: true });
     });
 
@@ -126,6 +131,36 @@ describe("settlement runu", () => {
         }));
 
         expect(settled.receipt.firstTimeBonuses.map(({ id }) => id)).not.toContain("first-victory");
+    });
+
+    it("odblokowuje następne rangi wyłącznie po zwycięstwie z najwyższą dostępną rangą", () => {
+        const initial = {
+            ...createDefaultMetaProfile(),
+            unlockedPactRanks: { "broken-bastion": 1, "blood-price": 1, "unbroken-champion": 1 },
+            completedChallenges: ["first-formal-result", "first-victory"],
+        };
+        const selection = {
+            ...createDefaultRunMetaSelection(),
+            pactRanks: { "broken-bastion": 1, "blood-price": 0, "unbroken-champion": 1 },
+        } as const;
+        const won = settleRun(initial, createResult({
+            settlementId: "rank-chain-win",
+            outcome: "won",
+            reason: "gabriel-defeated",
+            reachedGabriel: true,
+            selection,
+        }));
+        const lost = settleRun(won.profile, createResult({
+            settlementId: "rank-chain-loss",
+            selection: { ...selection, pactRanks: { ...selection.pactRanks, "broken-bastion": 2 } },
+        }));
+
+        expect(won.profile.unlockedPactRanks).toEqual({
+            "broken-bastion": 2,
+            "blood-price": 1,
+            "unbroken-champion": 2,
+        });
+        expect(lost.profile.unlockedPactRanks).toEqual(won.profile.unlockedPactRanks);
     });
 });
 

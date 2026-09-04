@@ -67,6 +67,18 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
             newUnlocks.push("second-circle-entitlement");
         }
     }
+    const nextPactRanks = { ...profile.unlockedPactRanks };
+    if (result.outcome === "won") {
+        for (const id of pactIds) {
+            const current = profile.unlockedPactRanks[id];
+            const active = metaConfig.pactRanks[id];
+            const next = current === 0 ? 1 : active === current && current < 3 ? current + 1 : current;
+            if (next > current) {
+                nextPactRanks[id] = next;
+                newUnlocks.push(`${id}-rank-${next}`);
+            }
+        }
+    }
     const firstTimeTotal = firstTimeBonuses.reduce((sum, bonus) => sum + bonus.amount, 0);
     const totalAward = checkpoint.amount + pactBonus + firstTimeTotal;
     const nextPaths = Object.fromEntries(upgradePaths.map((path) => [path, Object.freeze({
@@ -91,7 +103,11 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
             balance: profile.ember.balance + totalAward,
             totalEarned: profile.ember.totalEarned + totalAward,
         },
-        circleEntitlements: [...new Set([...profile.circleEntitlements, ...newUnlocks])],
+        circleEntitlements: [...new Set([
+            ...profile.circleEntitlements,
+            ...newUnlocks.filter((id) => id === "second-circle-entitlement"),
+        ])],
+        unlockedPactRanks: nextPactRanks,
         demons: {
             ...profile.demons,
             [metaConfig.demonId]: { ...demon, paths: nextPaths },

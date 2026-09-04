@@ -1,5 +1,6 @@
 import type { RunResult } from "../run/RunSession";
 import { getGateUpgradeDefinition, type GateUpgradeId } from "../progression/GateUpgrades";
+import { createPactRunProfile } from "../meta/PactRules";
 
 export interface RunResultTip {
     readonly id: "victory-replay" | "protect-gate" | "protect-leviathan";
@@ -47,6 +48,7 @@ export function getRunResultLines(result: RunResult): readonly string[] {
             "abyssal-dominion": "Abyssal Dominion",
             "infernal-brood": "Infernal Brood",
         } as const)[result.corruption.specialization];
+    const pactLine = result.metaConfig === undefined ? [] : [formatPactResult(result.metaConfig.pactRanks)];
     return [
         `Czas: ${formatRunTime(result.activeTimeMs)}   •   Seed: ${result.seed}`,
         `Build: poziom ${result.build.level}   •   Ascendant: ${path}`,
@@ -54,10 +56,16 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         `Pokonani: ${result.stats.enemiesDefeated}   •   Pożarci: ${result.stats.devouredEnemies}`,
         `Corruption: ${formatCoverage(result.corruption.finalCoverage)}   •   Maksimum: ${formatCoverage(result.corruption.maximumCoverage)}`,
         `Etap: ${formatCorruptionStage(result.corruption.highestStage)}   •   Specjalizacja: ${specialization}`,
+        ...pactLine,
         formatSouls(result.souls),
         `HP Lewiatana: ${Math.ceil(result.hp.leviathan.current)}/${result.hp.leviathan.max}`,
         `HP Wrót: ${Math.ceil(result.hp.gate.current)}/${result.hp.gate.max}`,
     ].flatMap((line) => wrapResultLine(line, maximumCharactersPerLine));
+}
+
+function formatPactResult(ranks: NonNullable<RunResult["metaConfig"]>["pactRanks"]): string {
+    const profile = createPactRunProfile(ranks);
+    return `Pakty: Bastion ${ranks["broken-bastion"]} · Blood Price ${ranks["blood-price"]} · Champion ${ranks["unbroken-champion"]}   •   Potępienie: ${profile.condemnation}`;
 }
 
 export function getSettlementLines(result: RunResult): readonly string[] {

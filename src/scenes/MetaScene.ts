@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 
 import { gameEvents, registryKeys } from "../gameEvents";
-import type { AwakensVariantId } from "../meta/MetaIdentifiers";
+import type { AwakensVariantId, PactId } from "../meta/MetaIdentifiers";
 import type { MetaProfileController } from "../meta/MetaProfileController";
 import { MetaOverlay } from "../presentation/MetaOverlay";
 import { resolveMetaGamepadAction, type MetaGamepadState } from "../presentation/MetaInputPolicy";
@@ -41,6 +41,7 @@ export class MetaScene extends Phaser.Scene {
         this.overlay = new MetaOverlay(gameElement, {
             purchase: this.purchase,
             equip: this.equip,
+            setPactRank: this.setPactRank,
             start: this.startRun,
             back: this.goBack,
             requestReset: this.requestReset,
@@ -92,6 +93,17 @@ export class MetaScene extends Phaser.Scene {
             "not-owned": "Najpierw kup ten wariant.",
             "wrong-path": "Wariant nie należy do tej ścieżki.",
             "save-failed": "Nie udało się zapisać loadoutu.",
+        } as const;
+        this.overlay?.render(this.controller.getState(), messages[status]);
+    };
+
+    private readonly setPactRank = (id: PactId, rank: number): void => {
+        const status = this.controller.setPactRank(id, rank);
+        const messages = {
+            selected: "Konfiguracja Paktów została zapisana dla następnego runu.",
+            locked: "Ta ranga Paktu nie jest jeszcze odblokowana.",
+            invalid: "Nieprawidłowa ranga Paktu.",
+            "save-failed": "Nie udało się zapisać konfiguracji Paktów.",
         } as const;
         this.overlay?.render(this.controller.getState(), messages[status]);
     };

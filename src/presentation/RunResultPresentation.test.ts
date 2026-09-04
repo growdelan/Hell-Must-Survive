@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { attachGateRunSummary, type RunResult } from "../run/RunSession";
 import { availableUpgrades } from "../progression/Upgrades";
+import { createDefaultRunMetaSelection, createRunMetaConfig } from "../meta/RunMetaConfig";
+import { createRunSeed } from "../progression/SeededRandom";
 import {
     getGateRunResultLines,
     getRunResultLines,
@@ -11,6 +13,20 @@ import {
 } from "./RunResultPresentation";
 
 describe("prezentacja wyniku runu", () => {
+    it("pokazuje dokładne rangi Paktów i Potępienie zakończonego runu", () => {
+        const selection = {
+            ...createDefaultRunMetaSelection(),
+            pactRanks: { "broken-bastion": 1, "blood-price": 2, "unbroken-champion": 3 },
+        } as const;
+        const result = createResult({
+            metaConfig: createRunMetaConfig(selection, createRunSeed(42, "replay"), () => "pact-result"),
+        });
+
+        expect(getRunResultLines(result)).toContain(
+            "Pakty: Bastion 1 · Blood Price 2 · Champion 3   •   Potępienie: 6",
+        );
+    });
+
     it("pokazuje bazę, Pakty, bonusy, wypłatę i saldo Żaru", () => {
         const result = createResult({
             settlement: {

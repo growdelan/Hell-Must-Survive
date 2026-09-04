@@ -145,6 +145,66 @@ body.meta-screen-active canvas {
     margin: 16px 0;
 }
 
+.meta-pacts {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid #644536;
+    background: rgba(29, 17, 16, 0.88);
+}
+
+.meta-pacts > header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.meta-pacts h2,
+.meta-pacts p {
+    margin: 0 0 10px;
+}
+
+.meta-pacts p,
+.meta-pact span {
+    color: #cdbbc6;
+}
+
+.meta-pact small {
+    display: block;
+    margin-top: 5px;
+    color: #a98f9c;
+}
+
+.meta-pacts > div {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.meta-pact {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #51343f;
+    background: #171015;
+}
+
+.meta-pact div {
+    display: flex;
+    gap: 6px;
+}
+
+.meta-pact button {
+    flex: 1;
+    min-width: 44px;
+}
+
+.meta-pact button.is-selected {
+    border-color: #f3c77d;
+    color: #160d0d;
+    background: #f3c77d;
+}
+
 .meta-path {
     display: grid;
     align-content: start;
@@ -280,6 +340,14 @@ button.meta-variant--default {
     }
 
     .meta-screen__paths {
+        grid-template-columns: 1fr;
+    }
+
+    .meta-pacts > header {
+        display: block;
+    }
+
+    .meta-pacts > div {
         grid-template-columns: 1fr;
     }
 

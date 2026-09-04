@@ -1,4 +1,4 @@
-import { defaultDemonId, type AwakensVariantId } from "../meta/MetaIdentifiers";
+import { defaultDemonId, pactIds, type AwakensVariantId, type PactId } from "../meta/MetaIdentifiers";
 import type { MetaProfileControllerState } from "../meta/MetaProfileController";
 import {
     awakensVariantCatalog,
@@ -6,6 +6,8 @@ import {
     type AwakensVariantDefinition,
 } from "../meta/VariantCatalog";
 import type { UpgradePath } from "../progression/Upgrades";
+import { createPactRunProfile } from "../meta/PactRules";
+import { createMetaPactView } from "./MetaPactPresentation";
 
 const pathLabels: Readonly<Record<UpgradePath, string>> = {
     gluttony: "Obżarstwo",
@@ -16,6 +18,7 @@ const pathLabels: Readonly<Record<UpgradePath, string>> = {
 export interface MetaOverlayActions {
     readonly purchase: (id: AwakensVariantId) => void;
     readonly equip: (path: UpgradePath, id: AwakensVariantId) => void;
+    readonly setPactRank: (id: PactId, rank: number) => void;
     readonly start: () => void;
     readonly back: () => void;
     readonly requestReset: () => void;
@@ -36,6 +39,7 @@ export class MetaOverlay {
     public render(state: MetaProfileControllerState, message = "", confirmingReset = false): void {
         const profile = state.profile;
         const demon = profile.demons[defaultDemonId]!;
+        const pactProfile = createPactRunProfile(profile.lastRunSelection.pactRanks);
         this.root.innerHTML = `
             <main class="meta-screen__shell" aria-labelledby="meta-title">
                 <header class="meta-screen__header">
@@ -45,7 +49,11 @@ export class MetaOverlay {
                 <section class="meta-screen__prep" aria-label="Konfiguracja następnego runu">
                     <div><span>DEMON</span><strong>LEWIATAN</strong></div>
                     <div><span>KRĄG</span><strong>HELL GATE</strong></div>
-                    <div><span>PAKTY</span><strong>WKRÓTCE</strong></div>
+                    <div><span>POTĘPIENIE</span><strong>${pactProfile.condemnation} / 9 · ŻAR ×${pactProfile.estimatedEmberMultiplier.toFixed(2)}</strong></div>
+                </section>
+                <section class="meta-pacts" aria-labelledby="meta-pacts-title">
+                    <header><h2 id="meta-pacts-title">PAKTY</h2><p>Dobrowolne utrudnienia. Nie dają przewagi bojowej.</p></header>
+                    <div>${pactIds.map((id) => this.pactMarkup(id, state)).join("")}</div>
                 </section>
                 <section class="meta-screen__paths" aria-label="Warianty Awakens">
                     ${(["gluttony", "abyss", "hellspawn"] as const).map((path) => `
@@ -127,6 +135,25 @@ export class MetaOverlay {
         </section>`;
     }
 
+    private pactMarkup(id: PactId, state: MetaProfileControllerState): string {
+        const names: Readonly<Record<PactId, string>> = {
+            "broken-bastion": "Broken Bastion",
+            "blood-price": "Blood Price",
+            "unbroken-champion": "Unbroken Champion",
+        };
+        const unlocked = state.profile.unlockedPactRanks[id];
+        const selected = state.profile.lastRunSelection.pactRanks[id];
+        const view = createMetaPactView(id, unlocked, selected);
+        return `<article class="meta-pact">
+            <strong>${names[id]}</strong>
+            <span>${view.effect}<small>${view.progress}</small></span>
+            <div role="group" aria-label="Ranga ${names[id]}">
+                ${Array.from({ length: unlocked + 1 }, (_, rank) => `<button type="button"
+                    data-pact-id="${id}" data-pact-rank="${rank}" class="${selected === rank ? "is-selected" : ""}">${rank}</button>`).join("")}
+            </div>
+        </article>`;
+    }
+
     private bindActions(): void {
         for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-purchase-id]")) {
             button.addEventListener("click", () => this.actions.purchase(button.dataset.purchaseId as AwakensVariantId));
@@ -135,6 +162,12 @@ export class MetaOverlay {
             button.addEventListener("click", () => this.actions.equip(
                 button.dataset.equipPath as UpgradePath,
                 button.dataset.equipId as AwakensVariantId,
+            ));
+        }
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-pact-id]")) {
+            button.addEventListener("click", () => this.actions.setPactRank(
+                button.dataset.pactId as PactId,
+                Number(button.dataset.pactRank),
             ));
         }
         for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-meta-action]")) {

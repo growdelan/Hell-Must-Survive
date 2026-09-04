@@ -4,17 +4,19 @@
 
 - Produkcyjną bazą jest opublikowane `v0.8.5`: PR #13 scalony do `main` jako `db6a136`, tag i GitHub Release istnieją, a Cloudflare Pages śledzi `main`.
 - M119–M121 oraz poprawka startu muzyki są `done`; szczegóły zakończonych prac: [archiwum v0.8.4–v0.8.5](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
-- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. M122–M127 są ukończone; M128–M130 pozostają w planie.
+- Bieżący branch `codex/meta-progresja-lewiatana` rozszerza produkt o przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. M122–M128 są ukończone; M129–M130 pozostają w planie.
 - M122 dodał wersjonowany `MetaProfileV1`, fail-open adapter magazynu i kontroler, stabilne identyfikatory oraz niezmienny `RunMetaConfig` przekazywany przez start, wynik i replay. Bazowy run zachowuje dotychczasowe ustawienia, a replay dostaje nowy `settlementId`.
 - M123 dodał czysty, idempotentny settlement Żaru, audyt formalnego wyniku, bonusy profilu, prawo Drugiego Kręgu i kompaktowy paragon na ekranie wyniku. Runy deweloperskie i nieukończone nie wypłacają nagrody.
 - M124 dodał warianty Gluttony `Second Heart` i `Feeding Frenzy`, zachowując bazowy `Infernal Rebirth`; krótkie okno Devour używa aktywnego czasu i czyści się między runami.
 - M125 dodał warianty Abyss `Void Shelter` i `Event Horizon`; przyciągnięcie respektuje granice i Wrota, nie przeciąga celu przez Lewiatana, a Gabriel pozostaje nieruchomy.
 - M126 dodał warianty Hellspawn `Brood Bloom` i `Molting Brood` z provenance, limitami puli, selekcją najstarszych jednostek oraz niekumulującym boostem tempa opartym na aktywnym czasie.
 - M127 dodał responsywną Kuźnię DOM, atomowe zakupy i loadout sześciu wariantów, przygotowanie runu, potwierdzany reset oraz nawigację Start/Wynik/Kuźnia z obsługą gamepada i zachowaniem konfiguracji replayu.
+- M128 dodał trzy rangowane Pakty, Potępienie 0–9, łańcuch odblokowań po zwycięstwach, proporcjonalne osłabienie Wrót, rozdzielone mnożniki obrażeń Lewiatana i Gabriela oraz konfigurację i podsumowanie Paktów w UI.
 - Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
 
+- M128, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 94 pliki / 724 testy i build Vite; niezależne review po jednej rundzie poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M127, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 92 pliki / 703 testy i build Vite; lekkie uruchomienie planszy startowej nie zgłosiło błędów konsoli, a niezależne review po dwóch rundach poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M126, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 90 plików / 695 testów i build Vite; niezależne review po jednej drobnej poprawce zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M125, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 90 plików / 687 testów i build Vite; niezależne review po jednej poprawce zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
@@ -37,7 +39,7 @@
 
 ## Następny krok
 
-Rozpocząć M128 — Pakty i Condemnation — bez ciężkiego E2E wymagającego rozegrania pełnego meczu.
+Rozpocząć M129 — Mistrzostwo, kosmetyka i gotowość wielu Kręgów — bez ciężkiego E2E wymagającego rozegrania pełnego meczu.
 
 ## Handoff
 

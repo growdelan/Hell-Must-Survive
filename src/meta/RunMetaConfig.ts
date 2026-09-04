@@ -13,7 +13,7 @@ import {
     type PactId,
 } from "./MetaIdentifiers";
 
-export const metaContentRevision = "prd-010-m122-v1";
+export const metaContentRevision = "prd-010-m128-v1";
 
 export interface RunMetaSelection {
     readonly demonId: DemonId;

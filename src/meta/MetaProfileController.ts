@@ -10,7 +10,7 @@ import {
     type VariantPurchaseStatus,
 } from "./VariantCatalog";
 import type { UpgradePath } from "../progression/Upgrades";
-import type { AwakensVariantId } from "./MetaIdentifiers";
+import type { AwakensVariantId, PactId } from "./MetaIdentifiers";
 
 export interface MetaProfileControllerState {
     readonly profile: MetaProfileV1;
@@ -74,6 +74,17 @@ export class MetaProfileController {
         const result = equipAwakensVariant(this.state.profile, path, id);
         if (result.status !== "equipped") return result.status;
         return this.replaceProfile(result.profile) ? "equipped" : "save-failed";
+    }
+
+    public setPactRank(id: PactId, rank: number): "selected" | "locked" | "invalid" | "save-failed" {
+        if (!Number.isInteger(rank) || rank < 0 || rank > 3) return "invalid";
+        if (rank > this.state.profile.unlockedPactRanks[id]) return "locked";
+        const pactRanks = Object.freeze({ ...this.state.profile.lastRunSelection.pactRanks, [id]: rank });
+        const next = freezeMetaProfile({
+            ...this.state.profile,
+            lastRunSelection: { ...this.state.profile.lastRunSelection, pactRanks },
+        });
+        return this.replaceProfile(next) ? "selected" : "save-failed";
     }
 
     public reset(): boolean {

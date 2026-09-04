@@ -136,6 +136,21 @@ describe("magazyn profilu meta", () => {
         expect(controller.getState().profile.ember).toEqual({ balance: 180, totalEarned: 180, totalSpent: 0 });
         expect(controller.getState().profile.demons.leviathan?.purchasedVariants).not.toContain("second-heart");
     });
+
+    it("wybiera tylko odblokowaną rangę Paktu i zapisuje ją w konfiguracji runu", () => {
+        const memory = new MemoryStorage();
+        const controller = new MetaProfileController(new MetaProfileStorage(memory));
+        const profile = controller.getState().profile;
+        expect(controller.replaceProfile({
+            ...profile,
+            unlockedPactRanks: { ...profile.unlockedPactRanks, "blood-price": 2 },
+        })).toBe(true);
+
+        expect(controller.setPactRank("blood-price", 3)).toBe("locked");
+        expect(controller.setPactRank("blood-price", 2)).toBe("selected");
+        expect(controller.getRunSelection().pactRanks["blood-price"]).toBe(2);
+        expect(controller.setPactRank("blood-price", 1.5)).toBe("invalid");
+    });
 });
 
 function createFormalResult(settlementId: string): RunResult {

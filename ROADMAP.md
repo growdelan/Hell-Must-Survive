@@ -118,7 +118,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M128 — Pakty i Condemnation
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** dodać po pierwszym zwycięstwie dobrowolną, łączalną trudność, która zwiększa nagrodę, ale nie daje trwałej przewagi bojowej.
 - **Kryteria akceptacji:**
   - pierwsze zwycięstwo odblokowuje rangę I wszystkich trzech Paktów; zwycięstwo z daną rangą odblokowuje rangę II, a zwycięstwo z rangą II — rangę III tego Paktu;
