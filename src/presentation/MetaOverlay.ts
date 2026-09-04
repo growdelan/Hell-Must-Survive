@@ -1,4 +1,4 @@
-import { defaultDemonId, pactIds, type AwakensVariantId, type PactId } from "../meta/MetaIdentifiers";
+import { pactIds, type AwakensVariantId, type PactId } from "../meta/MetaIdentifiers";
 import type { MetaProfileControllerState } from "../meta/MetaProfileController";
 import {
     awakensVariantCatalog,
@@ -8,6 +8,7 @@ import {
 import type { UpgradePath } from "../progression/Upgrades";
 import { createPactRunProfile } from "../meta/PactRules";
 import { createMetaPactView } from "./MetaPactPresentation";
+import { isAuraCosmeticId, type AuraCosmeticId, type MasteryBadgeId } from "../meta/Mastery";
 
 const pathLabels: Readonly<Record<UpgradePath, string>> = {
     gluttony: "Obżarstwo",
@@ -19,6 +20,7 @@ export interface MetaOverlayActions {
     readonly purchase: (id: AwakensVariantId) => void;
     readonly equip: (path: UpgradePath, id: AwakensVariantId) => void;
     readonly setPactRank: (id: PactId, rank: number) => void;
+    readonly setCosmetic: (id?: AuraCosmeticId) => void;
     readonly start: () => void;
     readonly back: () => void;
     readonly requestReset: () => void;
@@ -38,22 +40,41 @@ export class MetaOverlay {
 
     public render(state: MetaProfileControllerState, message = "", confirmingReset = false): void {
         const profile = state.profile;
-        const demon = profile.demons[defaultDemonId]!;
+        const selection = profile.lastRunSelection;
+        const demon = profile.demons[selection.demonId]!;
+        const demonLabel = this.contentLabel(selection.demonId);
+        const circleLabel = this.contentLabel(selection.circleId);
         const pactProfile = createPactRunProfile(profile.lastRunSelection.pactRanks);
         this.root.innerHTML = `
             <main class="meta-screen__shell" aria-labelledby="meta-title">
                 <header class="meta-screen__header">
-                    <div><p>PRZYGOTOWANIE RUNU</p><h1 id="meta-title">KUŹNIA LEWIATANA</h1></div>
+                    <div><p>PRZYGOTOWANIE RUNU</p><h1 id="meta-title">KUŹNIA ${demonLabel}</h1></div>
                     <strong class="meta-screen__ember">ŻAR: ${profile.ember.balance}</strong>
                 </header>
                 <section class="meta-screen__prep" aria-label="Konfiguracja następnego runu">
-                    <div><span>DEMON</span><strong>LEWIATAN</strong></div>
-                    <div><span>KRĄG</span><strong>HELL GATE</strong></div>
+                    <div><span>DEMON</span><strong>${demonLabel}</strong></div>
+                    <div><span>KRĄG</span><strong>${circleLabel}</strong></div>
                     <div><span>POTĘPIENIE</span><strong>${pactProfile.condemnation} / 9 · ŻAR ×${pactProfile.estimatedEmberMultiplier.toFixed(2)}</strong></div>
                 </section>
                 <section class="meta-pacts" aria-labelledby="meta-pacts-title">
                     <header><h2 id="meta-pacts-title">PAKTY</h2><p>Dobrowolne utrudnienia. Nie dają przewagi bojowej.</p></header>
                     <div>${pactIds.map((id) => this.pactMarkup(id, state)).join("")}</div>
+                </section>
+                <section class="meta-mastery" aria-labelledby="meta-mastery-title">
+                    <header><h2 id="meta-mastery-title">MISTRZOSTWO ${demonLabel}</h2>
+                        <p>Ukończenia ${demon.record.completions} · Zwycięstwa ${demon.record.victories} · Rekord Potępienia ${demon.record.highestWinningCondemnation}</p></header>
+                    <div class="meta-mastery__paths">${(["gluttony", "abyss", "hellspawn"] as const).map((path) => `
+                        <span><strong>${pathLabels[path]}</strong>Awakens ${demon.paths[path].awakensActivations} · Ascendant ${demon.paths[path].ascendantActivations}</span>
+                    `).join("")}</div>
+                    <div class="meta-mastery__badges" aria-label="Odznaki mistrzostwa">
+                        ${demon.masteryMarkers.length === 0 ? "<span>Brak odznak</span>"
+                            : demon.masteryMarkers.map((id) => this.masteryBadgeMarkup(id)).join("")}
+                    </div>
+                    <div class="meta-mastery__cosmetics" role="group" aria-label="Aura profilowa">
+                        <button type="button" data-cosmetic-id="none" class="${demon.equippedCosmeticId === undefined ? "is-selected" : ""}">BEZ AURY</button>
+                        ${demon.unlockedCosmetics.map((id) => `<button type="button" data-cosmetic-id="${id}"
+                            class="${demon.equippedCosmeticId === id ? "is-selected" : ""}">${this.cosmeticLabel(id)}</button>`).join("")}
+                    </div>
                 </section>
                 <section class="meta-screen__paths" aria-label="Warianty Awakens">
                     ${(["gluttony", "abyss", "hellspawn"] as const).map((path) => `
@@ -65,7 +86,7 @@ export class MetaOverlay {
                                 <b>${demon.loadout[path] === "infernal-rebirth" ? "WYPOSAŻONO" : "WYPOSAŻ"}</b>
                             </button>
                             ${awakensVariantCatalog.filter((variant) => variant.path === path)
-                                .map((variant) => this.variantMarkup(variant, state)).join("")}
+                                .map((variant) => this.variantMarkup(variant, state, selection.demonId)).join("")}
                         </article>
                     `).join("")}
                 </section>
@@ -120,11 +141,11 @@ export class MetaOverlay {
         this.root.remove();
     }
 
-    private variantMarkup(variant: AwakensVariantDefinition, state: MetaProfileControllerState): string {
-        const demon = state.profile.demons[defaultDemonId]!;
+    private variantMarkup(variant: AwakensVariantDefinition, state: MetaProfileControllerState, demonId: string): string {
+        const demon = state.profile.demons[demonId]!;
         const purchased = demon.purchasedVariants.includes(variant.id);
         const equipped = demon.loadout[variant.path] === variant.id;
-        const requirementMet = isVariantRequirementMet(state.profile, variant);
+        const requirementMet = isVariantRequirementMet(state.profile, demonId, variant);
         const requirement = variant.tier === 1 ? "Pierwsze Awakens tej ścieżki" : "Pierwsze Ascendant tej ścieżki";
         const action = purchased
             ? `<button type="button" data-equip-path="${variant.path}" data-equip-id="${variant.id}" ${equipped ? "disabled" : ""}>${equipped ? "WYPOSAŻONO" : "WYPOSAŻ"}</button>`
@@ -154,6 +175,26 @@ export class MetaOverlay {
         </article>`;
     }
 
+    private cosmeticLabel(id: AuraCosmeticId): string {
+        if (id === "aura-gluttony") return "AURA SZKARŁATNA";
+        if (id === "aura-abyss") return "AURA OTCHŁANI";
+        if (id === "aura-hellspawn") return "AURA PIEKIELNA";
+        return "AURA";
+    }
+
+    private contentLabel(id: string): string {
+        return id.replaceAll("-", " ").toLocaleUpperCase("pl-PL");
+    }
+
+    private masteryBadgeMarkup(id: MasteryBadgeId): string {
+        const threshold = id === "condemnation-3" ? 3 : id === "condemnation-6" ? 6 : 9;
+        const icon = threshold === 3 ? "icon_hellfire_moat.png"
+            : threshold === 6 ? "icon_infernal_pulse.png" : "icon_brand_of_ruin.png";
+        return `<span class="meta-mastery__badge" aria-label="Odznaka Potępienia ${threshold}">
+            <img src="/assets/ui/gate-upgrades/pixel-v1/${icon}" alt="" aria-hidden="true">
+            <strong>POTĘPIENIE ${threshold}</strong></span>`;
+    }
+
     private bindActions(): void {
         for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-purchase-id]")) {
             button.addEventListener("click", () => this.actions.purchase(button.dataset.purchaseId as AwakensVariantId));
@@ -169,6 +210,12 @@ export class MetaOverlay {
                 button.dataset.pactId as PactId,
                 Number(button.dataset.pactRank),
             ));
+        }
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-cosmetic-id]")) {
+            button.addEventListener("click", () => {
+                const id = button.dataset.cosmeticId;
+                this.actions.setCosmetic(id === "none" || !isAuraCosmeticId(id) ? undefined : id);
+            });
         }
         for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-meta-action]")) {
             const action = button.dataset.metaAction as "start" | "back" | "requestReset" | "cancelReset" | "confirmReset";

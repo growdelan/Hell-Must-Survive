@@ -25,8 +25,8 @@ export const runResultLayout = Object.freeze({
     settlementY: 486,
     settlementFontSize: 14,
     settlementLineSpacing: 2,
-    settlementAvailableHeight: 42,
-    tipY: 530,
+    settlementAvailableHeight: 62,
+    tipY: 548,
 });
 
 export function formatRunTime(milliseconds: number): string {
@@ -81,6 +81,9 @@ export function getSettlementLines(result: RunResult): readonly string[] {
     return [
         `Żar: baza ${receipt.baseEmber}   •   Pakty +${receipt.pactBonus}   •   Bonusy jednorazowe +${firstTimeTotal}`,
         `Wypłata: +${receipt.totalAward}   •   Saldo: ${receipt.balance}`,
+        ...(receipt.newUnlocks.length === 0
+            ? []
+            : [`Nowe odblokowania: ${receipt.newUnlocks.length} — sprawdź Kuźnię`]),
     ];
 }
 

@@ -170,6 +170,7 @@ import {
     getPactLeviathanDamage,
     type PactRunProfile,
 } from "../meta/PactRules";
+import { getAuraColor } from "../meta/Mastery";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import {
     getDevourProfile,
@@ -535,6 +536,7 @@ export class RunScene extends Phaser.Scene {
     private runSeed!: RunSeed;
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Sprite;
+    private leviathanProfileAura: Phaser.GameObjects.Arc | undefined;
     private gate!: Phaser.Physics.Arcade.Image;
     private playerGateBody!: Phaser.GameObjects.Rectangle;
     private gateDamageVisualState: GateDamageVisualState | undefined;
@@ -846,6 +848,14 @@ export class RunScene extends Phaser.Scene {
             gatePosition.y + 250,
             this.proceduralArt ? "leviathan-placeholder" : leviathanAnimationTextureKey,
         );
+        const auraColor = getAuraColor(this.runMetaConfig.cosmeticId);
+        this.leviathanProfileAura = auraColor === undefined ? undefined : this.add.circle(
+            this.leviathan.x,
+            this.leviathan.y,
+            62,
+            auraColor,
+            0.08,
+        ).setStrokeStyle(3, auraColor, 0.28).setDepth(2.85);
         if (this.proceduralArt) {
             this.leviathan.setCircle(42, 14, 14);
         } else {
@@ -1185,6 +1195,7 @@ export class RunScene extends Phaser.Scene {
         this.chainsOfDamnationVisuals = [];
         this.soulWispVisuals = [];
         this.soulWardVisual = undefined;
+        this.leviathanProfileAura = undefined;
         this.flamesOfRetaliationRuntime.reset();
         this.retaliationBurstVisuals = [];
         this.infernalPulseRuntime.reset();
@@ -5658,6 +5669,7 @@ export class RunScene extends Phaser.Scene {
             && Math.abs(center.x - gatePosition.x) < gateDisplaySize / 2 + visualMargin;
         const depth = behindGate ? getLeviathanBehindGateDepth(3) : 3;
         if (this.leviathan.depth !== depth) this.leviathan.setDepth(depth);
+        this.leviathanProfileAura?.setPosition(this.leviathan.x, this.leviathan.y).setDepth(depth - 0.05);
         this.leviathanPresentation.setBehindGate(behindGate);
     }
 
@@ -6659,6 +6671,8 @@ export class RunScene extends Phaser.Scene {
         this.gateActionVfx?.destroy();
         this.gateActionVfx = undefined;
         this.leviathanAnimator = undefined;
+        this.leviathanProfileAura?.destroy();
+        this.leviathanProfileAura = undefined;
         this.corruptionMaskGraphics?.destroy();
         this.corruptionMaskGraphics = undefined;
         this.corruptionArtLayers = [];

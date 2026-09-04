@@ -14,9 +14,9 @@ export const awakensVariantIds = [
     "molting-brood",
 ] as const;
 
-export type DemonId = typeof demonIds[number];
-export type CircleId = typeof circleIds[number];
-export type ArenaId = typeof arenaIds[number];
+export type DemonId = string;
+export type CircleId = string;
+export type ArenaId = string;
 export type PactId = typeof pactIds[number];
 export type AwakensVariantId = typeof awakensVariantIds[number];
 
@@ -32,15 +32,15 @@ export const awakensVariantsByPath: Readonly<Record<UpgradePath, readonly Awaken
 });
 
 export function isDemonId(value: unknown): value is DemonId {
-    return typeof value === "string" && demonIds.includes(value as DemonId);
+    return typeof value === "string" && demonIds.some((id) => id === value);
 }
 
 export function isCircleId(value: unknown): value is CircleId {
-    return typeof value === "string" && circleIds.includes(value as CircleId);
+    return typeof value === "string" && circleIds.some((id) => id === value);
 }
 
 export function isArenaId(value: unknown): value is ArenaId {
-    return typeof value === "string" && arenaIds.includes(value as ArenaId);
+    return typeof value === "string" && arenaIds.some((id) => id === value);
 }
 
 export function isPactId(value: unknown): value is PactId {

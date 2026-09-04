@@ -2,6 +2,7 @@ import type { UpgradePath } from "../progression/Upgrades";
 import type { RunResult } from "../run/RunSession";
 import { defaultDemonId, pactIds, upgradePaths } from "./MetaIdentifiers";
 import { freezeMetaProfile, maximumRecentSettlements, type MetaProfileV1 } from "./MetaProfile";
+import { auraCosmeticByPath, getMasteryBadgeId, masteryBadgeThresholds } from "./Mastery";
 
 export type FirstTimeBonusId = "first-formal-result" | `first-awakens-${UpgradePath}`
     | `first-ascendant-${UpgradePath}` | "first-victory";
@@ -84,6 +85,8 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
     const nextPaths = Object.fromEntries(upgradePaths.map((path) => [path, Object.freeze({
         awakened: demon.paths[path].awakened || audit.awakenedPaths.includes(path),
         ascendant: demon.paths[path].ascendant || ascendantPath === path,
+        awakensActivations: demon.paths[path].awakensActivations + (audit.awakenedPaths.includes(path) ? 1 : 0),
+        ascendantActivations: demon.paths[path].ascendantActivations + (ascendantPath === path ? 1 : 0),
     })])) as typeof demon.paths;
     const nextRecord = Object.freeze({
         completions: (previousRecord?.completions ?? 0) + 1,
@@ -96,6 +99,31 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
             : { bestActiveTimeMs: previousRecord.bestActiveTimeMs }),
     });
     const challengeIds = firstTimeBonuses.map((bonus) => bonus.id);
+    const unlockedCosmetics = [...demon.unlockedCosmetics];
+    const masteryMarkers = [...demon.masteryMarkers];
+    if (result.outcome === "won" && ascendantPath !== undefined) {
+        const auraId = auraCosmeticByPath[ascendantPath];
+        if (!unlockedCosmetics.includes(auraId)) {
+            unlockedCosmetics.push(auraId);
+            newUnlocks.push(auraId);
+        }
+    }
+    if (result.outcome === "won") {
+        for (const threshold of masteryBadgeThresholds) {
+            const markerId = getMasteryBadgeId(threshold);
+            if (activeCondemnation >= threshold && !masteryMarkers.includes(markerId)) {
+                masteryMarkers.push(markerId);
+                newUnlocks.push(markerId);
+            }
+        }
+    }
+    const nextDemonRecord = {
+        completions: demon.record.completions + 1,
+        victories: demon.record.victories + (result.outcome === "won" ? 1 : 0),
+        highestWinningCondemnation: result.outcome === "won"
+            ? Math.max(demon.record.highestWinningCondemnation, activeCondemnation)
+            : demon.record.highestWinningCondemnation,
+    };
     const nextProfile = freezeMetaProfile({
         ...profile,
         ember: {
@@ -110,7 +138,13 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
         unlockedPactRanks: nextPactRanks,
         demons: {
             ...profile.demons,
-            [metaConfig.demonId]: { ...demon, paths: nextPaths },
+            [metaConfig.demonId]: {
+                ...demon,
+                paths: nextPaths,
+                unlockedCosmetics,
+                masteryMarkers,
+                record: nextDemonRecord,
+            },
         },
         circleRecords: { ...profile.circleRecords, [recordKey]: nextRecord },
         completedChallenges: [...new Set([...profile.completedChallenges, ...challengeIds])],

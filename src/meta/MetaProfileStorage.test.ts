@@ -124,7 +124,11 @@ describe("magazyn profilu meta", () => {
                     ...initial.demons.leviathan!,
                     paths: {
                         ...initial.demons.leviathan!.paths,
-                        gluttony: { awakened: true, ascendant: false },
+                        gluttony: {
+                            ...initial.demons.leviathan!.paths.gluttony,
+                            awakened: true,
+                            ascendant: false,
+                        },
                     },
                 },
             },
@@ -150,6 +154,25 @@ describe("magazyn profilu meta", () => {
         expect(controller.setPactRank("blood-price", 2)).toBe("selected");
         expect(controller.getRunSelection().pactRanks["blood-price"]).toBe(2);
         expect(controller.setPactRank("blood-price", 1.5)).toBe("invalid");
+    });
+
+    it("wyposaża wyłącznie odblokowaną kosmetykę i pozwala ją zdjąć", () => {
+        const memory = new MemoryStorage();
+        const controller = new MetaProfileController(new MetaProfileStorage(memory));
+        const profile = controller.getState().profile;
+        expect(controller.setCosmetic("aura-abyss")).toBe("locked");
+        expect(controller.replaceProfile({
+            ...profile,
+            demons: {
+                ...profile.demons,
+                leviathan: { ...profile.demons.leviathan!, unlockedCosmetics: ["aura-abyss"] },
+            },
+        })).toBe(true);
+
+        expect(controller.setCosmetic("aura-abyss")).toBe("selected");
+        expect(controller.getRunSelection().cosmeticId).toBe("aura-abyss");
+        expect(controller.setCosmetic()).toBe("selected");
+        expect(controller.getRunSelection().cosmeticId).toBeUndefined();
     });
 });
 

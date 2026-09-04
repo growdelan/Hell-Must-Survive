@@ -48,7 +48,12 @@ describe("settlement runu", () => {
             "blood-price": 1,
             "unbroken-champion": 1,
         });
-        expect(settled.profile.demons.leviathan?.paths.gluttony).toEqual({ awakened: true, ascendant: true });
+        expect(settled.profile.demons.leviathan?.paths.gluttony).toMatchObject({
+            awakened: true,
+            ascendant: true,
+            awakensActivations: 1,
+            ascendantActivations: 1,
+        });
     });
 
     it("mnoży tylko bazę, zaokrągla w dół i wyłącza Unbroken Champion przed Gabrielem", () => {
@@ -161,6 +166,37 @@ describe("settlement runu", () => {
             "unbroken-champion": 2,
         });
         expect(lost.profile.unlockedPactRanks).toEqual(won.profile.unlockedPactRanks);
+    });
+
+    it("zapisuje mistrzostwo demona oraz odblokowuje aurę i odznaki bez duplikatów", () => {
+        const selection = {
+            ...createDefaultRunMetaSelection(),
+            pactRanks: { "broken-bastion": 3, "blood-price": 3, "unbroken-champion": 3 },
+        } as const;
+        const first = settleRun(createDefaultMetaProfile(), createResult({
+            settlementId: "mastery-one",
+            outcome: "won",
+            reason: "gabriel-defeated",
+            awakenedPaths: ["abyss"],
+            ascendantPath: "abyss",
+            reachedGabriel: true,
+            selection,
+        }));
+        const second = settleRun(first.profile, createResult({
+            settlementId: "mastery-two",
+            outcome: "won",
+            reason: "gabriel-defeated",
+            awakenedPaths: ["abyss"],
+            ascendantPath: "abyss",
+            reachedGabriel: true,
+            selection,
+        }));
+        const demon = second.profile.demons.leviathan!;
+
+        expect(demon.record).toEqual({ completions: 2, victories: 2, highestWinningCondemnation: 9 });
+        expect(demon.paths.abyss).toMatchObject({ awakensActivations: 2, ascendantActivations: 2 });
+        expect(demon.unlockedCosmetics).toEqual(["aura-abyss"]);
+        expect(demon.masteryMarkers).toEqual(["condemnation-3", "condemnation-6", "condemnation-9"]);
     });
 });
 

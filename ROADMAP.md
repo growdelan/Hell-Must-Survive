@@ -138,7 +138,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M129 — Mistrzostwo, kosmetyka i gotowość wielu Kręgów
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** domknąć poziomą motywację profilu oraz wprowadzić minimalny rejestr zawartości, dzięki któremu kolejny demon i Krąg będą rozszerzeniem, nie migracją całego systemu.
 - **Kryteria akceptacji:**
   - profil śledzi rekord Kręgu i Lewiatana, aktywacje Awakens/Ascendant poszczególnych ścieżek oraz najwyższe ukończone Condemnation;

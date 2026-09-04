@@ -1,5 +1,5 @@
 import type { UpgradePath } from "../progression/Upgrades";
-import { defaultAwakensVariantId, defaultDemonId, type AwakensVariantId } from "./MetaIdentifiers";
+import { defaultAwakensVariantId, type AwakensVariantId, type DemonId } from "./MetaIdentifiers";
 import { freezeMetaProfile, type MetaProfileV1 } from "./MetaProfile";
 
 export interface AwakensVariantDefinition {
@@ -34,17 +34,27 @@ export function getVariantDefinition(id: AwakensVariantId): AwakensVariantDefini
     return awakensVariantCatalog.find((variant) => variant.id === id);
 }
 
-export function isVariantRequirementMet(profile: MetaProfileV1, variant: AwakensVariantDefinition): boolean {
-    const progress = profile.demons[defaultDemonId]!.paths[variant.path];
+export function isVariantRequirementMet(
+    profile: MetaProfileV1,
+    demonId: DemonId,
+    variant: AwakensVariantDefinition,
+): boolean {
+    const progress = profile.demons[demonId]?.paths[variant.path];
+    if (progress === undefined) return false;
     return variant.tier === 1 ? progress.awakened : progress.ascendant;
 }
 
-export function purchaseAwakensVariant(profile: MetaProfileV1, id: AwakensVariantId): VariantPurchaseResult {
+export function purchaseAwakensVariant(
+    profile: MetaProfileV1,
+    demonId: DemonId,
+    id: AwakensVariantId,
+): VariantPurchaseResult {
     const variant = getVariantDefinition(id);
     if (variant === undefined) return { status: "unknown", profile };
-    const demon = profile.demons[defaultDemonId]!;
+    const demon = profile.demons[demonId];
+    if (demon === undefined) return { status: "unknown", profile };
     if (demon.purchasedVariants.includes(id)) return { status: "already-owned", profile };
-    if (!isVariantRequirementMet(profile, variant)) return { status: "locked", profile };
+    if (!isVariantRequirementMet(profile, demonId, variant)) return { status: "locked", profile };
     if (profile.ember.balance < variant.cost) return { status: "insufficient-ember", profile };
     return {
         status: "purchased",
@@ -57,7 +67,7 @@ export function purchaseAwakensVariant(profile: MetaProfileV1, id: AwakensVarian
             },
             demons: {
                 ...profile.demons,
-                [defaultDemonId]: {
+                [demonId]: {
                     ...demon,
                     purchasedVariants: [...demon.purchasedVariants, id],
                 },
@@ -74,10 +84,12 @@ export interface VariantEquipResult {
 
 export function equipAwakensVariant(
     profile: MetaProfileV1,
+    demonId: DemonId,
     path: UpgradePath,
     id: AwakensVariantId,
 ): VariantEquipResult {
-    const demon = profile.demons[defaultDemonId]!;
+    const demon = profile.demons[demonId];
+    if (demon === undefined) return { status: "not-owned", profile };
     const definition = getVariantDefinition(id);
     if (id !== defaultAwakensVariantId && definition?.path !== path) return { status: "wrong-path", profile };
     if (id !== defaultAwakensVariantId && !demon.purchasedVariants.includes(id)) {
@@ -88,8 +100,10 @@ export function equipAwakensVariant(
         status: "equipped",
         profile: freezeMetaProfile({
             ...profile,
-            demons: { ...profile.demons, [defaultDemonId]: { ...demon, loadout: awakensVariants } },
-            lastRunSelection: { ...profile.lastRunSelection, awakensVariants },
+            demons: { ...profile.demons, [demonId]: { ...demon, loadout: awakensVariants } },
+            lastRunSelection: profile.lastRunSelection.demonId === demonId
+                ? { ...profile.lastRunSelection, awakensVariants }
+                : profile.lastRunSelection,
         }),
     };
 }

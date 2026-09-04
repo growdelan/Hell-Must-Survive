@@ -12,8 +12,9 @@ import {
     type DemonId,
     type PactId,
 } from "./MetaIdentifiers";
+import type { AuraCosmeticId } from "./Mastery";
 
-export const metaContentRevision = "prd-010-m128-v1";
+export const metaContentRevision = "prd-010-m129-v1";
 
 export interface RunMetaSelection {
     readonly demonId: DemonId;
@@ -25,7 +26,7 @@ export interface RunMetaSelection {
         hellspawn: AwakensVariantId;
     }>;
     readonly pactRanks: Readonly<Record<PactId, number>>;
-    readonly cosmeticId?: string;
+    readonly cosmeticId?: AuraCosmeticId;
 }
 
 export interface RunMetaConfig extends RunMetaSelection {

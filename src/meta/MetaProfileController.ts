@@ -1,4 +1,4 @@
-import { createDefaultMetaProfile, freezeMetaProfile, type MetaProfileV1 } from "./MetaProfile";
+import { freezeMetaProfile, type MetaProfileV1 } from "./MetaProfile";
 import { MetaProfileStorage } from "./MetaProfileStorage";
 import type { RunMetaSelection } from "./RunMetaConfig";
 import type { RunResult } from "../run/RunSession";
@@ -11,6 +11,9 @@ import {
 } from "./VariantCatalog";
 import type { UpgradePath } from "../progression/Upgrades";
 import type { AwakensVariantId, PactId } from "./MetaIdentifiers";
+import { defaultDemonId } from "./MetaIdentifiers";
+import type { AuraCosmeticId } from "./Mastery";
+import type { ContentEntry, ContentRegistry } from "./ContentRegistry";
 
 export interface MetaProfileControllerState {
     readonly profile: MetaProfileV1;
@@ -20,8 +23,10 @@ export interface MetaProfileControllerState {
 
 export class MetaProfileController {
     private state: MetaProfileControllerState;
+    private readonly contentRegistry: ContentRegistry;
 
     public constructor(private readonly storage: MetaProfileStorage) {
+        this.contentRegistry = storage.getContentRegistry();
         this.state = Object.freeze(storage.load());
     }
 
@@ -65,24 +70,62 @@ export class MetaProfileController {
     }
 
     public purchaseVariant(id: AwakensVariantId): VariantPurchaseStatus | "save-failed" {
-        const result = purchaseAwakensVariant(this.state.profile, id);
+        const result = purchaseAwakensVariant(
+            this.state.profile,
+            this.state.profile.lastRunSelection.demonId,
+            id,
+        );
         if (result.status !== "purchased") return result.status;
         return this.replaceProfile(result.profile) ? "purchased" : "save-failed";
     }
 
     public equipVariant(path: UpgradePath, id: AwakensVariantId): VariantEquipStatus | "save-failed" {
-        const result = equipAwakensVariant(this.state.profile, path, id);
+        const result = equipAwakensVariant(
+            this.state.profile,
+            this.state.profile.lastRunSelection.demonId,
+            path,
+            id,
+        );
         if (result.status !== "equipped") return result.status;
         return this.replaceProfile(result.profile) ? "equipped" : "save-failed";
     }
 
-    public setPactRank(id: PactId, rank: number): "selected" | "locked" | "invalid" | "save-failed" {
+    public setPactRank(id: PactId, rank: number): "selected" | "locked" | "unsupported" | "invalid" | "save-failed" {
         if (!Number.isInteger(rank) || rank < 0 || rank > 3) return "invalid";
+        if (rank > 0 && !this.getSelectedContentEntry()?.supportedPacts.includes(id)) return "unsupported";
         if (rank > this.state.profile.unlockedPactRanks[id]) return "locked";
         const pactRanks = Object.freeze({ ...this.state.profile.lastRunSelection.pactRanks, [id]: rank });
         const next = freezeMetaProfile({
             ...this.state.profile,
             lastRunSelection: { ...this.state.profile.lastRunSelection, pactRanks },
+        });
+        return this.replaceProfile(next) ? "selected" : "save-failed";
+    }
+
+    public setCosmetic(cosmeticId?: AuraCosmeticId): "selected" | "locked" | "save-failed" {
+        const demonId = this.state.profile.lastRunSelection.demonId;
+        const demon = this.state.profile.demons[demonId] ?? this.state.profile.demons[defaultDemonId]!;
+        if (cosmeticId !== undefined && !demon.unlockedCosmetics.includes(cosmeticId)) return "locked";
+        const selection = this.state.profile.lastRunSelection;
+        const { equippedCosmeticId: _equippedCosmeticId, ...demonWithoutCosmetic } = demon;
+        const nextSelection: RunMetaSelection = {
+            demonId: selection.demonId,
+            circleId: selection.circleId,
+            arenaId: selection.arenaId,
+            awakensVariants: selection.awakensVariants,
+            pactRanks: selection.pactRanks,
+            ...(cosmeticId === undefined ? {} : { cosmeticId }),
+        };
+        const next = freezeMetaProfile({
+            ...this.state.profile,
+            demons: {
+                ...this.state.profile.demons,
+                [demonId]: {
+                    ...demonWithoutCosmetic,
+                    ...(cosmeticId === undefined ? {} : { equippedCosmeticId: cosmeticId }),
+                },
+            },
+            lastRunSelection: nextSelection,
         });
         return this.replaceProfile(next) ? "selected" : "save-failed";
     }
@@ -96,11 +139,14 @@ export class MetaProfileController {
             });
             return false;
         }
-        this.state = Object.freeze({
-            profile: createDefaultMetaProfile(),
-            persistent: true,
-            warnings: Object.freeze([]),
-        });
+        this.state = Object.freeze(this.storage.load());
         return true;
+    }
+
+    private getSelectedContentEntry(): ContentEntry | undefined {
+        const selection = this.state.profile.lastRunSelection;
+        return this.contentRegistry.entries.find((entry) => entry.demonId === selection.demonId
+            && entry.circleId === selection.circleId
+            && entry.arenaId === selection.arenaId);
     }
 }

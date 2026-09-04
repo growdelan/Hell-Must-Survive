@@ -9,6 +9,13 @@ import {
     upgradePaths,
 } from "./MetaIdentifiers";
 import { createDefaultRunMetaSelection, type RunMetaSelection } from "./RunMetaConfig";
+import {
+    isAuraCosmeticId,
+    isMasteryBadgeId,
+    type AuraCosmeticId,
+    type MasteryBadgeId,
+} from "./Mastery";
+import { productionContentRegistry, type ContentRegistry } from "./ContentRegistry";
 
 export const metaProfileSchemaVersion = 1 as const;
 export const maximumRecentSettlements = 128;
@@ -16,14 +23,24 @@ export const maximumRecentSettlements = 128;
 export interface MetaPathProgress {
     readonly awakened: boolean;
     readonly ascendant: boolean;
+    readonly awakensActivations: number;
+    readonly ascendantActivations: number;
+}
+
+export interface DemonMetaRecord {
+    readonly completions: number;
+    readonly victories: number;
+    readonly highestWinningCondemnation: number;
 }
 
 export interface DemonMetaProgress {
     readonly paths: Readonly<Record<"gluttony" | "abyss" | "hellspawn", MetaPathProgress>>;
     readonly purchasedVariants: readonly AwakensVariantId[];
     readonly loadout: RunMetaSelection["awakensVariants"];
-    readonly unlockedCosmetics: readonly string[];
-    readonly equippedCosmeticId?: string;
+    readonly unlockedCosmetics: readonly AuraCosmeticId[];
+    readonly masteryMarkers: readonly MasteryBadgeId[];
+    readonly record: DemonMetaRecord;
+    readonly equippedCosmeticId?: AuraCosmeticId;
 }
 
 export interface CircleMetaRecord {
@@ -41,7 +58,7 @@ export interface MetaProfileV1 {
     readonly demons: Readonly<Record<string, DemonMetaProgress>>;
     readonly circleRecords: Readonly<Record<string, CircleMetaRecord>>;
     readonly completedChallenges: readonly string[];
-    readonly masteryMarkers: readonly string[];
+    readonly masteryMarkers: readonly MasteryBadgeId[];
     readonly recentSettlementIds: readonly string[];
     readonly lastRunSelection: RunMetaSelection;
 }
@@ -51,23 +68,16 @@ export interface MetaProfileDecodeResult {
     readonly warnings: readonly string[];
 }
 
-export function createDefaultMetaProfile(): MetaProfileV1 {
+export function createDefaultMetaProfile(registry: ContentRegistry = productionContentRegistry): MetaProfileV1 {
     const selection = createDefaultRunMetaSelection();
+    const registeredDemons = [...new Set(registry.entries.map(({ demonId }) => demonId))];
+    if (!registeredDemons.includes(defaultDemonId)) registeredDemons.unshift(defaultDemonId);
     return freezeMetaProfile({
         schemaVersion: metaProfileSchemaVersion,
         ember: { balance: 0, totalEarned: 0, totalSpent: 0 },
         unlockedPactRanks: Object.fromEntries(pactIds.map((id) => [id, 0])) as Record<PactId, number>,
         circleEntitlements: [],
-        demons: {
-            [defaultDemonId]: {
-                paths: Object.fromEntries(
-                    upgradePaths.map((path) => [path, { awakened: false, ascendant: false }]),
-                ) as Record<(typeof upgradePaths)[number], MetaPathProgress>,
-                purchasedVariants: [defaultAwakensVariantId],
-                loadout: selection.awakensVariants,
-                unlockedCosmetics: [],
-            },
-        },
+        demons: Object.fromEntries(registeredDemons.map((id) => [id, createDefaultDemonProgress(selection)])),
         circleRecords: {},
         completedChallenges: [],
         masteryMarkers: [],
@@ -76,20 +86,23 @@ export function createDefaultMetaProfile(): MetaProfileV1 {
     });
 }
 
-export function decodeMetaProfile(serialized: string | null): MetaProfileDecodeResult {
+export function decodeMetaProfile(
+    serialized: string | null,
+    registry: ContentRegistry = productionContentRegistry,
+): MetaProfileDecodeResult {
     if (serialized === null) {
-        return { profile: createDefaultMetaProfile(), warnings: [] };
+        return { profile: createDefaultMetaProfile(registry), warnings: [] };
     }
     let value: unknown;
     try {
         value = JSON.parse(serialized);
     } catch {
-        return { profile: createDefaultMetaProfile(), warnings: ["Uszkodzony zapis profilu meta."] };
+        return { profile: createDefaultMetaProfile(registry), warnings: ["Uszkodzony zapis profilu meta."] };
     }
     if (!isRecord(value) || value.schemaVersion !== metaProfileSchemaVersion) {
-        return { profile: createDefaultMetaProfile(), warnings: ["Nieobsługiwana wersja profilu meta."] };
+        return { profile: createDefaultMetaProfile(registry), warnings: ["Nieobsługiwana wersja profilu meta."] };
     }
-    const defaults = createDefaultMetaProfile();
+    const defaults = createDefaultMetaProfile(registry);
     const warnings: string[] = [];
     const emberSource = isRecord(value.ember) ? value.ember : {};
     const ember = {
@@ -102,51 +115,43 @@ export function decodeMetaProfile(serialized: string | null): MetaProfileDecodeR
         id,
         boundedInteger(ranksSource[id], 0, 3, defaults.unlockedPactRanks[id], warnings),
     ])) as Record<PactId, number>;
-    const demonsSource = isRecord(value.demons) && isRecord(value.demons[defaultDemonId])
-        ? value.demons[defaultDemonId]
-        : {};
-    const pathsSource = isRecord(demonsSource.paths) ? demonsSource.paths : {};
-    const paths = Object.fromEntries(upgradePaths.map((path) => {
-        const source = isRecord(pathsSource[path]) ? pathsSource[path] : {};
-        return [path, { awakened: source.awakened === true, ascendant: source.ascendant === true }];
-    })) as Record<(typeof upgradePaths)[number], MetaPathProgress>;
-    const purchasedVariants = uniqueStrings(demonsSource.purchasedVariants)
-        .filter(isAwakensVariantId);
-    if (!purchasedVariants.includes(defaultAwakensVariantId)) purchasedVariants.unshift(defaultAwakensVariantId);
-    const unlockedCosmetics = uniqueStrings(demonsSource.unlockedCosmetics);
+    const circleEntitlements = uniqueStrings(value.circleEntitlements);
+    const demonsSource = isRecord(value.demons) ? value.demons : {};
+    const registeredDemonIds = [...new Set(registry.entries.map(({ demonId }) => demonId))];
+    if (!registeredDemonIds.includes(defaultDemonId)) registeredDemonIds.unshift(defaultDemonId);
+    const demons = Object.fromEntries(registeredDemonIds.map((id) => [
+        id,
+        decodeDemonProgress(isRecord(demonsSource[id]) ? demonsSource[id] : {}, warnings),
+    ])) as Record<string, DemonMetaProgress>;
+    const unknownDemonIds = Object.keys(demonsSource).filter((id) => !registeredDemonIds.includes(id));
+    if (unknownDemonIds.length > 0) warnings.push("Pominięto niezarejestrowane profile demonów.");
     const selection = decodeSelection(
         value.lastRunSelection,
-        purchasedVariants,
+        demons,
         unlockedPactRanks,
-        unlockedCosmetics,
+        circleEntitlements,
+        registry,
         warnings,
     );
+    const selectedDemon = demons[selection.demonId]!;
+    const { equippedCosmeticId: _equippedCosmeticId, ...selectedDemonWithoutCosmetic } = selectedDemon;
+    demons[selection.demonId] = {
+        ...selectedDemonWithoutCosmetic,
+        loadout: selection.awakensVariants,
+        ...(selection.cosmeticId === undefined ? {} : { equippedCosmeticId: selection.cosmeticId }),
+    };
     const profile = freezeMetaProfile({
         schemaVersion: metaProfileSchemaVersion,
         ember,
         unlockedPactRanks,
-        circleEntitlements: uniqueStrings(value.circleEntitlements),
-        demons: {
-            [defaultDemonId]: {
-                paths,
-                purchasedVariants,
-                loadout: selection.awakensVariants,
-                unlockedCosmetics,
-                ...(typeof demonsSource.equippedCosmeticId === "string"
-                    && unlockedCosmetics.includes(demonsSource.equippedCosmeticId)
-                    ? { equippedCosmeticId: demonsSource.equippedCosmeticId }
-                    : {}),
-            },
-        },
+        circleEntitlements,
+        demons,
         circleRecords: decodeCircleRecords(value.circleRecords, warnings),
         completedChallenges: uniqueStrings(value.completedChallenges),
-        masteryMarkers: uniqueStrings(value.masteryMarkers),
+        masteryMarkers: uniqueStrings(value.masteryMarkers).filter(isMasteryBadgeId),
         recentSettlementIds: uniqueStrings(value.recentSettlementIds).slice(-maximumRecentSettlements),
         lastRunSelection: selection,
     });
-    if (purchasedVariants.length !== uniqueStrings(demonsSource.purchasedVariants).length) {
-        warnings.push("Pominięto nieznane warianty Awakens.");
-    }
     return { profile, warnings: Object.freeze(warnings) };
 }
 
@@ -154,36 +159,107 @@ export function encodeMetaProfile(profile: MetaProfileV1): string {
     return JSON.stringify(profile);
 }
 
+function createDefaultDemonProgress(selection = createDefaultRunMetaSelection()): DemonMetaProgress {
+    return {
+        paths: Object.fromEntries(upgradePaths.map((path) => [path, {
+            awakened: false,
+            ascendant: false,
+            awakensActivations: 0,
+            ascendantActivations: 0,
+        }])) as Record<(typeof upgradePaths)[number], MetaPathProgress>,
+        purchasedVariants: [defaultAwakensVariantId],
+        loadout: selection.awakensVariants,
+        unlockedCosmetics: [],
+        masteryMarkers: [],
+        record: { completions: 0, victories: 0, highestWinningCondemnation: 0 },
+    };
+}
+
+function decodeDemonProgress(source: Record<string, unknown>, warnings: string[]): DemonMetaProgress {
+    const defaults = createDefaultDemonProgress();
+    const pathsSource = isRecord(source.paths) ? source.paths : {};
+    const paths = Object.fromEntries(upgradePaths.map((path) => {
+        const candidate = isRecord(pathsSource[path]) ? pathsSource[path] : {};
+        return [path, {
+            awakened: candidate.awakened === true,
+            ascendant: candidate.ascendant === true,
+            awakensActivations: nonNegativeInteger(candidate.awakensActivations, 0, warnings),
+            ascendantActivations: nonNegativeInteger(candidate.ascendantActivations, 0, warnings),
+        }];
+    })) as Record<(typeof upgradePaths)[number], MetaPathProgress>;
+    const rawVariants = uniqueStrings(source.purchasedVariants);
+    const purchasedVariants = rawVariants.filter(isAwakensVariantId);
+    if (!purchasedVariants.includes(defaultAwakensVariantId)) purchasedVariants.unshift(defaultAwakensVariantId);
+    if (purchasedVariants.length !== rawVariants.length) warnings.push("Pominięto nieznane warianty Awakens.");
+    const rawCosmetics = uniqueStrings(source.unlockedCosmetics);
+    const unlockedCosmetics = rawCosmetics.filter(isAuraCosmeticId);
+    if (unlockedCosmetics.length !== rawCosmetics.length) warnings.push("Pominięto nieznane kosmetyki.");
+    const rawMarkers = uniqueStrings(source.masteryMarkers);
+    const masteryMarkers = rawMarkers.filter(isMasteryBadgeId);
+    if (masteryMarkers.length !== rawMarkers.length) warnings.push("Pominięto nieznane odznaki mistrzostwa.");
+    const loadoutSource = isRecord(source.loadout) ? source.loadout : {};
+    const loadout = Object.freeze(Object.fromEntries(upgradePaths.map((path) => {
+        const id = loadoutSource[path];
+        return [path, isAwakensVariantId(id) && awakensVariantsByPath[path].includes(id)
+            && purchasedVariants.includes(id) ? id : defaults.loadout[path]];
+    })) as Record<(typeof upgradePaths)[number], AwakensVariantId>);
+    const recordSource = isRecord(source.record) ? source.record : {};
+    return {
+        paths,
+        purchasedVariants,
+        loadout,
+        unlockedCosmetics,
+        masteryMarkers,
+        record: {
+            completions: nonNegativeInteger(recordSource.completions, 0, warnings),
+            victories: nonNegativeInteger(recordSource.victories, 0, warnings),
+            highestWinningCondemnation: boundedInteger(recordSource.highestWinningCondemnation, 0, 9, 0, warnings),
+        },
+        ...(isAuraCosmeticId(source.equippedCosmeticId) && unlockedCosmetics.includes(source.equippedCosmeticId)
+            ? { equippedCosmeticId: source.equippedCosmeticId }
+            : {}),
+    };
+}
+
 function decodeSelection(
     value: unknown,
-    purchasedVariants: readonly AwakensVariantId[],
+    demons: Readonly<Record<string, DemonMetaProgress>>,
     unlockedPactRanks: Readonly<Record<PactId, number>>,
-    unlockedCosmetics: readonly string[],
+    circleEntitlements: readonly string[],
+    registry: ContentRegistry,
     warnings: string[],
 ): RunMetaSelection {
     const defaults = createDefaultRunMetaSelection();
     if (!isRecord(value)) return defaults;
+    const content = registry.entries.find((entry) => entry.demonId === value.demonId
+        && entry.circleId === value.circleId && entry.arenaId === value.arenaId
+        && (entry.requiredEntitlement === undefined || circleEntitlements.includes(entry.requiredEntitlement)))
+        ?? registry.entries[0];
+    if (content === undefined) return defaults;
+    const demon = demons[content.demonId] ?? demons[defaultDemonId]!;
     const variants = isRecord(value.awakensVariants) ? value.awakensVariants : {};
     const ranks = isRecord(value.pactRanks) ? value.pactRanks : {};
     return Object.freeze({
-        demonId: value.demonId === defaults.demonId ? defaults.demonId : defaults.demonId,
-        circleId: value.circleId === defaults.circleId ? defaults.circleId : defaults.circleId,
-        arenaId: value.arenaId === defaults.arenaId ? defaults.arenaId : defaults.arenaId,
+        demonId: content.demonId,
+        circleId: content.circleId,
+        arenaId: content.arenaId,
         awakensVariants: Object.freeze(Object.fromEntries(upgradePaths.map((path) => {
             const variant = variants[path];
             if (isAwakensVariantId(variant)
                 && awakensVariantsByPath[path].includes(variant)
-                && purchasedVariants.includes(variant)) {
+                && demon.purchasedVariants.includes(variant)) {
                 return [path, variant];
             }
             if (variant !== undefined) warnings.push(`Pominięto nieznany wariant dla ${path}.`);
-            return [path, defaults.awakensVariants[path]];
+            return [path, demon.loadout[path]];
         })) as Record<(typeof upgradePaths)[number], AwakensVariantId>),
         pactRanks: Object.freeze(Object.fromEntries(pactIds.map((id) => [
             id,
-            boundedInteger(ranks[id], 0, unlockedPactRanks[id], defaults.pactRanks[id], warnings),
+            content.supportedPacts.includes(id)
+                ? boundedInteger(ranks[id], 0, unlockedPactRanks[id], defaults.pactRanks[id], warnings)
+                : 0,
         ])) as Record<PactId, number>),
-        ...(typeof value.cosmeticId === "string" && unlockedCosmetics.includes(value.cosmeticId)
+        ...(isAuraCosmeticId(value.cosmeticId) && demon.unlockedCosmetics.includes(value.cosmeticId)
             ? { cosmeticId: value.cosmeticId }
             : {}),
     });
@@ -214,6 +290,8 @@ export function freezeMetaProfile(profile: MetaProfileV1): MetaProfileV1 {
         purchasedVariants: Object.freeze([...demon.purchasedVariants]),
         loadout: Object.freeze({ ...demon.loadout }),
         unlockedCosmetics: Object.freeze([...demon.unlockedCosmetics]),
+        masteryMarkers: Object.freeze([...demon.masteryMarkers]),
+        record: Object.freeze({ ...demon.record }),
     })]));
     return Object.freeze({
         ...profile,

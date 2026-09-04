@@ -14,9 +14,9 @@ function eligibleProfile(balance = 1_000) {
             leviathan: {
                 ...demon,
                 paths: {
-                    gluttony: { awakened: true, ascendant: true },
-                    abyss: { awakened: true, ascendant: true },
-                    hellspawn: { awakened: true, ascendant: true },
+                    gluttony: { ...demon.paths.gluttony, awakened: true, ascendant: true },
+                    abyss: { ...demon.paths.abyss, awakened: true, ascendant: true },
+                    hellspawn: { ...demon.paths.hellspawn, awakened: true, ascendant: true },
                 },
             },
         },
@@ -26,7 +26,7 @@ function eligibleProfile(balance = 1_000) {
 describe("zakupy wariantów Awakens", () => {
     it("pobiera właściwą cenę atomowo i nie wyposaża zakupu", () => {
         const initial = eligibleProfile();
-        const result = purchaseAwakensVariant(initial, "second-heart");
+        const result = purchaseAwakensVariant(initial, "leviathan", "second-heart");
 
         expect(result.status).toBe("purchased");
         expect(result.profile.ember).toEqual({ balance: 820, totalEarned: 1_000, totalSpent: 180 });
@@ -35,33 +35,33 @@ describe("zakupy wariantów Awakens", () => {
     });
 
     it("nie obciąża ponownie, nie schodzi poniżej zera i respektuje wymagania", () => {
-        const first = purchaseAwakensVariant(eligibleProfile(), "feeding-frenzy");
-        expect(purchaseAwakensVariant(first.profile, "feeding-frenzy")).toMatchObject({
+        const first = purchaseAwakensVariant(eligibleProfile(), "leviathan", "feeding-frenzy");
+        expect(purchaseAwakensVariant(first.profile, "leviathan", "feeding-frenzy")).toMatchObject({
             status: "already-owned",
             profile: first.profile,
         });
-        expect(purchaseAwakensVariant(eligibleProfile(499), "feeding-frenzy")).toMatchObject({
+        expect(purchaseAwakensVariant(eligibleProfile(499), "leviathan", "feeding-frenzy")).toMatchObject({
             status: "insufficient-ember",
         });
-        expect(purchaseAwakensVariant(createDefaultMetaProfile(), "second-heart")).toMatchObject({ status: "locked" });
+        expect(purchaseAwakensVariant(createDefaultMetaProfile(), "leviathan", "second-heart")).toMatchObject({ status: "locked" });
     });
 });
 
 describe("loadout wariantów Awakens", () => {
     it("przechowuje najwyżej jeden wariant ścieżki i pozwala wrócić do bazowego", () => {
-        const purchased = purchaseAwakensVariant(eligibleProfile(), "second-heart").profile;
-        const equipped = equipAwakensVariant(purchased, "gluttony", "second-heart");
+        const purchased = purchaseAwakensVariant(eligibleProfile(), "leviathan", "second-heart").profile;
+        const equipped = equipAwakensVariant(purchased, "leviathan", "gluttony", "second-heart");
 
         expect(equipped.status).toBe("equipped");
         expect(equipped.profile.demons.leviathan?.loadout.gluttony).toBe("second-heart");
         expect(equipped.profile.lastRunSelection.awakensVariants.gluttony).toBe("second-heart");
-        expect(equipAwakensVariant(equipped.profile, "gluttony", "infernal-rebirth").profile
+        expect(equipAwakensVariant(equipped.profile, "leviathan", "gluttony", "infernal-rebirth").profile
             .lastRunSelection.awakensVariants.gluttony).toBe("infernal-rebirth");
     });
 
     it("odrzuca wariant innej ścieżki i wariant niekupiony", () => {
         const profile = eligibleProfile();
-        expect(equipAwakensVariant(profile, "abyss", "second-heart").status).toBe("wrong-path");
-        expect(equipAwakensVariant(profile, "gluttony", "second-heart").status).toBe("not-owned");
+        expect(equipAwakensVariant(profile, "leviathan", "abyss", "second-heart").status).toBe("wrong-path");
+        expect(equipAwakensVariant(profile, "leviathan", "gluttony", "second-heart").status).toBe("not-owned");
     });
 });

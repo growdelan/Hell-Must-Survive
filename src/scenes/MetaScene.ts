@@ -7,6 +7,7 @@ import { MetaOverlay } from "../presentation/MetaOverlay";
 import { resolveMetaGamepadAction, type MetaGamepadState } from "../presentation/MetaInputPolicy";
 import type { UpgradePath } from "../progression/Upgrades";
 import type { RunResult } from "../run/RunSession";
+import type { AuraCosmeticId } from "../meta/Mastery";
 
 interface MetaSceneData {
     readonly returnTo?: "start" | "result";
@@ -42,6 +43,7 @@ export class MetaScene extends Phaser.Scene {
             purchase: this.purchase,
             equip: this.equip,
             setPactRank: this.setPactRank,
+            setCosmetic: this.setCosmetic,
             start: this.startRun,
             back: this.goBack,
             requestReset: this.requestReset,
@@ -102,10 +104,18 @@ export class MetaScene extends Phaser.Scene {
         const messages = {
             selected: "Konfiguracja Paktów została zapisana dla następnego runu.",
             locked: "Ta ranga Paktu nie jest jeszcze odblokowana.",
+            unsupported: "Ten Pakt nie jest obsługiwany w wybranym Kręgu.",
             invalid: "Nieprawidłowa ranga Paktu.",
             "save-failed": "Nie udało się zapisać konfiguracji Paktów.",
         } as const;
         this.overlay?.render(this.controller.getState(), messages[status]);
+    };
+
+    private readonly setCosmetic = (id?: AuraCosmeticId): void => {
+        const status = this.controller.setCosmetic(id);
+        this.overlay?.render(this.controller.getState(), status === "selected"
+            ? "Kosmetyka została zapisana dla następnego runu."
+            : status === "locked" ? "Ta kosmetyka nie jest odblokowana." : "Nie udało się zapisać kosmetyki.");
     };
 
     private readonly requestReset = (): void => {

@@ -35,7 +35,8 @@ describe("MetaProfileV1", () => {
                 leviathan: {
                     paths: { gluttony: { awakened: true, ascendant: false } },
                     purchasedVariants: ["infernal-rebirth", "event-horizon", "unknown-variant"],
-                    unlockedCosmetics: ["aura-gluttony"],
+                    unlockedCosmetics: ["aura-gluttony", '"><img src=x onerror=alert(1)>'],
+                    masteryMarkers: ["condemnation-3", "unknown-marker"],
                 },
             },
             recentSettlementIds,
@@ -61,6 +62,8 @@ describe("MetaProfileV1", () => {
         });
         expect(decoded.profile.demons.leviathan?.paths.gluttony.awakened).toBe(true);
         expect(decoded.profile.demons.leviathan?.purchasedVariants).toEqual(["infernal-rebirth", "event-horizon"]);
+        expect(decoded.profile.demons.leviathan?.unlockedCosmetics).toEqual(["aura-gluttony"]);
+        expect(decoded.profile.demons.leviathan?.masteryMarkers).toEqual(["condemnation-3"]);
         expect(decoded.profile.lastRunSelection).toMatchObject({
             demonId: "leviathan",
             circleId: "hell-gate",
