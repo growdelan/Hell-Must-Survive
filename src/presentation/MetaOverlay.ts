@@ -1,0 +1,145 @@
+import { defaultDemonId, type AwakensVariantId } from "../meta/MetaIdentifiers";
+import type { MetaProfileControllerState } from "../meta/MetaProfileController";
+import {
+    awakensVariantCatalog,
+    isVariantRequirementMet,
+    type AwakensVariantDefinition,
+} from "../meta/VariantCatalog";
+import type { UpgradePath } from "../progression/Upgrades";
+
+const pathLabels: Readonly<Record<UpgradePath, string>> = {
+    gluttony: "Obżarstwo",
+    abyss: "Otchłań",
+    hellspawn: "Piekielny Pomiot",
+};
+
+export interface MetaOverlayActions {
+    readonly purchase: (id: AwakensVariantId) => void;
+    readonly equip: (path: UpgradePath, id: AwakensVariantId) => void;
+    readonly start: () => void;
+    readonly back: () => void;
+    readonly requestReset: () => void;
+    readonly cancelReset: () => void;
+    readonly confirmReset: () => void;
+}
+
+export class MetaOverlay {
+    private readonly root: HTMLDivElement;
+
+    public constructor(parent: HTMLElement, private readonly actions: MetaOverlayActions) {
+        this.root = document.createElement("div");
+        this.root.className = "meta-screen";
+        parent.append(this.root);
+        document.body.classList.add("meta-screen-active");
+    }
+
+    public render(state: MetaProfileControllerState, message = "", confirmingReset = false): void {
+        const profile = state.profile;
+        const demon = profile.demons[defaultDemonId]!;
+        this.root.innerHTML = `
+            <main class="meta-screen__shell" aria-labelledby="meta-title">
+                <header class="meta-screen__header">
+                    <div><p>PRZYGOTOWANIE RUNU</p><h1 id="meta-title">KUŹNIA LEWIATANA</h1></div>
+                    <strong class="meta-screen__ember">ŻAR: ${profile.ember.balance}</strong>
+                </header>
+                <section class="meta-screen__prep" aria-label="Konfiguracja następnego runu">
+                    <div><span>DEMON</span><strong>LEWIATAN</strong></div>
+                    <div><span>KRĄG</span><strong>HELL GATE</strong></div>
+                    <div><span>PAKTY</span><strong>WKRÓTCE</strong></div>
+                </section>
+                <section class="meta-screen__paths" aria-label="Warianty Awakens">
+                    ${(["gluttony", "abyss", "hellspawn"] as const).map((path) => `
+                        <article class="meta-path">
+                            <h2>${pathLabels[path]}</h2>
+                            <button type="button" class="meta-variant meta-variant--default ${demon.loadout[path] === "infernal-rebirth" ? "is-equipped" : ""}"
+                                data-equip-path="${path}" data-equip-id="infernal-rebirth">
+                                <strong>Infernal Rebirth</strong><span>Bazowe Awakens · darmowe i zawsze dostępne</span>
+                                <b>${demon.loadout[path] === "infernal-rebirth" ? "WYPOSAŻONO" : "WYPOSAŻ"}</b>
+                            </button>
+                            ${awakensVariantCatalog.filter((variant) => variant.path === path)
+                                .map((variant) => this.variantMarkup(variant, state)).join("")}
+                        </article>
+                    `).join("")}
+                </section>
+                <p class="meta-screen__status" role="status" aria-live="polite">${message || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
+                <nav class="meta-screen__actions" aria-label="Akcje Kuźni">
+                    <button type="button" data-meta-action="back">POWRÓT</button>
+                    <button type="button" data-meta-action="requestReset" class="meta-screen__danger">RESET PROFILU</button>
+                    <button type="button" data-meta-action="start" class="meta-screen__primary">ROZPOCZNIJ RUN</button>
+                </nav>
+            </main>
+            <div class="meta-reset" role="dialog" aria-modal="true" aria-labelledby="meta-reset-title" ${confirmingReset ? "" : "hidden"}>
+                <section>
+                    <h2 id="meta-reset-title">ZRESETOWAĆ PROFIL META?</h2>
+                    <p>Zakupy, Żar i postęp zostaną utracone. Ustawienia audio pozostaną bez zmian.</p>
+                    <nav><button type="button" data-meta-action="cancelReset">ANULUJ</button>
+                    <button type="button" data-meta-action="confirmReset" class="meta-screen__danger">POTWIERDŹ RESET</button></nav>
+                </section>
+            </div>
+        `;
+        const shell = this.root.querySelector<HTMLElement>(".meta-screen__shell")!;
+        shell.inert = confirmingReset;
+        this.bindActions();
+    }
+
+    public moveFocus(direction: -1 | 1): void {
+        const buttons = [...this.root.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")]
+            .filter((button) => !button.hidden && button.closest("[inert]") === null && button.getClientRects().length > 0);
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next = index < 0 ? (direction > 0 ? 0 : buttons.length - 1)
+            : (index + direction + buttons.length) % buttons.length;
+        buttons[next]?.focus({ preventScroll: false });
+    }
+
+    public activateFocused(): void {
+        const focused = document.activeElement;
+        if (focused instanceof HTMLButtonElement && this.root.contains(focused)) focused.click();
+        else this.moveFocus(1);
+    }
+
+    public focusResetCancel(): void {
+        this.root.querySelector<HTMLButtonElement>('[data-meta-action="cancelReset"]')?.focus({ preventScroll: true });
+    }
+
+    public cycleResetFocus(direction: -1 | 1): void {
+        const buttons = [...this.root.querySelectorAll<HTMLButtonElement>(".meta-reset button")];
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        buttons[(index + direction + buttons.length) % buttons.length]?.focus({ preventScroll: true });
+    }
+
+    public destroy(): void {
+        document.body.classList.remove("meta-screen-active");
+        this.root.remove();
+    }
+
+    private variantMarkup(variant: AwakensVariantDefinition, state: MetaProfileControllerState): string {
+        const demon = state.profile.demons[defaultDemonId]!;
+        const purchased = demon.purchasedVariants.includes(variant.id);
+        const equipped = demon.loadout[variant.path] === variant.id;
+        const requirementMet = isVariantRequirementMet(state.profile, variant);
+        const requirement = variant.tier === 1 ? "Pierwsze Awakens tej ścieżki" : "Pierwsze Ascendant tej ścieżki";
+        const action = purchased
+            ? `<button type="button" data-equip-path="${variant.path}" data-equip-id="${variant.id}" ${equipped ? "disabled" : ""}>${equipped ? "WYPOSAŻONO" : "WYPOSAŻ"}</button>`
+            : `<button type="button" data-purchase-id="${variant.id}" ${!requirementMet || state.profile.ember.balance < variant.cost ? "disabled" : ""}>KUP · ${variant.cost}</button>`;
+        return `<section class="meta-variant ${equipped ? "is-equipped" : ""}">
+            <div><strong>${variant.name}</strong><span>Poziom ${variant.tier} · ${variant.mechanic}</span></div>
+            <small>Cena: ${variant.cost} Żaru · ${requirement}${requirementMet ? " ✓" : " · zablokowane"}${purchased ? " · KUPIONO" : ""}</small>${action}
+        </section>`;
+    }
+
+    private bindActions(): void {
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-purchase-id]")) {
+            button.addEventListener("click", () => this.actions.purchase(button.dataset.purchaseId as AwakensVariantId));
+        }
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-equip-id]")) {
+            button.addEventListener("click", () => this.actions.equip(
+                button.dataset.equipPath as UpgradePath,
+                button.dataset.equipId as AwakensVariantId,
+            ));
+        }
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-meta-action]")) {
+            const action = button.dataset.metaAction as "start" | "back" | "requestReset" | "cancelReset" | "confirmReset";
+            button.addEventListener("click", this.actions[action]);
+        }
+    }
+}

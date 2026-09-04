@@ -99,7 +99,7 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 
 ### M127 — Kuźnia i przygotowanie runu
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** udostępnić po pierwszym formalnym wyniku spójne miejsce do oglądania, kupowania i wybierania wariantów Awakens przed kolejnym runem.
 - **Kryteria akceptacji:**
   - dedykowana, DOM-owa `MetaScene` jest dostępna ze startu i wyniku po odblokowaniu Kuźni, a pierwszy run można rozpocząć bez dodatkowego obowiązkowego ekranu;

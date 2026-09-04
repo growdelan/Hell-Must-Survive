@@ -3,6 +3,14 @@ import { MetaProfileStorage } from "./MetaProfileStorage";
 import type { RunMetaSelection } from "./RunMetaConfig";
 import type { RunResult } from "../run/RunSession";
 import { settleRun, type RunSettlementOutcome } from "./Settlement";
+import {
+    equipAwakensVariant,
+    purchaseAwakensVariant,
+    type VariantEquipStatus,
+    type VariantPurchaseStatus,
+} from "./VariantCatalog";
+import type { UpgradePath } from "../progression/Upgrades";
+import type { AwakensVariantId } from "./MetaIdentifiers";
 
 export interface MetaProfileControllerState {
     readonly profile: MetaProfileV1;
@@ -54,6 +62,18 @@ export class MetaProfileController {
             });
         }
         return Object.freeze({ status: "settled", receipt: settlement.receipt });
+    }
+
+    public purchaseVariant(id: AwakensVariantId): VariantPurchaseStatus | "save-failed" {
+        const result = purchaseAwakensVariant(this.state.profile, id);
+        if (result.status !== "purchased") return result.status;
+        return this.replaceProfile(result.profile) ? "purchased" : "save-failed";
+    }
+
+    public equipVariant(path: UpgradePath, id: AwakensVariantId): VariantEquipStatus | "save-failed" {
+        const result = equipAwakensVariant(this.state.profile, path, id);
+        if (result.status !== "equipped") return result.status;
+        return this.replaceProfile(result.profile) ? "equipped" : "save-failed";
     }
 
     public reset(): boolean {

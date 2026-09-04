@@ -110,6 +110,32 @@ describe("magazyn profilu meta", () => {
         expect(controller.getState().profile.ember.balance).toBe(0);
         expect(controller.getState().profile.recentSettlementIds).not.toContain("failed-settlement");
     });
+
+    it("błąd zapisu zakupu nie pobiera Żaru ani nie przyznaje wariantu", () => {
+        const memory = new MemoryStorage();
+        const controller = new MetaProfileController(new MetaProfileStorage(memory));
+        const initial = controller.getState().profile;
+        const eligible = {
+            ...initial,
+            ember: { balance: 180, totalEarned: 180, totalSpent: 0 },
+            demons: {
+                ...initial.demons,
+                leviathan: {
+                    ...initial.demons.leviathan!,
+                    paths: {
+                        ...initial.demons.leviathan!.paths,
+                        gluttony: { awakened: true, ascendant: false },
+                    },
+                },
+            },
+        };
+        expect(controller.replaceProfile(eligible)).toBe(true);
+        memory.throwOn = "set";
+
+        expect(controller.purchaseVariant("second-heart")).toBe("save-failed");
+        expect(controller.getState().profile.ember).toEqual({ balance: 180, totalEarned: 180, totalSpent: 0 });
+        expect(controller.getState().profile.demons.leviathan?.purchasedVariants).not.toContain("second-heart");
+    });
 });
 
 function createFormalResult(settlementId: string): RunResult {

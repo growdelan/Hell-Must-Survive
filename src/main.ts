@@ -6,6 +6,7 @@ import { HudScene } from "./scenes/HudScene";
 import { ResultScene } from "./scenes/ResultScene";
 import { RunScene } from "./scenes/RunScene";
 import { StartScene } from "./scenes/StartScene";
+import { MetaScene } from "./scenes/MetaScene";
 import { ProceduralAudioController } from "./audio/ProceduralAudio";
 import { MusicController, mountAudioControls } from "./audio/MusicController";
 import { gameEvents, registryKeys } from "./gameEvents";
@@ -43,7 +44,7 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
     callbacks: {
         preBoot: (game) => game.registry.set(registryKeys.metaProfileController, metaProfileController),
     },
-    scene: [BootScene, StartScene, RunScene, HudScene, ResultScene],
+    scene: [BootScene, StartScene, MetaScene, RunScene, HudScene, ResultScene],
 };
 
 const game = new Phaser.Game(gameConfig);
