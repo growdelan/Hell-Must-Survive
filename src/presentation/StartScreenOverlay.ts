@@ -3,7 +3,8 @@ import { aboutGameParagraphs, howToPlaySlides } from "./StartScreenContent";
 import { startScreenActions, type StartScreenAction, type StartScreenState } from "./StartScreenPolicy";
 
 const actionLabels: Record<StartScreenAction, string> = {
-    start: "START",
+    start: "GRAJ",
+    forge: "KUŹNIA",
     "how-to": "JAK GRAĆ",
     about: "O GRZE",
     credits: "TWÓRCY",
@@ -159,7 +160,8 @@ export class StartScreenOverlay {
         this.previousButton.disabled = state.view !== "how-to" || state.helpSlide === 0;
         this.nextButton.disabled = state.view !== "how-to" || state.helpSlide === howToPlaySlides.length - 1;
         for (const [action, button] of this.actionButtons) {
-            button.disabled = !mainActive;
+            button.hidden = action === "forge" && !state.forgeAvailable;
+            button.disabled = !mainActive || (action === "forge" && !state.forgeAvailable);
             button.classList.toggle("is-selected", mainActive && state.selectedAction === action);
         }
         if (state.view !== "main" && state.view !== "exiting") this.panelTitle.textContent = actionLabels[state.view];

@@ -1,5 +1,7 @@
 import Phaser from "phaser";
-import { gameEvents } from "../gameEvents";
+import { gameEvents, registryKeys } from "../gameEvents";
+import type { MetaProfileController } from "../meta/MetaProfileController";
+import { shouldOpenMetaSmoke } from "../playtest/MetaSmoke";
 
 import { shouldPauseForPortrait, type MobileDeviceSignals } from "../playtest/MobileOrientation";
 import { StartScreenOverlay } from "../presentation/StartScreenOverlay";
@@ -11,6 +13,7 @@ import {
     openStartScreenPanel,
     reconcileStartScreenOrientation,
     requestRunStart,
+    resolvePrimaryStartAction,
     resolveStartScreenGamepadEdges,
     selectStartScreenAction,
     type StartScreenAction,
@@ -39,7 +42,14 @@ export class StartScene extends Phaser.Scene {
     }
 
     public create(): void {
-        this.state = createStartScreenState();
+        const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        if (shouldOpenMetaSmoke(import.meta.env.DEV, window.location.search)) {
+            this.scene.start("MetaScene", { returnTo: "start" });
+            return;
+        }
+        this.state = createStartScreenState(
+            metaProfileController.getState().profile.completedChallenges.includes("first-formal-result"),
+        );
         this.gamepadState = undefined;
         this.cameras.main.setBackgroundColor("#07070a");
         const gameElement = document.getElementById("game");
@@ -137,7 +147,8 @@ export class StartScene extends Phaser.Scene {
         }
         // Odtwarzanie musi ruszyć w obsłudze START, zanim Phaser odroczy zmianę sceny.
         this.game.events.emit(gameEvents.runStartConfirmed);
-        this.scene.start("RunScene");
+        const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        this.scene.start("RunScene", { metaSelection: metaProfileController.getRunSelection() });
         this.scene.launch("HudScene");
     }
 
@@ -146,7 +157,9 @@ export class StartScene extends Phaser.Scene {
     }
 
     private readonly handleAction = (action: StartScreenAction): void => {
-        if (action === "start") this.startRun();
+        if (action === "start" && resolvePrimaryStartAction(this.state.forgeAvailable) === "run") this.startRun();
+        else if (action === "start") this.scene.start("MetaScene", { returnTo: "start" });
+        else if (action === "forge") this.scene.start("MetaScene", { returnTo: "start" });
         else this.openPanel(action);
     };
     private readonly handleReturn = (): void => this.closePanel();

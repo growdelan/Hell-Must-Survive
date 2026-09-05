@@ -1,5 +1,6 @@
 import type { RunResult } from "../run/RunSession";
 import { getGateUpgradeDefinition, type GateUpgradeId } from "../progression/GateUpgrades";
+import { createPactRunProfile } from "../meta/PactRules";
 
 export interface RunResultTip {
     readonly id: "victory-replay" | "protect-gate" | "protect-leviathan";
@@ -21,7 +22,11 @@ export const runResultLayout = Object.freeze({
     mainColumnX: 350,
     columnWidth: 520,
     gateMaximumCharactersPerLine: 58,
-    tipY: 485,
+    settlementY: 486,
+    settlementFontSize: 14,
+    settlementLineSpacing: 2,
+    settlementAvailableHeight: 62,
+    tipY: 548,
 });
 
 export function formatRunTime(milliseconds: number): string {
@@ -43,6 +48,7 @@ export function getRunResultLines(result: RunResult): readonly string[] {
             "abyssal-dominion": "Abyssal Dominion",
             "infernal-brood": "Infernal Brood",
         } as const)[result.corruption.specialization];
+    const pactLine = result.metaConfig === undefined ? [] : [formatPactResult(result.metaConfig.pactRanks)];
     return [
         `Czas: ${formatRunTime(result.activeTimeMs)}   •   Seed: ${result.seed}`,
         `Build: poziom ${result.build.level}   •   Ascendant: ${path}`,
@@ -50,10 +56,35 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         `Pokonani: ${result.stats.enemiesDefeated}   •   Pożarci: ${result.stats.devouredEnemies}`,
         `Corruption: ${formatCoverage(result.corruption.finalCoverage)}   •   Maksimum: ${formatCoverage(result.corruption.maximumCoverage)}`,
         `Etap: ${formatCorruptionStage(result.corruption.highestStage)}   •   Specjalizacja: ${specialization}`,
+        ...pactLine,
         formatSouls(result.souls),
         `HP Lewiatana: ${Math.ceil(result.hp.leviathan.current)}/${result.hp.leviathan.max}`,
         `HP Wrót: ${Math.ceil(result.hp.gate.current)}/${result.hp.gate.max}`,
     ].flatMap((line) => wrapResultLine(line, maximumCharactersPerLine));
+}
+
+function formatPactResult(ranks: NonNullable<RunResult["metaConfig"]>["pactRanks"]): string {
+    const profile = createPactRunProfile(ranks);
+    return `Pakty: Bastion ${ranks["broken-bastion"]} · Blood Price ${ranks["blood-price"]} · Champion ${ranks["unbroken-champion"]}   •   Potępienie: ${profile.condemnation}`;
+}
+
+export function getSettlementLines(result: RunResult): readonly string[] {
+    const settlement = result.settlement;
+    if (settlement === undefined) return [];
+    if (settlement.status === "ineligible") return ["Żar: run deweloperski — brak trwałej nagrody"];
+    if (settlement.status === "save-failed") return ["Żar: zapis nieudany — saldo bez zmian"];
+    if (settlement.status === "duplicate") {
+        return [`Żar: wynik już rozliczony   •   Saldo: ${settlement.receipt.balance}`];
+    }
+    const receipt = settlement.receipt;
+    const firstTimeTotal = receipt.firstTimeBonuses.reduce((sum, bonus) => sum + bonus.amount, 0);
+    return [
+        `Żar: baza ${receipt.baseEmber}   •   Pakty +${receipt.pactBonus}   •   Bonusy jednorazowe +${firstTimeTotal}`,
+        `Wypłata: +${receipt.totalAward}   •   Saldo: ${receipt.balance}`,
+        ...(receipt.newUnlocks.length === 0
+            ? []
+            : [`Nowe odblokowania: ${receipt.newUnlocks.length} — sprawdź Kuźnię`]),
+    ];
 }
 
 export function getGateRunResultLines(result: RunResult): readonly string[] {

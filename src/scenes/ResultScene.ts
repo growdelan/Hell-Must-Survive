@@ -1,15 +1,17 @@
 import Phaser from "phaser";
 
 import { registryKeys } from "../gameEvents";
-import type { LossReason, RunResult } from "../run/RunSession";
+import { attachRunSettlement, type LossReason, type RunResult } from "../run/RunSession";
 import {
     getGateRunResultLines,
     getRunResultLines,
     getRunResultTip,
+    getSettlementLines,
     runResultLayout,
 } from "../presentation/RunResultPresentation";
 import { getGateResultBackgroundTextureKey } from "../presentation/GatePresentation";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
+import type { MetaProfileController } from "../meta/MetaProfileController";
 
 const lossLabels: Record<LossReason, string> = {
     "leviathan-destroyed": "LEWIATAN ZOSTAŁ POKONANY",
@@ -21,6 +23,8 @@ export class ResultScene extends Phaser.Scene {
     private result!: RunResult;
     private gamepadConfirmWasDown = false;
     private gamepadReplayWasDown = false;
+    private gamepadForgeWasDown = false;
+    private forgeAvailable = false;
     private resultObjects: Phaser.GameObjects.GameObject[] = [];
     private exiting = false;
 
@@ -33,6 +37,15 @@ export class ResultScene extends Phaser.Scene {
     }
 
     public create(): void {
+        const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        if (this.result.settlement === undefined) {
+            this.result = attachRunSettlement(this.result, metaProfileController.settle(this.result));
+        }
+        this.forgeAvailable = metaProfileController.getState().profile.completedChallenges
+            .includes("first-formal-result");
+        this.gamepadConfirmWasDown = false;
+        this.gamepadReplayWasDown = false;
+        this.gamepadForgeWasDown = false;
         this.exiting = false;
         this.resultObjects = [];
         this.cameras.main.setBackgroundColor("#10090e");
@@ -86,6 +99,24 @@ export class ResultScene extends Phaser.Scene {
             ).setOrigin(0.5);
             this.resultObjects.push(gateDetails);
         }
+        const settlementLines = getSettlementLines(this.result);
+        if (settlementLines.length > 0) {
+            const settlementDetails = this.add.text(
+                640,
+                runResultLayout.settlementY,
+                settlementLines.join("\n"),
+                {
+                    align: "center",
+                    color: "#f3c77d",
+                    fontFamily: "system-ui, sans-serif",
+                    fontSize: `${runResultLayout.settlementFontSize}px`,
+                    fontStyle: "bold",
+                    lineSpacing: runResultLayout.settlementLineSpacing,
+                    wordWrap: { width: 1080 },
+                },
+            ).setOrigin(0.5);
+            this.resultObjects.push(settlementDetails);
+        }
         const tip = this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
             align: "center",
             color: "#f0b95d",
@@ -96,19 +127,22 @@ export class ResultScene extends Phaser.Scene {
         }).setOrigin(0.5);
         this.resultObjects.push(tip);
 
-        const freshButton = this.add.rectangle(450, 600, 330, 76, 0x9f2f37, 1)
+        const freshX = this.forgeAvailable ? 250 : 450;
+        const replayX = this.forgeAvailable ? 640 : 830;
+        const buttonWidth = this.forgeAvailable ? 300 : 330;
+        const freshButton = this.add.rectangle(freshX, 600, buttonWidth, 76, 0x9f2f37, 1)
             .setStrokeStyle(3, 0xf0b95d)
             .setInteractive({ useHandCursor: true });
-        const freshLabel = this.add.text(450, 600, "NOWY RUN", {
+        const freshLabel = this.add.text(freshX, 600, "NOWY RUN", {
             color: "#ffffff",
             fontFamily: "system-ui, sans-serif",
             fontSize: "26px",
             fontStyle: "bold",
         }).setOrigin(0.5);
-        const replayButton = this.add.rectangle(830, 600, 330, 76, 0x4b294d, 1)
+        const replayButton = this.add.rectangle(replayX, 600, buttonWidth, 76, 0x4b294d, 1)
             .setStrokeStyle(3, 0xf0b95d)
             .setInteractive({ useHandCursor: true });
-        const replayLabel = this.add.text(830, 600, "POWTÓRZ TEN SEED", {
+        const replayLabel = this.add.text(replayX, 600, "POWTÓRZ TEN SEED", {
             color: "#ffffff",
             fontFamily: "system-ui, sans-serif",
             fontSize: "22px",
@@ -121,6 +155,20 @@ export class ResultScene extends Phaser.Scene {
         this.input.keyboard?.once("keydown-SPACE", this.startFreshRun, this);
         this.input.keyboard?.once("keydown-R", this.replayRun, this);
         this.resultObjects.push(freshButton, freshLabel, replayButton, replayLabel);
+        if (this.forgeAvailable) {
+            const forgeButton = this.add.rectangle(1030, 600, 300, 76, 0x63302b, 1)
+                .setStrokeStyle(3, 0xf0b95d)
+                .setInteractive({ useHandCursor: true });
+            const forgeLabel = this.add.text(1030, 600, "KUŹNIA", {
+                color: "#ffffff",
+                fontFamily: "system-ui, sans-serif",
+                fontSize: "24px",
+                fontStyle: "bold",
+            }).setOrigin(0.5);
+            forgeButton.on(Phaser.Input.Events.POINTER_DOWN, this.openForge, this);
+            this.input.keyboard?.once("keydown-F", this.openForge, this);
+            this.resultObjects.push(forgeButton, forgeLabel);
+        }
         this.resultObjects.forEach((object, index) => {
             const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
                 & Phaser.GameObjects.Components.Alpha;
@@ -149,6 +197,9 @@ export class ResultScene extends Phaser.Scene {
         }
         this.gamepadConfirmWasDown = confirmDown;
         this.gamepadReplayWasDown = replayDown;
+        const forgeDown = gamepad?.Y ?? false;
+        if (this.forgeAvailable && forgeDown && !this.gamepadForgeWasDown) this.openForge();
+        this.gamepadForgeWasDown = forgeDown;
     }
 
     private startFreshRun(): void {
@@ -157,6 +208,12 @@ export class ResultScene extends Phaser.Scene {
 
     private replayRun(): void {
         this.startRun("replay");
+    }
+
+    private openForge(): void {
+        if (this.exiting || !this.forgeAvailable) return;
+        this.exiting = true;
+        this.scene.start("MetaScene", { returnTo: "result", result: this.result });
     }
 
     private startRun(action: RunRestartAction): void {
@@ -185,7 +242,13 @@ export class ResultScene extends Phaser.Scene {
         this.registry.remove(registryKeys.runSnapshot);
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);
-        this.scene.start("RunScene", getRunStartData(action, this.result.seed));
+        const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
+        this.scene.start("RunScene", getRunStartData(
+            action,
+            this.result.seed,
+            metaProfileController.getRunSelection(),
+            this.result.metaConfig,
+        ));
         this.scene.launch("HudScene");
     }
 

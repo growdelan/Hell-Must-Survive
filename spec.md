@@ -2,10 +2,12 @@
 
 ## Cel
 
-- M121 (`done`) zastąpił wybrane nieruchome lub skalowane efekty Wrót, Corruption i Gabriela rzeczywistym ruchem kształtu i materiału bez zmian mechaniki. Użytkownik potwierdził smoke i odbiór 2026-09-03; zakres stanowi wydanie poprawkowe `v0.8.5` ponad opublikowanym `v0.8.4`.
+- PRD 010 (`implemented`) dodaje poziomą meta-progresję Lewiatana ponad opublikowanym `v0.8.5`: lokalny profil, Żar, sześć wariantów pierwszego Awakens, trzy dobrowolne Pakty oraz fundament wielu Kręgów bez wzmacniania bazowego runu. Kontrolowaną kwalifikację M130 i granice dowodów opisuje [`docs/spec/prd-010-m130-qualification.md`](docs/spec/prd-010-m130-qualification.md).
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie wewnętrzny build jednego kompletnego, około 15-minutowego runu, poprzedzonego klimatyczną planszą startową z krótkim poradnikiem i opisem gry, z pełną oprawą animacji/VFX/audio i lokalną diagnostyką rzeczywistych playtestów.
-- Poza zakresem: meta-progresja, inne demony, wiele map, czwarta główna ścieżka Corruption, `Crusade Adaptation`, publiczne demo, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy, zewnętrzny backend, panel wykresów oraz automatyczne strojenie wartości na podstawie pojedynczego runu.
+- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie, około 15-minutowy run z trwałą pętlą `run → Żar → odblokowanie → konfiguracja → kolejny run`, która zwiększa regrywalność przez odblokowywane wzmocnienia Awakens i dobrowolną trudność.
+- Poza zakresem: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, alternatywne Ascendant, stałe buffy, konta i cloud sync, czwarta główna ścieżka Corruption, `Crusade Adaptation`, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy oraz zewnętrzny backend.
+
+- M134 (decyzja użytkownika 2026-09-05): profilowe aury zastępują noszone na głowie Korony Zdobywcy (Kość/Ametyst/Żar). Zachowane identyfikatory i progi odblokowań; bez wpływu na mechanikę. Kontrakt: [mistrzostwo i kosmetyka](docs/spec/prd-010-meta-progression.md#mistrzostwo-i-kosmetyka).
 
 ## Zakres funkcjonalny
 
@@ -54,8 +56,24 @@
 - Gate Fortifications używa osobnej puli dziewięciu ulepszeń, czterech ofert i rang I–III; draft nie zużywa Souls ani miejsca zwykłego level-upu i nie ma rerolla, skipu ani Rank IV.
 - Gate Draft #1 zawiera trzy nowe karty, a drafty #2–#4 gwarantują legalną aktualizację posiadanej karty oraz nową kartę, dopóki odpowiedni kandydaci istnieją; karta Rank III jest wykluczona.
 - Gate Draft korzysta z niezależnego strumienia `gate` wyprowadzonego z root seeda, dzięki czemu replay odtwarza oferty bez przesuwania RNG zwykłych kart i krucjaty.
-- MVP nie zawiera rerolli, banish, skip, aktywnych zdolności ani meta-waluty.
+- Bazowa oferta nie zawiera rerolli, banish ani skip; meta-progresja nie dodaje niczego do losowej puli kart.
 - Szczegółowy katalog kart, ról przeciwników i faz znajduje się w kanonicznym GDD.
+
+### Meta-progresja Lewiatana PRD 010
+
+- M133: zaakceptowane ulepszenia zastępują sidegrade'y. Warianty za 180/500 dają trwały bonus od pierwszego Awakens do końca runu, również po Ascendant; bazowy run bez zakupów bez zmian. Drugie Serce / Wieczny Głód wzmacniają HP i Devour, Pancerz Otchłani / Władca Głębin dają redukcję obrażeń i dodatkowe macki, Rozkwit Miotu / Piekielny Rój wzmacniają armię. Dokładne wartości i zasady puli opisuje [kontrakt M133](docs/spec/prd-010-meta-progression.md#ulepszenia-m133). Ceny, identyfikatory zakupów i salda zachowane. Dawny budżet M130 jest diagnostyką; `variantBalanceQualified: false` do playtestów.
+
+- M132: bazowy Żar za porażkę wynosi 0 przed 3:00, 5 od 3:00, 10 od 7:00 i 20 po dotarciu do Gabriela; zwycięstwo daje 100. Bonusy pierwszego wyniku/Awakens/Ascendant/zwycięstwa to 5/10/15/20. Pakty zachowują +8% bazy za rangę; ceny 180/500 i istniejące profile pozostają bez zmian. Cel to dłuższy grind premiujący zwycięstwa; dawne cele 2–3 runy / 6 h są historyczne, a nowe tempo wymaga playtestu.
+
+- M131: Kuźnia korzysta z tła Wrót menu, istniejącego portretu Lewiatana i ilustracji kart. Działy Przebudzenia/Pakty/Mistrzostwo rozdzielają zadania; Przebudzenia pokazują trzy warianty jednej wybranej ścieżki. Podsumowanie wyposażenia i Potępienia pozostaje widoczne. Zakupy i zmiana wyposażenia są osobnymi akcjami; ceny i mechaniki pozostają bez zmian. M134 zastępuje panel aury Koroną Zdobywcy: animowany portret idle, podgląd trzech odmian i porównanie bez zmiany wyposażenia; reset postępu ma osobny wyróżniony panel oraz zachowuje potwierdzenie.
+
+- Pierwszy run świeżego profilu zachowuje `Infernal Rebirth`, Potępienie 0 i cały balans `v0.8.5`.
+- Formalne zwycięstwo albo porażka rozlicza Żar dokładnie raz; incomplete, odświeżenie i narzędzia deweloperskie nie wypłacają trwałej nagrody.
+- Kuźnia odblokowuje się po pierwszym formalnym wyniku. Sześć jawnych wariantów pierwszego Awakens wymaga osiągnięcia ścieżki i trwałego zakupu; zakup nie wyposaża wariantu automatycznie.
+- Tylko pierwsza ścieżka osiągająca Awakens uruchamia wybrany efekt mechaniczny. Kolejne Awakens pozostają wizualne, a Ascendant nie zmieniają zachowania.
+- Pierwsze zwycięstwo odblokowuje rangę I Paktów `Broken Bastion`, `Blood Price` i `Unbroken Champion` oraz prawo przyszłego Drugiego Kręgu. Potępienie jest sumą rang `0–9`.
+- Żar i Pakty są globalne dla przyszłych demonów; warianty, loadout i mistrzostwo są przypisane do demona, a rekordy Potępienia do demona i Kręgu.
+- Pełny kontrakt profilu, ekonomii, wariantów, Paktów, replayu i walidacji: [`docs/spec/prd-010-meta-progression.md`](docs/spec/prd-010-meta-progression.md).
 
 ### Reguły balansu PRD 005
 
@@ -118,54 +136,20 @@
 - W rozpoznanym mobile portrait próba startu pokazuje komunikat obrotu bez zapamiętania intencji; po landscape gracz musi ponownie użyć `START`.
 - Pełny kontrakt przepływu, layoutów, wejścia, audio, HUD-u i walidacji określa [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md).
 
-### Zaakceptowane poprawki po playtestach M112–M116
+### Wydania v0.8.1–v0.8.5 — ukończone poprawki i oprawa
 
-Zakres ustalono po wydaniu `v0.8.0`, bez nowego PRD; status implementacji i walidacji określa `ROADMAP.md`. M112 zamknięto decyzją użytkownika po nieodtworzeniu zgłoszenia, bez zmiany zachowania. M113–M114 są ukończone i zaakceptowane po ręcznym smoke, M115 zamknięto decyzją użytkownika po wycofaniu wskaźnika, a M116 ukończono po poprawkach review i potwierdzeniu końcowego smoke przez użytkownika. Wydanie poprawkowe `v0.8.1` obejmuje tę paczkę; produkcja automatycznie śledzi `main`.
-
-- M112: nowy run oraz replay zachowują sprawny ruch bez odświeżenia strony po każdym rodzaju zakończenia; pozostają bezpośrednim przejściem do gry, z dotychczasowymi zasadami seedów i globalnego audio.
-- M113: ilustracja Wrót zachowuje `300×300`; statyczny prostokątny korpus głównej bryły ma `246×228` i środek przesunięty o 12 jednostek w dół względem ilustracji. `GateGeometry` jest wspólnym źródłem kolizji, punktów napastników i odległości efektów, niezależnie od HP. M119 wydziela jedynie obrys kolizji i wspomagania ruchu gracza; pełny kontrakt dla mobków i efektów pozostaje bez zmian. Granica ataku wręcz we Wrota wynosi promień korpusu przeciwnika + 4 jednostki; dystans do Lewiatana i ataki dystansowe pozostają bez zmian. Napastnik z punktem po drugiej stronie Wrót obchodzi obrys podczas kontaktu, zachowując limit i osiem miejsc ataku.
-- M114: wspólny resolver wejścia kieruje Lewiatana stycznie do obrysu powiększonego o promień jego korpusu (42 jednostki). Składowa aktualnego wejścia wzdłuż ściany wyznacza kierunek ślizgu; nie ma sztywnego przypisania przekątnych do obrotu wokół Wrót. Przy ruchu prostopadle w ścianę wybierany jest aktualnie bliższy narożnik: np. samo „góra” od dołu po prawej prowadzi w prawo i dalej w górę. Zapamiętana strona rozstrzyga tylko niemal równą odległość (tolerancja 2 jednostek wokół środka ściany), a nie wymusza dalszej drogi ani ruchu przeciw wskazanej składowej stycznej. Pamięć strony ma 8 jednostek tolerancji ponad próg rozpoczęcia omijania. Wspomaganie nie zwiększa prędkości, działa jednakowo dla klawiatury, joysticka i gamepada oraz kończy się po puszczeniu sterowania albo odsunięciu od przeszkody; nie jest nawigacją po mapie. Ta polityka wyboru kierunku dotyczy gracza.
-- M115: użytkownik zrezygnował ze stałego okręgu zasięgu autoataku 2026-09-02; implementacja została całkowicie wycofana. Gra nie pokazuje wskaźnika zasięgu. Opcjonalny przełącznik w ustawieniach, domyślnie wyłączony, pozostaje pomysłem na przyszłość wymagającym osobnego ustalenia zakresu.
-- M116: Gate Draft używa dziewięciu ilustracji `112×112`, oryginalnego tła Wrót z menu startowego, ramek CSS i runy SVG na siatce pikselowej. Wyłącznie grafiki stosują `image-rendering: pixelated`; tekst pozostaje DOM, a efekty wyboru nie skalują liter. Treści, wartości, układ kart, safe area i obsługa wejścia pozostają bez zmian. Ukryty canvas podczas modala nie może poszerzać viewportu po obrocie urządzenia. Decyzją użytkownika z 2026-09-02 Gate Draft i menu współdzielą oryginalny `gate_draft_background.webp`, ładowany raz przed uruchomieniem menu. Tło korzysta ze zwykłego skalowania; pikselowe skalowanie obejmuje ikony i runę. Nieużywana rasterowa ramka nie jest ładowana. Zasoby i prompty: [`docs/spec/m116-gate-draft-art.md`](docs/spec/m116-gate-draft-art.md).
-- Zakres nie dodaje zależności, nie zmienia silnika i nie obejmuje ogólnego rebalansu. Commit, push i publikacja wymagają osobnego polecenia.
-
-### Animacja Hellfire Moat — M117
-
-Na prośbę użytkownika z 2026-09-02 pulsujący raster `hellfire_moat` został zastąpiony stale płonącą fosą wokół Wrót: lokalnie animowane płomienie o różnych fazach, rozżarzone podłoże, ograniczone iskry i przezroczyste tło. Fosa zachowuje geometrię i mechanikę aktualnych rang oraz Ascended, a animacja korzysta z czasu aktywnego runu. Kierunek techniczny to współdzielony sprite sheet ognia i ograniczona liczba segmentów w Phaser 3, bez nowych zależności. Plan nie zmienia bazowej ilustracji Wrót, Gate Draftu, audio ani innych fortyfikacji. Szczegółowy kontrakt i odbiór w ruchu: [`docs/spec/m117-hellfire-moat-animation.md`](docs/spec/m117-hellfire-moat-animation.md). M117 jest `done`: review w bieżącym zadaniu bez subagenta zakończono bez uwag, użytkownik potwierdził smoke i zamknięcie 2026-09-02. Zmianę obejmuje wydanie `v0.8.2`.
-
-### Zakładki „Jak grać” i „O grze” — M118
-
-- Na polecenie użytkownika z 2026-09-02 plansza startowa została rozszerzona o dwie pozycje `JAK GRAĆ` i `O GRZE`, umieszczone pionowo pod `START`, a nad `TWÓRCY`. Kolejność od góry we wszystkich układach: `START` → `JAK GRAĆ` → `O GRZE` → `TWÓRCY`.
-- „Jak grać” obejmuje dokładnie cztery ręcznie przesuwane slajdy z licznikiem `1/4`–`4/4`: cele przeciwników i obrona, rozwój umiejętności dzięki duszom, Corruption oraz rozwój Wrót. Opis priorytetów uwzględnia warunkową zmianę celu Pokutników i Łuczników.
-- „O grze” opisuje survivors-like o Lewiatanie broniącym Wrót Piekła przed inwazją ludzkości. Oba panele pozostają dostępne także w portrait i blokują start do czasu powrotu do menu.
-- Treść, nawigację i granice przyrostu określa [kontrakt M118](docs/spec/m118-start-screen-info.md). Jest to rozszerzenie kontraktu PRD 009 w zakresie wydania `v0.8.3`; walidację, review i akceptację użytkownika odnotowano w `STATUS.md`.
-
-### Przejście Lewiatana za Wrotami — M119 (`done`)
-
-- Źródłem zakresu jest zgłoszenie użytkownika ze screenem z 2026-09-03, bez nowego PRD. Żółty prostokąt przy podstawie Wrót wyznacza interpretowany obszar nieprzechodni tylko dla gracza; ponad nim Lewiatan może przejść za górną częścią ilustracji w obie strony.
-- Osobny collider i wspomaganie ruchu M114 korzystają z jednej niskiej podstawy `246×80`, offset Y `+86`, przy zachowaniu szerokości `246` i dolnej krawędzi `Y +126` względem środka Wrót. Użytkownik zaakceptował te wymiary względem screena 2026-09-03. Promień korpusu Lewiatana pozostaje `42`; zaznaczenie opisuje przeszkodę, nie linię środka postaci.
-- `gateBodyContract` i `getGateBounds` nadal oznaczają pełne `246×228`, offset Y `+12`, dla mobków, punktów ataku, dystansów efektów i fortyfikacji. Nie zmieniają się AI, zasięgi ani hitboxy jednostek.
-- Wrota zasłaniają nakładające się fragmenty sprite'a i warstw ciała Lewiatana przechodzącego za nimi; od przodu postać pozostaje nad Wrotami. Rozwiązanie jest lokalne dla pary gracz–Wrota, bez globalnego sortowania świata po Y, nowych assetów i zmiany reguł trafień. Uszkodzenie, leczenie oraz restart nie zmieniają geometrii.
-- Pełne kryteria, ryzyka i wykonana walidacja: [kontrakt M119](docs/spec/m119-leviathan-behind-gate.md). Przyrost wchodzi do zakresu `v0.8.4`.
-
-### Efektowna animacja Infernal Spines — M120 (`done`)
-
-- Zgłoszenie użytkownika z 2026-09-03 zastępuje obecne skalowanie dwóch rastrów na celu klatkowym wysunięciem organicznego, rozżarzonego kolca z Lewiatana, wyraźnym trafieniem i schowaniem/rozpadem. Atak jest czytelny już na R1; rangi pokazują do 1/2/3 kolców zgodnie z faktycznymi trafieniami.
-- Oprawa zachowuje obecną mechanikę, moment obrażeń i miks audio. Efekt działa w normalnym trybie rasterowym; sam proceduralny fallback ani pokaz oddzielnego błysku nie stanowią odbioru. Kryteria, nagrania przed/po, granice i mapa plików: [kontrakt M120](docs/spec/m120-infernal-spines-animation.md).
-- Wdrożono osobny arkusz `1536×1024` z 12 klatkami `512×256`: osiem klatek wysunięcia/rozpadu (20 FPS, około 400 ms) oraz cztery trafienia (16 FPS). Osobna pula 12 par chroni kolce przed efektami pomiotu. Pozycje trafień są zapamiętywane przed rozliczeniem obrażeń. Implementacja przeszła testy i smoke; osobno wywołane review w bieżącym zadaniu bez subagenta nie wykazało problemów. Użytkownik zaakceptował wygląd i zamknięcie 2026-09-03.
-
-### Animacje Wrót, Corruption i ataków Gabriela — M121 (`done`)
-
-- Źródłem jest rozmowa z 2026-09-03, bez nowego PRD. Plan na `codex/poprawki-animacji` obejmuje paszczę Maw Beneath the Gate, ogień/kolce Infernal Brood z Corruption, eksplozje Flames of Retaliation i Infernal Artillery, szczelinę/przyciągnięcie Abyssal Dominion oraz cztery ataki Gabriela (`charge`, `wide-strike`, `aura`, `beam`).
-- Docelowo zmieniają się kształt i materiał efektu: paszcza gryzie, kolce wyrastają z ziemi, płomienie i wnętrze szczeliny pracują, a promień/cięcie bossa zachowują źródło i kierunek. Punktem odniesienia są M117/M120 i Gluttony/Abyss; samo skalowanie całego obrazu nie stanowi odbioru. Wdrożono sześć osobnych arkuszy oraz animacje A–E w runie i showcase; użytkownik zaakceptował wygląd po końcowym smoke.
-- Mechanika, RNG, momenty trafień, pule wpływające na przyjęcie zdarzeń, geometria i audio pozostają zgodne z bazą. Zmiany dotyczą produkcyjnej prezentacji oraz tych samych ścieżek w showcase; pauza i cleanup obejmują pełny cykl VFX. M117/M120 i pozostałe efekty pomiotu pozostają poza zakresem.
-- [Kontrakt M121](docs/spec/m121-animation-polish.md) zawiera pięć wymaganych punktów odbioru, kolejność, mapę plików, granice, ryzyka oraz nagrania i smoke potrzebne do oceny. Odbiór użytkownika objął animacje w zwykłym tempie na desktopie i mobile landscape; cały zakres, walidacja i review zostały zakończone.
+- M112–M117 zamknęły poprawki restartu, geometrię i omijanie Wrót, wycofany wskaźnik zasięgu, oprawę Gate Draft oraz animację Hellfire Moat. Historia wykonawcza: [`docs/archive/roadmap/v0.8.1-v0.8.2-milestones-112-117.md`](docs/archive/roadmap/v0.8.1-v0.8.2-milestones-112-117.md); aktualny kontrakt oprawy M116: [`docs/spec/m116-gate-draft-art.md`](docs/spec/m116-gate-draft-art.md), M117: [`docs/spec/m117-hellfire-moat-animation.md`](docs/spec/m117-hellfire-moat-animation.md).
+- M118 dodał zakładki `JAK GRAĆ` i `O GRZE`; kontrakt: [`docs/spec/m118-start-screen-info.md`](docs/spec/m118-start-screen-info.md), historia: [`docs/archive/roadmap/v0.8.3-milestone-118.md`](docs/archive/roadmap/v0.8.3-milestone-118.md).
+- M119 zachowuje pełny obrys Wrót dla mobków i fortyfikacji, a dla Lewiatana używa podstawy `246×80`, offset Y `+86`, wraz z lokalnym zasłanianiem postaci. M120 dostarcza klatkowe Infernal Spines z osobną pulą, a M121 animacje Wrót, Corruption i ataków Gabriela bez zmian mechaniki. Kontrakty: [`M119`](docs/spec/m119-leviathan-behind-gate.md), [`M120`](docs/spec/m120-infernal-spines-animation.md), [`M121`](docs/spec/m121-animation-polish.md).
+- Szczegóły wykonania, walidacji i publikacji `v0.8.4–v0.8.5`: [`docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md`](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
 
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
-- `StartScene` zarządza responsywną warstwą DOM i świadomym wejściem do gry; `RunSession` jest autorytatywnym, niezależnym od Phasera modelem utworzonym dopiero dla runu, `RunScene` zarządza światem i adapterami, `HudScene` prezentuje snapshot oraz modale, a `ResultScene` pokazuje niezmienny wynik.
+- `StartScene` zarządza responsywną warstwą DOM i świadomym wejściem do gry; `MetaScene` oddziela Kuźnię i przygotowanie od menu startowego. `RunSession` pozostaje autorytatywnym, niezależnym od Phasera modelem, `RunScene` zarządza światem i adapterami, `HudScene` prezentuje snapshot oraz modale, a `ResultScene` pokazuje i rozlicza niezmienny wynik.
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
+- `MetaProfileV1` i settlement są czystą domeną w `src/meta/`; adapter `Storage` zapisuje jedną wersjonowaną wartość, działa fail-open i jest udostępniany scenom przez kontroler aplikacyjny. `RunMetaConfig` jest niezmiennym wejściem runu, a profil nie jest czytany przez logikę walki.
+- Istniejący numeryczny `RunSession.runId` pozostaje lokalnym identyfikatorem domeny; osobny losowy `settlementId` chroni trwałe rozliczenie przed powtórzeniem. Replay kopiuje pełną konfigurację i seed, lecz otrzymuje nowy settlement.
 - Lokalna telemetria obserwuje granice domeny w trybie deweloperskim, działa fail-open i nie zmienia stanu runu, RNG ani statycznego buildu produkcyjnego.
 - Prezentacja PRD 007 używa typowanego manifestu obrazów i sprite sheetów, priorytetowego kontrolera stanów oraz limitowanych puli VFX; klatki animacji nie sterują logiką ani momentem obrażeń.
 - Prezentacja PRD 008 wyznacza bezstanowy wariant bazowego rastra Wrót z `RunSnapshot.gateHp/gateMaxHp`; statyczny obiekt zachowuje pełny korpus `246×228` z offsetem Y `+12` (M113), a `ResultScene` odtwarza zniszczony wariant z niezmiennego wyniku `gate-destroyed`. M119 dodaje niewidoczny prostokąt ze statycznym ciałem `246×80` tylko dla Lewiatana, usuwany przy zamknięciu sceny. W `POST_UPDATE` ustalana jest lokalna relacja postaci do Wrót, bez zmiany geometrii mobków i walki.
@@ -193,6 +177,9 @@ Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions
 
 - M120 używa klatkowego rastra i osobnej ograniczonej puli Phaser 3 bez nowej zależności. Dane trafienia z domeny uruchamiają prezentację, nigdy odwrotnie; pełny efekt współdzielą normalny run i showcase. Asset kolców pozostaje odizolowany od indeksów pozostałych akcji Hellspawn.
 - M121 wykorzystuje osobne arkusze klatek, lokalne animowane warstwy i ograniczone pule w istniejącym Phaser 3, bez nowych zależności ani ogólnego frameworka VFX. Dłuższy wizualny zanik Corruption nie może wydłużać zajęcia istniejącej puli warunkującej wykonanie trafień; jego cykl życia musi być oddzielony od przyjęcia zdarzenia. Szczegóły w kontrakcie M121.
+- PRD 010 używa natywnego `localStorage` przez wstrzykiwany adapter i nie dodaje zależności runtime. Zakup lub settlement tworzy cały nowy profil i zapisuje go jednym `setItem`; błąd pozostawia poprzedni snapshot autorytatywny.
+- Stabilne identyfikatory `demonId`, `circleId` i `arenaId` są danymi profilu oraz wyniku, ale PRD 010 nie buduje ogólnego frameworka aren. UI wyboru Kręgu pojawi się dopiero po zarejestrowaniu co najmniej dwóch dostępnych par.
+- Produkcja nie przechowuje obecnie wiarygodnego zwycięstwa; prawo Drugiego Kręgu obejmuje wyłącznie wyniki zapisane od wdrożenia profilu meta.
 
 ## Dokumenty szczegółowe
 
@@ -208,6 +195,7 @@ Gdy specyfikacja rośnie, zachowaj tutaj krótki indeks aktualnych dokumentów z
 - Kontrakt animacji, VFX i audio PRD 007: [`docs/spec/prd-007-animation-vfx-audio.md`](docs/spec/prd-007-animation-vfx-audio.md)
 - Kontrakt wizualnych stanów uszkodzenia Wrót PRD 008: [`docs/spec/prd-008-gate-damage-states.md`](docs/spec/prd-008-gate-damage-states.md)
 - Kontrakt planszy startowej PRD 009: [`docs/spec/prd-009-start-screen.md`](docs/spec/prd-009-start-screen.md)
+- Kontrakt meta-progresji Lewiatana PRD 010: [`docs/spec/prd-010-meta-progression.md`](docs/spec/prd-010-meta-progression.md)
 - Kontrakt zakładek „Jak grać” i „O grze” M118: [`docs/spec/m118-start-screen-info.md`](docs/spec/m118-start-screen-info.md)
 - Kontrakt przejścia Lewiatana za Wrotami M119: [`docs/spec/m119-leviathan-behind-gate.md`](docs/spec/m119-leviathan-behind-gate.md)
 - Kontrakt nowej animacji Infernal Spines M120: [`docs/spec/m120-infernal-spines-animation.md`](docs/spec/m120-infernal-spines-animation.md)
@@ -234,9 +222,11 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Zakończone bramki PRD 001–006 i M86 pozostają w indeksie `ROADMAP.md`, dokumentach domenowych oraz archiwach milestone'ów; nie są aktywnym planem wykonawczym.
 - PRD 007 wymaga aktualnej macierzy pokrycia, smoke każdej rodziny w deweloperskim showcase i normalnej scenie, regresji mechanicznych przy usuwaniu telegraphów oraz końcowego pełnego runu desktop, smoke mobile i pomiaru 60/30 FPS.
 - PRD 009 wymaga testów polityki menu, pełnej walidacji repozytorium oraz smoke planszy, credits, audio i przejścia do runu na desktopie, mobile landscape, mobile portrait i gamepadzie.
+- PRD 010 wymaga regresji identycznego baseline, testów profilu/settlementu/zakupów, smoke Kuźni i przygotowania na wszystkich wejściach, sparowanych prób sześciu wariantów, wszystkich rang Paktów, replayu pełnej konfiguracji i kontroli wypłat M132 i ponownego playtestu tempa odblokowań.
 
 ## Otwarte decyzje i TODO
 
+- M130 zakwalifikował startowe liczby Żaru, wariantów i Paktów bez korekty w kontrolowanym modelu domenowym; normalnotempowe sparowane playtesty i sprzętowy smoke pozostają bramką przed publicznym demem.
 - TODO: przed publicznym demem wskazać minimalną macierz fizycznych telefonów, przeglądarek i wersji systemów.
 - Parametry rozrostu, Impów i limitów Corruption są utrwalone w [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md); dalsze zmiany wymagają danych z kolejnych playtestów.
 - Rasterowy kierunek oprawy Corruption został zatwierdzony w Milestone 28: krew i tkanka, kości i szczeliny oraz kolce i ogień, z osobnymi ilustracjami trzech specjalizacji.
@@ -253,6 +243,6 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-03.
-- Bieżący przyrost: M121 (`done`) — pięć punktów odbioru animacji Wrót, Corruption i Gabriela na `codex/poprawki-animacji`. Implementacja, assety, walidacja, review i poprawki są ukończone; użytkownik potwierdził smoke i zamknięcie 2026-09-03.
-- Wydanie: `v0.8.5` obejmuje M121 ponad opublikowanym `v0.8.4` (`cf61e13`, merge PR #12). Użytkownik autoryzował pełną publikację: commit, push, PR, merge, usunięcie brancha, tag i GitHub Release.
+- Ostatnia aktualizacja: 2026-09-05.
+- Bieżący przyrost: PRD 010 (`implemented`) — meta-progresja Lewiatana i fundament wielu Kręgów, zrealizowane przez M122–M130 oraz ulepszenia M131–M133 na `codex/meta-progresja-lewiatana`.
+- Wydanie bazowe: publiczne `v0.8.5`, merge PR #13 (`db6a136`). Numer przyszłego wydania PRD 010 nie został ustalony.

@@ -59,7 +59,7 @@ const tentacleBaseRange = 210;
 const reachDistance = [0, 70, 140, 210] as const;
 const pullDistance = [0, 34, 50, 68] as const;
 
-export function getTentacleProfile(ranks: AbyssRanks): TentacleProfile | undefined {
+export function getTentacleProfile(ranks: AbyssRanks, empowered = false): TentacleProfile | undefined {
     const graspRank = clampRank(ranks.grasp);
     if (graspRank === 0) {
         return undefined;
@@ -67,11 +67,11 @@ export function getTentacleProfile(ranks: AbyssRanks): TentacleProfile | undefin
     const armRank = clampRank(ranks.manyArmed);
     const dragRank = clampRank(ranks.drag);
     const eyesRank = clampRank(ranks.eyes);
-    const tentacleCount = 1 + armRank;
+    const tentacleCount = 1 + armRank + (empowered ? 2 : 0);
     return {
         damage: graspDamage[graspRank - 1]!,
         cooldownMs: Math.round(graspCooldownMs[graspRank - 1]! * (1 - eyesRank * 0.07)),
-        range: tentacleBaseRange + reachDistance[clampRank(ranks.reach)]!,
+        range: (tentacleBaseRange + reachDistance[clampRank(ranks.reach)]!) * (empowered ? 1.2 : 1),
         tentacleCount,
         independentTargetCount: Math.min(tentacleCount, Math.max(1, armRank) + eyesRank),
         pullDistance: pullDistance[dragRank]!,
@@ -98,8 +98,9 @@ export function resolveTentacleAttack(
     targets: readonly DevourTarget[],
     ranks: AbyssRanks,
     rangeMultiplier = 1,
+    empowered = false,
 ): TentacleHit[] {
-    const profile = getTentacleProfile(ranks);
+    const profile = getTentacleProfile(ranks, empowered);
     if (profile === undefined) {
         return [];
     }

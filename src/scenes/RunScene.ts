@@ -1,3 +1,4 @@
+import { trackLeviathanHealing } from "../telemetry/ObjectiveHealing";
 import Phaser from "phaser";
 
 import {
@@ -148,7 +149,22 @@ import { GameInputController } from "../input/GameInputController";
 import { PauseReasons, type PauseReason } from "../run/PauseReasons";
 import { GateDraftSelectionHandoff, PhaseModalQueue, clampAdvanceToGateDraft } from "../run/PhaseModalQueue";
 import { RunEndRecordingGuard } from "../run/RunEndRecordingGuard";
-import { attachGateRunSummary, attachRunSoulSummary, hasRunEnded, RunSession, type RunSnapshot } from "../run/RunSession";
+import { createRunInitialization } from "../run/RunInitialization";
+import {
+    attachGateRunSummary,
+    attachRunMetaAudit,
+    attachRunMetaConfig,
+    attachRunSoulSummary,
+    hasRunEnded,
+    RunSession,
+    type RunSnapshot,
+} from "../run/RunSession";
+import { type RunMetaConfig, type RunMetaSelection } from "../meta/RunMetaConfig";
+import {
+    getPactLeviathanDamage,
+    type PactRunProfile,
+} from "../meta/PactRules";
+import { LeviathanTrophyPresentation } from "../presentation/LeviathanTrophyPresentation";
 import { createGateRunSummary, GateRunSummaryState } from "../run/GateRunSummary";
 import {
     getDevourProfile,
@@ -326,6 +342,7 @@ import {
     type PlaytestScenario,
 } from "../playtest/PlaytestScenarios";
 import { availableUpgrades, isHybridUpgrade } from "../progression/Upgrades";
+import { getAwakensDevourOutcome, resolveAwakensVariantPlan } from "../progression/AwakensVariants";
 import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
 import { decideSoulSpawn, getSoulPresentation, SoulLedger } from "../progression/Souls";
 import {
@@ -506,9 +523,14 @@ interface GabrielEscortSpawnResult {
 
 export class RunScene extends Phaser.Scene {
     private replaySeed: number | undefined;
+    private requestedMetaSelection: RunMetaSelection | undefined;
+    private replayMetaConfig: RunMetaConfig | undefined;
+    private runMetaConfig!: RunMetaConfig;
+    private pactRunProfile!: PactRunProfile;
     private runSeed!: RunSeed;
     private inputController!: GameInputController;
     private leviathan!: Phaser.Physics.Arcade.Sprite;
+    private leviathanTrophy: LeviathanTrophyPresentation | undefined;
     private gate!: Phaser.Physics.Arcade.Image;
     private playerGateBody!: Phaser.GameObjects.Rectangle;
     private gateDamageVisualState: GateDamageVisualState | undefined;
@@ -665,8 +687,14 @@ export class RunScene extends Phaser.Scene {
         super("RunScene");
     }
 
-    public init(data: { readonly seed?: number } = {}): void {
+    public init(data: {
+        readonly seed?: number;
+        readonly metaSelection?: RunMetaSelection;
+        readonly replayMetaConfig?: RunMetaConfig;
+    } = {}): void {
         this.replaySeed = data.seed;
+        this.requestedMetaSelection = data.metaSelection;
+        this.replayMetaConfig = data.replayMetaConfig;
     }
 
     public create(): void {
@@ -813,6 +841,8 @@ export class RunScene extends Phaser.Scene {
             gatePosition.y + 250,
             this.proceduralArt ? "leviathan-placeholder" : leviathanAnimationTextureKey,
         );
+        this.leviathanTrophy = this.runMetaConfig.cosmeticId === undefined ? undefined
+            : new LeviathanTrophyPresentation(this, this.runMetaConfig.cosmeticId);
         if (this.proceduralArt) {
             this.leviathan.setCircle(42, 14, 14);
         } else {
@@ -842,7 +872,7 @@ export class RunScene extends Phaser.Scene {
             this,
             Math.min(16, this.performanceProfile.activeZoneLimit),
         );
-        this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.proceduralArt
+        this.broodVisuals = Array.from({ length: this.session.getBroodLimit() + 3 }, () => this.proceduralArt
             ? this.add.circle(0, 0, 8, 0x9f5b30).setDepth(2.6).setVisible(false)
             : this.add.sprite(0, 0, broodAnimationTextureKeys.larva).setDepth(2.6).setVisible(false));
         this.broodAnimators = this.broodVisuals.map((visual) => visual instanceof Phaser.GameObjects.Sprite
@@ -1047,10 +1077,18 @@ export class RunScene extends Phaser.Scene {
         const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
             ? availableUpgrades
             : availableUpgrades.filter((upgrade) => antiCampingUpgradeIds.includes(upgrade.id));
-        this.session = new RunSession({
+        const initialization = createRunInitialization({
+            runSeed: this.runSeed,
+            ...(this.requestedMetaSelection === undefined ? {} : { selection: this.requestedMetaSelection }),
+            ...(this.replayMetaConfig === undefined ? {} : { replayMetaConfig: this.replayMetaConfig }),
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
             gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
+        });
+        this.runMetaConfig = initialization.metaConfig;
+        this.pactRunProfile = initialization.pactProfile;
+        this.session = new RunSession({
+            ...initialization.sessionConfig,
             ...(this.getPresentationShowcaseRanks() !== undefined
                 ? { initialUpgradeRanks: this.getPresentationShowcaseRanks() }
                 : this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
@@ -1058,7 +1096,7 @@ export class RunScene extends Phaser.Scene {
                     : measuresLateGamePerformance
                         ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                         : {}),
-        }, this.runSeed.root, scenarioUpgradeDefinitions, this.runSeed.streams.offers, this.runSeed.streams.gate);
+        }, this.runSeed.root, scenarioUpgradeDefinitions, initialization.offerSeed, initialization.gateSeed);
         if (this.presentationShowcase !== undefined && isGateShowcase(this.presentationShowcase)) {
             const rank = this.presentationShowcaseOptions?.rank ?? 3;
             for (const upgradeId of getGateShowcaseUpgrades(this.presentationShowcase)) {
@@ -1148,6 +1186,7 @@ export class RunScene extends Phaser.Scene {
         this.chainsOfDamnationVisuals = [];
         this.soulWispVisuals = [];
         this.soulWardVisual = undefined;
+        this.leviathanTrophy = undefined;
         this.flamesOfRetaliationRuntime.reset();
         this.retaliationBurstVisuals = [];
         this.infernalPulseRuntime.reset();
@@ -1480,13 +1519,15 @@ export class RunScene extends Phaser.Scene {
         if (tickDamage.gate > 0) {
             this.emitAudioCue("gate-damage");
         }
+        const pactDamage = getPactLeviathanDamage(tickDamage.leviathan, gabrielDamage, this.pactRunProfile);
+        const pactLeviathanDamage = resolveTransformationLeviathanDamage(
+            pactDamage.enemy,
+            pactDamage.gabriel,
+            activeTimeMs,
+            this.transformationProtectionUntilMs,
+        );
         const balancedLeviathanDamage = scaleIncomingDamage(
-            resolveTransformationLeviathanDamage(
-                tickDamage.leviathan,
-                gabrielDamage,
-                activeTimeMs,
-                this.transformationProtectionUntilMs,
-            ),
+            pactLeviathanDamage,
             playtestBalanceProfile.incomingLeviathanDamageMultiplier,
         );
         const balancedGateDamage = scaleIncomingDamage(tickDamage.gate, playtestBalanceProfile.incomingGateDamageMultiplier);
@@ -2779,9 +2820,16 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         const rangeMultiplier = this.getSpecializationRangeMultiplier();
-        const hits = attackMode === "endlessMaw"
+        const rawHits = attackMode === "endlessMaw"
             ? resolveEndlessMaw(this.leviathan, this.getDevourTargets(), rangeMultiplier)
             : resolveDevour(this.leviathan, this.facing, this.getDevourTargets(), rank, rangeMultiplier);
+        const outcome = getAwakensDevourOutcome(
+            this.session.getSnapshot().activeAwakensVariant,
+            rawHits,
+            attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs,
+            this.session.getSnapshot().leviathanMaxHp,
+        );
+        const hits = outcome.hits;
         if (hits.length === 0) {
             return;
         }
@@ -2797,14 +2845,15 @@ export class RunScene extends Phaser.Scene {
         this.devourAttackNumber += 1;
         const devouredEnemies: EnemyEntity[] = [];
         for (const hit of hits) {
+            const damage = hit.damage;
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage, hit.executed, undefined, "build", BrandDamageSource.LeviathanDirect);
+                this.damageGabriel(damage, hit.executed, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
                 const wasAlive = enemy.hp > 0;
-                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, hit.executed, BrandDamageSource.LeviathanDirect);
+                enemy.hp = this.applyLeviathanDamage(enemy, damage, hit.executed, BrandDamageSource.LeviathanDirect);
                 enemy.hitFlashMs = 180;
                 if (wasAlive && hit.executed && enemy.hp <= 0) {
                     devouredEnemies.push(enemy);
@@ -2828,7 +2877,10 @@ export class RunScene extends Phaser.Scene {
                 false,
             ).fillPath();
         }
-        this.devourCooldownMs = attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs;
+        this.devourCooldownMs = outcome.cooldownMs;
+        trackLeviathanHealing(this.session, () => this.session.healLeviathan(outcome.healing), (healed) => {
+            this.recordObjectiveHealing("leviathan", "feeding-frenzy", healed, this.session.getSnapshot().activeTimeMs);
+        });
     }
 
     private performRupture(batch: DevourBatch): void {
@@ -2917,7 +2969,8 @@ export class RunScene extends Phaser.Scene {
 
     private performTentacleAttack(): void {
         const ranks = this.getAbyssRanks();
-        const profile = getTentacleProfile(ranks);
+        const empowered = this.session.getSnapshot().activeAwakensVariant === "event-horizon";
+        const profile = getTentacleProfile(ranks, empowered);
         if (profile === undefined || this.tentacleCooldownMs > 0) {
             return;
         }
@@ -2926,6 +2979,7 @@ export class RunScene extends Phaser.Scene {
             this.getDevourTargets(),
             ranks,
             this.getSpecializationRangeMultiplier(),
+            empowered,
         );
         if (hits.length === 0) {
             return;
@@ -4309,7 +4363,7 @@ export class RunScene extends Phaser.Scene {
             strokeThickness: 5,
         }).setOrigin(0.5).setDepth(7);
         this.gabriel = {
-            battle: new GabrielBattle(),
+            battle: new GabrielBattle(gabrielMaxHp * this.pactRunProfile.gabrielHpMultiplier),
             image,
             animator,
             healthText,
@@ -4860,18 +4914,25 @@ export class RunScene extends Phaser.Scene {
             if (nominalTotal <= 0) {
                 continue;
             }
-            const scaledTotal = target === "gate"
-                ? scaleIncomingDamage(nominalTotal, playtestBalanceProfile.incomingGateDamageMultiplier)
-                : scaleIncomingDamage(nominalTotal, playtestBalanceProfile.incomingLeviathanDamageMultiplier);
+            const scaledSources = targetSources.map(({ attack, source }) => {
+                const pactMultiplier = target === "gate" ? 1
+                    : source.kind === "gabriel"
+                        ? this.pactRunProfile.gabrielDamageMultiplier
+                        : this.pactRunProfile.enemyLeviathanDamageMultiplier;
+                const balanceMultiplier = target === "gate"
+                    ? playtestBalanceProfile.incomingGateDamageMultiplier
+                    : playtestBalanceProfile.incomingLeviathanDamageMultiplier;
+                return { attack, source, scaledDamage: scaleIncomingDamage(attack.damage * pactMultiplier, balanceMultiplier) };
+            });
+            const scaledTotal = scaledSources.reduce((total, source) => total + source.scaledDamage, 0);
             const hpBefore = target === "gate" ? before.gateHp : before.leviathanHp;
             const hpAfter = target === "gate" ? after.gateHp : after.leviathanHp;
             const hpDamageTotal = Math.max(0, hpBefore - hpAfter);
             const wardBefore = before.gateFortifications.soulWardHp;
             const wardAfter = after.gateFortifications.soulWardHp;
             const wardTotal = target === "gate" ? Math.max(0, wardBefore - wardAfter) : 0;
-            for (const { attack, source } of targetSources) {
-                const share = attack.damage / nominalTotal;
-                const scaledDamage = scaledTotal * share;
+            for (const { attack, source, scaledDamage } of scaledSources) {
+                const share = scaledTotal > 0 ? scaledDamage / scaledTotal : 0;
                 const payload: ObjectiveDamagePayloadV1 = {
                     target,
                     source,
@@ -5326,10 +5387,21 @@ export class RunScene extends Phaser.Scene {
         }
 
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
+        let snapshot = this.session.getSnapshot();
+        const firstAwakenedPath = snapshot.firstAwakenedPath;
+        const plan = recoveries.includes("awakens") && firstAwakenedPath !== undefined
+            ? resolveAwakensVariantPlan(firstAwakenedPath, this.runMetaConfig.awakensVariants[firstAwakenedPath])
+            : undefined;
+        if (plan !== undefined) {
+            trackLeviathanHealing(this.session, () => this.session.activateAwakensVariant(plan.variantId), (healed) => {
+                this.recordObjectiveHealing("leviathan", plan.variantId, healed, activeTimeMs);
+            });
+        }
+        snapshot = this.session.getSnapshot();
         const batch = resolveTransformationRecoveryBatch(
             recoveries,
             activeTimeMs,
-            this.session.getSnapshot().leviathanMaxHp,
+            snapshot.leviathanMaxHp,
             this.leviathan,
             this.enemies.map((enemy) => ({
                 id: enemy.id,
@@ -5340,6 +5412,7 @@ export class RunScene extends Phaser.Scene {
             })),
             { left: 0, right: worldWidth, top: 0, bottom: worldHeight },
             gateBounds,
+            plan === undefined ? {} : { awakens: plan.recovery },
         );
         if (batch === undefined) {
             return;
@@ -5347,6 +5420,31 @@ export class RunScene extends Phaser.Scene {
 
         if (batch.clearsTemporarySlows) {
             this.leviathanSlows = [];
+        }
+        if (plan?.effect === "feeding-frenzy") {
+            this.devourCooldownMs *= 0.75;
+        }
+        if (plan?.effect === "brood-bloom") {
+            this.syncBroodBuild();
+            this.broodSystem.activateAwakensVariant("brood-bloom", this.leviathan);
+            const spawned = this.broodSystem.spawnFromAwakens(
+                this.leviathan,
+                (point) => this.isBroodSuppressedAt(point, activeTimeMs),
+            );
+            for (const entity of spawned) {
+                this.broodActionVfx?.play("brood-feast", entity, 92);
+            }
+            if (spawned.length > 0) this.emitAudioCue("hellspawn-birth");
+        }
+        if (plan?.effect === "molting-brood") {
+            this.broodSystem.activateAwakensVariant("molting-brood", this.leviathan);
+        }
+        if (plan !== undefined) {
+            this.balanceTelemetry?.record("awakens-variant-activated", activeTimeMs, {
+                path: firstAwakenedPath,
+                variantId: plan.variantId,
+                effect: plan.effect,
+            });
         }
         const beforeHp = this.session.getSnapshot().leviathanHp;
         this.session.healLeviathan(batch.healingAmount);
@@ -5417,11 +5515,23 @@ export class RunScene extends Phaser.Scene {
                 ? {}
                 : { gateHpAtGabriel: this.gateRunSummaryState.getGateHpAtGabriel() }),
         }));
-        const result = attachRunSoulSummary(gateResult, {
+        const runSnapshot = this.session.getSnapshot();
+        const result = attachRunMetaAudit(attachRunMetaConfig(attachRunSoulSummary(gateResult, {
             produced: ledger.soulsProduced,
             collected: ledger.soulsCollected,
             remaining: ledger.soulsCurrentlyOnArena,
             lost: ledger.soulsLost,
+        }), this.runMetaConfig), {
+            formal: !import.meta.env.DEV,
+            awakenedPaths: [
+                ...(runSnapshot.gluttonyAwakened ? ["gluttony" as const] : []),
+                ...(runSnapshot.abyssAwakened ? ["abyss" as const] : []),
+                ...(runSnapshot.hellspawnAwakened ? ["hellspawn" as const] : []),
+            ],
+            ...(runSnapshot.firstAwakenedPath === undefined
+                ? {}
+                : { firstAwakenedPath: runSnapshot.firstAwakenedPath }),
+            reachedGabriel: gateResult.gate?.gateHpAtGabriel !== undefined,
         });
 
         const shouldRecordRunEnd = this.runEndRecording.claim();
@@ -5449,7 +5559,8 @@ export class RunScene extends Phaser.Scene {
                 build: result.build,
                 evidence: {
                     validationKind: evidencePolicy.validationKind,
-                    bossDefeatSource: validation && this.scenarioBossBuildDamage >= gabrielMaxHp
+                    bossDefeatSource: validation && this.scenarioBossBuildDamage
+                        >= gabrielMaxHp * this.pactRunProfile.gabrielHpMultiplier
                         ? "build-combat"
                         : validation
                             ? "not-defeated-by-build"
@@ -5478,7 +5589,9 @@ export class RunScene extends Phaser.Scene {
                 activeTimeMs: result.activeTimeMs,
                 build: result.build,
                 evidence: {
-                    bossDefeatSource: this.scenarioBossBuildDamage >= gabrielMaxHp ? "build-combat" : "not-defeated-by-build",
+                    bossDefeatSource: this.scenarioBossBuildDamage
+                        >= gabrielMaxHp * this.pactRunProfile.gabrielHpMultiplier
+                        ? "build-combat" : "not-defeated-by-build",
                     bossDamageDealtByBuild: this.scenarioBossBuildDamage,
                     leviathanDamageReceived: this.scenarioLeviathanDamageReceived,
                     gateDamageReceived: this.scenarioGateDamageReceived,
@@ -5555,6 +5668,7 @@ export class RunScene extends Phaser.Scene {
             && Math.abs(center.x - gatePosition.x) < gateDisplaySize / 2 + visualMargin;
         const depth = behindGate ? getLeviathanBehindGateDepth(3) : 3;
         if (this.leviathan.depth !== depth) this.leviathan.setDepth(depth);
+        this.leviathanTrophy?.update(this.leviathan, behindGate, this.proceduralArt);
         this.leviathanPresentation.setBehindGate(behindGate);
     }
 
@@ -6556,6 +6670,8 @@ export class RunScene extends Phaser.Scene {
         this.gateActionVfx?.destroy();
         this.gateActionVfx = undefined;
         this.leviathanAnimator = undefined;
+        this.leviathanTrophy?.destroy();
+        this.leviathanTrophy = undefined;
         this.corruptionMaskGraphics?.destroy();
         this.corruptionMaskGraphics = undefined;
         this.corruptionArtLayers = [];

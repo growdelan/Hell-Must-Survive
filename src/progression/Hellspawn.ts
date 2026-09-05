@@ -9,6 +9,7 @@ export const exorcismBroodActivityMultiplier = 0.7;
 
 export type BroodKind = "larva" | "parasite" | "hellspawn" | "imp";
 export type BroodLifecycle = "maturing" | "seeking" | "hunting";
+export type BroodSpawnSource = "standard" | "devour" | "corruption" | "awakens-variant" | "eternal-swarm";
 export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines"
     | "hellspawnAttack" | "broodExplosion" | "corruptionFire" | "corruptionImp"
     | "corruptionRift" | "corruptionSpikes" | "gateMoat" | "gateArtillery" | "gateChains" | "gateRetaliation"
@@ -32,6 +33,8 @@ export interface BroodEntitySnapshot extends WorldPoint {
     readonly kind: BroodKind;
     readonly lifecycle: BroodLifecycle;
     readonly remainingMs: number;
+    readonly spawnSource: BroodSpawnSource;
+    readonly activityMultiplier: number;
 }
 
 export interface BroodHit {
@@ -100,6 +103,7 @@ interface BroodSlot {
     y: number;
     remainingMs: number;
     attackCooldownMs: number;
+    spawnSource: BroodSpawnSource;
 }
 
 const larvaMaturationMs = 1100;
@@ -121,6 +125,8 @@ export class BroodSystem {
     private activeCount = 0;
     private impActiveCount = 0;
     private readonly impLimit: number;
+    private awakensVariant?: "brood-bloom" | "molting-brood";
+    private swarmAccumulatorMs = 0;
 
     public constructor(
         config: BroodSystemConfig,
@@ -131,7 +137,7 @@ export class BroodSystem {
         const capacity = Math.max(maxActive, toPositiveInteger(config.poolCapacity ?? maxActive));
         this.configuredLimit = maxActive;
         this.impLimit = Math.max(1, toPositiveInteger(config.impLimit ?? maxActive));
-        this.slots = Array.from({ length: capacity }, (_, index) => ({
+        this.slots = Array.from({ length: capacity + 3 }, (_, index) => ({
             id: index + 1,
             active: false,
             kind: "larva" as const,
@@ -140,6 +146,7 @@ export class BroodSystem {
             y: 0,
             remainingMs: 0,
             attackCooldownMs: 0,
+            spawnSource: "standard",
         }));
     }
 
@@ -157,26 +164,27 @@ export class BroodSystem {
     }
 
     public getActive(): readonly BroodEntitySnapshot[] {
-        return this.slots.filter((slot) => slot.active).map((slot) => ({
-            id: slot.id,
-            kind: slot.kind,
-            lifecycle: slot.lifecycle,
-            x: slot.x,
-            y: slot.y,
-            remainingMs: slot.remainingMs,
-        }));
+        return this.slots.filter((slot) => slot.active).map((slot) => this.snapshot(slot));
     }
 
     public getActiveLimit(): number {
         const buildLimit = 4 + this.ranks.broodWithin * 2 + this.ranks.broodmother * 2 + (this.ascendant ? 4 : 0);
-        return Math.min(this.configuredLimit, buildLimit);
+        return Math.min(this.configuredLimit, buildLimit) + (this.awakensVariant === "brood-bloom" ? 3 : 0);
     }
 
-    public spawn(kind: BroodKind, origin: WorldPoint): BroodEntitySnapshot | undefined {
+    public spawn(
+        kind: BroodKind,
+        origin: WorldPoint,
+        spawnSource: BroodSpawnSource = kind === "imp" ? "corruption" : "standard",
+    ): BroodEntitySnapshot | undefined {
+        const swarmCount = this.slots.filter((slot) => slot.active && slot.spawnSource === "eternal-swarm").length;
+        const isSwarm = spawnSource === "eternal-swarm";
+        if (isSwarm && (this.awakensVariant !== "molting-brood" || swarmCount >= 3)) return undefined;
         const kindLimitReached = kind === "imp"
             ? this.impActiveCount >= this.impLimit
-            : this.activeCount - this.impActiveCount >= this.getActiveLimit();
-        if (this.activeCount >= this.configuredLimit || kindLimitReached) {
+            : this.activeCount - this.impActiveCount - swarmCount >= this.getActiveLimit();
+        if (!isSwarm && (this.activeCount - swarmCount >= this.configuredLimit
+            + (this.awakensVariant === "brood-bloom" ? 3 : 0) || kindLimitReached)) {
             return undefined;
         }
         const slot = this.slots.find((candidate) => !candidate.active);
@@ -184,6 +192,8 @@ export class BroodSystem {
             return undefined;
         }
         activateSlot(slot, kind, origin);
+        slot.spawnSource = spawnSource;
+        if (kind !== "imp" && kind !== "larva" && this.awakensVariant === "brood-bloom") slot.remainingMs *= 1.25;
         this.activeCount += 1;
         this.impActiveCount += kind === "imp" ? 1 : 0;
         return this.snapshot(slot);
@@ -223,7 +233,34 @@ export class BroodSystem {
         if (birthsSuppressed || this.random.next() >= 0.45) {
             return undefined;
         }
-        return this.spawn("larva", origin);
+        return this.spawn("larva", origin, "devour");
+    }
+
+    public spawnFromAwakens(
+        origin: WorldPoint,
+        isBirthSuppressed: (point: WorldPoint) => boolean = () => false,
+    ): readonly BroodEntitySnapshot[] {
+        const spawned: BroodEntitySnapshot[] = [];
+        for (let index = 0; index < 3; index += 1) {
+            const spawnOrigin = offsetOrigin(origin, index);
+            if (isBirthSuppressed(spawnOrigin)) continue;
+            pushIfDefined(spawned, this.spawn("larva", spawnOrigin, "awakens-variant"));
+        }
+        return spawned;
+    }
+
+    public activateAwakensVariant(variant: "brood-bloom" | "molting-brood", origin: WorldPoint): void {
+        if (this.awakensVariant !== undefined) return;
+        this.awakensVariant = variant;
+        if (variant === "brood-bloom") {
+            for (const slot of this.slots) {
+                if (slot.active && slot.kind !== "imp" && slot.kind !== "larva") slot.remainingMs *= 1.25;
+            }
+        } else {
+            for (let index = 0; index < 3; index += 1) {
+                this.spawn("hellspawn", offsetOrigin(origin, index), "eternal-swarm");
+            }
+        }
     }
 
     public advance(
@@ -236,6 +273,17 @@ export class BroodSystem {
     ): BroodAdvanceResult {
         if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
             return { hits: [], explosions: [], transformedIds: [], recycledIds: [] };
+        }
+        if (this.awakensVariant === "molting-brood") {
+            const missing = 3 - this.slots.filter((slot) => slot.active && slot.spawnSource === "eternal-swarm").length;
+            this.swarmAccumulatorMs = missing > 0 ? this.swarmAccumulatorMs + deltaMs : 0;
+            while (this.swarmAccumulatorMs >= 6_000) {
+                this.swarmAccumulatorMs -= 6_000;
+                if (this.spawn("hellspawn", leviathan, "eternal-swarm") === undefined) break;
+                if (this.slots.filter((slot) => slot.active && slot.spawnSource === "eternal-swarm").length === 3) {
+                    this.swarmAccumulatorMs = 0;
+                }
+            }
         }
         const hits: BroodHit[] = [];
         const explosions: BroodExplosion[] = [];
@@ -255,7 +303,8 @@ export class BroodSystem {
             slot.attackCooldownMs = nextAttackCooldownMs <= Number.EPSILON * 1_000 ? 0 : nextAttackCooldownMs;
             if (slot.kind === "larva") {
                 if (slot.remainingMs <= 0) {
-                    activateSlot(slot, "hellspawn", slot);
+                    transformSlot(slot, "hellspawn");
+                    if (this.awakensVariant === "brood-bloom") slot.remainingMs *= 1.25;
                     transformedIds.push(slot.id);
                 }
                 continue;
@@ -276,12 +325,12 @@ export class BroodSystem {
                     hits.push({
                         sourceId: slot.id,
                         targetId: target.id,
-                        damage: slot.kind === "parasite" ? 12 + this.ranks.parasiticBirth * 7
+                        damage: (slot.kind === "parasite" ? 12 + this.ranks.parasiticBirth * 7
                             : slot.kind === "imp"
                                 ? corruptionBalanceProfile.impDamage * finiteMultiplier(
                                     isSuppressed(slot) ? 1 : impDamageMultiplier,
                                 )
-                                : 16,
+                                : 16) * (slot.kind !== "imp" && this.awakensVariant === "molting-brood" ? 1.25 : 1),
                         provenance: slot.kind === "imp" ? "corruptionImp" : "hellspawnAttack",
                         infects: slot.kind === "parasite" && this.random.next() < infectChance,
                     });
@@ -341,7 +390,7 @@ export class BroodSystem {
             x: slot.x,
             y: slot.y,
             radius: [0, 65, 90, 120][rank]!,
-            damage: [0, 28, 46, 68][rank]!,
+            damage: [0, 28, 46, 68][rank]! * (this.awakensVariant === "molting-brood" ? 1.25 : 1),
             corruptionRadius: [0, 45, 80, 120][rank]!,
             provenance: "broodExplosion",
         };
@@ -353,10 +402,20 @@ export class BroodSystem {
         this.activeCount = Math.max(0, this.activeCount - 1);
         slot.remainingMs = 0;
         slot.attackCooldownMs = 0;
+        slot.spawnSource = "standard";
     }
 
     private snapshot(slot: BroodSlot): BroodEntitySnapshot {
-        return { id: slot.id, kind: slot.kind, lifecycle: slot.lifecycle, x: slot.x, y: slot.y, remainingMs: slot.remainingMs };
+        return {
+            id: slot.id,
+            kind: slot.kind,
+            lifecycle: slot.lifecycle,
+            x: slot.x,
+            y: slot.y,
+            remainingMs: slot.remainingMs,
+            spawnSource: slot.spawnSource,
+            activityMultiplier: 1,
+        };
     }
 
     private spawnUnlessSuppressed(
@@ -457,9 +516,20 @@ function activateSlot(slot: BroodSlot, kind: BroodKind, origin: WorldPoint): voi
     slot.lifecycle = kind === "larva" ? "maturing" : kind === "parasite" ? "seeking" : "hunting";
     slot.x = origin.x;
     slot.y = origin.y;
-    slot.remainingMs = kind === "larva" ? larvaMaturationMs : kind === "parasite" ? parasiteLifetimeMs
-        : kind === "imp" ? corruptionBalanceProfile.impLifetimeMs : hellspawnLifetimeMs;
+    slot.remainingMs = getBroodLifetimeMs(kind);
     slot.attackCooldownMs = 0;
+}
+
+function transformSlot(slot: BroodSlot, kind: BroodKind): void {
+    slot.kind = kind;
+    slot.lifecycle = kind === "larva" ? "maturing" : kind === "parasite" ? "seeking" : "hunting";
+    slot.remainingMs = getBroodLifetimeMs(kind);
+    slot.attackCooldownMs = 0;
+}
+
+function getBroodLifetimeMs(kind: BroodKind): number {
+    return kind === "larva" ? larvaMaturationMs : kind === "parasite" ? parasiteLifetimeMs
+        : kind === "imp" ? corruptionBalanceProfile.impLifetimeMs : hellspawnLifetimeMs;
 }
 
 function nearestTarget(origin: WorldPoint, targets: readonly BroodTarget[]): BroodTarget | undefined {

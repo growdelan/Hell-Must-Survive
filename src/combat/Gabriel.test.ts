@@ -48,6 +48,12 @@ describe("Sir Gabriel", () => {
         expect(battle.applyDamage(1).enteredPhaseTwo).toBe(false);
     });
 
+    it("skaluje HP i próg fazy bez zmiany pozostałych reguł walki", () => {
+        const battle = new GabrielBattle(gabrielMaxHp * 1.45);
+        expect(battle.snapshot.maxHp).toBe(10_875);
+        expect(battle.applyDamage(5_437.5)).toMatchObject({ enteredPhaseTwo: true, hp: 5_437.5 });
+    });
+
     it("używa nowych parametrów obu faz bez skracania telegrafów", () => {
         expect(gabrielMaxHp).toBe(7_500);
         expect(gabrielAttackCooldownMs).toEqual({ 1: 2_200, 2: 1_500 });

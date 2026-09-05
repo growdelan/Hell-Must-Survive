@@ -8,6 +8,7 @@ import {
     openStartScreenPanel,
     reconcileStartScreenOrientation,
     requestRunStart,
+    resolvePrimaryStartAction,
     resolveStartScreenGamepadEdges,
 } from "./StartScreenPolicy";
 
@@ -27,6 +28,13 @@ describe("polityka planszy startowej", () => {
         expect(credits).toMatchObject({ view: "credits", selectedAction: "credits" });
         expect(returned).toMatchObject({ view: "main", selectedAction: "credits" });
         expect(moveStartScreenSelection(returned, 1).selectedAction).toBe("start");
+    });
+
+    it("ujawnia Kuźnię w nawigacji dopiero po odblokowaniu", () => {
+        expect(moveStartScreenSelection(createStartScreenState(), 1).selectedAction).toBe("how-to");
+        expect(moveStartScreenSelection(createStartScreenState(true), 1).selectedAction).toBe("forge");
+        expect(resolvePrimaryStartAction(false)).toBe("run");
+        expect(resolvePrimaryStartAction(true)).toBe("forge");
     });
 
     it("blokuje start i zmianę menu w każdym panelu oraz przywraca właściwy wybór", () => {

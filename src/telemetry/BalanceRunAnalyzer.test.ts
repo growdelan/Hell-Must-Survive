@@ -1,3 +1,6 @@
+import { trackLeviathanHealing } from "./ObjectiveHealing";
+import { RunSession } from "../run/RunSession";
+import { getAwakensDevourOutcome } from "../progression/AwakensVariants";
 import { describe, expect, it } from "vitest";
 import { analyzeBalanceRun } from "./BalanceRunAnalyzer";
 import type { BalanceEventV1, BalanceRunMetadataV1, BalanceSnapshotV1 } from "./BalanceRunTrace";
@@ -51,6 +54,30 @@ function snapshot(hp: number, produced: number): BalanceSnapshotV1 {
 }
 
 describe("BalanceRunAnalyzer", () => {
+    it("uzgadnia faktyczne leczenie Wiecznego Głodu przy limicie HP i przyrost Drugiego Serca", () => {
+        const session = new RunSession();
+        session.damageLeviathan(3);
+        const events: BalanceEventV1[] = [{ schemaVersion: 1, sequence: 1, activeTimeMs: 0,
+            type: "snapshot", payload: snapshot(417, 0) }];
+        const record = (amount: number) => events.push({ schemaVersion: 1, sequence: events.length + 1,
+            activeTimeMs: 1_000, type: "objective-healing", payload: { target: "leviathan", sourceId: "awakens", amount } });
+        const outcome = getAwakensDevourOutcome("feeding-frenzy", [
+            { targetId: 1, targetClass: "regular", damage: 1, executed: true },
+        ], 4_800, 420);
+        trackLeviathanHealing(session, () => session.healLeviathan(outcome.healing), record);
+        trackLeviathanHealing(session, () => session.healLeviathan(outcome.healing), record);
+        trackLeviathanHealing(session, () => session.activateAwakensVariant("second-heart"), record);
+        trackLeviathanHealing(session, () => session.activateAwakensVariant("second-heart"), record);
+        expect(events.filter((event) => event.type === "objective-healing").map((event) => (event.payload as { amount: number }).amount)).toEqual([3, 63]);
+        const after = snapshot(session.getSnapshot().leviathanHp, 0);
+        events.push({ schemaVersion: 1, sequence: events.length + 1, activeTimeMs: 2_000,
+            type: "snapshot", payload: { ...after, leviathan: { hp: 483, maxHp: 483 } } });
+        const summary = analyzeBalanceRun({ metadata: { ...metadata, status: "active", outcome: undefined,
+            endReason: undefined, checkpointSequence: events.length },
+            eventsJsonl: events.map((event) => JSON.stringify(event)).join("\n") });
+        expect(summary.validation.hpReconciliationError.leviathan).toBe(0);
+    });
+
     it("tworzy zwarte podsumowanie wiarygodnego runu", () => {
         const events: BalanceEventV1[] = [
             { schemaVersion: 1, sequence: 1, activeTimeMs: 0, type: "snapshot", payload: snapshot(420, 0) },

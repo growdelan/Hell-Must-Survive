@@ -1,4 +1,7 @@
+import type { AwakensVariantId } from "../meta/MetaIdentifiers";
 import { applyDamage } from "../combat/Combat";
+import type { RunMetaConfig } from "../meta/RunMetaConfig";
+import type { RunSettlementOutcome } from "../meta/Settlement";
 import { deriveSeed, SeededRandom } from "../progression/SeededRandom";
 import { createGateDraftOffer, type GateDraftCard } from "../progression/GateDraft";
 import {
@@ -65,6 +68,7 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly activeAwakensVariant?: AwakensVariantId;
     readonly runId: number;
     readonly phase: RunPhase;
     readonly activeTimeMs: number;
@@ -85,6 +89,7 @@ export interface RunSnapshot {
     readonly abyssAwakened: boolean;
     readonly hellspawnAwakened: boolean;
     readonly ascendantPath?: UpgradePath;
+    readonly firstAwakenedPath?: UpgradePath;
     readonly devouredEnemies: number;
     readonly bottomlessDevoursTowardNext: number;
     readonly bottomlessBonusMaxHp: number;
@@ -121,6 +126,14 @@ export interface RunResult {
     readonly corruption: CorruptionRunSummary;
     readonly souls?: Readonly<RunSoulSummary>;
     readonly gate?: Readonly<GateRunSummary>;
+    readonly metaConfig?: RunMetaConfig;
+    readonly metaAudit?: Readonly<{
+        formal: boolean;
+        awakenedPaths: readonly UpgradePath[];
+        firstAwakenedPath?: UpgradePath;
+        reachedGabriel: boolean;
+    }>;
+    readonly settlement?: RunSettlementOutcome;
 }
 
 export interface DevourReward {
@@ -145,6 +158,21 @@ export function attachGateRunSummary(result: RunResult, gate: Readonly<GateRunSu
     return Object.freeze({ ...result, gate: immutableGate });
 }
 
+export function attachRunMetaConfig(result: RunResult, metaConfig: RunMetaConfig): RunResult {
+    return Object.freeze({ ...result, metaConfig });
+}
+
+export function attachRunMetaAudit(result: RunResult, audit: NonNullable<RunResult["metaAudit"]>): RunResult {
+    return Object.freeze({
+        ...result,
+        metaAudit: Object.freeze({ ...audit, awakenedPaths: Object.freeze([...audit.awakenedPaths]) }),
+    });
+}
+
+export function attachRunSettlement(result: RunResult, settlement: RunSettlementOutcome): RunResult {
+    return Object.freeze({ ...result, settlement });
+}
+
 const defaultConfig: RunConfig = {
     leviathanMaxHp: 420,
     gateMaxHp: 650,
@@ -160,6 +188,7 @@ let nextRunId = 1;
 export class RunSession {
     private leviathanHp: number;
     private leviathanMaxHp: number;
+    private activeAwakensVariant?: AwakensVariantId;
     private gateHp: number;
     private activeTimeMs = 0;
     private enemiesDefeated = 0;
@@ -184,6 +213,7 @@ export class RunSession {
     private abyssAwakened = false;
     private hellspawnAwakened = false;
     private ascendantPath: UpgradePath | undefined;
+    private firstAwakenedPath: UpgradePath | undefined;
     private readonly random: SeededRandom;
     private readonly gateRandom: SeededRandom;
     private currentGateOffer = emptyGateDraftOffer;
@@ -241,6 +271,16 @@ export class RunSession {
         this.refreshPhase();
     }
 
+    public activateAwakensVariant(variantId: AwakensVariantId): void {
+        if (this.activeAwakensVariant !== undefined || this.isEnded()) return;
+        this.activeAwakensVariant = variantId;
+        if (variantId === "second-heart") {
+            const bonus = this.leviathanMaxHp * 0.15;
+            this.leviathanMaxHp += bonus;
+            this.leviathanHp += bonus;
+        }
+    }
+
     public damageLeviathan(damage: number): void {
         this.damageTargets({ leviathan: damage });
     }
@@ -261,7 +301,7 @@ export class RunSession {
 
         if (damage.leviathan !== undefined) {
             const corruption = this.corruption.getSnapshot();
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan * (this.activeAwakensVariant === "void-shelter" ? 0.9 : 1)
                 * getCrimsonLeviathanDamageMultiplier(
                     corruption.specialization,
                     corruption.stage,
@@ -284,7 +324,7 @@ export class RunSession {
         }
         if (damage.leviathan !== undefined) {
             const corruption = this.corruption.getSnapshot();
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan * (this.activeAwakensVariant === "void-shelter" ? 0.9 : 1)
                 * getCrimsonLeviathanDamageMultiplier(
                     corruption.specialization,
                     corruption.stage,
@@ -546,6 +586,7 @@ export class RunSession {
             crusadePhaseName: crusadePhase.name,
             leviathanHp: this.leviathanHp,
             leviathanMaxHp: this.leviathanMaxHp,
+            activeAwakensVariant: this.activeAwakensVariant,
             gateHp: this.gateHp,
             gateMaxHp: this.config.gateMaxHp,
             enemiesDefeated: this.enemiesDefeated,
@@ -559,6 +600,7 @@ export class RunSession {
             abyssAwakened: this.abyssAwakened,
             hellspawnAwakened: this.hellspawnAwakened,
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
+            ...(this.firstAwakenedPath === undefined ? {} : { firstAwakenedPath: this.firstAwakenedPath }),
             devouredEnemies: this.devouredEnemies,
             bottomlessDevoursTowardNext: this.bottomlessProgress,
             bottomlessBonusMaxHp: this.bottomlessBonusMaxHp,
@@ -633,9 +675,17 @@ export class RunSession {
     }
 
     private refreshTransformations(): void {
+        const newlyAwakened = !this.gluttonyAwakened && this.getPathPoints("gluttony") >= gluttonyAwakeningThreshold
+            ? "gluttony"
+            : !this.abyssAwakened && this.getPathPoints("abyss") >= abyssAwakeningThreshold
+                ? "abyss"
+                : !this.hellspawnAwakened && this.getPathPoints("hellspawn") >= hellspawnAwakeningThreshold
+                    ? "hellspawn"
+                    : undefined;
         this.gluttonyAwakened ||= this.getPathPoints("gluttony") >= gluttonyAwakeningThreshold;
         this.abyssAwakened ||= this.getPathPoints("abyss") >= abyssAwakeningThreshold;
         this.hellspawnAwakened ||= this.getPathPoints("hellspawn") >= hellspawnAwakeningThreshold;
+        this.firstAwakenedPath ??= newlyAwakened;
     }
 
     private getPathPoints(path: UpgradePath): number {

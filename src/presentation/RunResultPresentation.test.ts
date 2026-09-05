@@ -2,14 +2,82 @@ import { describe, expect, it } from "vitest";
 
 import { attachGateRunSummary, type RunResult } from "../run/RunSession";
 import { availableUpgrades } from "../progression/Upgrades";
+import { createDefaultRunMetaSelection, createRunMetaConfig } from "../meta/RunMetaConfig";
+import { createRunSeed } from "../progression/SeededRandom";
 import {
     getGateRunResultLines,
     getRunResultLines,
     getRunResultTip,
+    getSettlementLines,
     runResultLayout,
 } from "./RunResultPresentation";
 
 describe("prezentacja wyniku runu", () => {
+    it("pokazuje dokładne rangi Paktów i Potępienie zakończonego runu", () => {
+        const selection = {
+            ...createDefaultRunMetaSelection(),
+            pactRanks: { "broken-bastion": 1, "blood-price": 2, "unbroken-champion": 3 },
+        } as const;
+        const result = createResult({
+            metaConfig: createRunMetaConfig(selection, createRunSeed(42, "replay"), () => "pact-result"),
+        });
+
+        expect(getRunResultLines(result)).toContain(
+            "Pakty: Bastion 1 · Blood Price 2 · Champion 3   •   Potępienie: 6",
+        );
+    });
+
+    it("pokazuje bazę, Pakty, bonusy, wypłatę i saldo Żaru", () => {
+        const result = createResult({
+            settlement: {
+                status: "settled",
+                receipt: {
+                    eligible: true,
+                    alreadySettled: false,
+                    baseCheckpoint: "03:00",
+                    baseEmber: 30,
+                    activeCondemnation: 2,
+                    rewardedCondemnation: 2,
+                    pactBonus: 4,
+                    firstTimeBonuses: [{ id: "first-formal-result", amount: 50 }],
+                    totalAward: 84,
+                    balance: 120,
+                    newUnlocks: [],
+                },
+            },
+        });
+
+        expect(getSettlementLines(result)).toEqual([
+            "Żar: baza 30   •   Pakty +4   •   Bonusy jednorazowe +50",
+            "Wypłata: +84   •   Saldo: 120",
+        ]);
+    });
+
+    it("pokazuje osobno duplikat, run deweloperski i błąd zapisu", () => {
+        const receipt = {
+            eligible: true,
+            alreadySettled: true,
+            baseCheckpoint: "none",
+            baseEmber: 0,
+            activeCondemnation: 0,
+            rewardedCondemnation: 0,
+            pactBonus: 0,
+            firstTimeBonuses: [],
+            totalAward: 0,
+            balance: 75,
+            newUnlocks: [],
+        } as const;
+        expect(getSettlementLines(createResult({ settlement: { status: "duplicate", receipt } }))[0])
+            .toContain("już rozliczony");
+        expect(getSettlementLines(createResult({ settlement: {
+            status: "ineligible",
+            receipt: { ...receipt, eligible: false, alreadySettled: false },
+        } }))[0]).toContain("deweloperski");
+        expect(getSettlementLines(createResult({ settlement: {
+            status: "save-failed",
+            receipt: { ...receipt, alreadySettled: false },
+        } }))[0]).toContain("zapis nieudany");
+    });
     it("pokazuje outcome niezależnie, a w szczegółach czas, seed, build, statystyki i oba HP", () => {
         const result = {
             runId: 1,
@@ -149,6 +217,27 @@ describe("prezentacja wyniku runu", () => {
             },
             souls: { produced: 99_999, collected: 88_888, remaining: 11_111, lost: 0 },
             gate: createEmptyGateSummary(),
+            settlement: {
+                status: "settled",
+                receipt: {
+                    eligible: true,
+                    alreadySettled: false,
+                    baseCheckpoint: "victory",
+                    baseEmber: 280,
+                    activeCondemnation: 9,
+                    rewardedCondemnation: 9,
+                    pactBonus: 201,
+                    firstTimeBonuses: [
+                        { id: "first-formal-result", amount: 50 },
+                        { id: "first-awakens-gluttony", amount: 50 },
+                        { id: "first-ascendant-gluttony", amount: 80 },
+                        { id: "first-victory", amount: 100 },
+                    ],
+                    totalAward: 761,
+                    balance: 9_999,
+                    newUnlocks: ["second-circle-entitlement"],
+                },
+            },
         });
 
         const lines = ["WROTA PIEKŁA UPADŁY", "", ...getRunResultLines(result)];
@@ -158,6 +247,12 @@ describe("prezentacja wyniku runu", () => {
 
         expect(lines.every((line) => line.length <= runResultLayout.compactDetailsMaximumCharactersPerLine)).toBe(true);
         expect(conservativeHeight).toBeLessThanOrEqual(runResultLayout.detailsAvailableHeight);
+        const settlementLines = getSettlementLines(result);
+        const settlementHeight = settlementLines.length * (runResultLayout.settlementFontSize + 4)
+            + (settlementLines.length - 1) * runResultLayout.settlementLineSpacing;
+        expect(settlementHeight).toBeLessThanOrEqual(runResultLayout.settlementAvailableHeight);
+        expect(runResultLayout.settlementY - settlementHeight / 2)
+            .toBeGreaterThanOrEqual(runResultLayout.detailsCenterY + runResultLayout.detailsAvailableHeight / 2);
     });
 
     it("utrzymuje najdłuższe podsumowanie Wrót w osobnej kolumnie", () => {

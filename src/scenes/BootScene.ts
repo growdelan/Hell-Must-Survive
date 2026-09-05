@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 
 import { gameArtAssets, isSpriteSheetAsset, shouldUseProceduralArt } from "../presentation/GameArt";
+import { trophyAssetPath, trophyTextureKey } from "../presentation/LeviathanTrophy";
 
 export class BootScene extends Phaser.Scene {
     public constructor() {
@@ -8,6 +9,7 @@ export class BootScene extends Phaser.Scene {
     }
 
     public preload(): void {
+        this.load.image(trophyTextureKey, trophyAssetPath);
         if (shouldUseProceduralArt(import.meta.env.DEV, window.location.search)) {
             return;
         }
@@ -24,6 +26,9 @@ export class BootScene extends Phaser.Scene {
     }
 
     public create(): void {
+        if (!this.textures.exists(trophyTextureKey)) {
+            throw new Error("Nie udało się wczytać Korony Zdobywcy.");
+        }
         if (!shouldUseProceduralArt(import.meta.env.DEV, window.location.search)) {
             const missing = gameArtAssets.filter((asset) => !this.textures.exists(asset.key));
             if (missing.length > 0) {

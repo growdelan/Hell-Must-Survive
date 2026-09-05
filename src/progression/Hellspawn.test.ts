@@ -22,6 +22,81 @@ const fullRanks: HellspawnRanks = {
 };
 
 describe("ścieżka Hellspawn", () => {
+    it("Brood Bloom tworzy do trzech larw z provenance wariantu i respektuje pełną pulę", () => {
+        const system = new BroodSystem({ maxActive: 2, poolCapacity: 2 });
+        const spawned = system.spawnFromAwakens({ x: 10, y: 20 });
+
+        expect(spawned).toHaveLength(2);
+        expect(spawned.every((entity) => entity.kind === "larva"
+            && entity.spawnSource === "awakens-variant")).toBe(true);
+        expect(system.spawnFromAwakens({ x: 10, y: 20 })).toEqual([]);
+    });
+
+    it("Brood Bloom respektuje suppressor i nie uruchamia rekurencyjnego spawnu", () => {
+        const system = new BroodSystem({ maxActive: 8 });
+        expect(system.spawnFromAwakens({ x: 0, y: 0 }, () => true)).toEqual([]);
+        const spawned = system.spawnFromAwakens({ x: 0, y: 0 }, () => false);
+        system.advance(1_100, { x: 0, y: 0 }, []);
+        system.retire(spawned[0]!.id, "killed");
+
+        expect(system.getActive()).toHaveLength(2);
+        expect(system.getActive().every((entity) => entity.spawnSource === "awakens-variant")).toBe(true);
+    });
+
+    it("Piekielny Rój tworzy trójkę ponad pełną pulą i nie wzmacnia Impów", () => {
+        const system = new BroodSystem({ maxActive: 4, impLimit: 1 });
+        for (let i = 0; i < 3; i += 1) system.spawn("hellspawn", { x: 0, y: 0 });
+        const imp = system.spawn("imp", { x: 0, y: 0 })!;
+        system.activateAwakensVariant("molting-brood", { x: 0, y: 0 });
+        system.activateAwakensVariant("molting-brood", { x: 0, y: 0 });
+        expect(system.getActive()).toHaveLength(7);
+        expect(system.spawn("hellspawn", { x: 0, y: 0 })).toBeUndefined();
+        const targets = [{ id: 1, hp: 10_000, x: 0, y: 0 }];
+        const hits = system.advance(1, { x: 0, y: 0 }, targets).hits;
+        expect(hits.filter((hit) => hit.sourceId !== imp.id).every((hit) => hit.damage === 20)).toBe(true);
+        const plain = new BroodSystem({ maxActive: 4 });
+        plain.spawn("imp", { x: 0, y: 0 });
+        expect(hits.find((hit) => hit.sourceId === imp.id)?.damage)
+            .toBe(plain.advance(1, { x: 0, y: 0 }, targets).hits[0]!.damage);
+        expect(new BroodSystem({ maxActive: 4 }).getActive()).toHaveLength(0);
+    });
+
+    it("Piekielny Rój naturalnie wygasa, eksploduje i odtwarza straty pojedynczo bez ręcznego retire", () => {
+        const system = new BroodSystem({ maxActive: 4 });
+        system.setBuild({ ...fullRanks, broodmother: 0 }, false);
+        system.activateAwakensVariant("molting-brood", { x: 0, y: 0 });
+        let explosions = 0;
+        const advance = (milliseconds: number) => {
+            for (let elapsed = 0; elapsed < milliseconds; elapsed += 100) {
+                explosions += system.advance(100, { x: 0, y: 0 }, []).explosions.length;
+            }
+        };
+        advance(11_000);
+        expect(system.getActive()).toHaveLength(0);
+        expect(explosions).toBe(3);
+        advance(5_900);
+        expect(system.getActive()).toHaveLength(0);
+        advance(100);
+        expect(system.getActive()).toHaveLength(1);
+        advance(6_000);
+        expect(system.getActive()).toHaveLength(2);
+    });
+
+    it("Rozkwit dodaje trzy miejsca przy pełnej puli i wydłuża życie obecnych i przyszłych jednostek", () => {
+        const system = new BroodSystem({ maxActive: 2 });
+        system.spawn("hellspawn", { x: 0, y: 0 });
+        system.spawn("hellspawn", { x: 0, y: 0 });
+        system.activateAwakensVariant("brood-bloom", { x: 0, y: 0 });
+        const larvae = system.spawnFromAwakens({ x: 0, y: 0 });
+        expect(larvae).toHaveLength(3);
+        expect(system.getActive()[0]!.remainingMs).toBe(13_750);
+        system.activateAwakensVariant("brood-bloom", { x: 0, y: 0 });
+        expect(system.getActive()[0]!.remainingMs).toBe(13_750);
+        system.advance(1_100, { x: 0, y: 0 }, []);
+        expect(system.getActive().filter((entity) => larvae.some((larva) => larva.id === entity.id))
+            .every((entity) => entity.kind === "hellspawn" && entity.remainingMs === 13_750)).toBe(true);
+    });
+
     it("stosuje wartości P0 wyłącznie dla pierwszych rang źródeł i kolców", () => {
         expect([1, 2, 3].map(getBroodWithinChance)).toEqual([0.25, 0.38, 0.50]);
         expect(getBroodWithinChance(2)).toBe(0.38);

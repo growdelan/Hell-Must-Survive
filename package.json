@@ -1,7 +1,7 @@
 {
     "name": "hell-must-survive",
     "private": true,
-    "version": "0.8.5",
+    "version": "0.9.0",
     "type": "module",
     "scripts": {
         "dev": "vite",
@@ -9,7 +9,8 @@
         "preview": "vite preview",
         "test": "vitest run",
         "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tools.json",
-        "balance:analyze": "tsx tools/balance/analyze-run.ts"
+        "balance:analyze": "tsx tools/balance/analyze-run.ts",
+        "meta:qualify": "tsx tools/balance/qualify-meta.ts"
     },
     "dependencies": {
         "phaser": "^3.90.0"

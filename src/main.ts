@@ -6,18 +6,25 @@ import { HudScene } from "./scenes/HudScene";
 import { ResultScene } from "./scenes/ResultScene";
 import { RunScene } from "./scenes/RunScene";
 import { StartScene } from "./scenes/StartScene";
+import { MetaScene } from "./scenes/MetaScene";
 import { ProceduralAudioController } from "./audio/ProceduralAudio";
 import { MusicController, mountAudioControls } from "./audio/MusicController";
-import { gameEvents } from "./gameEvents";
+import { gameEvents, registryKeys } from "./gameEvents";
 import { applySafeAreaVariables, resolveDevelopmentSafeArea } from "./playtest/SafeArea";
+import { MetaProfileController } from "./meta/MetaProfileController";
+import { MetaProfileStorage, resolveMetaStorage } from "./meta/MetaProfileStorage";
+import { resolveDevelopmentRenderer } from "./playtest/MetaSmoke";
 
 const developmentSafeArea = resolveDevelopmentSafeArea(import.meta.env.DEV, window.location.search);
+const developmentRenderer = resolveDevelopmentRenderer(import.meta.env.DEV, window.location.search);
 if (developmentSafeArea !== undefined) {
     applySafeAreaVariables(document.documentElement.style, developmentSafeArea);
 }
 
+const metaProfileController = new MetaProfileController(new MetaProfileStorage(resolveMetaStorage(window)));
+
 const gameConfig: Phaser.Types.Core.GameConfig = {
-    type: Phaser.AUTO,
+    type: developmentRenderer === "canvas" ? Phaser.CANVAS : Phaser.AUTO,
     parent: "game",
     backgroundColor: "#0b0b12",
     width: 1280,
@@ -36,7 +43,10 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
         activePointers: 2,
         gamepad: true,
     },
-    scene: [BootScene, StartScene, RunScene, HudScene, ResultScene],
+    callbacks: {
+        preBoot: (game) => game.registry.set(registryKeys.metaProfileController, metaProfileController),
+    },
+    scene: [BootScene, StartScene, MetaScene, RunScene, HudScene, ResultScene],
 };
 
 const game = new Phaser.Game(gameConfig);

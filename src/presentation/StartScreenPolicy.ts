@@ -1,9 +1,9 @@
 import { howToPlaySlides } from "./StartScreenContent";
 
-export const startScreenActions = ["start", "how-to", "about", "credits"] as const;
+export const startScreenActions = ["start", "forge", "how-to", "about", "credits"] as const;
 
 export type StartScreenAction = typeof startScreenActions[number];
-export type StartScreenPanel = Exclude<StartScreenAction, "start">;
+export type StartScreenPanel = Exclude<StartScreenAction, "start" | "forge">;
 export type StartScreenView = "main" | StartScreenPanel | "exiting";
 
 export interface StartScreenState {
@@ -11,11 +11,16 @@ export interface StartScreenState {
     readonly selectedAction: StartScreenAction;
     readonly portraitBlocked: boolean;
     readonly helpSlide: number;
+    readonly forgeAvailable: boolean;
 }
 
 export interface StartRequestResult {
     readonly state: StartScreenState;
     readonly startRun: boolean;
+}
+
+export function resolvePrimaryStartAction(forgeAvailable: boolean): "run" | "forge" {
+    return forgeAvailable ? "forge" : "run";
 }
 
 export interface StartScreenGamepadState {
@@ -35,12 +40,13 @@ export interface StartScreenGamepadEdges {
     readonly back: boolean;
 }
 
-export function createStartScreenState(): StartScreenState {
+export function createStartScreenState(forgeAvailable = false): StartScreenState {
     return {
         view: "main",
         selectedAction: "start",
         portraitBlocked: false,
         helpSlide: 0,
+        forgeAvailable,
     };
 }
 
@@ -55,9 +61,10 @@ export function moveStartScreenSelection(state: StartScreenState, direction: -1 
     if (state.view !== "main") {
         return state;
     }
-    const currentIndex = startScreenActions.indexOf(state.selectedAction);
-    const nextIndex = (currentIndex + direction + startScreenActions.length) % startScreenActions.length;
-    return { ...state, selectedAction: startScreenActions[nextIndex]! };
+    const availableActions = startScreenActions.filter((action) => action !== "forge" || state.forgeAvailable);
+    const currentIndex = availableActions.indexOf(state.selectedAction);
+    const nextIndex = (currentIndex + direction + availableActions.length) % availableActions.length;
+    return { ...state, selectedAction: availableActions[nextIndex]! };
 }
 
 export function openStartScreenPanel(state: StartScreenState, panel: StartScreenPanel): StartScreenState {
