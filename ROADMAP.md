@@ -4,6 +4,14 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implem
 
 ## Aktualny plan
 
+### M149 — Pełny ekran na komputerze i telefonie
+
+- **Status:** `done` — wydanie `v0.11.0`; P2/P3 naprawione, końcowa samoocena autora APPROVED, verify i cztery warianty smoke PASS. Finalny odbiór użytkownika zaakceptowany; autoryzowane commit, push, scalenie PR, usunięcie brancha i tag/release, bez kolejnego review. [Dowody i ograniczenia](docs/validation/m149/README.md).
+- **Zakres:** jedna stała ikona przy głośniku w menu, grze, pauzie i panelach; pełny dokument obejmujący canvas, panele DOM i audio; standardowy Fullscreen API oraz wariant WebKit, jeśli dostępny.
+- **Kryteria:** wejście/wyjście wyłącznie po akcji użytkownika, aktualny stan po wyjściu systemowym, czytelna niedostępność/odmowa, zachowanie pauzy i skalowania po zmianie rozmiaru/orientacji; jedna instancja kontrolera zachowana przy zmianie sceny i sprzątana przy zamknięciu aplikacji.
+- **Walidacja:** verify, smoke Chromium desktop/mobile w WebGL i Canvas, odmowa i brak API; fizyczny iOS pozostaje odbiorem sprzętowym.
+- **Poza zakresem:** PWA, wymuszanie orientacji, zmiany balansu, commit i push.
+
 Wydanie `v0.10.0` zamyka M135–M148. Finalny odbiór użytkownika: zaakceptowano całość, autoryzowano publikację przez PR, tag i release; bez kolejnego review.
 
 PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. M135–M146 ukończone; odbiór M145–M146 i pomiary zapisane w kontrakcie. Po implementacji review pominięto na polecenie użytkownika; późniejsza samoocena autora zgłosiła P2 pomiarów, które poprawiono i zweryfikowano. Ograniczenia sprzętowe pozostają jawne. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
