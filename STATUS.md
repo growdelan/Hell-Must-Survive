@@ -2,19 +2,20 @@
 
 ## Aktualny zakres
 
-- Branch `codex/poprawki-graficzne-ui`, baza v0.9.0 (`925cbb5`, merge PR #14). Pakiet M136/M137/M144 następuje po commicie `ee60cea` zamykającym M135.
-- PRD 011: M135, M136, M137 i M144 `done`. Wdrożono piekielny HUD, karty level-up/Corruption/Gate Draft i pauzę. M138–M143 oraz M145–M146 `planned`.
-- M135: wygląd zaakceptowany; emblemat używa pełnej klatki idle Lewiatana. Produkcja korzysta z istniejących assetów, Georgia/system-ui i prymitywów; zero nowych rastrów, fontów lub zależności.
-- Samoocena bez subagenta: pierwszy przegląd CHANGES_REQUIRED (P2 przewijania Gate Draft), poprawka wdrożona, ponowny przegląd APPROVED. Użytkownik zlecił commit i push pakietu bez kolejnego review.
-- M122–M134 ukończone: profil meta, Żar, Kuźnia, sześć ulepszeń Awakens, Pakty i Korony Zdobywcy. Ceny 180/500 i wypłaty M132 pozostają bez zmian.
+- Branch `codex/poprawki-graficzne-ui`, baza v0.9.0 (`925cbb5`). Pakiet M138/M139/M140 następuje po commicie `b2e1b37` zamykającym M136/M137/M144. Użytkownik autoryzował commit i push pakietu.
+- PRD 011: M135–M140 oraz M144 `done`. Kuźnia, Przebudzenia, Pakty i Mistrzostwo otrzymały wspólną oprawę z HUD-em. Pozostają M141–M143 i M145–M146 `planned`.
+- M138: większe ilustracje, role materiałów i typografii, czytelne wymagania i osobne wyposażenie/fokus. M139: działanie zablokowanych Paktów, wszystkie rangi z blokadą, aktywny Pakt i warunek dalszego odblokowania. M140: karty koron, podgląd i wyposażenie oznaczone osobno, oprawa rekordów i resetu.
+- Mechaniki, ceny 180/500, profil, wypłaty i odblokowania pozostają bez zmian. Brak nowych rastrów, fontów lub zależności.
+- Review M138–M140 wykonano następnie na polecenie użytkownika tutaj, bez subagenta: samoocena autora APPROVED, bez problemów blokujących. Użytkownik zlecił commit i push bez ponownego review.
 
 ## Ostatnia istotna walidacja
 
-- Poprawka P2: test przeglądarkowy `tools/playtest/gate-draft-scroll.html` w 320×740 — FAIL bez poprawki, PASS po poprawce. W grze strzałki przewijają do trzeciej karty, symulowany gamepad wraca do pierwszej z widocznym fokusem; hover nie przewija. Ponowne verify PASS (721 testów, oba typechecki, build).
-- 2026-09-05, M136/M137/M144: `./scripts/verify.sh` PASS — 99 plików / 721 testów, oba typechecki i build. Test regresyjny widoczności pauzy pod kartami i aktualizacja testu pełnych opisów Gate Draft. Rzeczywiste pomiary tekstu zastępują dawny szacunkowy test wysokości Corruption.
-- Chromium WebGL/Canvas: 1280×720, 1920×1080 i 844×390 — HUD, krytyczne HP, ostrzeżenie Wrót, snapshot końcówki, trzy typy wyborów i pauza PASS. Porównawcze klatki z bazy `ee60cea`; brak błędów pageerror w sesjach smoke.
-- Wszystkie 48 wariantów opisów rang 18 ulepszeń i trzy specjalizacje Corruption mieszczą się w kartach. Gate Draft 390×844 / 320×740: pełne opisy i brak overflow X PASS. Klawiatura, mysz, emulowany dotyk, obrót, blur/focus, symulowane wejście gamepada i ograniczenie ruchu PASS. Pauza zamraża czas i blokuje wybór aż do wznowienia.
-- Szczegóły i granice dowodów: [kontrakt PRD 011](docs/spec/prd-011-infernal-ui.md#wdrożenie-m136--m137--m144--2026-09-05). Nie jest to test fizycznego sprzętu ani pełnego naturalnego runu.
+- 2026-09-05, M138–M140: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build. Rozszerzenie testu prezentacji Paktów chroni opis ryzyka przed odblokowaniem; test zerowej rangi zachowany.
+- Chromium, izolowany MetaOverlay z produkcyjnym kontrolerem i magazynem w pamięci: 1280×720, 1920×1080, 844×390, 390×844, 320×740. Trzy działy, klatki przed/po, brak overflow X i pageerror PASS.
+- Zakup bez automatycznego wyposażenia, wyposażenie, trzy ścieżki, rangi I–III wszystkich Paktów do Potępienia 9, trzy korony, porównanie bez zmiany wyposażenia, zdjęcie korony, anulowanie resetu i callbacki start/powrót PASS. Sprawdzono świeży i odblokowany profil; ograniczenie ruchu zatrzymuje klatkę podglądu.
+- Rzeczywista gra Chromium WebGL/Canvas 1280×720 na izolowanym profilu: menu → Kuźnia → powrót → Kuźnia → run PASS; działy, emulowany dotyk, fokus klawiatury i anulowanie resetu PASS. Brak pageerror. Początkowy harness wymagał uzupełnienia znacznika `first-formal-result`, zanim menu mogło udostępnić Kuźnię.
+- Dodatkowa walidacja podczas review: rozmiary kontrolek i brak obcięcia tekstu w trzech działach / pięciu viewportach PASS; przewijanie fokusu używane przez gamepad w 320×740 i 844×390 PASS.
+- `git diff --check` i limity kontekstu PASS. Szczegóły: [kontrakt UI](docs/spec/prd-011-infernal-ui.md#wdrożenie-m138--m139--m140--2026-09-05). Bez testu fizycznego sprzętu i pełnego naturalnego runu.
 
 ## Aktywne ryzyka i blokery
 
@@ -26,7 +27,7 @@
 
 ## Następny krok
 
-Po osobnym zleceniu rozpocząć M138 — Kuźnia: oprawa i Przebudzenia. M139/M140 zależą od M138; M141 jest również wykonalny po M136.
+Po osobnym zleceniu rozpocząć M141 — Menu główne w stylu Wrót.
 
 ## Handoff
 

@@ -6,7 +6,7 @@ import {
     type AwakensVariantDefinition,
 } from "../meta/VariantCatalog";
 import type { UpgradePath } from "../progression/Upgrades";
-import { createPactRunProfile } from "../meta/PactRules";
+import { getPactDescription, createPactRunProfile } from "../meta/PactRules";
 import { createMetaPactView } from "./MetaPactPresentation";
 import { isAuraCosmeticId, type AuraCosmeticId, type MasteryBadgeId } from "../meta/Mastery";
 import { leviathanTrophies } from "./LeviathanTrophy";
@@ -132,7 +132,7 @@ export class MetaOverlay {
                                     <div class="meta-trophy__content"><p class="meta-eyebrow">NAGRODA ZA ZWYCIĘSTWO</p><h3 id="meta-trophy-title">Korona Zdobywcy</h3>
                                         <p>Masywne rogi i kuta korona zmieniają sylwetkę Lewiatana. Trofeum nosisz od początku runu; nie zmienia statystyk.</p>
                                         <div class="meta-trophy__choices" role="group" aria-label="Podgląd odmiany korony">
-                                            ${Object.entries(leviathanTrophies).map(([id, trophy]) => `<button type="button" data-preview-trophy="${id}" aria-pressed="${previewTrophy === id}" class="${previewTrophy === id ? "is-selected" : ""}">${trophy.name.split(" · ")[1]}<small>${demon.unlockedCosmetics.includes(id as AuraCosmeticId) ? "ODBLOKOWANO" : "DO ZDOBYCIA"}</small></button>`).join("")}
+                                            ${Object.entries(leviathanTrophies).map(([id, trophy]) => `<button type="button" data-preview-trophy="${id}" aria-pressed="${previewTrophy === id}" class="${previewTrophy === id ? "is-selected" : ""}"><span class="meta-trophy__sigil" aria-hidden="true"></span>${trophy.name.split(" · ")[1]}${previewTrophy === id ? '<small>PODGLĄD</small>' : ""}${demon.equippedCosmeticId === id ? '<span class="meta-trophy__equipped">✓ WYPOSAŻONO</span>' : ""}<small>${demon.unlockedCosmetics.includes(id as AuraCosmeticId) ? "ODBLOKOWANO" : "DO ZDOBYCIA"}</small></button>`).join("")}
                                         </div>
                                         <p class="meta-trophy__unlock">${previewUnlocked ? "Zdobyto za zwycięstwo" : "Do zdobycia: wygraj run"} z Ascendant ścieżki ${leviathanTrophies[previewTrophy].path}.</p>
                                         <div class="meta-mastery__cosmetics" role="group" aria-label="Wyposażenie trofeum">
@@ -277,13 +277,14 @@ export class MetaOverlay {
         const selected = state.profile.lastRunSelection.pactRanks[id];
         const view = createMetaPactView(id, unlocked, selected);
         const art = id === "broken-bastion" ? "demonic_battlements" : id === "blood-price" ? "flames_of_retaliation" : "brand_of_ruin";
-        return `<article class="meta-pact ${unlocked === 0 ? "is-locked" : ""}">
+        return `<article class="meta-pact ${unlocked === 0 ? "is-locked" : ""} ${selected > 0 ? "is-active" : ""}">
             <img src="/assets/ui/gate-upgrades/pixel-v1/icon_${art}.png" alt="">
             <h3>${names[id]}</h3>
+            <p class="meta-pact__seal">${selected > 0 ? `✓ ZAWARTO · POTĘPIENIE +${selected}` : "PAKT NIEAKTYWNY"}</p>
             <span>${view.effect}<small>${view.progress}</small></span>
             <div role="group" aria-label="Ranga ${names[id]}">
-                ${Array.from({ length: unlocked + 1 }, (_, rank) => `<button type="button"
-                    data-pact-id="${id}" data-pact-rank="${rank}" aria-pressed="${selected === rank}" aria-label="Ranga ${rank}" class="${selected === rank ? "is-selected" : ""}">${rank}</button>`).join("")}
+                ${Array.from({ length: 4 }, (_, rank) => `<button type="button"
+                    data-pact-id="${id}" data-pact-rank="${rank}" ${rank > unlocked ? "disabled" : ""} aria-pressed="${selected === rank}" aria-label="Ranga ${rank}${rank > unlocked ? " · zablokowana" : ""}: ${getPactDescription(id, rank)}" class="${selected === rank ? "is-selected" : ""}"><span>${rank}</span><small>${rank > unlocked ? "BLOKADA" : selected === rank ? "✓" : rank === 0 ? "WYŁ." : "WYBIERZ"}</small></button>`).join("")}
             </div>
         </article>`;
     }

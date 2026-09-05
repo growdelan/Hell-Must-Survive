@@ -53,7 +53,7 @@ body.meta-screen-active #game > canvas {
     z-index: 80;
     inset: 0;
     overflow: auto;
-    color: #e7d5be;
+    color: #eee7db;
     background: linear-gradient(90deg, #090709c9, #0c080bed 75%),
         url('/assets/ui/gate-draft/gate_draft_background.webp') center / cover;
     touch-action: pan-y;
@@ -67,9 +67,9 @@ body.meta-screen-active #game > canvas {
 .meta-screen button {
     min-height: 44px;
     padding: 10px 15px;
-    border: 1px solid #765240;
+    border: 1px solid #82786a;
     border-radius: 2px;
-    color: #dfc6a4;
+    color: #eee7db;
     background: linear-gradient(#30201b, #17100f);
     font: 700 12px/1.3 system-ui, sans-serif;
     letter-spacing: .055em;
@@ -81,19 +81,19 @@ body.meta-screen-active #game > canvas {
 .meta-screen button:hover:not(:disabled),
 .meta-screen button.is-selected {
     border-color: #d19b56;
-    color: #ffe0a0;
+    color: #ffe6ac;
     background: linear-gradient(#512b20, #251414);
     box-shadow: inset 0 0 16px #df612b18;
 }
 
 .meta-screen button:focus-visible {
-    outline: 2px solid #ffe0a0;
+    outline: 2px solid #ffe6ac;
     outline-offset: 3px;
 }
 
 .meta-screen button:disabled {
     cursor: not-allowed;
-    color: #b39f90;
+    color: #c1b8aa;
     border-color: #50423b;
     background: #211b18;
 }
@@ -121,7 +121,7 @@ body.meta-screen-active #game > canvas {
 
 .meta-eyebrow {
     margin: 0 0 7px;
-    color: #bd9169;
+    color: #c1b8aa;
     font-size: 10px;
     font-weight: 700;
     letter-spacing: .22em;
@@ -130,7 +130,7 @@ body.meta-screen-active #game > canvas {
 .meta-screen h1, .meta-screen h2, .meta-screen h3 {
     font-family: Georgia, 'Times New Roman', serif;
     font-weight: 400;
-    color: #f2d19b;
+    color: #eee1c6;
 }
 
 .meta-screen__header h1 {
@@ -165,7 +165,7 @@ body.meta-screen-active #game > canvas {
 
 .meta-screen__ember strong {
     font: 30px Georgia, serif;
-    color: #ffcf76;
+    color: #f4aa68;
 }
 
 .meta-screen__workspace {
@@ -333,7 +333,7 @@ body.meta-screen-active #game > canvas {
 
 .meta-section-heading > p:last-child {
     margin: 0;
-    color: #b8a491;
+    color: #c1b8aa;
     font-size: 12px;
     line-height: 1.5;
 }
@@ -427,7 +427,7 @@ body.meta-screen-active #game > canvas {
     position: absolute;
     top: 6px;
     left: 8px;
-    color: #c0a589;
+    color: #c1b8aa;
     font-size: 8px;
     letter-spacing: .15em;
 }
@@ -447,7 +447,7 @@ body.meta-screen-active #game > canvas {
 
 .meta-variant p {
     margin: 0;
-    color: #c7b5a4;
+    color: #eee7db;
     font-size: 12px;
     line-height: 1.6;
 }
@@ -456,14 +456,14 @@ body.meta-screen-active #game > canvas {
     display: block;
     margin-top: auto;
     padding-top: 12px;
-    color: #d0a46d;
+    color: #f4aa68;
     font-size: 10px;
     line-height: 1.5;
 }
 
 .meta-variant__requirement span {
     display: block;
-    color: #aa9787;
+    color: #c1b8aa;
     margin-top: 4px;
 }
 
@@ -509,13 +509,13 @@ body.meta-screen-active #game > canvas {
 .meta-pact > span {
     font-size: 12px;
     line-height: 1.6;
-    color: #c7b5a4;
+    color: #eee7db;
 }
 
 .meta-pact small {
     display: block;
     margin-top: 10px;
-    color: #ac9177;
+    color: #c1b8aa;
 }
 
 .meta-pact > div {
@@ -631,11 +631,11 @@ body.meta-screen-active #game > canvas {
     margin: 0 0 12px;
     font-size: 12px;
     line-height: 1.6;
-    color: #d0bead;
+    color: #eee7db;
 }
 
 .meta-trophy .meta-trophy__unlock {
-    color: #bfa184;
+    color: #c1b8aa;
 }
 
 .meta-trophy__preview {
@@ -730,7 +730,7 @@ body.meta-screen-active #game > canvas {
 .meta-screen__actions .meta-screen__primary {
     min-width: 200px;
     border-color: #ce9857;
-    color: #ffe0a0;
+    color: #ffe6ac;
     background: linear-gradient(#752d21, #3b1715);
     box-shadow: inset 0 0 15px #ec6b2029, 0 0 18px #cb4c191c;
 }
@@ -2699,4 +2699,96 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 .gate-draft-card:disabled:not(.is-chosen):not(.is-dismissed) {
     border-style: dashed;
     cursor: default;
+}
+
+/* Kuźnia współdzieli role materiałów z HUD-em i kartami runu. */
+.meta-screen {
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(90deg, #101012ed, #101012e8),
+        url('/assets/ui/gate-draft/gate_draft_background.webp') center / cover;
+}
+
+.meta-screen :is(.meta-demon, .meta-variant, .meta-pact, .meta-trophy, .meta-reset section) {
+    position: relative;
+    border-color: #82786a;
+    background: linear-gradient(135deg, #282326, #101012 65%);
+    box-shadow: inset 0 0 0 4px #101012, inset 0 0 0 5px #82786a40, 0 8px 20px #0005;
+}
+
+.meta-screen :is(.meta-demon, .meta-variant, .meta-pact, .meta-trophy)::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    pointer-events: none;
+    background: linear-gradient(#eee1c6, #eee1c6) left top / 16px 2px no-repeat,
+        linear-gradient(#eee1c6, #eee1c6) left top / 2px 16px no-repeat,
+        linear-gradient(#eee1c6, #eee1c6) right bottom / 16px 2px no-repeat,
+        linear-gradient(#eee1c6, #eee1c6) right bottom / 2px 16px no-repeat;
+}
+
+.meta-screen button { background: #242024; }
+.meta-screen button:hover:not(:disabled) { background: #3b3030; border-color: #eee1c6; color: #eee7db; }
+.meta-screen button.is-selected { border-color: #eee1c6; background: #383033; color: #eee1c6; }
+.meta-screen button:active:not(:disabled) { box-shadow: inset 0 0 0 2px #82786a; }
+.meta-screen button:focus-visible { outline-color: #ffe6ac; }
+.meta-screen button:disabled { border-style: dashed; }
+.meta-screen__header { border-bottom-color: #82786a; }
+.meta-screen__ember { border-color: #f4aa68; background: #241c1a; }
+.meta-screen__ember span, .meta-eyebrow, .meta-tabs button small { color: #c1b8aa; }
+.meta-demon__portrait { --portrait-size: 196px; }
+.meta-demon__portrait::before { border-radius: 2px; border-color: #82786a; background: radial-gradient(#643a324d, #101012); }
+.meta-demon__loadout { text-align: left; }
+.meta-demon__loadout strong { color: #eee7db; }
+.meta-demon__loadout small, .meta-demon__subtitle, .meta-demon__condemnation small { color: #c1b8aa; }
+.meta-demon__condemnation { padding: 12px 4px; border-top: 1px solid #82786a; }
+.meta-ranks i { border-color: #82786a; }
+.meta-ranks .is-lit { background: #f4aa68; }
+.meta-screen__paths { --path-accent: #e3b28a; }
+.meta-screen__paths[data-path='abyss'] { --path-accent: #c6a7e1; }
+.meta-screen__paths[data-path='hellspawn'] { --path-accent: #c3cf92; }
+.meta-variant__art { height: 180px; border-bottom-color: var(--path-accent); }
+.meta-variant__art img { width: 128px; height: 136px; max-width: 90%; }
+.meta-variant__tier { font-size: 10px; background: #101012; padding: 4px; }
+.meta-variant__body { min-width: 0; }
+.meta-variant p, .meta-pact > span, .meta-trophy p, .meta-profile-reset p { font-size: 14px; }
+.meta-variant__requirement, .meta-trophy__preview > span { font-size: 12px; }
+.meta-variant button { font-size: 11px; }
+.meta-screen .meta-variant.is-equipped { border-color: #f4aa68; }
+.meta-variant.is-equipped button { color: #eee1c6; border-color: #f4aa68; background: #39271e; }
+.meta-pact > img { width: 128px; height: 128px; }
+.meta-pact__seal { margin: 0; color: #c1b8aa; font-size: 11px; letter-spacing: .06em; }
+.meta-screen .meta-pact.is-active { border-color: #f4aa68; }
+.meta-pact.is-active .meta-pact__seal { color: #f4aa68; }
+.meta-pact > div { flex-wrap: wrap; justify-content: center; }
+.meta-pact button { min-width: 44px; flex: 1; padding: 8px 4px; }
+.meta-pact button small { margin-top: 4px; color: inherit; font-size: 8px; letter-spacing: 0; }
+.meta-mastery__records { gap: 8px; border-color: #82786a; }
+.meta-mastery__records strong { color: #eee1c6; }
+.meta-mastery__records span, .meta-mastery__paths span { color: #c1b8aa; }
+.meta-trophy__choices button { border-top: 3px solid var(--trophy-accent); }
+.meta-trophy__choices [data-preview-trophy='aura-gluttony'] { --trophy-accent: #eee1c6; }
+.meta-trophy__choices [data-preview-trophy='aura-abyss'] { --trophy-accent: #c6a7e1; }
+.meta-trophy__choices [data-preview-trophy='aura-hellspawn'] { --trophy-accent: #f4aa68; }
+.meta-trophy__sigil { display: block; width: 40px; height: 28px; margin: 4px auto 12px; background: var(--trophy-accent); clip-path: polygon(0 0, 28% 35%, 50% 0, 72% 35%, 100% 0, 85% 100%, 15% 100%); }
+.meta-trophy__equipped { display: block; color: #f4aa68; font-size: 10px; margin-top: 8px; }
+.meta-trophy__choices small, .meta-trophy__preview > small { color: #c1b8aa; }
+.meta-mastery__cosmetics button[aria-pressed='true'] { border-color: #f4aa68; }
+.meta-profile-reset { background: #241619; border-color: #c5817d; }
+.meta-reset { overflow-y: auto; }
+.meta-reset section { margin: auto; }
+
+@media (max-width: 1100px) and (min-width: 601px) {
+    .meta-pact { padding-inline: 10px; }
+    .meta-pact button { flex-basis: 40%; }
+}
+
+@media (max-width: 600px) {
+    .meta-variant { flex-direction: column; }
+    .meta-variant__art { flex: auto; height: 160px; min-height: 160px; margin: 5px; border-bottom: 1px solid var(--path-accent); }
+    .meta-variant__art img { width: 120px; height: 128px; }
+    .meta-pact { grid-template-columns: 64px minmax(0, 1fr); }
+    .meta-pact > img { width: 64px; height: 64px; }
+    .meta-pact > span, .meta-pact > div { grid-column: 1 / -1; }
+    .meta-pact__seal { grid-column: 2; }
+    .meta-trophy { padding: 16px; }
 }

@@ -42,7 +42,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M138 — Kuźnia — oprawa i Przebudzenia
 
-- **Status:** `planned`.
+- **Status:** `done` — oprawa i walidacja 2026-09-05; późniejsza samoocena bez subagenta APPROVED na polecenie użytkownika.
 - **Cel:** Wzmocnić ekspozycję postaci i ulepszeń.
 - **Zakres:** Powłoka Kuźni, typografia, portret, Żar, loadout, karty Przebudzeń i identyfikacja trzech ścieżek.
 - **Kryteria akceptacji:** Zachowane trzy działy i ścieżki; odróżnione wyposażenie, dostępność i fokus; większe ilustracje oraz czytelne ceny, wymagania i efekty. Zakup nadal oddzielony od wyposażenia.
@@ -52,7 +52,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M139 — Kuźnia — piekielne Pakty
 
-- **Status:** `planned`.
+- **Status:** `done` — oprawa i walidacja 2026-09-05; późniejsza samoocena bez subagenta APPROVED na polecenie użytkownika.
 - **Cel:** Nadać Paktom charakter ryzykownej umowy.
 - **Zakres:** Ilustracje, oprawa rang, koszt/efekt, blokady i podsumowanie Potępienia.
 - **Kryteria akceptacji:** Przed odblokowaniem widoczne znaczenie Paktu i warunek dostępu; rangi dostępne/wybrane/zablokowane jednoznaczne; wartości i limit Potępienia bez zmian.
@@ -62,7 +62,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M140 — Kuźnia — ekspozycja Mistrzostwa
 
-- **Status:** `planned`.
+- **Status:** `done` — oprawa i walidacja 2026-09-05; późniejsza samoocena bez subagenta APPROVED na polecenie użytkownika.
 - **Cel:** Włączyć trofea w nowy styl Kuźni.
 - **Zakres:** Karty koron, rekordy, podgląd i porównanie, wygląd istniejącego panelu resetu.
 - **Kryteria akceptacji:** Kość/Ametyst/Żar pozostają rozróżnialne; zablokowana korona dostępna do podglądu; porównanie nie zmienia wyposażenia; reset zachowuje potwierdzenie.
