@@ -2,7 +2,7 @@
 
 ## Aktualny zakres
 
-- M134 ukończony na `codex/meta-progresja-lewiatana`: Korona Zdobywcy (Kość/Ametyst/Żar) zastępuje profilowe aury. Trofeum podąża za klatkami postaci i zasłanianiem przez Wrota; Kuźnia ma animowany podgląd także zablokowanych odmian oraz porównanie bez zmiany wyposażenia. Dotychczasowe odblokowania i replay zachowane. Użytkownik autoryzował commit i push.
+- M134 ukończony w zakresie v0.9.0: Korona Zdobywcy (Kość/Ametyst/Żar) zastępuje profilowe aury. Trofeum podąża za klatkami postaci i zasłanianiem przez Wrota; Kuźnia ma animowany podgląd także zablokowanych odmian oraz porównanie bez zmiany wyposażenia. Dotychczasowe odblokowania i replay zachowane.
 
 - M133 ukończony na `codex/meta-progresja-lewiatana`: sześć zaakceptowanych ulepszeń Awakens za 180/500 Żaru daje bonus od pierwszego przebudzenia do końca runu, także po Ascendant. Nowe nazwy i opisy w Kuźni; zapisane zakupy i salda zachowane. Trzy dodatkowe miejsca pomiotu oraz odtwarzanie Piekielnego Roju działają przy pełnej puli. Historyczny budżet sidegrade M130 nie obowiązuje; `variantBalanceQualified: false` do playtestów.
 
@@ -10,9 +10,9 @@
 
 - M131 przebudował oprawę Kuźni zgodnie z uwagami użytkownika: tło Wrót i portret Lewiatana, ilustrowane karty, działy Przebudzenia/Pakty/Mistrzostwo, wybór ścieżki oraz stałe podsumowanie loadoutu i Potępienia. Po uwagach użytkownika portret korzysta z pełnej klatki idle zamiast uciętego rastra, aura ma opis i własny podgląd, a reset osobny czerwony panel. Zakres M131–M132 zakończony na `codex/meta-progresja-lewiatana`; M131 nie zmienia mechanik runu, a aktualne wypłaty opisuje M132.
 
-- Produkcyjną bazą jest opublikowane `v0.8.5`: PR #13 scalony do `main` jako `db6a136`, tag i GitHub Release istnieją, a Cloudflare Pages śledzi `main`.
+- Wydanie `v0.9.0` obejmuje M122–M134 przez [PR #14](https://github.com/growdelan/Hell-Must-Survive/pull/14). Wersja aplikacji i lockfile to 0.9.0; Cloudflare Pages śledzi `main`. Poprzednią bazą było `v0.8.5` (`db6a136`).
 - M119–M121 oraz poprawka startu muzyki są `done`; szczegóły zakończonych prac: [archiwum v0.8.4–v0.8.5](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
-- Bieżący branch `codex/meta-progresja-lewiatana` kończy przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. Wszystkie milestone'y M122–M130 są ukończone.
+- Wydanie `v0.9.0` realizuje przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. Wszystkie milestone'y M122–M130 są ukończone.
 - M122 dodał wersjonowany `MetaProfileV1`, fail-open adapter magazynu i kontroler, stabilne identyfikatory oraz niezmienny `RunMetaConfig` przekazywany przez start, wynik i replay. Bazowy run zachowuje dotychczasowe ustawienia, a replay dostaje nowy `settlementId`.
 - M123 dodał czysty, idempotentny settlement Żaru, audyt formalnego wyniku, bonusy profilu, prawo Drugiego Kręgu i kompaktowy paragon na ekranie wyniku. Runy deweloperskie i nieukończone nie wypłacają nagrody.
 - M124 dodał warianty Gluttony `Second Heart` i `Feeding Frenzy`, zachowując bazowy `Infernal Rebirth`; krótkie okno Devour używa aktywnego czasu i czyści się między runami.
@@ -25,6 +25,8 @@
 - Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
+
+- Wydanie v0.9.0, 2026-09-05: verify PASS (721 testów, oba typechecki, build), `meta:qualify` PASS; tempo ekonomii i siła ulepszeń nadal nie są zakwalifikowane dla rzeczywistych graczy. Wykorzystano wcześniejsze review; użytkownik wyłączył ponowny przegląd brancha.
 
 - M134, 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 721 testów, oba typechecki i build; `git diff --check` PASS. Smoke Kuźni: wyposażenie, niezależny podgląd, porównanie, zdejmowanie i blokady nagród; 1280×720, 390×844, 320×740 i 844×390 bez overflow. Gra: osiem klatek i zasłanianie przez Wrota w WebGL/Canvas oraz trzy wizualne buildy Ascendant PASS, brak błędów konsoli. Rozszerzony test replayu zachowuje identyfikator dawnej aury. Niezależne review `sol_reviewer`: `APPROVED` w drugiej rundzie. Poprawiono kolory Canvas, raster (122 KB), koszt podglądu i podpis porównania; ponowne verify PASS. Smoke Ametyst/Żar Canvas i Ametyst WebGL oraz 3 FPS podglądu / brak ponownych rysowań przy ograniczeniu ruchu PASS. Fizyczny gamepad pozostaje do sprawdzenia.
 
@@ -59,7 +61,7 @@
 
 ## Następny krok
 
-Rozegrać sparowane playtesty trwałych ulepszeń M133 i ocenić opłacalność cen 180/500 przy wypłatach M132. Przed publicznym demem wykonać sprzętowy smoke telefonu, Safari i fizycznego gamepada. Zakres brancha M122–M134 oczekuje osobnego polecenia PR i wydania produkcyjnego.
+Rozegrać sparowane playtesty trwałych ulepszeń M133 i ocenić opłacalność cen 180/500 przy wypłatach M132. Przed publicznym demem wykonać sprzętowy smoke telefonu, Safari i fizycznego gamepada.
 
 ## Handoff
 

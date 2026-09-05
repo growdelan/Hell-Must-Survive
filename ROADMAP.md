@@ -6,6 +6,8 @@ Milestone można oznaczyć jako `done`, gdy kryteria akceptacji są spełnione, 
 
 ## Aktualny plan
 
+M122–M134 tworzą wydanie `v0.9.0` — [PR #14](https://github.com/growdelan/Hell-Must-Survive/pull/14).
+
 Źródłem wymagań jest [PRD 010 — Meta-progresja Lewiatana i fundament wielu Kręgów](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md), a kontrakt techniczny opisuje [specyfikacja PRD 010](docs/spec/prd-010-meta-progression.md). Plan nie dodaje jeszcze Drugiego Kręgu ani nowego demona. Najpierw buduje kompletną, poziomą progresję Lewiatana i trwały fundament danych, na którym przyszła zawartość nie będzie wymagała przebudowy profilu gracza.
 
 Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 → M130. M124–M126 są osobnymi przyrostami mechanik i po M123 mogą być realizowane w dowolnej kolejności, ale M127 wymaga ich wszystkich.
