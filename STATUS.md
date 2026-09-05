@@ -2,6 +2,8 @@
 
 ## Aktualny zakres
 
+- M133 ukończony na `codex/meta-progresja-lewiatana`: sześć zaakceptowanych ulepszeń Awakens za 180/500 Żaru daje bonus od pierwszego przebudzenia do końca runu, także po Ascendant. Nowe nazwy i opisy w Kuźni; zapisane zakupy i salda zachowane. Trzy dodatkowe miejsca pomiotu oraz odtwarzanie Piekielnego Roju działają przy pełnej puli. Historyczny budżet sidegrade M130 nie obowiązuje; `variantBalanceQualified: false` do playtestów.
+
 - M132 wdrożył zatwierdzone niższe wypłaty Żaru: baza 0/5/10/20 za porażkę i 100 za zwycięstwo; bonusy 5/10/15/20, Pakty bez zmian. Progi czasu 3:00 i 7:00; obecne salda, zakupy i odebrane bonusy zachowane. Dawne cele ekonomii M130 są historyczne.
 
 - M131 przebudował oprawę Kuźni zgodnie z uwagami użytkownika: tło Wrót i portret Lewiatana, ilustrowane karty, działy Przebudzenia/Pakty/Mistrzostwo, wybór ścieżki oraz stałe podsumowanie loadoutu i Potępienia. Po uwagach użytkownika portret korzysta z pełnej klatki idle zamiast uciętego rastra, aura ma opis i własny podgląd, a reset osobny czerwony panel. Zakres M131–M132 zakończony na `codex/meta-progresja-lewiatana`; M131 nie zmienia mechanik runu, a aktualne wypłaty opisuje M132.
@@ -21,6 +23,8 @@
 - Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
+
+- M133 po poprawkach osobistego review, 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 721 testów, oba typechecki i build; `npm run meta:qualify` PASS z `variantBalanceQualified: false`; `git diff --check` PASS. Naprawiono brakujące zdarzenia leczenia Wiecznego Głodu i przyrostu HP Drugiego Serca; regresja uzgadnia bilans HP i limit leczenia. Piekielny Rój żyje standardowe 11 s, eksploduje zgodnie z buildem i naturalnie odtwarza straty pojedynczo co 6 s; regresja nie wywołuje ręcznego retire. Wcześniejszy smoke Kuźni 1280×720, 390×844 i Canvas oraz start do gry PASS. Pierwotne review APPROVED nie wykryło tych dwóch problemów; poprawki po kolejnym, osobistym review zweryfikowano testami. Końcowe osobiste review bez subagenta: brak problemów blokujących; powtórzone verify PASS. Użytkownik autoryzował commit i push M133. Pełne mecze i sprzętowy gamepad pozostają do playtestów.
 
 - Publikacja M131–M132, 2026-09-05: niezależne review `sol_reviewer` zakończone w jednej rundzie `DECISION: APPROVED`, bez problemów blokujących i bez poprawek implementacyjnych. Ponowne `./scripts/verify.sh` PASS (99 plików / 729 testów, oba typechecki, build), `npm run meta:qualify` PASS, lokalne linki i `git diff --check` PASS. Użytkownik autoryzował commit i push na bieżący branch; produkcyjna baza pozostaje `v0.8.5`.
 
@@ -53,7 +57,7 @@
 
 ## Następny krok
 
-Ocenić tempo odblokowań po obniżeniu Żaru w M132. Przed publicznym demem wykonać normalnotempowe sparowane playtesty oraz sprzętowy smoke telefonu, Safari i fizycznego gamepada. Zakres M122–M132 na branchu oczekuje osobnego polecenia utworzenia/scalenia PR i wydania produkcyjnego.
+Rozegrać sparowane playtesty trwałych ulepszeń M133 i ocenić opłacalność cen 180/500 przy wypłatach M132. Przed publicznym demem wykonać sprzętowy smoke telefonu, Safari i fizycznego gamepada. Zakres brancha M122–M133 oczekuje osobnego polecenia PR i wydania produkcyjnego.
 
 ## Handoff
 

@@ -4,10 +4,11 @@ import { controlledMetaQualificationFixture } from "./MetaQualificationFixture";
 import { calculateMaximumEarlyFarmRatio, evaluateMetaQualification } from "./MetaQualification";
 
 describe("kwalifikacja meta-progresji PRD 010", () => {
-    it("spełnia kontrolowane progi ekonomii, sidegrade'ów, Potępienia i baseline", () => {
+    it("sprawdza wypłaty, dane proxy, Potępienie i baseline bez kwalifikowania balansu M133", () => {
         const report = evaluateMetaQualification(controlledMetaQualificationFixture);
 
         expect(report.passed).toBe(true);
+        expect(report.variantBalanceQualified).toBe(false);
         expect(report.economy.cadenceQualified).toBe(false);
         expect(report.economy.winsPerVariant).toEqual([2, 5, 2, 5, 2, 5]);
         expect(report.economy.gabrielLossesPerVariant).toEqual([9, 25, 9, 25, 9, 25]);
@@ -23,7 +24,7 @@ describe("kwalifikacja meta-progresji PRD 010", () => {
         expect(calculateMaximumEarlyFarmRatio()).toBe(0);
     });
 
-    it("podnosi alarm po przekroczeniu budżetu wariantu", () => {
+    it("raportuje historyczny budżet sidegrade jako diagnostykę po przejściu na ulepszenia", () => {
         const first = controlledMetaQualificationFixture.variantPairs[0]!;
         const broken = {
             ...controlledMetaQualificationFixture,
@@ -33,8 +34,8 @@ describe("kwalifikacja meta-progresji PRD 010", () => {
         };
 
         const report = evaluateMetaQualification(broken);
-        expect(report.passed).toBe(false);
-        expect(report.variants.find(({ variantId }) => variantId === first.variantId)).toMatchObject({ passed: false });
+        expect(report.passed).toBe(true);
+        expect(report.variants.find(({ variantId }) => variantId === first.variantId)).toMatchObject({ historicalBudgetPassed: false });
     });
 
     it("odrzuca 20 powtórzeń tego samego seeda", () => {

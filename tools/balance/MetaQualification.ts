@@ -60,7 +60,7 @@ export interface MetaQualificationReport {
     readonly passed: boolean;
     readonly evidence: Readonly<{
         economy: "reward-schedule-and-historical-cohort";
-        variants: "controlled-paired-proxy";
+        variants: "diagnostic-proxy-not-balance-qualification";
         baseline: "deterministic-regression";
         smoke: "separate-manual-protocol";
     }>;
@@ -76,11 +76,13 @@ export interface MetaQualificationReport {
         maximumEarlyFarmRatio: number;
         passed: boolean;
     }>;
+    readonly variantBalanceQualified: false;
     readonly variants: readonly Readonly<{
         variantId: VariantPairObservation["variantId"];
         pairedSeeds: number;
         winRateDeltaPoints: number;
         ascendantLeadMs: number;
+        historicalBudgetPassed: boolean;
         passed: boolean;
     }>[];
     readonly condemnation: Readonly<{ builds: number; monotonic: boolean }>;
@@ -131,7 +133,8 @@ export function evaluateMetaQualification(input: MetaQualificationInput): MetaQu
             winRateDeltaPoints,
             ascendantLeadMs,
             passed: new Set(pairs.map(({ seed }) => seed)).size >= metaQualificationThresholds.minimumPairedSeedsPerVariant
-                && winRateDeltaPoints <= metaQualificationThresholds.maximumWinRateDeltaPoints
+                && pairs.every((pair) => Number.isFinite(pair.baselineAscendantMs) && Number.isFinite(pair.variantAscendantMs)),
+            historicalBudgetPassed: winRateDeltaPoints <= metaQualificationThresholds.maximumWinRateDeltaPoints
                 && ascendantLeadMs <= metaQualificationThresholds.maximumAscendantLeadMs,
         });
     });
@@ -160,9 +163,10 @@ export function evaluateMetaQualification(input: MetaQualificationInput): MetaQu
 
     return Object.freeze({
         passed,
+        variantBalanceQualified: false,
         evidence: Object.freeze({
             economy: "reward-schedule-and-historical-cohort",
-            variants: "controlled-paired-proxy",
+            variants: "diagnostic-proxy-not-balance-qualification",
             baseline: "deterministic-regression",
             smoke: "separate-manual-protocol",
         }),

@@ -1,3 +1,4 @@
+import { trackLeviathanHealing } from "../telemetry/ObjectiveHealing";
 import Phaser from "phaser";
 
 import {
@@ -341,7 +342,7 @@ import {
     type PlaytestScenario,
 } from "../playtest/PlaytestScenarios";
 import { availableUpgrades, isHybridUpgrade } from "../progression/Upgrades";
-import { FeedingFrenzyWindow, resolveAwakensVariantPlan } from "../progression/AwakensVariants";
+import { getAwakensDevourOutcome, resolveAwakensVariantPlan } from "../progression/AwakensVariants";
 import { playtestBalanceProfile, scaleIncomingDamage, scaleSoulsReward } from "../playtest/BalanceProfile";
 import { decideSoulSpawn, getSoulPresentation, SoulLedger } from "../progression/Souls";
 import {
@@ -587,7 +588,6 @@ export class RunScene extends Phaser.Scene {
     private developmentKeys: Phaser.Input.Keyboard.Key[] = [];
     private secondMouthCooldownMs = 0;
     private devourAttackNumber = 0;
-    private feedingFrenzy = new FeedingFrenzyWindow();
     private leviathanPresentation!: LeviathanPresentation;
     private leviathanAnimator: LeviathanAnimator | undefined;
     private leviathanActionVfx: LeviathanActionVfx | undefined;
@@ -878,7 +878,7 @@ export class RunScene extends Phaser.Scene {
             this,
             Math.min(16, this.performanceProfile.activeZoneLimit),
         );
-        this.broodVisuals = Array.from({ length: this.session.getBroodLimit() }, () => this.proceduralArt
+        this.broodVisuals = Array.from({ length: this.session.getBroodLimit() + 3 }, () => this.proceduralArt
             ? this.add.circle(0, 0, 8, 0x9f5b30).setDepth(2.6).setVisible(false)
             : this.add.sprite(0, 0, broodAnimationTextureKeys.larva).setDepth(2.6).setVisible(false));
         this.broodAnimators = this.broodVisuals.map((visual) => visual instanceof Phaser.GameObjects.Sprite
@@ -1281,7 +1281,6 @@ export class RunScene extends Phaser.Scene {
         this.developmentKeys = [];
         this.secondMouthCooldownMs = 0;
         this.devourAttackNumber = 0;
-        this.feedingFrenzy = new FeedingFrenzyWindow();
         this.tentacleCooldownMs = 0;
         this.feedingTentaclesRuntime = new FeedingTentaclesRuntime();
         this.beneathCooldownMs = 0;
@@ -1392,7 +1391,6 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        this.feedingFrenzy.clearExpired(activeTimeMs);
         this.renderTransformationRecovery(activeTimeMs);
         const corruptionGrew = this.advanceCorruptionGrowth(delta, activeTimeMs);
         const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
@@ -2828,9 +2826,16 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         const rangeMultiplier = this.getSpecializationRangeMultiplier();
-        const hits = attackMode === "endlessMaw"
+        const rawHits = attackMode === "endlessMaw"
             ? resolveEndlessMaw(this.leviathan, this.getDevourTargets(), rangeMultiplier)
             : resolveDevour(this.leviathan, this.facing, this.getDevourTargets(), rank, rangeMultiplier);
+        const outcome = getAwakensDevourOutcome(
+            this.session.getSnapshot().activeAwakensVariant,
+            rawHits,
+            attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs,
+            this.session.getSnapshot().leviathanMaxHp,
+        );
+        const hits = outcome.hits;
         if (hits.length === 0) {
             return;
         }
@@ -2846,14 +2851,15 @@ export class RunScene extends Phaser.Scene {
         this.devourAttackNumber += 1;
         const devouredEnemies: EnemyEntity[] = [];
         for (const hit of hits) {
+            const damage = hit.damage;
             if (hit.targetId === 0) {
-                this.damageGabriel(hit.damage, hit.executed, undefined, "build", BrandDamageSource.LeviathanDirect);
+                this.damageGabriel(damage, hit.executed, undefined, "build", BrandDamageSource.LeviathanDirect);
                 continue;
             }
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
                 const wasAlive = enemy.hp > 0;
-                enemy.hp = this.applyLeviathanDamage(enemy, hit.damage, hit.executed, BrandDamageSource.LeviathanDirect);
+                enemy.hp = this.applyLeviathanDamage(enemy, damage, hit.executed, BrandDamageSource.LeviathanDirect);
                 enemy.hitFlashMs = 180;
                 if (wasAlive && hit.executed && enemy.hp <= 0) {
                     devouredEnemies.push(enemy);
@@ -2877,16 +2883,10 @@ export class RunScene extends Phaser.Scene {
                 false,
             ).fillPath();
         }
-        const baseCooldownMs = attackMode === "endlessMaw" ? endlessMawCooldownMs : profile!.cooldownMs;
-        const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        this.devourCooldownMs = this.feedingFrenzy.applySuccessfulDevour(activeTimeMs, baseCooldownMs);
-        if (this.devourCooldownMs !== baseCooldownMs) {
-            this.balanceTelemetry?.record("feeding-frenzy-consumed", activeTimeMs, {
-                baseCooldownMs,
-                cooldownMs: this.devourCooldownMs,
-                ...this.feedingFrenzy.getSnapshot(),
-            });
-        }
+        this.devourCooldownMs = outcome.cooldownMs;
+        trackLeviathanHealing(this.session, () => this.session.healLeviathan(outcome.healing), (healed) => {
+            this.recordObjectiveHealing("leviathan", "feeding-frenzy", healed, this.session.getSnapshot().activeTimeMs);
+        });
     }
 
     private performRupture(batch: DevourBatch): void {
@@ -2975,7 +2975,8 @@ export class RunScene extends Phaser.Scene {
 
     private performTentacleAttack(): void {
         const ranks = this.getAbyssRanks();
-        const profile = getTentacleProfile(ranks);
+        const empowered = this.session.getSnapshot().activeAwakensVariant === "event-horizon";
+        const profile = getTentacleProfile(ranks, empowered);
         if (profile === undefined || this.tentacleCooldownMs > 0) {
             return;
         }
@@ -2984,6 +2985,7 @@ export class RunScene extends Phaser.Scene {
             this.getDevourTargets(),
             ranks,
             this.getSpecializationRangeMultiplier(),
+            empowered,
         );
         if (hits.length === 0) {
             return;
@@ -5391,11 +5393,17 @@ export class RunScene extends Phaser.Scene {
         }
 
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        const snapshot = this.session.getSnapshot();
+        let snapshot = this.session.getSnapshot();
         const firstAwakenedPath = snapshot.firstAwakenedPath;
         const plan = recoveries.includes("awakens") && firstAwakenedPath !== undefined
             ? resolveAwakensVariantPlan(firstAwakenedPath, this.runMetaConfig.awakensVariants[firstAwakenedPath])
             : undefined;
+        if (plan !== undefined) {
+            trackLeviathanHealing(this.session, () => this.session.activateAwakensVariant(plan.variantId), (healed) => {
+                this.recordObjectiveHealing("leviathan", plan.variantId, healed, activeTimeMs);
+            });
+        }
+        snapshot = this.session.getSnapshot();
         const batch = resolveTransformationRecoveryBatch(
             recoveries,
             activeTimeMs,
@@ -5420,10 +5428,11 @@ export class RunScene extends Phaser.Scene {
             this.leviathanSlows = [];
         }
         if (plan?.effect === "feeding-frenzy") {
-            this.feedingFrenzy.activate(activeTimeMs);
+            this.devourCooldownMs *= 0.75;
         }
         if (plan?.effect === "brood-bloom") {
             this.syncBroodBuild();
+            this.broodSystem.activateAwakensVariant("brood-bloom", this.leviathan);
             const spawned = this.broodSystem.spawnFromAwakens(
                 this.leviathan,
                 (point) => this.isBroodSuppressedAt(point, activeTimeMs),
@@ -5434,7 +5443,7 @@ export class RunScene extends Phaser.Scene {
             if (spawned.length > 0) this.emitAudioCue("hellspawn-birth");
         }
         if (plan?.effect === "molting-brood") {
-            this.broodSystem.applyMoltingBrood();
+            this.broodSystem.activateAwakensVariant("molting-brood", this.leviathan);
         }
         if (plan !== undefined) {
             this.balanceTelemetry?.record("awakens-variant-activated", activeTimeMs, {
@@ -5649,7 +5658,6 @@ export class RunScene extends Phaser.Scene {
             return true;
         }
         this.ended = true;
-        this.feedingFrenzy.clear();
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
         this.physics.world.pause();
         this.scene.stop("HudScene");

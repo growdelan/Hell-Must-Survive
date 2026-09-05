@@ -92,7 +92,7 @@ export class MetaOverlay {
                         <div id="meta-content" class="meta-content" data-view="${this.view}">
                             <section class="meta-awakens" aria-labelledby="meta-awakens-title" ${this.view === "awakens" ? "" : "hidden"}>
                                 <header class="meta-section-heading"><p class="meta-eyebrow">UKSZTAŁTUJ SWÓJ GŁÓD</p><h2 id="meta-awakens-title">Jedna ścieżka. Trzy oblicza.</h2>
-                                    <p>Wybierz wariant pierwszego Awakens dla każdej ścieżki.</p></header>
+                                    <p>Wybierz ulepszenie dla każdej ścieżki. Bonus aktywuje pierwsze Awakens i działa do końca runu.</p></header>
                                 <nav class="meta-path-picker" aria-label="Ścieżka Awakens">
                                     ${paths.map((path) => `<button type="button" data-path="${path}" aria-pressed="${this.path === path}"
                                         class="${this.path === path ? "is-selected" : ""}"><img src="/assets/cards/${pathArt[path]}.png" alt=""><span>${pathLabels[path]}</span></button>`).join("")}

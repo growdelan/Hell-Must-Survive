@@ -163,7 +163,7 @@ Każdy wariant:
 - nie zadaje bezpośrednich obrażeń, jeśli katalog nie mówi inaczej;
 - nie przyznaje Souls, Corruption, punktów ani rang;
 - kończy timery i stan przy wyniku, restarcie albo replayu;
-- nie zmienia zachowania kolejnego Awakens ani Ascendant.
+- kolejne Awakens nie uruchamiają drugiego wariantu; istniejący bonus M133 pozostaje aktywny po Ascendant.
 
 ### Infernal Rebirth
 
@@ -172,52 +172,26 @@ Każdy wariant:
 - Promień odepchnięcia: 200.
 - Zwykli: 80; elity: 20; Gabriel: 0.
 
-### Gluttony
+### Ulepszenia M133
 
-`second-heart`, koszt 180, wymaga pierwszego Gluttony Awakens:
+Decyzja użytkownika 2026-09-05 zastępuje równorzędne warianty trwałymi wzmocnieniami: 180 Żaru kupuje użyteczny bonus, 500 mocniejszą specjalizację. Ceny, wymagania Awakens/Ascendant i identyfikatory zapisanych zakupów pozostają bez zmian. Wyposażony wariant uruchamia wyłącznie pierwsza przebudzona ścieżka; bonus trwa do końca runu, również po Ascendant. Nowy run/replay zaczyna bez aktywnego bonusu i uruchamia go ponownie przy pierwszym Awakens. Warianty nie sumują się.
 
-- leczenie 24%;
-- ochrona 250 ms;
-- brak przemieszczenia i bonusu ofensywnego.
+Wszystkie płatne warianty zachowują bazowe odepchnięcie, leczenie co najmniej 12% maks. HP i ochronę co najmniej 900 ms. Pancerz wydłuża ochronę do 2 s, Drugie Serce zwiększa leczenie do 30%.
 
-`feeding-frenzy`, koszt 500, wymaga pierwszego Gluttony Ascendant:
+| Identyfikator / nazwa | Cena | Efekt od pierwszego Awakens do końca runu |
+| --- | ---: | --- |
+| `second-heart` / Drugie Serce | 180 | Jednorazowo dodaje 15% maks. HP z chwili aktywacji i uzupełnia ten przyrost; recovery leczy 30% nowego maksimum. |
+| `feeding-frenzy` / Wieczny Głód | 500 | Devour i Endless Maw mają cooldown ×0,75 i obrażenia elit/Gabriela ×1,30. Udany atak leczy raz 2% maks. HP, niezależnie od liczby trafionych celów. |
+| `void-shelter` / Pancerz Otchłani | 180 | Obrażenia otrzymywane przez Lewiatana ×0,90; Wrota bez zmian. |
+| `event-horizon` / Władca Głębin | 500 | Dwie dodatkowe atakujące macki ponad limit kart i zasięg zwykłych macek ×1,20. Macki mogą skupić się na jednym celu, w tym Gabrielu; zachowują istniejącą regułę obrażeń kolejnych trafień. |
+| `brood-bloom` / Rozkwit Miotu | 180 | Tworzy do trzech larw, respektując tłumienie narodzin. Limit pomiotu i pula rosną o trzy; obecne i przyszłe jednostki ścieżki żyją ×1,25, także po dojrzewaniu larwy. Czas dojrzewania i Impy bez zmian. |
+| `molting-brood` / Piekielny Rój | 500 | Natychmiast tworzy trzech dorosłych przywołańców na osobnych miejscach ponad zwykłą pulą. Żyją standardowe 11 s i wykonują eksplozję końca życia, jeśli build ją posiada; po stracie odtwarza jednego co 6 s aktywnego czasu. Cały pomiot ścieżki, w tym eksplozje, zadaje obrażenia ×1,25; Impy bez zmian. |
 
-- leczenie 5%, ochrona 450 ms;
-- przez najwyżej 8 sekund dwa następne udane Devour mają cooldown krótszy o 40%;
-- proc jest zużywany tylko przez udany Devour i nie przechodzi między runami;
-- brak przemieszczenia.
+Trójka Piekielnego Roju jest gwarantowana także bez wcześniejszej armii i przy pełnym limicie. Tłumienie nie blokuje jej odtworzenia, ale zachowuje normalne osłabienie aktywności jednostek. Nie powstaje zapas odtworzeń, gdy trójka jest kompletna. Pula renderowania uwzględnia trzy dodatkowe miejsca.
 
-### Abyss
+### Granice kwalifikacji M133
 
-`void-shelter`, koszt 180, wymaga pierwszego Abyss Awakens:
-
-- brak leczenia i przemieszczenia;
-- ochrona 1800 ms;
-- brak zmian cooldownów oraz zasięgów macek.
-
-`event-horizon`, koszt 500, wymaga pierwszego Abyss Ascendant:
-
-- leczenie 5%, ochrona 600 ms;
-- przyciągnięcie w promieniu 240: zwykli 90, elity 25, Gabriel 0;
-- ruch respektuje granice świata, kolizję Wrót i obecną odporność klas;
-- brak automatycznego trafienia macek.
-
-### Hellspawn
-
-`brood-bloom`, koszt 180, wymaga pierwszego Hellspawn Awakens:
-
-- leczenie 5%, ochrona 500 ms;
-- próba utworzenia do trzech larw przy Lewiatanie;
-- respektowanie limitu, puli, tłumienia narodzin i cleanupu;
-- provenance transformacji nie może tworzyć rekurencyjnej darmowej fali.
-
-`molting-brood`, koszt 500, wymaga pierwszego Hellspawn Ascendant:
-
-- brak leczenia i nowych jednostek, ochrona 500 ms;
-- wybór maksymalnie czterech najstarszych aktywnych jednostek pomiotu innych niż Impy Corruption;
-- odświeżenie ich czasu życia do zwykłego maksimum;
-- przez 8 sekund mnożnik ruchu i ataku 1,25, bez kumulacji i przedłużania ponad jedno okno;
-- brak aktywnego pomiotu pozostawia wyłącznie ochronę Lewiatana.
+Historyczny budżet M130 (15 pp / 60 s) pozostaje wyłącznie diagnostyką, ponieważ ograniczał siłę sidegrade'ów. `meta:qualify` sprawdza wypłaty, kompletność i skończoność danych proxy, Pakty oraz baseline, ale jawnie zwraca `variantBalanceQualified: false`. Proxy nie modeluje pełnego wpływu trwałych ulepszeń ani rzeczywistego win-rate. Nowy balans i tempo odblokowań wymagają sparowanych playtestów.
 
 ## Pakty
 
@@ -299,7 +273,7 @@ UI obsługuje pointer, dotyk, klawiaturę i gamepad. Menu działa w mobile portr
 - Settlement: każdy checkpoint, pierwszorazowe bonusy, Potępienie nagrodowe, `Unbroken Champion` przed/po Gabrielu, duplicate `settlementId`, incomplete, DEV/smoke i powtórzony seed.
 - Zakupy: warunki, saldo, idempotencja, błąd zapisu, brak auto-equip i reset bez naruszenia audio.
 - Awakens: tylko pierwszy efekt, każde recovery, klasy przeciwników, granice świata/Wrót, timery, pauza, restart i cleanup.
-- Hellspawn: limit, pool, suppression, provenance, brak rekurencji, brak Impów w Molting Brood i twardy cap czterech jednostek.
+- Hellspawn: trzy dodatkowe miejsca przy pełnej puli, odtwarzanie pojedynczej straty co 6 s, lifetime po dojrzewaniu, provenance i wyłączenie Impów z bonusów.
 - Pakty: rangi, łączenie addytywne obrażeń Gabriela, granice źródeł obrażeń, unlock chain i brak zmian Potępienia 0.
 - Replay: pełna konfiguracja, nowy settlement, ten sam seed i brak przesunięcia strumieni RNG.
 - `./scripts/verify.sh` po każdym milestone.
@@ -313,7 +287,7 @@ UI obsługuje pointer, dotyk, klawiaturę i gamepad. Menu działa w mobile portr
 - Replay po zmianie bieżącego loadoutu nadal używa konfiguracji wyniku.
 - Kosmetyka w WebGL i Canvas bez pogorszenia czytelności.
 - M132 kontroluje bazowe wypłaty i brak powtarzalnej nagrody przed 3:00. Przy cenach 180/500 zakup wymaga 2/5 zwycięstw albo 9/25 porażek przy Gabrielu, bez bonusów i wydatków po drodze. Dawne cele 2–3 runy / pełny katalog do 6 h nie są już kryteriami odbioru; tempo rzeczywistych graczy wymaga ponownego playtestu.
-- Sparowane seedy porównują default i warianty; alarmem jest ponad 15 punktów procentowych różnicy win-rate albo ponad 60 sekund wcześniejszy medianowy Ascendant.
+- Sparowane seedy dostarczają diagnostyki; M133 wymaga rzeczywistych playtestów trwałych ulepszeń, a historyczny budżet sidegrade nie jest bramką.
 
 ## Poza zakresem technicznym
 

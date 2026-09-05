@@ -14,7 +14,7 @@ import {
 } from "./MetaIdentifiers";
 import type { AuraCosmeticId } from "./Mastery";
 
-export const metaContentRevision = "prd-010-m129-v1";
+export const metaContentRevision = "prd-010-m133-v1";
 
 export interface RunMetaSelection {
     readonly demonId: DemonId;

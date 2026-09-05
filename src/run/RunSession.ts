@@ -1,3 +1,4 @@
+import type { AwakensVariantId } from "../meta/MetaIdentifiers";
 import { applyDamage } from "../combat/Combat";
 import type { RunMetaConfig } from "../meta/RunMetaConfig";
 import type { RunSettlementOutcome } from "../meta/Settlement";
@@ -67,6 +68,7 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly activeAwakensVariant?: AwakensVariantId;
     readonly runId: number;
     readonly phase: RunPhase;
     readonly activeTimeMs: number;
@@ -186,6 +188,7 @@ let nextRunId = 1;
 export class RunSession {
     private leviathanHp: number;
     private leviathanMaxHp: number;
+    private activeAwakensVariant?: AwakensVariantId;
     private gateHp: number;
     private activeTimeMs = 0;
     private enemiesDefeated = 0;
@@ -268,6 +271,16 @@ export class RunSession {
         this.refreshPhase();
     }
 
+    public activateAwakensVariant(variantId: AwakensVariantId): void {
+        if (this.activeAwakensVariant !== undefined || this.isEnded()) return;
+        this.activeAwakensVariant = variantId;
+        if (variantId === "second-heart") {
+            const bonus = this.leviathanMaxHp * 0.15;
+            this.leviathanMaxHp += bonus;
+            this.leviathanHp += bonus;
+        }
+    }
+
     public damageLeviathan(damage: number): void {
         this.damageTargets({ leviathan: damage });
     }
@@ -288,7 +301,7 @@ export class RunSession {
 
         if (damage.leviathan !== undefined) {
             const corruption = this.corruption.getSnapshot();
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan * (this.activeAwakensVariant === "void-shelter" ? 0.9 : 1)
                 * getCrimsonLeviathanDamageMultiplier(
                     corruption.specialization,
                     corruption.stage,
@@ -311,7 +324,7 @@ export class RunSession {
         }
         if (damage.leviathan !== undefined) {
             const corruption = this.corruption.getSnapshot();
-            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan
+            this.leviathanHp = applyDamage(this.leviathanHp, damage.leviathan * (this.activeAwakensVariant === "void-shelter" ? 0.9 : 1)
                 * getCrimsonLeviathanDamageMultiplier(
                     corruption.specialization,
                     corruption.stage,
@@ -573,6 +586,7 @@ export class RunSession {
             crusadePhaseName: crusadePhase.name,
             leviathanHp: this.leviathanHp,
             leviathanMaxHp: this.leviathanMaxHp,
+            activeAwakensVariant: this.activeAwakensVariant,
             gateHp: this.gateHp,
             gateMaxHp: this.config.gateMaxHp,
             enemiesDefeated: this.enemiesDefeated,

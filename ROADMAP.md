@@ -188,6 +188,14 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 - **Kryteria:** granice 3:00/7:00, priorytet Gabriela/zwycięstwa, idempotencja i brak ponownego bonusu; ceny i zapisane salda pozostają bez zmian; bez bonusów wariant 180/500 kosztuje 2/5 zwycięstw albo 9/25 porażek przy Gabrielu.
 - **Walidacja:** `./scripts/verify.sh`, `npm run meta:qualify` PASS; niezależne review M131–M132 `APPROVED`; rzeczywiste tempo odblokowań do ponownego playtestu, dawne cele M130 (2–3 runy / 6 h) nie są już bramką ekonomii.
 
+### M133 — Trwałe i atrakcyjne ulepszenia Awakens
+
+- **Status:** `done`.
+- **Cel:** zaakceptowana propozycja użytkownika 2026-09-05 — sześć trwałych wzmocnień, uzasadniających ceny 180/500 po M132.
+- **Zakres:** HP/redukcja obrażeń, Devour, dodatkowe macki, lifetime i gwarantowany rój, katalog/UI, zachowanie zapisanych zakupów i jawne ograniczenia kwalifikacji.
+- **Kryteria:** bonus od pierwszego Awakens do końca runu także po Ascendant; bazowe recovery zachowane; jeden wariant bez kumulacji; trzy miejsca ponad pełną pulą; odtwarzanie co 6 s; reset/replay bez przenoszenia bonusu; ceny i Żar bez zmian.
+- **Walidacja:** `./scripts/verify.sh` PASS (99 plików / 721 testów, oba typechecki, build); `npm run meta:qualify` PASS z `variantBalanceQualified: false`; Kuźnia desktop/mobile i Canvas, start do gry oraz konsola PASS; po osobistym review poprawiono rejestrację leczenia i naturalny cykl życia roju; regresje PASS. Końcowe osobiste review: brak problemów blokujących. Rzeczywista siła wymaga playtestów.
+
 ## Ostatnio ukończone przyrosty
 
 - M121 (`done`) — animacje Wrót, Corruption i ataków Gabriela; wydane w `v0.8.5` po merge PR #13 (`db6a136`).

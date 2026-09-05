@@ -94,9 +94,20 @@ export class LeviathanPresentation {
             abyssAwakened: snapshot.abyssAwakened,
             hellspawnAwakened: snapshot.hellspawnAwakened,
             ascendant: snapshot.ascendantPath,
+            variant: snapshot.activeAwakensVariant,
         });
         if (this.rasterArt) {
             this.redrawRaster(snapshot, activeTimeMs);
+            this.abyssLimbs.clear().setVisible(snapshot.activeAwakensVariant === "event-horizon");
+            if (snapshot.activeAwakensVariant === "event-horizon") {
+                for (const side of [-1, 1]) {
+                    const sway = Math.sin(activeTimeMs / 520) * 12;
+                    this.abyssLimbs.lineStyle(9, 0x623b91, 0.95).beginPath()
+                        .moveTo(side * 28, 12).lineTo(side * 82, 48 + sway)
+                        .lineTo(side * 112, 5 + sway).lineTo(side * 102, -42).strokePath();
+                    this.abyssLimbs.fillStyle(0xb37cff, 1).fillCircle(side * 102, -42, 6);
+                }
+            }
         } else if (signature !== this.lastSignature) {
             this.lastSignature = signature;
             this.redraw(snapshot);
@@ -248,8 +259,8 @@ export class LeviathanPresentation {
         }
 
         this.abyssLimbs.clear();
-        for (let index = 0; index < abyssVisual.limbCount; index += 1) {
-            const angle = (Math.PI * 2 * index) / Math.max(1, abyssVisual.limbCount) - Math.PI / 2;
+        for (let index = 0; index < abyssVisual.limbCount + (snapshot.activeAwakensVariant === "event-horizon" ? 2 : 0); index += 1) {
+            const angle = (Math.PI * 2 * index) / Math.max(1, abyssVisual.limbCount + (snapshot.activeAwakensVariant === "event-horizon" ? 2 : 0)) - Math.PI / 2;
             const bend = angle + (index % 2 === 0 ? 0.38 : -0.38);
             const startX = Math.cos(angle) * 35;
             const startY = Math.sin(angle) * 35;

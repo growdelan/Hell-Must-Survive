@@ -12,7 +12,7 @@ import {
     type UpgradePath,
 } from "../../src/progression/Upgrades.ts";
 import { RunSession, type RunResult } from "../../src/run/RunSession.ts";
-import { FeedingFrenzyWindow, resolveAwakensVariantPlan } from "../../src/progression/AwakensVariants.ts";
+import { getAwakensDevourOutcome, resolveAwakensVariantPlan } from "../../src/progression/AwakensVariants.ts";
 import { resolveTransformationRecoveryBatch } from "../../src/progression/TransformationRecovery.ts";
 import { BroodSystem } from "../../src/progression/Hellspawn.ts";
 import { playtestBalanceProfile, scaleSoulsReward } from "../../src/playtest/BalanceProfile.ts";
@@ -127,7 +127,6 @@ function simulateAscendantMs(
     const session = new RunSession(undefined, seed, upgrades, createRunSeed(seed, "development").streams.offers);
     const random = new SeededRandom(seed);
     const soulValue = scaleSoulsReward(20, playtestBalanceProfile.soulsRewardMultiplier);
-    const frenzy = new FeedingFrenzyWindow();
     let brood: BroodSystem | undefined;
     let activated = false;
     let nextBaseKillMs = 1_000 + Math.floor(random.next() * 300);
@@ -142,7 +141,7 @@ function simulateAscendantMs(
         if (path === "gluttony" && activeTimeMs >= nextDevourMs) {
             session.collectSouls(soulValue);
             nextDevourMs += activated && variantId === "feeding-frenzy"
-                ? frenzy.applySuccessfulDevour(activeTimeMs, 8_000)
+                ? getAwakensDevourOutcome(variantId, [], 8_000, 420).cooldownMs
                 : 8_000;
         }
         if (brood !== undefined) {
@@ -162,7 +161,6 @@ function simulateAscendantMs(
         if (!activated && snapshot.pathPoints[path] >= 4) {
             activated = true;
             const effect = resolveAwakensVariantPlan(path, variantId).effect;
-            if (effect === "feeding-frenzy") frenzy.activate(activeTimeMs);
             if (path === "hellspawn") {
                 brood = new BroodSystem({ maxActive: 24 }, seed);
                 brood.setBuild({
@@ -173,8 +171,10 @@ function simulateAscendantMs(
                     broodmother: 0,
                 }, false);
                 for (let index = 0; index < 2; index += 1) brood.spawn("larva", { x: 100 + index, y: 100 });
+                if (effect === "brood-bloom" || effect === "molting-brood") {
+                    brood.activateAwakensVariant(effect, { x: 100, y: 100 });
+                }
                 if (effect === "brood-bloom") brood.spawnFromAwakens({ x: 100, y: 100 });
-                if (effect === "molting-brood") brood.applyMoltingBrood();
             }
         }
     }
@@ -214,18 +214,15 @@ function recoveryBatch(
 
 function variantEffectScore(seed: number, effect: ReturnType<typeof resolveAwakensVariantPlan>["effect"]): number {
     if (effect === "feeding-frenzy") {
-        const window = new FeedingFrenzyWindow();
-        window.activate(1_000);
-        const savedCooldown = 2_000
-            - window.applySuccessfulDevour(2_000, 1_000)
-            - window.applySuccessfulDevour(3_000, 1_000);
+        const savedCooldown = 2_000 - 2 * getAwakensDevourOutcome("feeding-frenzy", [], 1_000, 420).cooldownMs;
         return savedCooldown * 0.02;
     }
     const brood = new BroodSystem({ maxActive: 24 }, seed);
     if (effect === "brood-bloom") return brood.spawnFromAwakens({ x: 100, y: 100 }).length * 6;
     if (effect === "molting-brood") {
         for (let index = 0; index < 4; index += 1) brood.spawn("larva", { x: 100 + index, y: 100 });
-        return brood.applyMoltingBrood().reduce((sum, unit) => sum + (unit.activityMultiplier - 1) * 16, 0);
+        brood.activateAwakensVariant("molting-brood", { x: 100, y: 100 });
+        return brood.advance(1, { x: 100, y: 100 }, [{ id: 1, hp: 1_000, x: 100, y: 100 }]).hits.reduce((sum, hit) => sum + hit.damage, 0);
     }
     return 0;
 }

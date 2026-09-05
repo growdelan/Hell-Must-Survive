@@ -12,12 +12,12 @@ export interface AwakensVariantDefinition {
 }
 
 export const awakensVariantCatalog: readonly AwakensVariantDefinition[] = Object.freeze([
-    { id: "second-heart", path: "gluttony", tier: 1, cost: 180, name: "Second Heart", mechanic: "Leczy 24% HP i chroni przez 250 ms; bez odepchnięcia." },
-    { id: "feeding-frenzy", path: "gluttony", tier: 2, cost: 500, name: "Feeding Frenzy", mechanic: "Leczy 5%; dwa Devour w 8 s mają cooldown krótszy o 40%." },
-    { id: "void-shelter", path: "abyss", tier: 1, cost: 180, name: "Void Shelter", mechanic: "Chroni przez 1800 ms; bez leczenia i przemieszczenia." },
-    { id: "event-horizon", path: "abyss", tier: 2, cost: 500, name: "Event Horizon", mechanic: "Leczy 5% i przyciąga zwykłych o 90 px, elity o 25 px." },
-    { id: "brood-bloom", path: "hellspawn", tier: 1, cost: 180, name: "Brood Bloom", mechanic: "Leczy 5% i próbuje utworzyć do trzech larw." },
-    { id: "molting-brood", path: "hellspawn", tier: 2, cost: 500, name: "Molting Brood", mechanic: "Odświeża do czterech pomiotów i daje im +25% tempa przez 8 s." },
+    { id: "second-heart", path: "gluttony", tier: 1, cost: 180, name: "Drugie Serce", mechanic: "Leczy 30% HP; od Awakens +15% maks. HP z uzupełnieniem przyrostu do końca runu." },
+    { id: "feeding-frenzy", path: "gluttony", tier: 2, cost: 500, name: "Wieczny Głód", mechanic: "Od Awakens: Devour −25% cooldownu, +30% obrażeń elitom i Gabrielowi; udane użycie leczy 2% maks. HP." },
+    { id: "void-shelter", path: "abyss", tier: 1, cost: 180, name: "Pancerz Otchłani", mechanic: "Leczy 12% HP i chroni przez 2 s; od Awakens otrzymujesz o 10% mniej obrażeń." },
+    { id: "event-horizon", path: "abyss", tier: 2, cost: 500, name: "Władca Głębin", mechanic: "Od Awakens: dwie dodatkowe atakujące macki i +20% ich zasięgu, także przeciw Gabrielowi." },
+    { id: "brood-bloom", path: "hellspawn", tier: 1, cost: 180, name: "Rozkwit Miotu", mechanic: "Tworzy trzy larwy; od Awakens +3 miejsca pomiotu i +25% czasu życia pomiotu." },
+    { id: "molting-brood", path: "hellspawn", tier: 2, cost: 500, name: "Piekielny Rój", mechanic: "Od Awakens: trzech dodatkowych dorosłych przywołańców, odtworzenie co 6 s; pomiot zadaje +25% obrażeń." },
 ]);
 
 export type VariantPurchaseStatus = "purchased" | "already-owned" | "locked" | "insufficient-ember" | "unknown";

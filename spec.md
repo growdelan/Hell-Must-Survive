@@ -4,7 +4,7 @@
 
 - PRD 010 (`implemented`) dodaje poziomą meta-progresję Lewiatana ponad opublikowanym `v0.8.5`: lokalny profil, Żar, sześć wariantów pierwszego Awakens, trzy dobrowolne Pakty oraz fundament wielu Kręgów bez wzmacniania bazowego runu. Kontrolowaną kwalifikację M130 i granice dowodów opisuje [`docs/spec/prd-010-m130-qualification.md`](docs/spec/prd-010-m130-qualification.md).
 - Użytkownicy: gracze lubiący krótkie runy, eskalację mocy, eksperymentowanie z buildami, groteskową tematykę oraz grę w przeglądarce na desktopie lub telefonie.
-- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie, około 15-minutowy run z trwałą pętlą `run → Żar → odblokowanie → konfiguracja → kolejny run`, która zwiększa regrywalność przez sidegrade'y i dobrowolną trudność.
+- Oczekiwany rezultat: wymagający, atrakcyjny wizualnie, około 15-minutowy run z trwałą pętlą `run → Żar → odblokowanie → konfiguracja → kolejny run`, która zwiększa regrywalność przez odblokowywane wzmocnienia Awakens i dobrowolną trudność.
 - Poza zakresem: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, alternatywne Ascendant, stałe buffy, konta i cloud sync, czwarta główna ścieżka Corruption, `Crusade Adaptation`, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy oraz zewnętrzny backend.
 
 ## Zakres funkcjonalny
@@ -58,6 +58,8 @@
 - Szczegółowy katalog kart, ról przeciwników i faz znajduje się w kanonicznym GDD.
 
 ### Meta-progresja Lewiatana PRD 010
+
+- M133: zaakceptowane ulepszenia zastępują sidegrade'y. Warianty za 180/500 dają trwały bonus od pierwszego Awakens do końca runu, również po Ascendant; bazowy run bez zakupów bez zmian. Drugie Serce / Wieczny Głód wzmacniają HP i Devour, Pancerz Otchłani / Władca Głębin dają redukcję obrażeń i dodatkowe macki, Rozkwit Miotu / Piekielny Rój wzmacniają armię. Dokładne wartości i zasady puli opisuje [kontrakt M133](docs/spec/prd-010-meta-progression.md#ulepszenia-m133). Ceny, identyfikatory zakupów i salda zachowane. Dawny budżet M130 jest diagnostyką; `variantBalanceQualified: false` do playtestów.
 
 - M132: bazowy Żar za porażkę wynosi 0 przed 3:00, 5 od 3:00, 10 od 7:00 i 20 po dotarciu do Gabriela; zwycięstwo daje 100. Bonusy pierwszego wyniku/Awakens/Ascendant/zwycięstwa to 5/10/15/20. Pakty zachowują +8% bazy za rangę; ceny 180/500 i istniejące profile pozostają bez zmian. Cel to dłuższy grind premiujący zwycięstwa; dawne cele 2–3 runy / 6 h są historyczne, a nowe tempo wymaga playtestu.
 
@@ -240,5 +242,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-05.
-- Bieżący przyrost: PRD 010 (`implemented`) — meta-progresja Lewiatana i fundament wielu Kręgów, realizowane przez M122–M130 na `codex/meta-progresja-lewiatana`.
+- Bieżący przyrost: PRD 010 (`implemented`) — meta-progresja Lewiatana i fundament wielu Kręgów, zrealizowane przez M122–M130 oraz ulepszenia M131–M133 na `codex/meta-progresja-lewiatana`.
 - Wydanie bazowe: publiczne `v0.8.5`, merge PR #13 (`db6a136`). Numer przyszłego wydania PRD 010 nie został ustalony.
