@@ -7,6 +7,8 @@
 - Oczekiwany rezultat: wymagający, atrakcyjny wizualnie, około 15-minutowy run z trwałą pętlą `run → Żar → odblokowanie → konfiguracja → kolejny run`, która zwiększa regrywalność przez odblokowywane wzmocnienia Awakens i dobrowolną trudność.
 - Poza zakresem: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, alternatywne Ascendant, stałe buffy, konta i cloud sync, czwarta główna ścieżka Corruption, `Crusade Adaptation`, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam, natywne wydanie macOS, telemetria publicznych graczy oraz zewnętrzny backend.
 
+- M134 (decyzja użytkownika 2026-09-05): profilowe aury zastępują noszone na głowie Korony Zdobywcy (Kość/Ametyst/Żar). Zachowane identyfikatory i progi odblokowań; bez wpływu na mechanikę. Kontrakt: [mistrzostwo i kosmetyka](docs/spec/prd-010-meta-progression.md#mistrzostwo-i-kosmetyka).
+
 ## Zakres funkcjonalny
 
 ### Pętla runu
@@ -63,7 +65,7 @@
 
 - M132: bazowy Żar za porażkę wynosi 0 przed 3:00, 5 od 3:00, 10 od 7:00 i 20 po dotarciu do Gabriela; zwycięstwo daje 100. Bonusy pierwszego wyniku/Awakens/Ascendant/zwycięstwa to 5/10/15/20. Pakty zachowują +8% bazy za rangę; ceny 180/500 i istniejące profile pozostają bez zmian. Cel to dłuższy grind premiujący zwycięstwa; dawne cele 2–3 runy / 6 h są historyczne, a nowe tempo wymaga playtestu.
 
-- M131: Kuźnia korzysta z tła Wrót menu, istniejącego portretu Lewiatana i ilustracji kart. Działy Przebudzenia/Pakty/Mistrzostwo rozdzielają zadania; Przebudzenia pokazują trzy warianty jednej wybranej ścieżki. Podsumowanie wyposażenia i Potępienia pozostaje widoczne. Zakupy i zmiana wyposażenia są osobnymi akcjami; ceny i mechaniki pozostają bez zmian. Portret używa pełnej klatki idle arkusza animacji z marginesem wewnątrz okręgu. Panel aury łączy opis kosmetyki, warunek odblokowania i podgląd; reset postępu ma osobny wyróżniony panel oraz zachowuje potwierdzenie.
+- M131: Kuźnia korzysta z tła Wrót menu, istniejącego portretu Lewiatana i ilustracji kart. Działy Przebudzenia/Pakty/Mistrzostwo rozdzielają zadania; Przebudzenia pokazują trzy warianty jednej wybranej ścieżki. Podsumowanie wyposażenia i Potępienia pozostaje widoczne. Zakupy i zmiana wyposażenia są osobnymi akcjami; ceny i mechaniki pozostają bez zmian. M134 zastępuje panel aury Koroną Zdobywcy: animowany portret idle, podgląd trzech odmian i porównanie bez zmiany wyposażenia; reset postępu ma osobny wyróżniony panel oraz zachowuje potwierdzenie.
 
 - Pierwszy run świeżego profilu zachowuje `Infernal Rebirth`, Potępienie 0 i cały balans `v0.8.5`.
 - Formalne zwycięstwo albo porażka rozlicza Żar dokładnie raz; incomplete, odświeżenie i narzędzia deweloperskie nie wypłacają trwałej nagrody.

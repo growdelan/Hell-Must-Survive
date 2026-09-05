@@ -2,6 +2,8 @@
 
 ## Aktualny zakres
 
+- M134 ukończony na `codex/meta-progresja-lewiatana`: Korona Zdobywcy (Kość/Ametyst/Żar) zastępuje profilowe aury. Trofeum podąża za klatkami postaci i zasłanianiem przez Wrota; Kuźnia ma animowany podgląd także zablokowanych odmian oraz porównanie bez zmiany wyposażenia. Dotychczasowe odblokowania i replay zachowane. Użytkownik autoryzował commit i push.
+
 - M133 ukończony na `codex/meta-progresja-lewiatana`: sześć zaakceptowanych ulepszeń Awakens za 180/500 Żaru daje bonus od pierwszego przebudzenia do końca runu, także po Ascendant. Nowe nazwy i opisy w Kuźni; zapisane zakupy i salda zachowane. Trzy dodatkowe miejsca pomiotu oraz odtwarzanie Piekielnego Roju działają przy pełnej puli. Historyczny budżet sidegrade M130 nie obowiązuje; `variantBalanceQualified: false` do playtestów.
 
 - M132 wdrożył zatwierdzone niższe wypłaty Żaru: baza 0/5/10/20 za porażkę i 100 za zwycięstwo; bonusy 5/10/15/20, Pakty bez zmian. Progi czasu 3:00 i 7:00; obecne salda, zakupy i odebrane bonusy zachowane. Dawne cele ekonomii M130 są historyczne.
@@ -24,7 +26,7 @@
 
 ## Ostatnia istotna walidacja
 
-- M133 po poprawkach osobistego review, 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 721 testów, oba typechecki i build; `npm run meta:qualify` PASS z `variantBalanceQualified: false`; `git diff --check` PASS. Naprawiono brakujące zdarzenia leczenia Wiecznego Głodu i przyrostu HP Drugiego Serca; regresja uzgadnia bilans HP i limit leczenia. Piekielny Rój żyje standardowe 11 s, eksploduje zgodnie z buildem i naturalnie odtwarza straty pojedynczo co 6 s; regresja nie wywołuje ręcznego retire. Wcześniejszy smoke Kuźni 1280×720, 390×844 i Canvas oraz start do gry PASS. Pierwotne review APPROVED nie wykryło tych dwóch problemów; poprawki po kolejnym, osobistym review zweryfikowano testami. Końcowe osobiste review bez subagenta: brak problemów blokujących; powtórzone verify PASS. Użytkownik autoryzował commit i push M133. Pełne mecze i sprzętowy gamepad pozostają do playtestów.
+- M134, 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 721 testów, oba typechecki i build; `git diff --check` PASS. Smoke Kuźni: wyposażenie, niezależny podgląd, porównanie, zdejmowanie i blokady nagród; 1280×720, 390×844, 320×740 i 844×390 bez overflow. Gra: osiem klatek i zasłanianie przez Wrota w WebGL/Canvas oraz trzy wizualne buildy Ascendant PASS, brak błędów konsoli. Rozszerzony test replayu zachowuje identyfikator dawnej aury. Niezależne review `sol_reviewer`: `APPROVED` w drugiej rundzie. Poprawiono kolory Canvas, raster (122 KB), koszt podglądu i podpis porównania; ponowne verify PASS. Smoke Ametyst/Żar Canvas i Ametyst WebGL oraz 3 FPS podglądu / brak ponownych rysowań przy ograniczeniu ruchu PASS. Fizyczny gamepad pozostaje do sprawdzenia.
 
 - Publikacja M131–M132, 2026-09-05: niezależne review `sol_reviewer` zakończone w jednej rundzie `DECISION: APPROVED`, bez problemów blokujących i bez poprawek implementacyjnych. Ponowne `./scripts/verify.sh` PASS (99 plików / 729 testów, oba typechecki, build), `npm run meta:qualify` PASS, lokalne linki i `git diff --check` PASS. Użytkownik autoryzował commit i push na bieżący branch; produkcyjna baza pozostaje `v0.8.5`.
 
@@ -57,7 +59,7 @@
 
 ## Następny krok
 
-Rozegrać sparowane playtesty trwałych ulepszeń M133 i ocenić opłacalność cen 180/500 przy wypłatach M132. Przed publicznym demem wykonać sprzętowy smoke telefonu, Safari i fizycznego gamepada. Zakres brancha M122–M133 oczekuje osobnego polecenia PR i wydania produkcyjnego.
+Rozegrać sparowane playtesty trwałych ulepszeń M133 i ocenić opłacalność cen 180/500 przy wypłatach M132. Przed publicznym demem wykonać sprzętowy smoke telefonu, Safari i fizycznego gamepada. Zakres brancha M122–M134 oczekuje osobnego polecenia PR i wydania produkcyjnego.
 
 ## Handoff
 

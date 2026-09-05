@@ -35,7 +35,7 @@ describe("RunMetaConfig", () => {
 
     it("replay zachowuje wybory i rewizje, ale otrzymuje nowy settlement", () => {
         const original = createRunMetaConfig(
-            createDefaultRunMetaSelection(),
+            { ...createDefaultRunMetaSelection(), cosmeticId: "aura-abyss" },
             createRunSeed(91, "development"),
             () => "settlement-a",
         );

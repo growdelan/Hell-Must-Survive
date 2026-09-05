@@ -196,6 +196,14 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 - **Kryteria:** bonus od pierwszego Awakens do końca runu także po Ascendant; bazowe recovery zachowane; jeden wariant bez kumulacji; trzy miejsca ponad pełną pulą; odtwarzanie co 6 s; reset/replay bez przenoszenia bonusu; ceny i Żar bez zmian.
 - **Walidacja:** `./scripts/verify.sh` PASS (99 plików / 721 testów, oba typechecki, build); `npm run meta:qualify` PASS z `variantBalanceQualified: false`; Kuźnia desktop/mobile i Canvas, start do gry oraz konsola PASS; po osobistym review poprawiono rejestrację leczenia i naturalny cykl życia roju; regresje PASS. Końcowe osobiste review: brak problemów blokujących. Rzeczywista siła wymaga playtestów.
 
+### M134 — Korony Zdobywcy zamiast aur profilowych
+
+- **Status:** `done`.
+- **Cel:** wizualna nagroda mistrzostwa zmienia sylwetkę Lewiatana zamiast dodawać obręcz.
+- **Zakres:** rogata Korona Zdobywcy w trzech odmianach, mocowanie do klatek postaci, animowany podgląd i porównanie w Kuźni; zachowane identyfikatory odblokowań i konfiguracja replayu.
+- **Kryteria:** brak profilowej poświaty; korona podąża za ruchem, trafieniem i zasłanianiem przez Wrota, nie zasłania paszczy; widoczna z przemianami buildu; obecne nagrody zachowane; podgląd dostępny także przed odblokowaniem; brak wpływu na mechanikę.
+- **Walidacja:** `./scripts/verify.sh` PASS (721 testów, oba typechecki, build). Smoke: wyposażenie/podgląd/porównanie/zdejmowanie/blokady, 1280×720, 390×844, 320×740 i 844×390 bez overflow; osiem klatek, zasłanianie przez Wrota, trzy buildy Ascendant, WebGL/Canvas PASS. Niezależne review `sol_reviewer`: `APPROVED` w drugiej rundzie po poprawkach kolorów Canvas, wielkości rastra, odświeżania podglądu i podpisu porównania. Ponowne verify i smoke Ametyst/Żar Canvas, Ametyst WebGL, 3 FPS podglądu i ograniczenia ruchu PASS. Commit/push autoryzowany przez użytkownika.
+
 ## Ostatnio ukończone przyrosty
 
 - M121 (`done`) — animacje Wrót, Corruption i ataków Gabriela; wydane w `v0.8.5` po merge PR #13 (`db6a136`).

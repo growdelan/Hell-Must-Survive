@@ -72,3 +72,5 @@ npm run preview
 Gotowe pliki statyczne powstają w `dist/`.
 
 Płatne ulepszenia Awakens (180/500 Żaru) od pierwszego przebudzenia wzmacniają Lewiatana do końca runu, również po Ascendant. Działają tylko dla pierwszej przebudzonej ścieżki. Dotychczasowe zakupy automatycznie otrzymują nowe efekty, opisane w Kuźni i [kontrakcie wariantów](docs/spec/prd-010-meta-progression.md#ulepszenia-m133).
+
+W dziale Mistrzostwo Kuźni zdobędziesz Koronę Zdobywcy za zwycięstwo z Ascendant. Odmiany Kość/Ametyst/Żar zastępują dawne aury; wcześniejsze odblokowania są zachowane. Możesz obejrzeć każdą koronę i porównać wygląd bez trofeum, a zdobyty wariant osobno wyposażyć. Korony zmieniają wyłącznie wygląd.

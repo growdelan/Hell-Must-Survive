@@ -244,9 +244,12 @@ UI obsługuje pointer, dotyk, klawiaturę i gamepad. Menu działa w mobile portr
 
 ## Mistrzostwo i kosmetyka
 
-- Pierwsze zwycięstwo z Gluttony/Abyss/Hellspawn Ascendant odblokowuje odpowiednio szkarłatną, fioletową albo pomarańczową aurę.
+- M134 zastępuje profilowe aury Koroną Zdobywcy, noszonym na głowie trofeum o dużych zakrzywionych rogach. Pierwsze zwycięstwo z Gluttony/Abyss/Hellspawn Ascendant odblokowuje odpowiednio odmianę Kość/Ametyst/Żar. Trzy odmiany wykorzystują wspólny raster 384×256 (122 KB) i odmienne wykończenie kolorystyczne. Kolory są utrwalane w pikselach tekstur z cache, wspólną funkcją dla podglądu i gry; oba renderery zachowują odmiany bez zależności od tintu WebGL.
+- Historyczne identyfikatory `aura-gluttony`, `aura-abyss`, `aura-hellspawn` pozostają kontraktem zapisu: wcześniejsze odblokowania, wyposażenie i replay automatycznie wskazują korony. Nie ma migracji ani utraty postępu.
+- Korona działa od początku runu, ma osobne mocowania dla idle/ruchu/ataku/trafienia i podąża za transformacją oraz przezroczystością postaci. Jest zasłaniana przez Wrota razem z ciałem, pozostaje widoczna przy Awakens/Ascendant; znika na końcowej klatce śmierci. Nie dodaje efektu na ziemi ani światła.
+- Kuźnia pokazuje animowany podgląd wszystkich odmian, także zablokowanych, z warunkiem zdobycia. Podgląd i porównanie „bez trofeum” nie zmieniają wyposażenia. Osobna akcja wyposaża zdobyte trofeum; można też je zdjąć. Podgląd rysuje tylko zmienione klatki idle (3 FPS) lub zmianę porównania; przy ograniczeniu ruchu pozostaje statyczny.
 - Zwycięstwo przy Potępieniu 3/6/9 odblokowuje znaczniki mistrzostwa wykorzystujące istniejące ikony.
-- Kosmetyka jest oddzielona od wariantu Awakens, nie zmienia geometrii, parametrów ani RNG i jest jawnie zapisana w `RunMetaConfig` wyłącznie dla spójnej prezentacji.
+- Kosmetyka jest oddzielona od wariantu Awakens, nie zmienia geometrii kolizji, parametrów ani RNG i jest jawnie zapisana w `RunMetaConfig` wyłącznie dla spójnej prezentacji.
 - Palety muszą zachować kontrast postaci, zagrożeń, Corruption i Gate VFX w WebGL oraz Canvas.
 
 ## Fundament wielu Kręgów

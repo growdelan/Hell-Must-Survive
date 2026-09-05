@@ -9,6 +9,8 @@ import type { UpgradePath } from "../progression/Upgrades";
 import { createPactRunProfile } from "../meta/PactRules";
 import { createMetaPactView } from "./MetaPactPresentation";
 import { isAuraCosmeticId, type AuraCosmeticId, type MasteryBadgeId } from "../meta/Mastery";
+import { leviathanTrophies } from "./LeviathanTrophy";
+import { animateTrophyPreviews } from "./LeviathanTrophyPreview";
 
 const paths = ["gluttony", "abyss", "hellspawn"] as const;
 const forgeViews = { awakens: "Przebudzenia", pacts: "Pakty", mastery: "Mistrzostwo" } as const;
@@ -42,6 +44,8 @@ export class MetaOverlay {
     private readonly root: HTMLDivElement;
     private view: ForgeView = "awakens";
     private path: UpgradePath = "gluttony";
+    private previewTrophy: AuraCosmeticId | undefined;
+    private stopPreviews: (() => void) | undefined;
 
     public constructor(parent: HTMLElement, private readonly actions: MetaOverlayActions) {
         this.root = document.createElement("div");
@@ -51,6 +55,7 @@ export class MetaOverlay {
     }
 
     public render(state: MetaProfileControllerState, message = "", confirmingReset = false): void {
+        this.stopPreviews?.();
         const focused = document.activeElement;
         const focusKey = focused instanceof HTMLButtonElement && this.root.contains(focused)
             ? focused.dataset.focusKey : undefined;
@@ -59,6 +64,9 @@ export class MetaOverlay {
         const profile = state.profile;
         const selection = profile.lastRunSelection;
         const demon = profile.demons[selection.demonId]!;
+        this.previewTrophy ??= demon.equippedCosmeticId ?? "aura-gluttony";
+        const previewTrophy = this.previewTrophy;
+        const previewUnlocked = demon.unlockedCosmetics.includes(previewTrophy);
         const circleLabel = this.contentLabel(selection.circleId);
         const pactProfile = createPactRunProfile(profile.lastRunSelection.pactRanks);
         this.root.innerHTML = `
@@ -71,8 +79,8 @@ export class MetaOverlay {
                 <div class="meta-screen__workspace">
                     <aside class="meta-demon" aria-label="Przygotowanie Lewiatana">
                         <p class="meta-eyebrow">${circleLabel}</p>
-                        <div class="meta-demon__portrait" data-aura="${demon.equippedCosmeticId ?? "none"}">
-                            <span class="meta-demon__sprite" role="img" aria-label="Lewiatan"></span>
+                        <div class="meta-demon__portrait">
+                            <canvas width="320" height="440" data-trophy="${demon.equippedCosmeticId ?? "none"}" role="img" aria-label="Lewiatan · ${demon.equippedCosmeticId ? this.cosmeticLabel(demon.equippedCosmeticId) : "bez trofeum"}"></canvas>
                         </div>
                         <h2>Lewiatan</h2><p class="meta-demon__subtitle">Głód, którego nie ugasi piekło.</p>
                         <div class="meta-demon__loadout" aria-label="Wyposażenie następnego runu">
@@ -114,25 +122,29 @@ export class MetaOverlay {
                                 <div class="meta-pacts__cards">${pactIds.map((id) => this.pactMarkup(id, state)).join("")}</div>
                             </section>
                             <section class="meta-mastery" aria-labelledby="meta-mastery-title" ${this.view === "mastery" ? "" : "hidden"}>
-                                <header class="meta-section-heading"><p class="meta-eyebrow">ŚLAD TWOICH PODBOJÓW</p><h2 id="meta-mastery-title">Mistrzostwo Lewiatana</h2><p>Twoje osiągnięcia i aury. Każdy run zostawia ślad.</p></header>
+                                <header class="meta-section-heading"><p class="meta-eyebrow">ŚLAD TWOICH PODBOJÓW</p><h2 id="meta-mastery-title">Mistrzostwo Lewiatana</h2><p>Twoje osiągnięcia i trofea. Każdy run zostawia ślad.</p></header>
                                 <div class="meta-mastery__records"><div><strong>${demon.record.completions}</strong><span>Ukończone runy</span></div><div><strong>${demon.record.victories}</strong><span>Zwycięstwa</span></div><div><strong>${demon.record.highestWinningCondemnation}</strong><span>Rekord Potępienia</span></div></div>
                                 <div class="meta-mastery__paths">${paths.map((path) => `<div><img src="/assets/cards/${pathArt[path]}.png" alt=""><strong>${pathLabels[path]}</strong><span>Awakens ${demon.paths[path].awakensActivations} · Ascendant ${demon.paths[path].ascendantActivations}</span></div>`).join("")}</div>
                                 <h3>Trofea Potępienia</h3><div class="meta-mastery__badges" aria-label="Odznaki mistrzostwa">
                                     ${demon.masteryMarkers.length === 0 ? "<p>Zwyciężaj przy Potępieniu 3, 6 i 9, by zdobywać odznaki.</p>" : demon.masteryMarkers.map((id) => this.masteryBadgeMarkup(id)).join("")}
                                 </div>
-                                <section class="meta-aura" aria-labelledby="meta-aura-title">
-                                    <div class="meta-aura__content"><h3 id="meta-aura-title">Aura Lewiatana</h3>
-                                        <p>Kolorowa poświata wokół Lewiatana w grze. Zmienia wyłącznie wygląd, nie statystyki.</p>
-                                        <p class="meta-aura__unlock">Odblokujesz aurę, wygrywając run z Ascendant danej ścieżki.${demon.unlockedCosmetics.length === 0 ? " Nie masz jeszcze odblokowanych aur." : ""}</p>
-                                        <div class="meta-mastery__cosmetics" role="group" aria-label="Aura profilowa">
-                                            <button type="button" data-cosmetic-id="none" aria-pressed="${demon.equippedCosmeticId === undefined}" class="${demon.equippedCosmeticId === undefined ? "is-selected" : ""}">BEZ AURY</button>
-                                            ${demon.unlockedCosmetics.map((id) => `<button type="button" data-cosmetic-id="${id}" aria-pressed="${demon.equippedCosmeticId === id}"
-                                                class="${demon.equippedCosmeticId === id ? "is-selected" : ""}">${this.cosmeticLabel(id)}</button>`).join("")}
+                                <section class="meta-trophy" aria-labelledby="meta-trophy-title">
+                                    <div class="meta-trophy__content"><p class="meta-eyebrow">NAGRODA ZA ZWYCIĘSTWO</p><h3 id="meta-trophy-title">Korona Zdobywcy</h3>
+                                        <p>Masywne rogi i kuta korona zmieniają sylwetkę Lewiatana. Trofeum nosisz od początku runu; nie zmienia statystyk.</p>
+                                        <div class="meta-trophy__choices" role="group" aria-label="Podgląd odmiany korony">
+                                            ${Object.entries(leviathanTrophies).map(([id, trophy]) => `<button type="button" data-preview-trophy="${id}" aria-pressed="${previewTrophy === id}" class="${previewTrophy === id ? "is-selected" : ""}">${trophy.name.split(" · ")[1]}<small>${demon.unlockedCosmetics.includes(id as AuraCosmeticId) ? "ODBLOKOWANO" : "DO ZDOBYCIA"}</small></button>`).join("")}
+                                        </div>
+                                        <p class="meta-trophy__unlock">${previewUnlocked ? "Zdobyto za zwycięstwo" : "Do zdobycia: wygraj run"} z Ascendant ścieżki ${leviathanTrophies[previewTrophy].path}.</p>
+                                        <div class="meta-mastery__cosmetics" role="group" aria-label="Wyposażenie trofeum">
+                                            <button type="button" data-cosmetic-id="${previewTrophy}" ${previewUnlocked ? "" : "disabled"} aria-pressed="${demon.equippedCosmeticId === previewTrophy}">${!previewUnlocked ? "JESZCZE NIE ZDOBYTO" : demon.equippedCosmeticId === previewTrophy ? "✓ WYPOSAŻONO" : "WYPOSAŻ KORONĘ"}</button>
+                                            <button type="button" data-cosmetic-id="none" aria-pressed="${demon.equippedCosmeticId === undefined}">BEZ TROFEUM</button>
                                         </div>
                                     </div>
-                                    <div class="meta-aura__preview">
-                                        <div class="meta-demon__portrait" data-aura="${demon.equippedCosmeticId ?? "none"}" aria-hidden="true"><span class="meta-demon__sprite"></span></div>
-                                        <span>Podgląd · ${demon.equippedCosmeticId === undefined ? "bez aury" : this.cosmeticLabel(demon.equippedCosmeticId).toLocaleLowerCase("pl-PL")}</span>
+                                    <div class="meta-trophy__preview">
+                                        <div class="meta-demon__portrait"><canvas width="320" height="440" data-trophy="${previewTrophy}" data-comparison-preview role="img" aria-label="Podgląd: ${this.cosmeticLabel(previewTrophy)}"></canvas></div>
+                                        <span class="meta-trophy__preview-status">${this.cosmeticLabel(previewTrophy)}</span>
+                                        <button type="button" data-compare-trophy aria-pressed="false">POKAŻ BEZ TROFEUM</button>
+                                        <small>Porównanie nie zmienia wyposażenia.</small>
                                     </div>
                                 </section>
                                 <section class="meta-profile-reset" aria-labelledby="meta-profile-reset-title">
@@ -162,6 +174,24 @@ export class MetaOverlay {
         const shell = this.root.querySelector<HTMLElement>(".meta-screen__shell")!;
         shell.inert = confirmingReset;
         this.bindActions();
+        this.stopPreviews = animateTrophyPreviews(this.root);
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-preview-trophy]")) {
+            button.addEventListener("click", () => {
+                this.previewTrophy = button.dataset.previewTrophy as AuraCosmeticId;
+                this.render(state, message, confirmingReset);
+            });
+        }
+        this.root.querySelector<HTMLButtonElement>("[data-compare-trophy]")?.addEventListener("click", (event) => {
+            const button = event.currentTarget as HTMLButtonElement;
+            const before = button.getAttribute("aria-pressed") !== "true";
+            button.setAttribute("aria-pressed", String(before));
+            button.textContent = before ? "POKAŻ Z TROFEUM" : "POKAŻ BEZ TROFEUM";
+            const canvas = this.root.querySelector<HTMLCanvasElement>("[data-comparison-preview]")!;
+            canvas.dataset.compare = before ? "before" : "after";
+            this.root.querySelector<HTMLElement>(".meta-trophy__preview-status")!.textContent = before
+                ? "Lewiatan bez trofeum" : this.cosmeticLabel(previewTrophy);
+            canvas.setAttribute("aria-label", before ? "Lewiatan bez trofeum" : `Podgląd: ${this.cosmeticLabel(previewTrophy)}`);
+        });
         for (const button of this.root.querySelectorAll<HTMLButtonElement>("button")) {
             button.dataset.focusKey = JSON.stringify({ ...button.dataset });
         }
@@ -214,6 +244,7 @@ export class MetaOverlay {
     }
 
     public destroy(): void {
+        this.stopPreviews?.();
         document.body.classList.remove("meta-screen-active");
         this.root.remove();
     }
@@ -258,10 +289,7 @@ export class MetaOverlay {
     }
 
     private cosmeticLabel(id: AuraCosmeticId): string {
-        if (id === "aura-gluttony") return "AURA SZKARŁATNA";
-        if (id === "aura-abyss") return "AURA OTCHŁANI";
-        if (id === "aura-hellspawn") return "AURA PIEKIELNA";
-        return "AURA";
+        return leviathanTrophies[id].name;
     }
 
     private contentLabel(id: string): string {

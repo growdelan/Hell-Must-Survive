@@ -44,7 +44,7 @@ body.meta-screen-active {
     touch-action: pan-y;
 }
 
-body.meta-screen-active canvas {
+body.meta-screen-active #game > canvas {
     visibility: hidden;
 }
 
@@ -186,7 +186,7 @@ body.meta-screen-active canvas {
 .meta-demon__portrait {
     --portrait-size: 164px;
     width: min(100%, var(--portrait-size));
-    aspect-ratio: 1;
+    aspect-ratio: 320 / 440;
     margin: 8px auto;
     display: grid;
     place-items: center;
@@ -205,24 +205,11 @@ body.meta-screen-active canvas {
     box-shadow: 0 0 0 8px #76502b12, 0 0 0 9px #76502b25;
 }
 
-.meta-demon__sprite {
-    width: 64%;
-    aspect-ratio: 256 / 320;
-    background: url('/assets/characters/animated/leviathan-sheet-v1.png') no-repeat left top / 400% auto;
+.meta-demon__portrait canvas {
+    display: block;
+    width: 100%;
+    height: auto;
     image-rendering: pixelated;
-    filter: drop-shadow(0 8px 15px #000);
-}
-
-.meta-demon__portrait[data-aura='aura-gluttony'] {
-    filter: drop-shadow(0 0 14px #d43351);
-}
-
-.meta-demon__portrait[data-aura='aura-abyss'] {
-    filter: drop-shadow(0 0 14px #8d61da);
-}
-
-.meta-demon__portrait[data-aura='aura-hellspawn'] {
-    filter: drop-shadow(0 0 14px #e47d28);
 }
 
 .meta-demon h2 {
@@ -625,9 +612,9 @@ body.meta-screen-active canvas {
     image-rendering: pixelated;
 }
 
-.meta-aura {
+.meta-trophy {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 140px;
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
     align-items: center;
     gap: 24px;
     margin-top: 22px;
@@ -636,31 +623,31 @@ body.meta-screen-active canvas {
     background: linear-gradient(120deg, #302024d9, #171019d9);
 }
 
-.meta-aura h3, .meta-profile-reset h3 {
+.meta-trophy h3, .meta-profile-reset h3 {
     margin: 0 0 8px;
 }
 
-.meta-aura p, .meta-profile-reset p {
+.meta-trophy p, .meta-profile-reset p {
     margin: 0 0 12px;
     font-size: 12px;
     line-height: 1.6;
     color: #d0bead;
 }
 
-.meta-aura .meta-aura__unlock {
+.meta-trophy .meta-trophy__unlock {
     color: #bfa184;
 }
 
-.meta-aura__preview {
+.meta-trophy__preview {
     text-align: center;
 }
 
-.meta-aura__preview .meta-demon__portrait {
+.meta-trophy__preview .meta-demon__portrait {
     --portrait-size: 104px;
     margin: 10px auto 18px;
 }
 
-.meta-aura__preview > span {
+.meta-trophy__preview > span {
     display: block;
     color: #cdb29a;
     font-size: 10px;
@@ -695,13 +682,13 @@ body.meta-screen-active canvas {
 }
 
 @media (max-width: 600px) {
-    .meta-aura {
+    .meta-trophy {
         grid-template-columns: 1fr;
         gap: 14px;
         padding: 16px;
     }
 
-    .meta-aura__preview {
+    .meta-trophy__preview {
         grid-row: 1;
     }
 
@@ -2653,4 +2640,37 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     body:not(.start-screen-active) .music-control {
         display: none;
     }
+}
+
+.meta-trophy__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px 0 12px;
+}
+
+.meta-trophy__choices button {
+    flex: 1 1 90px;
+    padding: 12px 8px;
+}
+
+.meta-trophy__choices small, .meta-trophy__preview > small {
+    display: block;
+    margin-top: 8px;
+    color: #b9a58d;
+    font-size: 10px;
+}
+
+.meta-trophy__choices .is-selected {
+    border-color: #e5b666;
+    background: #573a25;
+    color: #fff0cf;
+}
+
+.meta-trophy__preview .meta-demon__portrait {
+    --portrait-size: 240px;
+}
+
+.meta-trophy__preview > button {
+    margin-top: 14px;
 }

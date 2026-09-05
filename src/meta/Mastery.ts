@@ -24,10 +24,3 @@ export function isAuraCosmeticId(value: unknown): value is AuraCosmeticId {
 export function isMasteryBadgeId(value: unknown): value is MasteryBadgeId {
     return typeof value === "string" && masteryBadgeIds.includes(value as MasteryBadgeId);
 }
-
-export function getAuraColor(cosmeticId: string | undefined): number | undefined {
-    if (cosmeticId === auraCosmeticByPath.gluttony) return 0xd84444;
-    if (cosmeticId === auraCosmeticByPath.abyss) return 0x8754d9;
-    if (cosmeticId === auraCosmeticByPath.hellspawn) return 0xe88735;
-    return undefined;
-}
