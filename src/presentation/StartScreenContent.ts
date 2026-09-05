@@ -1,3 +1,30 @@
+export interface HelpIllustration {
+    readonly label: string;
+    readonly path: string;
+    readonly sprite?: boolean;
+}
+
+const portrait = (role: string, label: string): HelpIllustration => ({
+    label, path: `assets/characters/animated/${role}-sheet-v1.png`, sprite: true,
+});
+
+export const helpIllustrations: readonly (readonly HelpIllustration[])[] = [
+    [portrait("leviathan", "Lewiatan"), { label: "Wrota", path: "assets/world/gate.png" },
+        portrait("penitent", "Pokutnik"), portrait("siege-engine", "Machina oblężnicza"),
+        portrait("crusader", "Krzyżowiec"), portrait("templar", "Templariusz"),
+        portrait("priest", "Kapłan"), portrait("exorcist", "Egzorcysta"),
+        portrait("paladin", "Paladyn"), portrait("longbowman", "Łucznik"), portrait("gabriel", "Sir Gabriel")],
+    [{ label: "Dusze → poziom", path: "assets/world/soul.png" },
+        { label: "Gluttony", path: "assets/world/gluttony-ascendant.png" },
+        { label: "Abyss", path: "assets/world/abyss-awakens.png" },
+        { label: "Hellspawn", path: "assets/world/hellspawn-awakens.png" }],
+    ["crimson-dominion", "abyssal-dominion", "infernal-brood"].map((id) => ({
+        label: id.split("-").map((word) => word[0]!.toUpperCase() + word.slice(1)).join(" "),
+        path: `assets/corruption/${id}.png`,
+    })),
+    [{ label: "Gate Draft · 3 / 6 / 9 / 12 min", path: "assets/world/gate.png" }],
+];
+
 export const howToPlaySlides = [
     {
         title: "Broń Wrót i Lewiatana",

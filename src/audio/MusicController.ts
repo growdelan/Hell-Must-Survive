@@ -241,13 +241,15 @@ export function mountAudioControls(
         sfxRange.value = String(sfxPercent);
         sfxMuteButton.textContent = sfxEnabled ? "WYŁĄCZ EFEKTY" : "WŁĄCZ EFEKTY";
         sfxMuteButton.setAttribute("aria-pressed", String(!sfxEnabled));
-        button.setAttribute("aria-label", `Otwórz ustawienia audio. Muzyka ${musicEnabled ? "włączona" : "wyłączona"}, ${musicPercent}%. Efekty ${sfxEnabled ? "włączone" : "wyłączone"}, ${sfxPercent}%.`);
+        button.setAttribute("aria-label", `${panelOpen ? "Zamknij" : "Otwórz"} ustawienia audio. Muzyka ${musicEnabled ? "włączona" : "wyłączona"}, ${musicPercent}%. Efekty ${sfxEnabled ? "włączone" : "wyłączone"}, ${sfxPercent}%.`);
         button.title = "Ustawienia audio";
     };
     const setPanelOpen = (open: boolean): void => {
         panelOpen = open;
         panel.hidden = !open;
         button.setAttribute("aria-expanded", String(open));
+        refresh();
+        if (!open && root.contains(documentTarget.activeElement)) button.focus();
     };
     const updatePosition = (): void => {
         if (canvas === null) {

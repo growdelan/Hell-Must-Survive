@@ -4,7 +4,7 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implem
 
 ## Aktualny plan
 
-PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. M135 oraz M136, M137 i M144 ukończone; pozostałe milestone’y pozostają zaplanowane. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
+PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. M135–M144 ukończone; M145–M146 pozostają zaplanowane. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
 
 M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z tego wzorca zgodnie z zależnościami, a M146 zamyka odbiór. Wszystkie kryteria wspólne z kontraktu obowiązują milestone’y implementacyjne. Żaden krok nie autoryzuje commita, pusha ani publikacji.
 
@@ -72,7 +72,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M141 — Menu główne w stylu Wrót
 
-- **Status:** `planned`.
+- **Status:** `done` — implementacja i walidacja 2026-09-05; ponowna samoocena autora bez subagenta APPROVED po poprawieniu i zweryfikowaniu P2/P3.
 - **Cel:** Ujednolicić pierwsze wrażenie z HUD-em i Kuźnią.
 - **Zakres:** Tytuł, przyciski, panel sterowania, oprawa O grze/Twórcy; istniejące tło.
 - **Kryteria akceptacji:** GRAJ zachowuje dominację i dotychczasową trasę startu zależną od profilu; pozostałe akcje, treści i fokus zachowane; ornament nie konkuruje z Wrotami.
@@ -82,7 +82,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M142 — Ilustrowany poradnik
 
-- **Status:** `planned`.
+- **Status:** `done` — implementacja i walidacja 2026-09-05; ponowna samoocena autora bez subagenta APPROVED po poprawieniu i zweryfikowaniu P2/P3.
 - **Cel:** Ułatwić przyswojenie istniejących zasad.
 - **Zakres:** Istniejące slajdy Jak grać: krótkie bloki, portrety przeciwników, symbole celów i wejść.
 - **Kryteria akceptacji:** Każda istotna reguła ze starego poradnika ma odpowiednik; ilustracje zgodne z opisywanym przeciwnikiem; zachowane poprzedni/następny/licznik/powrót i dostęp do całego tekstu.
@@ -92,7 +92,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M143 — Dyskretne sterowanie audio
 
-- **Status:** `planned`.
+- **Status:** `done` — implementacja i walidacja 2026-09-05; ponowna samoocena autora bez subagenta APPROVED po poprawieniu i zweryfikowaniu P2/P3.
 - **Cel:** Usunąć szczegóły ustawień z pola walki.
 - **Zakres:** Ikona i rozwijany panel muzyki/SFX we wszystkich obecnych miejscach użycia.
 - **Kryteria akceptacji:** Zwinięty widok nie pokazuje procentów; rozwinięty zachowuje oba suwaki, wartości i wyciszenie; dostępna etykieta opisuje stan; zamknięcie oddaje fokus. Zapisane ustawienia i start muzyki bez zmian.

@@ -71,3 +71,19 @@ Balans M132/M133, fizyczne telefony/Safari/gamepad, diagnoza M112 i budżet istn
 - Późniejsze review na polecenie użytkownika wykonano w głównej rozmowie bez subagenta: samoocena autora APPROVED, bez problemów blokujących. Dodatkowo potwierdzono rozmiary kontrolek i brak obcięcia ich tekstu w trzech działach / pięciu viewportach oraz przewijanie fokusu używane przez gamepad w 320×740 i 844×390. Użytkownik autoryzował commit i push bez kolejnego review. Fizyczne telefony, Safari i gamepad nie były testowane; testy izolowanych profili nie kwalifikują balansu ani naturalnego pełnego runu.
 
 - Integracja gry: Chromium WebGL/Canvas 1280×720, izolowany profil ze znacznikiem pierwszego formalnego wyniku; menu → Kuźnia → powrót → Kuźnia → run PASS. Przełączanie działów, emulowany dotyk, fokus klawiatury i anulowanie resetu PASS, brak pageerror.
+
+
+## Wdrożenie M141 / M142 / M143 — 2026-09-05
+
+- Menu i panele O grze/Twórcy: obsydian, kościane narożniki, żelazne obramowania i żar głównej akcji. Zachowane tło, trasy startu, treści i fokus.
+- Poradnik: wszystkie cztery slajdy i całe dotychczasowe akapity zachowane. Podpisane ilustracje bezpośrednio przy odpowiednich opisach; cele, przeciwnicy, dusze, ścieżki i Gate Draft korzystają z istniejących assetów. Portrety to pełna pierwsza klatka idle 256×320, bez ciągłego renderowania DOM. Tekst i ilustracje przewijają się wspólnie, nawigacja pozostaje dostępna.
+- Audio: ikona 44×44 we wszystkich dotychczasowych punktach osadzenia; procenty tylko w panelu, dostępna etykieta opisuje stan oraz otwieranie/zamykanie. Zachowane oba suwaki, mute, skrót M, zapis i start muzyki. Zamknięcie oddaje fokus, ukryty panel nie przechwytuje klawiszy.
+- `./scripts/verify.sh` PASS: 99 plików / 722 testy, oba typechecki i build. Rozszerzony istniejący test audio chroni powrót fokusu i propagację strzałek po zamknięciu. Bez nowych zależności, fontów i rastrów.
+- Chromium: menu przed/po, cztery slajdy, O grze/Twórcy/powrót oraz audio w 1280×720, 1920×1080, 844×390, 390×844, 320×740. Brak poziomego overflow treści; suwaki i Escape/fokus PASS. Kontrola wizualna ustabilizowanych klatek z ograniczeniem ruchu. Start świeżego profilu do runu WebGL PASS.
+- Canvas: izolowany powracający profil, GRAJ → Kuźnia, dotyk, przewinięcie poradnika klawiaturą do końca, audio obok poradnika i zapis obu głośności po reload PASS. Brak pageerror. Harness musiał utworzyć kopię niemutowalnego profilu i odczekać na przewinięcie przeglądarki.
+- Bezpośrednio po implementacji review pominięto na polecenie użytkownika; późniejsze samooceny opisano poniżej. Nie wykonano testu fizycznego gamepada/telefonu, Safari ani pełnego runu. Ostrzeżenie Vite o dużym chunku pozostaje.
+
+- Poprawki po późniejszej samoocenie autora (bez subagenta, CHANGES_REQUIRED): P2 — wspólna rezerwacja miejsca na audio obejmuje także Twórców, panel audio ma pozycję względem viewportu, a treść Twórców może przewijać się przy braku wysokości. P3 — historia mocka fokusu czyszczona bezpośrednio przed Escape, aby inicjalizacja nie spełniała asercji. Obie poprawki w zakresie M141/M143, nic nie odłożono.
+- Walidacja poprawek: 6 testów audio PASS; pełne verify 99 plików / 722 testy, oba typechecki i build PASS; diff-check PASS. Chromium, pięć viewportów: otwarte audio nie przecina panelu Jak grać/O grze/Twórcy, panele mieszczą się w ekranie; Escape przywraca fokus i Powrót działa. Brak pageerror; klatki Twórców sprawdzone wizualnie w 320×740 i 844×390. Bez ponownego review, commita i pusha.
+
+- Ponowna samoocena autora całego diffu względem `dc5a9f1`, bez subagenta na polecenie użytkownika: APPROVED, brak nowych uwag; P2/P3 zamknięte. Użytkownik następnie autoryzował commit i push bez kolejnego review.

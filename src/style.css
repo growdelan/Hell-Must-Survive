@@ -2102,14 +2102,15 @@ body.start-screen-active .music-control {
     align-self: center;
 }
 
-body.start-screen-active:has(.start-screen__credits--info) .music-control__panel {
+body.start-screen-active:has(.start-screen__credits:not([hidden])) .music-control__panel {
+    position: fixed;
     top: auto;
     right: max(10px, var(--safe-area-right, env(safe-area-inset-right, 0)));
     bottom: max(64px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 54px));
     transform: none;
 }
 
-body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits--info {
+body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits {
     padding-right: max(310px, calc(var(--safe-area-right, env(safe-area-inset-right, 0)) + 290px));
 }
 
@@ -2139,9 +2140,9 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
         font-size: 10px;
     }
 
-    body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits--info {
+    body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits {
         padding-right: max(18px, var(--safe-area-right, env(safe-area-inset-right, 0)));
-        padding-bottom: max(300px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 288px));
+        padding-bottom: max(330px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 318px));
     }
 }
 
@@ -2164,7 +2165,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
         margin-bottom: 10px;
     }
 
-    body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits--info {
+    body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen__credits {
         padding-right: max(310px, calc(var(--safe-area-right, env(safe-area-inset-right, 0)) + 290px));
         padding-bottom: max(76px, calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0)) + 64px));
     }
@@ -2791,4 +2792,203 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     .meta-pact > span, .meta-pact > div { grid-column: 1 / -1; }
     .meta-pact__seal { grid-column: 2; }
     .meta-trophy { padding: 16px; }
+}
+
+/* Wspólna oprawa menu i poradnika zgodna z rolami HUD-u oraz Kuźni. */
+.start-screen__controls,
+.start-screen__actions,
+.start-screen__credits-panel {
+    border-color: #82786a;
+    border-radius: 2px;
+    background: linear-gradient(145deg, #262323, #101012 65%);
+    box-shadow: 0 12px 32px #000b, inset 0 0 0 3px #101012, inset 0 0 0 4px #82786a55;
+}
+
+.start-screen__controls::before,
+.start-screen__actions::before,
+.start-screen__credits-panel::before {
+    inset: 5px;
+    height: auto;
+    background: linear-gradient(#eee1c6, #eee1c6) left top / 18px 2px no-repeat,
+        linear-gradient(#eee1c6, #eee1c6) left top / 2px 18px no-repeat,
+        linear-gradient(#eee1c6, #eee1c6) right bottom / 18px 2px no-repeat,
+        linear-gradient(#eee1c6, #eee1c6) right bottom / 2px 18px no-repeat;
+}
+
+.start-screen__header h1,
+.start-screen__credits-panel h2,
+.start-screen__info-content h3,
+.start-screen__controls h2 {
+    color: #eee1c6;
+}
+
+.start-screen__header h1 {
+    text-shadow: 0 3px 0 #321a16, 0 6px 20px #000;
+}
+
+.start-screen__eyebrow,
+.start-screen__controls span,
+.start-screen__controls .start-screen__automatic {
+    color: #f4aa68;
+}
+
+.start-screen__controls strong,
+.start-screen__info-content {
+    color: #eee7db;
+}
+
+.start-screen__button {
+    min-height: 44px;
+    border-color: #82786a;
+    color: #eee1c6;
+    background: linear-gradient(#302b29, #191719);
+}
+
+.start-screen__button--primary {
+    min-height: 52px;
+    border-color: #f4aa68;
+    background: linear-gradient(#87351f, #522019);
+    font-size: 22px;
+    box-shadow: inset 0 0 0 2px #1b1010, 0 0 18px #b6472426;
+}
+
+.start-screen__button:focus-visible,
+.start-screen__button.is-selected {
+    outline: 2px solid #ffe6ac;
+    outline-offset: 2px;
+    border-color: #eee1c6;
+    transform: none;
+}
+
+.start-screen__slide-controls .start-screen__button {
+    min-height: 44px;
+}
+
+.start-screen__illustrations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.start-screen__illustrations figure {
+    flex: 1 1 88px;
+    margin: 0;
+    padding: 8px 4px;
+    border: 1px solid #82786a;
+    background: #101012;
+    text-align: center;
+}
+
+.start-screen__illustrations figcaption {
+    color: #eee1c6;
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.start-screen__portrait-art,
+.start-screen__help-art {
+    width: 64px;
+    height: 80px;
+    margin: 0 auto 6px;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+
+.start-screen__portrait-art {
+    background-size: 256px 256px;
+}
+
+.start-screen__help-art {
+    background-size: contain;
+    background-position: center;
+}
+
+.start-screen__info-content p {
+    padding: 10px 12px;
+    border-left: 2px solid #82786a;
+    background: #101012;
+}
+
+.music-control,
+body.start-screen-active .music-control {
+    width: 44px;
+}
+
+.music-control__button,
+body.start-screen-active .music-control__button {
+    display: grid;
+    place-items: center;
+    grid-template-columns: 1fr;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 8px;
+    border-color: #82786a;
+    background: #101012;
+}
+
+.music-control__copy,
+.music-control__value {
+    display: none;
+}
+
+.music-control__icon,
+body.start-screen-active .music-control__icon {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    color: #f4aa68;
+}
+
+.music-control__panel {
+    border-color: #82786a;
+    background: #101012;
+    color: #eee7db;
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
+}
+
+.music-control__range,
+body.start-screen-active .music-control__range {
+    min-height: 44px;
+    margin: 0;
+}
+
+.music-control__mute,
+body.start-screen-active .music-control__mute {
+    min-height: 44px;
+}
+
+.music-control button:focus-visible,
+.music-control input:focus-visible {
+    outline: 2px solid #ffe6ac;
+    outline-offset: 2px;
+}
+
+@media (max-width: 640px), (orientation: portrait) and (max-width: 900px) {
+    .start-screen__main {
+        overflow-y: auto;
+        grid-template-rows: auto minmax(24px, 1fr) auto;
+    }
+
+    .start-screen__controls p {
+        font-size: 11px;
+    }
+
+    .start-screen__illustrations figure {
+        flex-basis: 80px;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .start-screen__button--primary {
+        min-height: 44px;
+        font-size: 18px;
+    }
+}
+
+body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen[data-view="credits"] .start-screen__credits-panel {
+    max-height: 100%;
+    overflow-y: auto;
 }
