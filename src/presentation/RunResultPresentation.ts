@@ -22,7 +22,7 @@ export const runResultLayout = Object.freeze({
     mainColumnX: 350,
     columnWidth: 520,
     gateMaximumCharactersPerLine: 58,
-    settlementY: 486,
+    settlementY: 497,
     settlementFontSize: 14,
     settlementLineSpacing: 2,
     settlementAvailableHeight: 62,

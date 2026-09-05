@@ -161,6 +161,7 @@ describe("muzyka tła", () => {
         const root = {
             ...createElement(),
             querySelector: (selector: string) => elements.get(selector),
+            contains: () => true,
         };
         const documentTarget = {
             body: { append: vi.fn() },
@@ -236,6 +237,18 @@ describe("muzyka tła", () => {
         expect(harness.controller.isEnabled()).toBe(false);
         expect(root.dataset.musicState).toBe("muted");
         expect(harness.audio.play).not.toHaveBeenCalled();
+
+        button.focus.mockClear();
+        root.listeners.get("keydown")?.({
+            key: "Escape", preventDefault: vi.fn(), stopPropagation: vi.fn(), target: musicRange,
+        } as unknown as KeyboardEvent);
+        expect(panel.hidden).toBe(true);
+        expect(button.focus).toHaveBeenCalled();
+        const propagateAfterClose = vi.fn();
+        root.listeners.get("keydown")?.({
+            key: "ArrowRight", stopPropagation: propagateAfterClose, target: button,
+        } as unknown as KeyboardEvent);
+        expect(propagateAfterClose).not.toHaveBeenCalled();
 
         destroy();
         harness.controller.destroy();

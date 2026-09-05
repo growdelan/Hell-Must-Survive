@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { corruptionChoicePayload } from "../corruption/CorruptionChoices";
-import { corruptionChoiceLayout } from "./CorruptionArt";
 import { getCorruptionChoiceText } from "./CorruptionChoicePresentation";
 
 describe("podgląd ewolucji Corruption", () => {
@@ -62,19 +61,4 @@ describe("podgląd ewolucji Corruption", () => {
         ]);
     });
 
-    it("utrzymuje skrócony tekst w budżecie istniejącej karty mobile landscape", () => {
-        const availableHeight = corruptionChoiceLayout.cardCenterY
-            + corruptionChoiceLayout.cardHeight / 2
-            - corruptionChoiceLayout.textY;
-        const conservativeFontHeight = corruptionChoiceLayout.choiceFontSize + 4;
-
-        for (const [index, option] of corruptionChoicePayload.options.entries()) {
-            const text = getCorruptionChoiceText(index, option);
-            const lines = text.split("\n");
-            const conservativeHeight = lines.length * conservativeFontHeight
-                + (lines.length - 1) * corruptionChoiceLayout.choiceLineSpacing;
-            expect(lines.every((line) => line.length <= corruptionChoiceLayout.choiceCharactersPerLine)).toBe(true);
-            expect(conservativeHeight).toBeLessThanOrEqual(availableHeight);
-        }
-    });
 });

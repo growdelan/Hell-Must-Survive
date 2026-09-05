@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { createInfernalFrame, infernalUi } from "../presentation/InfernalUi";
 
 import { registryKeys } from "../gameEvents";
 import { attachRunSettlement, type LossReason, type RunResult } from "../run/RunSession";
@@ -48,7 +49,7 @@ export class ResultScene extends Phaser.Scene {
         this.gamepadForgeWasDown = false;
         this.exiting = false;
         this.resultObjects = [];
-        this.cameras.main.setBackgroundColor("#10090e");
+        this.cameras.main.setBackgroundColor("#100f12");
         const gateBackgroundTextureKey = getGateResultBackgroundTextureKey(this.result.reason);
         if (gateBackgroundTextureKey !== undefined) {
             this.add.image(640, 330, gateBackgroundTextureKey)
@@ -56,9 +57,20 @@ export class ResultScene extends Phaser.Scene {
                 .setAlpha(0.18);
         }
         const won = this.result.outcome === "won";
-        const title = this.add.text(640, runResultLayout.titleY, won ? "PIEKŁO OCALAŁO" : "RUN PRZEGRANY", {
-            color: won ? "#f0b95d" : "#e85d4a",
-            fontFamily: "system-ui, sans-serif",
+        const hasFortifications = getGateRunResultLines(this.result).length > 0;
+        if (hasFortifications) {
+            this.resultObjects.push(createInfernalFrame(this, 70, 90, 560, 366));
+            this.resultObjects.push(createInfernalFrame(this, 650, 90, 560, 366));
+        } else {
+            this.resultObjects.push(createInfernalFrame(this, 70, 90, 1140, 366));
+        }
+        this.resultObjects.push(createInfernalFrame(this, 70, 464, 1140, 66));
+        const ornament = this.add.graphics().lineStyle(2, infernalUi.bone);
+        ornament.lineBetween(190, 60, 365, 60).lineBetween(915, 60, 1090, 60);
+        this.resultObjects.push(ornament);
+        const title = this.add.text(640, runResultLayout.titleY, won ? "PIEKŁO OCALAŁO" : "PIEKŁO POGRĄŻONE", {
+            color: won ? "#f4c780" : "#ff9b88",
+            fontFamily: infernalUi.titleFont,
             fontSize: `${runResultLayout.titleFontSize}px`,
             fontStyle: "bold",
         }).setOrigin(0.5);
@@ -71,8 +83,8 @@ export class ResultScene extends Phaser.Scene {
             `${won ? "SIR GABRIEL ZOSTAŁ POKONANY" : lossLabels[this.result.reason as LossReason]}\n\n${getRunResultLines(this.result).join("\n")}`,
             {
                 align: hasGateSummary ? "left" : "center",
-                color: "#eadde7",
-                fontFamily: "system-ui, sans-serif",
+                color: infernalUi.text,
+                fontFamily: infernalUi.bodyFont,
                 fontSize: `${hasGateSummary
                     ? runResultLayout.compactDetailsFontSize
                     : runResultLayout.detailsFontSize}px`,
@@ -91,7 +103,7 @@ export class ResultScene extends Phaser.Scene {
                 {
                     align: "left",
                     color: "#f3c77d",
-                    fontFamily: "system-ui, sans-serif",
+                    fontFamily: infernalUi.bodyFont,
                     fontSize: `${runResultLayout.detailsFontSize}px`,
                     lineSpacing: runResultLayout.detailsLineSpacing,
                     wordWrap: { width: runResultLayout.columnWidth },
@@ -100,27 +112,26 @@ export class ResultScene extends Phaser.Scene {
             this.resultObjects.push(gateDetails);
         }
         const settlementLines = getSettlementLines(this.result);
-        if (settlementLines.length > 0) {
+        settlementLines.forEach((line, index) => {
             const settlementDetails = this.add.text(
                 640,
-                runResultLayout.settlementY,
-                settlementLines.join("\n"),
+                runResultLayout.settlementY + (index - (settlementLines.length - 1) / 2) * 20,
+                line,
                 {
                     align: "center",
-                    color: "#f3c77d",
-                    fontFamily: "system-ui, sans-serif",
-                    fontSize: `${runResultLayout.settlementFontSize}px`,
+                    color: index === 1 ? infernalUi.text : "#f3c77d",
+                    fontFamily: infernalUi.bodyFont,
+                    fontSize: `${index === 1 ? 18 : runResultLayout.settlementFontSize}px`,
                     fontStyle: "bold",
-                    lineSpacing: runResultLayout.settlementLineSpacing,
                     wordWrap: { width: 1080 },
                 },
             ).setOrigin(0.5);
             this.resultObjects.push(settlementDetails);
-        }
+        });
         const tip = this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
             align: "center",
             color: "#f0b95d",
-            fontFamily: "system-ui, sans-serif",
+            fontFamily: infernalUi.bodyFont,
             fontSize: "18px",
             fontStyle: "bold",
             wordWrap: { width: 980 },
@@ -130,21 +141,21 @@ export class ResultScene extends Phaser.Scene {
         const freshX = this.forgeAvailable ? 250 : 450;
         const replayX = this.forgeAvailable ? 640 : 830;
         const buttonWidth = this.forgeAvailable ? 300 : 330;
-        const freshButton = this.add.rectangle(freshX, 600, buttonWidth, 76, 0x9f2f37, 1)
-            .setStrokeStyle(3, 0xf0b95d)
+        const freshButton = this.add.rectangle(freshX, 608, buttonWidth, 84, 0x742d23, 1)
+            .setStrokeStyle(2, infernalUi.iron)
             .setInteractive({ useHandCursor: true });
-        const freshLabel = this.add.text(freshX, 600, "NOWY RUN", {
+        const freshLabel = this.add.text(freshX, 608, "NOWY RUN", {
             color: "#ffffff",
-            fontFamily: "system-ui, sans-serif",
+            fontFamily: infernalUi.bodyFont,
             fontSize: "26px",
             fontStyle: "bold",
         }).setOrigin(0.5);
-        const replayButton = this.add.rectangle(replayX, 600, buttonWidth, 76, 0x4b294d, 1)
-            .setStrokeStyle(3, 0xf0b95d)
+        const replayButton = this.add.rectangle(replayX, 608, buttonWidth, 84, infernalUi.panel, 1)
+            .setStrokeStyle(2, infernalUi.iron)
             .setInteractive({ useHandCursor: true });
-        const replayLabel = this.add.text(replayX, 600, "POWTÓRZ TEN SEED", {
+        const replayLabel = this.add.text(replayX, 608, "POWTÓRZ TEN SEED", {
             color: "#ffffff",
-            fontFamily: "system-ui, sans-serif",
+            fontFamily: infernalUi.bodyFont,
             fontSize: "22px",
             fontStyle: "bold",
         }).setOrigin(0.5);
@@ -156,12 +167,12 @@ export class ResultScene extends Phaser.Scene {
         this.input.keyboard?.once("keydown-R", this.replayRun, this);
         this.resultObjects.push(freshButton, freshLabel, replayButton, replayLabel);
         if (this.forgeAvailable) {
-            const forgeButton = this.add.rectangle(1030, 600, 300, 76, 0x63302b, 1)
-                .setStrokeStyle(3, 0xf0b95d)
+            const forgeButton = this.add.rectangle(1030, 608, 300, 84, infernalUi.panel, 1)
+                .setStrokeStyle(2, infernalUi.iron)
                 .setInteractive({ useHandCursor: true });
-            const forgeLabel = this.add.text(1030, 600, "KUŹNIA", {
+            const forgeLabel = this.add.text(1030, 608, "KUŹNIA", {
                 color: "#ffffff",
-                fontFamily: "system-ui, sans-serif",
+                fontFamily: infernalUi.bodyFont,
                 fontSize: "24px",
                 fontStyle: "bold",
             }).setOrigin(0.5);
@@ -169,6 +180,18 @@ export class ResultScene extends Phaser.Scene {
             this.input.keyboard?.once("keydown-F", this.openForge, this);
             this.resultObjects.push(forgeButton, forgeLabel);
         }
+        for (const object of this.resultObjects) {
+            if (!(object instanceof Phaser.GameObjects.Rectangle)) continue;
+            object.on(Phaser.Input.Events.POINTER_OVER, () => object.setStrokeStyle(3, infernalUi.focus));
+            object.on(Phaser.Input.Events.POINTER_OUT, () => object.setStrokeStyle(2, infernalUi.iron));
+        }
+        const shortcuts = this.add.text(640, 665,
+            this.forgeAvailable ? "ENTER / A · NOWY RUN     R / X · REPLAY     F / Y · KUŹNIA"
+                : "ENTER / A · NOWY RUN     R / X · REPLAY", {
+                color: infernalUi.muted, fontFamily: infernalUi.bodyFont, fontSize: "16px",
+            }).setOrigin(0.5);
+        this.resultObjects.push(shortcuts);
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         this.resultObjects.forEach((object, index) => {
             const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
                 & Phaser.GameObjects.Components.Alpha;
@@ -179,7 +202,7 @@ export class ResultScene extends Phaser.Scene {
                 y: targetY,
                 alpha: 1,
                 duration: 260,
-                delay: index * 45,
+                delay: Math.min(index * 25, 150),
                 ease: "Cubic.Out",
             });
         });
@@ -221,6 +244,10 @@ export class ResultScene extends Phaser.Scene {
             return;
         }
         this.exiting = true;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            this.completeStartRun(action);
+            return;
+        }
         for (const object of this.resultObjects) {
             if (object instanceof Phaser.GameObjects.Rectangle) object.disableInteractive();
             const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform

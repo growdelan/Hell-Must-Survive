@@ -1,5 +1,5 @@
 import { startScreenArtPaths } from "./GameArt";
-import { aboutGameParagraphs, howToPlaySlides } from "./StartScreenContent";
+import { aboutGameParagraphs, helpIllustrations, howToPlaySlides } from "./StartScreenContent";
 import { startScreenActions, type StartScreenAction, type StartScreenState } from "./StartScreenPolicy";
 
 const actionLabels: Record<StartScreenAction, string> = {
@@ -179,10 +179,33 @@ export class StartScreenOverlay {
                     content.push(title);
                     this.slideCounter.textContent = `${state.helpSlide + 1}/${howToPlaySlides.length}`;
                 }
-                for (const text of paragraphs) {
+                for (const [paragraphIndex, text] of paragraphs.entries()) {
                     const paragraph = document.createElement("p");
                     paragraph.textContent = text;
                     content.push(paragraph);
+                    if (state.view === "how-to") {
+                        const illustrations = helpIllustrations[state.helpSlide]!;
+                        const groups = [[0, 1, 10], [2, 3], [4, 5, 6, 7, 8], [9]];
+                        const selected = state.helpSlide === 0
+                            ? groups[paragraphIndex]!.map((index) => illustrations[index]!)
+                            : paragraphIndex === 0 ? illustrations : [];
+                        if (selected.length > 0) {
+                            const gallery = document.createElement("div");
+                            gallery.className = "start-screen__illustrations";
+                            for (const illustration of selected) {
+                                const figure = document.createElement("figure");
+                                const art = document.createElement("div");
+                                art.className = illustration.sprite ? "start-screen__portrait-art" : "start-screen__help-art";
+                                art.style.backgroundImage = `url("${getPublicAssetUrl(illustration.path)}")`;
+                                art.setAttribute("aria-hidden", "true");
+                                const caption = document.createElement("figcaption");
+                                caption.textContent = illustration.label;
+                                figure.append(art, caption);
+                                gallery.append(figure);
+                            }
+                            content.push(gallery);
+                        }
+                    }
                 }
                 this.infoContent.replaceChildren(...content);
                 this.infoContent.scrollTop = 0;

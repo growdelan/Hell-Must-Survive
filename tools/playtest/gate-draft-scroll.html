@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regresja przewijania Gate Draft</title>
+<div id="game"></div>
+<script type="module">
+    import "../../src/style.css";
+    import { GateDraftOverlay } from "../../src/presentation/GateDraftOverlay.ts";
+    import { createGateDraftOffer } from "../../src/progression/GateDraft.ts";
+    import { SeededRandom } from "../../src/progression/SeededRandom.ts";
+
+    function assert(condition, message) {
+        if (!condition) throw new Error(message);
+    }
+
+    function assertSelectedVisible(index) {
+        const panel = document.querySelector(".gate-draft__cards");
+        const button = panel.children[index];
+        const bounds = button.getBoundingClientRect();
+        const viewport = panel.getBoundingClientRect();
+        assert(document.activeElement === button, "Fokus trafił na inną kartę");
+        assert(bounds.top >= viewport.top - 1 && bounds.bottom <= viewport.bottom + 1,
+            "Wybrana karta pozostaje poza widoczną częścią listy");
+    }
+
+    try {
+        const overlay = new GateDraftOverlay(document.getElementById("game"), () => {}, () => {}, () => {});
+        overlay.show({
+            cards: createGateDraftOffer({ upgrades: {}, draftsCompleted: 0, ascended: false }, new SeededRandom(7)),
+            phaseName: "The Consecrated Host",
+        });
+        await document.fonts.ready;
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const panel = document.querySelector(".gate-draft__cards");
+        assert(panel.scrollHeight > panel.clientHeight, "Uruchom test w viewportcie 320×740");
+        overlay.setSelected(2, true);
+        assertSelectedVisible(2);
+        assert(panel.scrollTop > 0, "Lista nie przewinęła się do trzeciej karty");
+        overlay.setSelected(0, true);
+        assertSelectedVisible(0);
+        const scrollTop = panel.scrollTop;
+        overlay.setSelected(2, false);
+        assert(panel.scrollTop === scrollTop, "Sam hover nie powinien przewijać listy");
+        document.documentElement.dataset.result = "PASS";
+        console.info("PASS: Gate Draft przewija fokus w obie strony; hover nie przewija listy.");
+    } catch (error) {
+        document.documentElement.dataset.result = "FAIL";
+        console.error(error);
+        throw error;
+    }
+</script>
+</html>

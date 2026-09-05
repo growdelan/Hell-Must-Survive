@@ -4,6 +4,8 @@ Przeglądarkowy survivors-like w TypeScript, Phaser 3 i Vite. Gracz steruje Lewi
 
 Publiczny build: [hell-must-survive.pages.dev](https://hell-must-survive.pages.dev/).
 
+Wersja `v0.10.0` ujednolica oprawę HUD-u, Kuźni, menu, poradnika, pauzy i wyniku. Na dużym desktopowym canvasie HUD jest pomniejszony do 78%, aby odsłaniał więcej areny; mniejsze widoki zachowują dotychczasową skalę. Władca Głębin otrzymał organiczne macki dopasowane do Lewiatana.
+
 ## Wymagania
 
 - Node.js 20.19+ albo 22.12+.
@@ -32,7 +34,7 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 - Klawiatura: `WASD` albo strzałki; `Escape` przełącza pauzę.
 - Gamepad: lewy analog albo D-pad; przycisk menu przełącza pauzę.
 - Mobile: wirtualny joystick w lewym dolnym rogu.
-- Muzyka zaczyna grać dopiero po `START` i rozpoczęciu gry; menu oraz panele informacyjne pozostają ciche. Panel w prawym dolnym rogu mapy pozwala ustawić głośność i całkowicie wyciszyć zapętloną muzykę; klawisz `M` przełącza wyciszenie, a ustawienia są zapamiętywane w przeglądarce.
+- Muzyka zaczyna grać dopiero po `START` i rozpoczęciu gry; menu oraz panele informacyjne pozostają ciche. Ikona głośnika rozwija panel z osobną regulacją i wyciszeniem muzyki oraz efektów; Escape zamyka panel i przywraca fokus ikonie; klawisz `M` przełącza wyciszenie, a ustawienia są zapamiętywane w przeglądarce.
 - Karty wybiera się myszą, dotykiem, klawiszami `1`–`3`, strzałkami i `Enter` albo gamepadem.
 - Portrait zatrzymuje run do czasu powrotu do landscape.
 

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>M135 · Piekielna oprawa UI</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #101013; color: #eee7db; font: 15px/1.5 system-ui, sans-serif; }
+        main { max-width: 1440px; margin: auto; padding: 28px; }
+        header { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+        h1 { font: 36px Georgia, serif; margin: 4px 0 8px; }
+        .eyebrow { color: #d3a96b; letter-spacing: .18em; font-size: 12px; }
+        p { color: #c0b9af; margin: 8px 0; }
+        .controls { display: flex; gap: 18px; flex-wrap: wrap; margin: 24px 0; align-items: end; }
+        label { display: grid; gap: 5px; font-size: 13px; }
+        select, button { min-height: 44px; padding: 8px 12px; color: #eee7db; background: #242328; border: 1px solid #858079; font: inherit; border-radius: 3px; }
+        a { color: #e9c28a; }
+        :focus-visible { outline: 3px solid #ffe6ac; outline-offset: 3px; }
+        #frameSpace { margin: auto; position: relative; background: #070708; box-shadow: 0 12px 50px #0008; }
+        iframe { display: block; border: 0; transform-origin: top left; }
+        .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin: 28px 0; }
+        h2 { font: 22px Georgia, serif; color: #efe1c5; }
+        .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+        .swatch { display: inline-flex; gap: 8px; align-items: center; }
+        .swatch i { width: 18px; height: 18px; border: 1px solid #8c8171; }
+        #scaleNote { font-variant-numeric: tabular-nums; }
+        @media(max-width: 700px) { main { padding: 16px; } header { display: block; } .notes { grid-template-columns: 1fr; gap: 8px; } h1 { font-size: 29px; } }
+    </style>
+</head>
+<body>
+<main>
+    <header><div><div class="eyebrow">HELL MUST SURVIVE · M135 / PROPOZYCJA 01</div><h1>Żelazo, kość i żywe piekło</h1><p>Makiety do oceny kierunku. Statyczna scena i przykładowe wartości; bez zmian w grze i profilu.</p></div><a href="README.md">Założenia i lista zasobów</a></header>
+    <div class="controls">
+        <label>Widok<select id="view"><option value="hud">HUD walki</option><option value="card">Karta · Drugie Serce</option></select></label>
+        <label>Rozmiar<select id="size"><option value="1280x720">Desktop · 1280 × 720</option><option value="1920x1080">Desktop · 1920 × 1080</option><option value="844x390">Telefon poziomo · 844 × 390</option><option value="390x844">Telefon pionowo · 390 × 844</option><option value="320x740">Mały telefon · 320 × 740</option></select></label>
+        <label>Stan<select id="state"></select></label>
+        <a id="direct" target="_blank" rel="noopener">Otwórz w rzeczywistym rozmiarze</a>
+    </div>
+    <div id="frameSpace"><iframe id="preview" title="Makieta UI gry"></iframe></div>
+    <p id="scaleNote"></p>
+    <section class="notes">
+        <div><h2>01 · Materiał</h2><p>Czarne żelazo, warstwowe obramowania i narożniki z kości. Żar wskazuje zagrożenie lub akcję; centrum areny pozostaje odsłonięte.</p></div>
+        <div><h2>02 · Hierarchia</h2><p>HP przy własnym emblemacie, czas na osi ekranu, Souls pod nim. Corruption na dole. Ostrzeżenie przypięte do stanu Wrót.</p></div>
+        <div><h2>03 · Stany</h2><p>Jasny obrys oznacza fokus. Pieczęć i podpis oznaczają wyposażenie. Kłódka i warunek oznaczają blokadę. Wybór stanu nie zapisuje danych.</p></div>
+    </section>
+    <div class="swatches"><span class="swatch"><i style="background:#101012"></i>Obsydian</span><span class="swatch"><i style="background:#82786a"></i>Żelazo</span><span class="swatch"><i style="background:#eee1c6"></i>Kość</span><span class="swatch"><i style="background:#f4aa68"></i>Żar</span><span class="swatch"><i style="background:#b24c76"></i>Corruption</span></div>
+    <p>Georgia — nagłówki: ĄĆĘŁŃÓŚŹŻ / ąćęłńóśźż. System UI — opisy i liczby: 0123456789. Bez nowych fontów i zależności.</p>
+</main>
+<script>
+    const view = document.getElementById('view');
+    const size = document.getElementById('size');
+    const state = document.getElementById('state');
+    const preview = document.getElementById('preview');
+    const frameSpace = document.getElementById('frameSpace');
+    const states = {
+        hud: [['normal', 'Spokojny'], ['danger', 'Wrota atakowane'], ['critical', 'Krytyczne HP']],
+        card: [['normal', 'Dostępna do zakupu'], ['hover', 'Hover'], ['pressed', 'Wciśnięcie'], ['focus', 'Fokus klawiatury'], ['owned', 'Kupiona · niewyposażona'], ['equipped', 'Wyposażona'], ['equipped-focus', 'Wyposażona + fokus'], ['locked', 'Zablokowana']]
+    };
+    function fit() {
+        const [width, height] = size.value.split('x').map(Number);
+        const container = frameSpace.parentElement;
+        const containerStyle = getComputedStyle(container);
+        const availableWidth = container.clientWidth
+            - parseFloat(containerStyle.paddingLeft)
+            - parseFloat(containerStyle.paddingRight);
+        const scale = Math.min(1, availableWidth / width);
+        preview.style.width = width + 'px';
+        preview.style.height = height + 'px';
+        preview.style.transform = `scale(${scale})`;
+        frameSpace.style.width = width * scale + 'px';
+        frameSpace.style.height = height * scale + 'px';
+        document.getElementById('scaleNote').textContent = `${width} × ${height} · skala podglądu ${Math.round(scale * 100)}%. Do oceny wielkości tekstu otwórz widok w rzeczywistym rozmiarze.`;
+    }
+    function update() {
+        const url = `${view.value}.html?state=${state.value}`;
+        preview.src = url;
+        document.getElementById('direct').href = url;
+        fit();
+    }
+    function updateStates() {
+        state.replaceChildren(...states[view.value].map(([value, label]) => new Option(label, value)));
+        update();
+    }
+    view.addEventListener('change', updateStates);
+    size.addEventListener('change', fit);
+    state.addEventListener('change', update);
+    new ResizeObserver(fit).observe(document.querySelector('main'));
+    updateStates();
+</script>
+</body>
+</html>

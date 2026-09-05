@@ -104,7 +104,9 @@ export class GateDraftOverlay {
         this.onSelectionChanged(this.selectedIndex);
         this.buttons.forEach((button, buttonIndex) => button.classList.toggle("is-selected", buttonIndex === this.selectedIndex));
         if (focus) {
-            this.buttons[this.selectedIndex]?.focus({ preventScroll: true });
+            const button = this.buttons[this.selectedIndex];
+            button?.focus({ preventScroll: true });
+            button?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
         }
     }
 

@@ -75,6 +75,16 @@
 - Żar i Pakty są globalne dla przyszłych demonów; warianty, loadout i mistrzostwo są przypisane do demona, a rekordy Potępienia do demona i Kręgu.
 - Pełny kontrakt profilu, ekonomii, wariantów, Paktów, replayu i walidacji: [`docs/spec/prd-010-meta-progression.md`](docs/spec/prd-010-meta-progression.md).
 
+### Piekielna oprawa UI — PRD 011 (implemented)
+
+- M135 ma [makiety kierunku UI](docs/design/m135/README.md) zaakceptowane 2026-09-05: Georgia/system-ui, ramy z żelaza i kości, Corruption na dole HUD-u, osobny fokus i wyposażenie; bez nowych rastrów, fontów i zależności. Portret Lewiatana korzysta z pełnej klatki idle aktualnej animacji. Kierunek wdrożony w M136/M137/M144: HUD, karty podczas runu i pauza; M138–M140 obejmują teraz także Kuźnię, Przebudzenia, Pakty i Mistrzostwo. M141–M143 obejmują menu, ilustrowany poradnik z zachowaniem całej treści i zwiniętą do ikony kontrolę audio; ustawienia i odtwarzanie bez zmian. M145–M146 zamykają oprawę wyniku i odbiór UI: osobne panele statystyk/Żaru, wyróżniona wypłata, kontrolki dotykowe i ograniczenie ruchu; bez zmiany settlementu i replayu. [Walidacja i pomiary](docs/spec/prd-011-m145-m146-validation.md), z ograniczeniami sprzętowymi; P2 porównywalności pomiarów z późniejszej samooceny autora poprawione i zweryfikowane, bez ponownego review.
+- Plan M135–M146 ujednolica HUD, karty, Kuźnię, menu, poradnik, audio, pauzę i wynik w kierunku obsydianu, nadpalonego żelaza, kości i żaru. Zaakceptowane makiety pozostają wzorcem kolejnych ekranów.
+- Bez zmian mechanik, ekonomii, profilu, replayu i sterowania. Phaser 3 i istniejące nakładki DOM pozostają; plan nie dodaje zależności. Kierunek, granice i macierz odbioru: [kontrakt PRD 011](docs/spec/prd-011-infernal-ui.md).
+
+- M147: Władca Głębin (`event-horizon`) używa dwóch lustrzanych organicznych macek PNG zamiast fioletowych łamanych. Grafika współdzielona, bez zmian mechanik; pozostałe warianty mają już oprawę rastrową. [Kontrakt, pochodzenie i walidacja](docs/spec/m147-awakens-tentacles.md).
+
+- M148: duży desktopowy canvas (od 1100 CSS px szerokości) wyświetla stały HUD w skali 78%, zakotwiczony przy krawędziach. Dotyczy HP, czasu/Souls, Corruption i informacji przy Wrotach; w mniejszych oknach skala wynosi 100%. Resize aktualizuje grupy bez zmiany mechanik, kart wyboru i pauzy.
+
 ### Reguły balansu PRD 005
 
 - Wszystkie systemy klasyfikują Templara jako `elite`, a Gabriela jako `boss`; execute i displacement nie mogą traktować ich jak zwykłych celów.
@@ -244,5 +254,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-05.
-- Bieżący przyrost: PRD 010 (`implemented`) — meta-progresja Lewiatana i fundament wielu Kręgów, zrealizowane przez M122–M130 oraz ulepszenia M131–M133 na `codex/meta-progresja-lewiatana`.
-- Wydanie bazowe: publiczne `v0.8.5`, merge PR #13 (`db6a136`). Numer przyszłego wydania PRD 010 nie został ustalony.
+- Bieżący plan: PRD 011 (`implemented`) — oprawa UI, M135–M146 na `codex/poprawki-graficzne-ui`. PRD 010 i przyrosty M122–M134 są wdrożone.
+- Wydanie bazowe: `v0.9.0`, merge PR #14 (`925cbb5`). Numer wydania PRD 011 i korekt M147–M148: `v0.10.0`, finalny zakres zaakceptowany przez użytkownika.

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M135 · HUD</title><link rel="stylesheet" href="theme.css">
+<style>
+    body { overflow: hidden; }
+    .arena { position: fixed; inset: 0; background: radial-gradient(ellipse at center, #0000 25%, #0009), url('../../../public/assets/world/arena.png') center / 384px; }
+    .world-gate { position: absolute; width: 210px; top: 17%; left: calc(50% - 105px); }
+    .leviathan { position: absolute; width: 125px; top: 49%; left: calc(50% - 62px); }
+    .enemy { position: absolute; width: 54px; }
+    .e1 { left: 25%; top: 45%; } .e2 { right: 30%; top: 62%; } .e3 { left: 65%; top: 35%; }
+    .hud { position: absolute; inset: 0; background: linear-gradient(#000b, transparent 150px); }
+    .top { display: grid; grid-template-columns: minmax(230px, 1fr) 230px minmax(230px, 1fr); gap: 36px; margin: 22px 26px; align-items: start; }
+    .vital { padding: 12px 15px 12px 64px; min-height: 87px; }
+    .sigil { position: absolute; width: 68px; height: 68px; left: -15px; top: 8px; background: radial-gradient(#5a2522, #121113 65%); border: 2px solid #a89778; transform: rotate(45deg); box-shadow: inset 0 0 0 4px #171415, 0 0 14px #000; }
+    .sigil canvas { width: 80%; height: 80%; object-fit: contain; transform: rotate(-45deg); margin: 10%; }
+    .sigil img { width: 90%; height: 90%; object-fit: contain; transform: rotate(-45deg); margin: 5%; }
+    .vital h2 { font-size: 18px; color: var(--bone); margin: 0 0 7px; letter-spacing: .055em; }
+    .hp { height: 22px; background: #09090b; border: 1px solid #847769; box-shadow: inset 0 0 5px #000; position: relative; }
+    .fill { height: 100%; width: var(--amount); background: linear-gradient(#c94e57, #a72f42 45%, #6f1b2c); box-shadow: inset 0 1px #f9998e66; }
+    .gate .fill { background: linear-gradient(#e69952, #b45c30 50%, #70331f); }
+    .hp strong { position: absolute; inset: 0; text-align: center; color: #fff7ed; font-size: 13px; text-shadow: 0 1px 2px #000, 0 0 4px #000; background: #0006; }
+    .clock { text-align: center; }
+    .time { font-size: 32px; line-height: 1.1; color: var(--bone); letter-spacing: .08em; }
+    .phase { font: 14px Georgia, serif; color: var(--bone); margin: 3px 0 10px; }
+    .souls-label { font-size: 12px; color: #e1dfdb; }
+    .souls { height: 5px; border: 1px solid #748c8e; background: #101012; margin-top: 5px; }
+    .souls div { width: 65%; height: 100%; background: #9bc2c0; }
+    .path { font-size: 12px; margin-top: 8px; text-align: right; color: var(--bone); text-shadow: 0 1px 3px #000; }
+    .warning { display: none; margin-top: 8px; padding: 6px 8px; background: #36171b; border-left: 3px solid #edb178; color: #ffe3bf; font-size: 13px; font-weight: 700; text-align: center; }
+    .danger .warning, .critical .warning { display: block; }
+    .critical .gate { border-color: #f2a976; box-shadow: inset 0 0 0 3px #221617, inset 0 0 0 4px #b56548, 0 0 20px #8c282844; }
+    .bottom { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); width: 330px; background: #101012ed; padding: 10px 18px; border-bottom: 2px solid #9f5575; }
+    .corruption-label { display: flex; justify-content: space-between; font: 16px Georgia, serif; color: #f1d8e2; }
+    .vein { height: 9px; margin: 7px 0; background: #080809; position: relative; border: 1px solid #a7788b; border-radius: 70% 10% 60% 10% / 20%; }
+    .vein-fill { width: 42%; height: 100%; background: repeating-linear-gradient(125deg, #bd6087 0 9px, #76334f 10px 14px); border-radius: inherit; }
+    .mark { position: absolute; top: -3px; bottom: -3px; width: 1px; background: #ead7df; }
+    .bonus { text-align: center; color: #d4bdc7; font-size: 11px; letter-spacing: .05em; }
+    .portrait-notice { display: none; }
+    @media(min-width: 1600px) { .top { margin: 30px 40px; gap: 8vw; } .vital { max-width: 480px; } .gate-group { justify-self: end; width: 100%; max-width: 480px; } }
+    @media(max-height: 500px) and (orientation: landscape) {
+        .top { margin: 12px 20px; grid-template-columns: minmax(205px,1fr) 164px minmax(205px,1fr); gap: 25px; }
+        .vital { padding: 8px 10px 9px 45px; min-height: 67px; } .vital h2 { font-size: 15px; margin-bottom: 4px; }
+        .sigil { width: 47px; height: 47px; left: -11px; top: 9px; } .hp { height: 20px; }
+        .time { font-size: 25px; } .phase { font-size: 12px; margin-bottom: 6px; } .souls-label { font-size: 11px; }
+        .warning { font-size: 12px; padding: 3px 6px; } .path { font-size: 11px; margin-top: 5px; }
+        .bottom { bottom: 8px; width: 270px; padding: 5px 12px; } .corruption-label { font-size: 13px; } .vein { margin: 4px 0; height: 6px; } .bonus { font-size: 10px; }
+        .world-gate { width: 135px; left: calc(50% - 67px); top: 21%; } .leviathan { width: 80px; left: calc(50% - 40px); top: 52%; } .enemy { width: 35px; }
+    }
+    @media(orientation: portrait) { .hud { display: none; } .portrait-notice { display: grid; position: absolute; inset: 0; place-content: center; text-align: center; padding: 24px; background: #0b090beb; } .portrait-notice h1 { color: var(--bone); font-size: 28px; } }
+</style></head>
+<body>
+    <div class="arena" aria-hidden="true"><img class="world-gate" src="../../../public/assets/world/gate.png" alt=""><canvas class="leviathan" data-leviathan-frame width="256" height="320"></canvas><img class="enemy e1" src="../../../public/assets/characters/templar.png" alt=""><img class="enemy e2" src="../../../public/assets/characters/crusader.png" alt=""><img class="enemy e3" src="../../../public/assets/characters/penitent.png" alt=""></div>
+    <main class="hud" aria-label="Makieta HUD-u, przykładowy stan runu">
+        <div class="top">
+            <section class="vital iron"><div class="sigil"><canvas data-leviathan-frame width="256" height="320" aria-hidden="true"></canvas></div><h2>LEWIATAN</h2><div class="hp"><div class="fill" style="--amount:78%"></div><strong class="numeric">328 / 420</strong></div></section>
+            <section class="clock" aria-label="Czas i rozwój"><div class="time numeric">07:24</div><div class="phase">The First Crusade</div><div class="souls-label">POZIOM 12 · SOULS <span class="numeric">84 / 130</span></div><div class="souls"><div></div></div></section>
+            <div class="gate-group"><section class="vital iron gate"><div class="sigil"><img src="../../../public/assets/world/gate.png" alt=""></div><h2>WROTA PIEKŁA</h2><div class="hp"><div id="gateFill" class="fill" style="--amount:72%"></div><strong id="gateValue" class="numeric">468 / 650</strong></div></section><div id="warning" class="warning">⚠ WROTA SĄ ATAKOWANE</div><div class="path">GLUTTONY <strong>7 / 10</strong></div></div>
+        </div>
+        <section class="bottom" aria-label="Corruption"><div class="corruption-label"><span>Corruption</span><span class="numeric">42,0%</span></div><div class="vein"><div class="vein-fill"></div><i class="mark" style="left:5%"></i><i class="mark" style="left:20%"></i><i class="mark" style="left:40%"></i><i class="mark" style="left:70%"></i></div><div class="bonus">BONUS ×1,2 · AKTYWNY</div></section>
+    </main>
+    <section class="portrait-notice"><div class="eyebrow">PIEKŁO CZEKA</div><h1>Obróć urządzenie</h1><p>Rozgrywka wymaga widoku poziomego.</p><p>Gra pozostaje wstrzymana.</p></section>
+<script>
+    const leviathanSheet = new Image();
+    leviathanSheet.onload = () => {
+        document.querySelectorAll('[data-leviathan-frame]').forEach(canvas => {
+            const context = canvas.getContext('2d');
+            context.drawImage(leviathanSheet, 0, 0, 256, 320, 0, 0, 256, 320);
+        });
+    };
+    leviathanSheet.src = '../../../public/assets/characters/animated/leviathan-sheet-v1.png';
+    const state = new URLSearchParams(location.search).get('state');
+    if (state === 'danger' || state === 'critical') document.body.classList.add(state);
+    if (state === 'critical') {
+        document.getElementById('gateFill').style.setProperty('--amount', '20%');
+        document.getElementById('gateValue').textContent = '130 / 650';
+        document.getElementById('warning').textContent = '⚠ WROTA: POZOSTAŁO 20% HP';
+    }
+</script>
+</body></html>
