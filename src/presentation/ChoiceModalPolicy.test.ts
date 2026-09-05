@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "./ChoiceModalPolicy";
+import { isChoiceModalBlocked, resolveChoiceGamepadEdges, shouldShowPauseMessage } from "./ChoiceModalPolicy";
 
 describe("polityka nakładających się pauz modala wyboru", () => {
     it("pozostawia modal aktywny dla jego własnego powodu pauzy", () => {
@@ -32,6 +32,14 @@ describe("polityka nakładających się pauz modala wyboru", () => {
     it("blokuje ukryty level-up do zakończenia overlayu Ascension", () => {
         expect(isChoiceModalBlocked(["levelUp", "gateAscension"], "levelUp")).toBe(true);
         expect(isChoiceModalBlocked(["levelUp"], "levelUp")).toBe(false);
+    });
+
+    it("nie nakłada panelu pauzy na dostępne karty i przywraca go przy utracie fokusu", () => {
+        expect(shouldShowPauseMessage(["gateDraft", "levelUp"], "levelUp")).toBe(false);
+        expect(shouldShowPauseMessage(["levelUp", "blur"], "levelUp")).toBe(true);
+        expect(shouldShowPauseMessage(["levelUp"], "levelUp")).toBe(false);
+        expect(shouldShowPauseMessage(["manual"], undefined)).toBe(true);
+        expect(shouldShowPauseMessage([], undefined)).toBe(false);
     });
 
     it("wymaga zwolnienia A po blokadzie przed nowym zatwierdzeniem", () => {

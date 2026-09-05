@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { createInfernalFrame, infernalUi } from "../presentation/InfernalUi";
 
 import {
     getUpgradePathLabel,
@@ -7,6 +8,7 @@ import {
 } from "../presentation/UpgradeCardPresentation";
 import {
     awakeningTextureKeys,
+    leviathanAnimationTextureKey,
     characterTextureKeys,
     gateAscensionTextureKeys,
     gateDraftTextureKeys,
@@ -18,7 +20,7 @@ import {
 } from "../presentation/GameArt";
 import { availableUpgrades } from "../progression/Upgrades";
 import { GateThresholdWarningQueue } from "../combat/LateEnemyBehaviors";
-import { isChoiceModalBlocked, resolveChoiceGamepadEdges } from "../presentation/ChoiceModalPolicy";
+import { isChoiceModalBlocked, resolveChoiceGamepadEdges, shouldShowPauseMessage } from "../presentation/ChoiceModalPolicy";
 import { corruptionChoiceLayout } from "../presentation/CorruptionArt";
 import { getCorruptionChoiceText } from "../presentation/CorruptionChoicePresentation";
 import { GateDraftOverlay } from "../presentation/GateDraftOverlay";
@@ -76,6 +78,7 @@ function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
 
 export class HudScene extends Phaser.Scene {
     private pauseBackdrop!: Phaser.GameObjects.Rectangle;
+    private pauseFrame!: Phaser.GameObjects.Graphics;
     private pauseText!: Phaser.GameObjects.Text;
     private joystickKnob: Phaser.GameObjects.Arc | undefined;
     private joystickPointerId: number | undefined;
@@ -110,7 +113,7 @@ export class HudScene extends Phaser.Scene {
     private corruptionBonusText!: Phaser.GameObjects.Text;
     private corruptionThresholdMarkers: Phaser.GameObjects.Rectangle[] = [];
     private upgradesText!: Phaser.GameObjects.Text;
-    private upgradeObjects: Array<Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text | Phaser.GameObjects.Image> = [];
+    private upgradeObjects: Array<Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text | Phaser.GameObjects.Image | Phaser.GameObjects.Container> = [];
     private currentOffer: UpgradeOfferPayload = { cards: [] };
     private currentCorruptionChoice: CorruptionChoicePayload = { options: [] };
     private currentGateDraft: GateDraftOfferPayload = { cards: [], phaseName: "" };
@@ -136,28 +139,22 @@ export class HudScene extends Phaser.Scene {
         this.gateWarningRemainingMs = 0;
         this.gateThresholdWarnings = new GateThresholdWarningQueue();
         this.joystickPointerId = undefined;
-        this.add
-            .text(32, 18, "LEWIATAN", {
-                color: "#f3c76b",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: "24px",
-                fontStyle: "bold",
-            })
-            .setScrollFactor(0);
         this.createHealthBars();
         this.createSoulsBar();
         this.createCorruptionBar();
-        this.upgradesText = this.add.text(1248, 122, "", {
+        this.upgradesText = this.add.text(1248, 150, "", {
             align: "right",
-            color: "#ffe098",
+            color: infernalUi.text,
             fontFamily: "system-ui, sans-serif",
             fontSize: "15px",
-            fontStyle: "bold",
+            backgroundColor: "#101012",
+            padding: { x: 6, y: 4 },
+            wordWrap: { width: 350 },
         }).setOrigin(1, 0).setScrollFactor(0).setDepth(8);
-        this.timerText = this.add.text(640, 26, "00:00", {
+        this.timerText = this.add.text(640, 20, "00:00", {
             color: "#f4f4f5",
             fontFamily: "system-ui, sans-serif",
-            fontSize: "27px",
+            fontSize: "32px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
         this.phaseText = this.add.text(640, 58, "", {
@@ -166,15 +163,16 @@ export class HudScene extends Phaser.Scene {
             fontSize: "15px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
-        this.gateWarningText = this.add.text(640, 156, "", {
+        this.gateWarningText = this.add.text(1248, 108, "", {
             align: "center",
-            backgroundColor: "#6b1620",
+            backgroundColor: "#36171b",
             color: "#ffe4a8",
             fontFamily: "system-ui, sans-serif",
-            fontSize: "23px",
+            fontSize: "18px",
             fontStyle: "bold",
-            padding: { x: 18, y: 10 },
-        }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(8).setVisible(false);
+            padding: { x: 10, y: 7 },
+            wordWrap: { width: 350 },
+        }).setOrigin(1, 0).setScrollFactor(0).setDepth(8).setVisible(false);
         this.transformationText = this.add.text(640, 205, "", {
             align: "center",
             backgroundColor: "#5d101c",
@@ -187,7 +185,7 @@ export class HudScene extends Phaser.Scene {
         this.upgradeUnlockText = this.add.text(640, 178, "", {
             align: "center",
             backgroundColor: "#25152d",
-            color: "#ffe098",
+            color: infernalUi.text,
             fontFamily: "system-ui, sans-serif",
             fontSize: "22px",
             fontStyle: "bold",
@@ -230,18 +228,19 @@ export class HudScene extends Phaser.Scene {
             .setScrollFactor(0)
             .setDepth(20)
             .setVisible(false);
+        this.pauseFrame = createInfernalFrame(this, 190, 235, 900, 250).setDepth(21).setVisible(false);
         this.pauseText = this.add
             .text(640, 360, "", {
                 align: "center",
-                color: "#f4f4f5",
-                fontFamily: "system-ui, sans-serif",
+                color: infernalUi.text,
+                fontFamily: infernalUi.titleFont,
                 fontSize: "34px",
                 fontStyle: "bold",
-                wordWrap: { width: 920 },
+                wordWrap: { width: 820 },
             })
             .setOrigin(0.5)
             .setScrollFactor(0)
-            .setDepth(21)
+            .setDepth(22)
             .setVisible(false);
 
         const gameElement = document.getElementById("game");
@@ -381,59 +380,62 @@ export class HudScene extends Phaser.Scene {
     }
 
     private createSoulsBar(): void {
-        this.add.rectangle(490, 78, 300, 22, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x315a70).setScrollFactor(0);
-        this.soulsBar = this.add.rectangle(492, 80, 296, 18, 0x55cbe8, 1).setOrigin(0, 0).setScrollFactor(0);
-        this.soulsText = this.add.text(640, 89, "", {
-            color: "#ffffff",
-            fontFamily: "system-ui, sans-serif",
-            fontSize: "13px",
-            fontStyle: "bold",
+        createInfernalFrame(this, 470, 14, 340, 91);
+        this.add.rectangle(492, 94, 296, 5, 0x101012).setOrigin(0, 0).setScrollFactor(0);
+        this.soulsBar = this.add.rectangle(492, 94, 296, 5, 0x9bc2c0).setOrigin(0, 0).setScrollFactor(0);
+        this.soulsText = this.add.text(640, 84, "", {
+            color: infernalUi.text, fontFamily: infernalUi.bodyFont, fontSize: "15px",
         }).setOrigin(0.5).setScrollFactor(0);
     }
 
     private createCorruptionBar(): void {
-        const x = 490;
-        const y = 112;
-        const width = 300;
-        this.add.rectangle(x, y, width, 20, 0x120d14, 0.94)
-            .setOrigin(0, 0).setStrokeStyle(2, 0x812741).setScrollFactor(0);
-        this.corruptionBar = this.add.rectangle(x + 2, y + 2, width - 4, 16, 0x9f2f54, 1)
+        const x = 465;
+        const y = 658;
+        const width = 350;
+        createInfernalFrame(this, x - 16, y - 34, width + 32, 82);
+        this.add.rectangle(x, y, width, 12, 0x101012).setOrigin(0, 0)
+            .setStrokeStyle(1, 0xa7788b).setScrollFactor(0);
+        this.corruptionBar = this.add.rectangle(x + 2, y + 2, width - 4, 8, 0xb24c76)
             .setOrigin(0, 0).setScale(0, 1).setScrollFactor(0);
+        const veins = this.add.graphics().setScrollFactor(0).lineStyle(2, 0x76334f, 0.7);
+        for (let offset = 8; offset < width - 8; offset += 17) {
+            veins.lineBetween(x + offset, y + 10, x + offset + 7, y + 2);
+        }
         this.corruptionThresholdMarkers = [0.05, 0.2, 0.4, 0.7].map((threshold) => this.add
-            .rectangle(x + width * threshold, y - 2, 2, 24, 0xd6b08a, 0.9)
+            .rectangle(x + width * threshold, y - 3, 2, 18, 0xeee1c6)
             .setOrigin(0.5, 0).setScrollFactor(0));
-        this.corruptionText = this.add.text(640, y + 10, "CORRUPTION 0.0%", {
-            color: "#ffffff", fontFamily: "system-ui, sans-serif", fontSize: "12px", fontStyle: "bold",
+        this.corruptionText = this.add.text(640, y - 19, "CORRUPTION 0.0%", {
+            color: infernalUi.text, fontFamily: infernalUi.titleFont, fontSize: "20px",
         }).setOrigin(0.5).setScrollFactor(0);
-        this.corruptionBonusText = this.add.text(640, y + 24, "BONUS ×1,2: NIEAKTYWNY", {
-            color: "#9d8e9e", fontFamily: "system-ui, sans-serif", fontSize: "11px", fontStyle: "bold",
+        this.corruptionBonusText = this.add.text(640, y + 21, "BONUS ×1,2: NIEAKTYWNY", {
+            color: infernalUi.muted, fontFamily: infernalUi.bodyFont, fontSize: "15px",
         }).setOrigin(0.5, 0).setScrollFactor(0);
     }
 
     private createHealthBars(): void {
-        this.add.rectangle(32, 55, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
-        this.leviathanHpBar = this.add.rectangle(34, 57, 306, 20, 0xb52d38, 1).setOrigin(0, 0).setScrollFactor(0);
-        this.leviathanHpText = this.add.text(187, 67, "", {
-            color: "#ffffff",
-            fontFamily: "system-ui, sans-serif",
-            fontSize: "14px",
-            fontStyle: "bold",
-        }).setOrigin(0.5).setScrollFactor(0);
-
-        this.add.text(1248, 58, "WROTA PIEKŁA", {
-            color: "#f3c76b",
-            fontFamily: "system-ui, sans-serif",
-            fontSize: "20px",
-            fontStyle: "bold",
-        }).setOrigin(1, 1).setScrollFactor(0);
-        this.add.rectangle(938, 62, 310, 24, 0x120d14, 0.94).setOrigin(0, 0).setStrokeStyle(2, 0x5f465d).setScrollFactor(0);
-        this.gateHpBar = this.add.rectangle(940, 64, 306, 20, 0xe27232, 1).setOrigin(0, 0).setScrollFactor(0);
-        this.gateHpText = this.add.text(1093, 74, "", {
-            color: "#ffffff",
-            fontFamily: "system-ui, sans-serif",
-            fontSize: "14px",
-            fontStyle: "bold",
-        }).setOrigin(0.5).setScrollFactor(0);
+        [32, 878].forEach((x, index) => {
+            createInfernalFrame(this, x, 22, 370, 78);
+            this.add.rectangle(x + 34, 61, 52, 52, 0x101012).setAngle(45)
+                .setStrokeStyle(2, infernalUi.iron).setScrollFactor(0);
+            const key = index === 0 ? leviathanAnimationTextureKey : worldTextureKeys.gate;
+            if (this.textures.exists(key)) {
+                const portrait = this.add.image(x + 34, 59, key, index === 0 ? 0 : undefined);
+                portrait.setScale(Math.min(52 / portrait.width, 60 / portrait.height)).setScrollFactor(0);
+            }
+            this.add.text(x + 78, 31, index === 0 ? "LEWIATAN" : "WROTA PIEKŁA", {
+                color: "#eee1c6", fontFamily: infernalUi.titleFont, fontSize: "21px",
+            }).setScrollFactor(0);
+            this.add.rectangle(x + 78, 62, 276, 24, 0x101012).setOrigin(0, 0)
+                .setStrokeStyle(1, infernalUi.iron).setScrollFactor(0);
+        });
+        this.leviathanHpBar = this.add.rectangle(112, 64, 272, 20, 0xa72f42).setOrigin(0, 0).setScrollFactor(0);
+        this.gateHpBar = this.add.rectangle(958, 64, 272, 20, 0x934726).setOrigin(0, 0).setScrollFactor(0);
+        const hpStyle = {
+            color: "#fff7ed", fontFamily: infernalUi.bodyFont, fontSize: "17px",
+            stroke: "#101012", strokeThickness: 3,
+        };
+        this.leviathanHpText = this.add.text(248, 74, "", hpStyle).setOrigin(0.5).setScrollFactor(0);
+        this.gateHpText = this.add.text(1094, 74, "", hpStyle).setOrigin(0.5).setScrollFactor(0);
     }
 
     private createJoystick(): void {
@@ -500,26 +502,13 @@ export class HudScene extends Phaser.Scene {
     private handlePauseChanged(payload: PauseChangedPayload): void {
         this.activePauseReasons = payload.reasons;
         this.tweens.killTweensOf([this.pauseBackdrop, this.pauseText]);
-        if (payload.paused) {
-            this.pauseBackdrop.setVisible(true).setAlpha(0);
-            this.pauseText
-                .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n"))
-                .setVisible(true)
-                .setAlpha(0)
-                .setScale(0.94);
-            this.tweens.add({ targets: this.pauseBackdrop, alpha: 0.78, duration: 140 });
-            this.tweens.add({ targets: this.pauseText, alpha: 1, scale: 1, duration: 180, ease: "Back.Out" });
-        } else {
-            this.tweens.add({
-                targets: [this.pauseBackdrop, this.pauseText],
-                alpha: 0,
-                duration: 120,
-                onComplete: () => {
-                    this.pauseBackdrop.setVisible(false).setAlpha(1);
-                    this.pauseText.setVisible(false).setAlpha(1).setScale(1);
-                },
-            });
-        }
+        this.pauseBackdrop.setVisible(payload.paused).setAlpha(0.88);
+        this.pauseText.setVisible(payload.paused).setAlpha(1).setScale(1)
+            .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n"));
+        const height = Math.max(210, this.pauseText.height + 72);
+        this.pauseFrame.destroy();
+        this.pauseFrame = createInfernalFrame(this, 190, 360 - height / 2, 900, height)
+            .setDepth(21).setVisible(payload.paused);
         this.refreshChoiceModalAvailability();
     }
 
@@ -542,8 +531,8 @@ export class HudScene extends Phaser.Scene {
         const bonusPresentation = snapshot.corruption.bonusState === "active"
             ? { label: "AKTYWNY", color: "#ffbd69" }
             : snapshot.corruption.bonusState === "suppressed"
-                ? { label: "TŁUMIONY", color: "#e85d4a" }
-                : { label: "NIEAKTYWNY", color: "#9d8e9e" };
+                ? { label: "TŁUMIONY", color: "#f4aa68" }
+                : { label: "NIEAKTYWNY", color: infernalUi.muted };
         this.corruptionBonusText.setText(`BONUS ×1,2: ${bonusPresentation.label}`).setColor(bonusPresentation.color);
         snapshot.corruption.thresholds.forEach((threshold, index) => {
             this.corruptionThresholdMarkers[index]?.setFillStyle(threshold.reached ? 0xffbd69 : 0xd6b08a);
@@ -672,9 +661,9 @@ export class HudScene extends Phaser.Scene {
             return;
         }
 
-        const heading = this.add.text(640, 145, "WYBIERZ ULEPSZENIE", {
-            color: "#ffe098",
-            fontFamily: "system-ui, sans-serif",
+        const heading = this.add.text(640, 112, "WYBIERZ ULEPSZENIE", {
+            color: infernalUi.text,
+            fontFamily: infernalUi.titleFont,
             fontSize: "34px",
             fontStyle: "bold",
         }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
@@ -682,8 +671,8 @@ export class HudScene extends Phaser.Scene {
 
         payload.cards.forEach((card, index) => {
             const x = 240 + index * 400;
-            const background = this.add.rectangle(x, 390, 350, 390, 0x211827, 0.98)
-                .setStrokeStyle(4, index === 0 ? 0xffd36a : 0x72566f)
+            const background = this.add.rectangle(x, 390, 350, 500, infernalUi.panel, 0.98)
+                .setStrokeStyle(4, index === 0 ? infernalUi.focus : infernalUi.iron)
                 .setScrollFactor(0)
                 .setDepth(30)
                 .setInteractive({ useHandCursor: true });
@@ -694,21 +683,13 @@ export class HudScene extends Phaser.Scene {
             background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
             const pathLabel = getUpgradePathLabel(card);
             const cardTextureKey = getUpgradeCardTextureKey(card.id, import.meta.env.DEV, window.location.search);
-            const icon = cardTextureKey !== undefined
-                ? this.add.image(x, 250, cardTextureKey)
-                    .setDisplaySize(88, 88).setScrollFactor(0).setDepth(31)
-                : this.add.rectangle(x, 250, 0, 0, 0x000000, 0).setVisible(false);
-            const textY = cardTextureKey !== undefined ? 303 : 225;
+            const icon = this.createChoiceHeader(x, card.name, index, cardTextureKey);
             const requirementLabel = getUpgradeRequirementLabel(card);
-            const text = this.add.text(x, textY, `${index + 1}  •  ${card.name}\n\n${pathLabel}\n${requirementLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
-                align: "center",
-                color: "#f7edf4",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: "18px",
-                fontStyle: "bold",
-                lineSpacing: 8,
-                wordWrap: { width: 300 },
+            const text = this.add.text(x, 375, `${pathLabel}\n${requirementLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
+                align: "center", color: infernalUi.text, fontFamily: infernalUi.bodyFont,
+                fontSize: "21px", lineSpacing: 5, wordWrap: { width: 310 },
             }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            this.fitChoiceText(text, 604);
             this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
@@ -765,7 +746,7 @@ export class HudScene extends Phaser.Scene {
 
         const heading = this.add.text(640, corruptionChoiceLayout.headingY, "WYBIERZ DOMINIUM CORRUPTION", {
             color: "#ffbd69",
-            fontFamily: "system-ui, sans-serif",
+            fontFamily: infernalUi.titleFont,
             fontSize: "34px",
             fontStyle: "bold",
         }).setOrigin(0.5).setScrollFactor(0).setDepth(31);
@@ -778,10 +759,10 @@ export class HudScene extends Phaser.Scene {
                 corruptionChoiceLayout.cardCenterY,
                 corruptionChoiceLayout.cardWidth,
                 corruptionChoiceLayout.cardHeight,
-                0x2b111d,
+                infernalUi.panel,
                 0.98,
             )
-                .setStrokeStyle(4, index === 0 ? 0xffbd69 : 0x72566f)
+                .setStrokeStyle(4, index === 0 ? infernalUi.focus : infernalUi.iron)
                 .setScrollFactor(0)
                 .setDepth(30)
                 .setInteractive({ useHandCursor: true });
@@ -791,29 +772,45 @@ export class HudScene extends Phaser.Scene {
             });
             background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
             const textureKey = getCorruptionChoiceTextureKey(option.id, import.meta.env.DEV, window.location.search);
-            const icon = textureKey !== undefined
-                ? this.add.image(x, corruptionChoiceLayout.illustrationY, textureKey)
-                    .setDisplaySize(corruptionChoiceLayout.illustrationSize, corruptionChoiceLayout.illustrationSize)
-                    .setScrollFactor(0).setDepth(31)
-                : this.add.rectangle(x, corruptionChoiceLayout.illustrationY, 0, 0, 0x000000, 0).setVisible(false);
-            const text = this.add.text(
-                x,
-                textureKey === undefined ? 245 : corruptionChoiceLayout.textY,
-                getCorruptionChoiceText(index, option),
-                {
-                align: "center",
-                color: "#f7edf4",
-                fontFamily: "system-ui, sans-serif",
-                fontSize: `${corruptionChoiceLayout.choiceFontSize}px`,
-                fontStyle: "bold",
-                lineSpacing: corruptionChoiceLayout.choiceLineSpacing,
-                wordWrap: { width: 300 },
-                },
-            ).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            const icon = this.createChoiceHeader(x, option.name, index, textureKey);
+            const text = this.add.text(x, corruptionChoiceLayout.textY,
+                getCorruptionChoiceText(index, option).split("\n").slice(1).join("\n"), {
+                    align: "center", color: infernalUi.text, fontFamily: infernalUi.bodyFont,
+                    fontSize: `${corruptionChoiceLayout.choiceFontSize}px`, lineSpacing: corruptionChoiceLayout.choiceLineSpacing, wordWrap: { width: 310 },
+                }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
+            this.fitChoiceText(text, 604);
             this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
         this.animateModalEntry(this.upgradeObjects);
+    }
+
+    private createChoiceHeader(x: number, name: string, index: number, textureKey?: string): Phaser.GameObjects.Container {
+        const header = this.add.container(x, 390).setScrollFactor(0).setDepth(31);
+        const ornament = this.add.graphics().lineStyle(2, infernalUi.bone);
+        ornament.beginPath().moveTo(-165, -222).lineTo(-165, -240).lineTo(-147, -240)
+            .moveTo(147, 240).lineTo(165, 240).lineTo(165, 222).strokePath();
+        header.add(ornament);
+        header.add(this.add.text(0, 234, `${index + 1}  •  WYBIERZ`, {
+            color: "#f4aa68", fontFamily: infernalUi.bodyFont, fontSize: "17px",
+        }).setOrigin(0.5));
+        if (textureKey !== undefined) {
+            const image = this.add.image(0, corruptionChoiceLayout.illustrationY - 390, textureKey);
+            image.setScale(Math.min(corruptionChoiceLayout.illustrationSize / image.width, corruptionChoiceLayout.illustrationSize / image.height));
+            header.add(image);
+        }
+        header.add(this.add.text(0, -61, name, {
+            color: "#eee1c6", fontFamily: infernalUi.titleFont, fontSize: "25px",
+            align: "center", wordWrap: { width: 308 },
+        }).setOrigin(0.5));
+        return header;
+    }
+
+    private fitChoiceText(text: Phaser.GameObjects.Text, bottom: number): void {
+        let size = 21;
+        while (text.y + text.height > bottom && size > 16) {
+            text.setFontSize(--size);
+        }
     }
 
     private updateUpgradeInput(): void {
@@ -867,7 +864,7 @@ export class HudScene extends Phaser.Scene {
         for (let index = 0; index < this.getActiveChoiceCount(); index += 1) {
             const background = this.upgradeObjects[1 + index * 3];
             if (background instanceof Phaser.GameObjects.Rectangle) {
-                background.setStrokeStyle(4, index === this.selectedCardIndex ? 0xffd36a : 0x72566f);
+                background.setStrokeStyle(4, index === this.selectedCardIndex ? infernalUi.focus : infernalUi.iron);
             }
         }
     }
@@ -907,6 +904,10 @@ export class HudScene extends Phaser.Scene {
             const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
                 & Phaser.GameObjects.Components.Alpha & Phaser.GameObjects.Components.Depth;
             const plan = getChoiceExitPlan(objectIndex, selectedIndex);
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                target.destroy();
+                return;
+            }
             target.setDepth(target.depth + 4);
             this.tweens.killTweensOf(target);
             this.tweens.add({
@@ -925,6 +926,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private animateModalEntry(objects: readonly Phaser.GameObjects.GameObject[]): void {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         objects.forEach((object, index) => {
             const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
                 & Phaser.GameObjects.Components.Alpha;
@@ -942,6 +944,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private showChoiceReaction(index: number): void {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const background = this.upgradeObjects[1 + index * 3];
         const x = background !== undefined && "x" in background ? Number(background.x) : 640;
         const flash = this.add.circle(x, 390, 92, 0xffd36a, 0.25).setScrollFactor(0).setDepth(36);
@@ -955,6 +958,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private pulseHud(targets: readonly Phaser.GameObjects.GameObject[], emphasize = false): void {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         for (const target of targets) {
             this.tweens.killTweensOf(target);
             const alphaTarget = target as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Alpha;
@@ -982,6 +986,9 @@ export class HudScene extends Phaser.Scene {
             ? "corruptionChoice"
             : this.currentOffer.cards.length > 0 ? "levelUp" : undefined;
         this.choiceInteractionBlocked = isChoiceModalBlocked(this.activePauseReasons, choiceReason);
+        const showPauseMessage = shouldShowPauseMessage(this.activePauseReasons, choiceReason);
+        this.pauseFrame.setVisible(showPauseMessage);
+        this.pauseText.setVisible(showPauseMessage);
         this.gateDraftOverlay.setBlocked(this.choiceInteractionBlocked);
         for (const object of this.upgradeObjects) {
             object.setVisible(!this.choiceInteractionBlocked);
@@ -1042,14 +1049,7 @@ export class HudScene extends Phaser.Scene {
     private animateGateWarning(): void {
         this.tweens.killTweensOf(this.gateWarningText);
         this.gateWarningText.setAlpha(1).setScale(1);
-        this.tweens.add({
-            targets: this.gateWarningText,
-            scale: 1.06,
-            alpha: 0.72,
-            duration: 110,
-            yoyo: true,
-            ease: "Sine.InOut",
-        });
+
     }
 
     private showGateDirection(): void {

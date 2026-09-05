@@ -2175,7 +2175,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 }
 
 .gate-draft {
-    --gate-draft-accent: #ff9b57;
+    --gate-draft-accent: #f4aa68;
     position: fixed;
     z-index: 100;
     inset: 0;
@@ -2189,7 +2189,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
         max(12px, var(--safe-area-right, env(safe-area-inset-right, 0)))
         max(10px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)))
         max(12px, var(--safe-area-left, env(safe-area-inset-left, 0)));
-    overflow: hidden;
+    overflow: auto;
     isolation: isolate;
     background: #080507;
     animation: gate-draft-enter 220ms steps(4, end) both;
@@ -2238,7 +2238,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 }
 
 .gate-draft__phase {
-    color: #ff9b57;
+    color: #f4aa68;
     font-size: clamp(11px, 1.5vw, 16px);
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -2260,12 +2260,13 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     min-width: 0;
     min-height: 48px;
     padding: clamp(14px, 2.2vh, 24px);
-    overflow: hidden;
-    border: 2px solid #72566f;
+    overflow: auto;
+    border: 2px solid #82786a;
     border-radius: 0;
-    color: #f7edf4;
+    color: #eee7db;
+    font-weight: normal;
     appearance: none;
-    background: rgba(33, 24, 39, 0.98);
+    background: linear-gradient(125deg, #292629, #101012 50%, #211c1c);
     box-shadow: 4px 4px #080507, inset 0 0 0 2px #120d14;
     cursor: pointer;
     touch-action: manipulation;
@@ -2291,32 +2292,33 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 }
 
 .gate-draft-card::before {
-    border: 1px solid #594052;
+    border: 1px solid #524c43;
 }
 
 .gate-draft-card::after {
     background:
-        linear-gradient(#c49a6c, #c49a6c) left top / 4px 4px,
-        linear-gradient(#c49a6c, #c49a6c) right top / 4px 4px,
-        linear-gradient(#c49a6c, #c49a6c) left bottom / 4px 4px,
-        linear-gradient(#c49a6c, #c49a6c) right bottom / 4px 4px;
+        linear-gradient(#eee1c6, #eee1c6) left top / 18px 2px,
+        linear-gradient(#eee1c6, #eee1c6) left top / 2px 18px,
+        linear-gradient(#eee1c6, #eee1c6) right bottom / 18px 2px,
+        linear-gradient(#eee1c6, #eee1c6) right bottom / 2px 18px;
     background-repeat: no-repeat;
 }
 
 .gate-draft-card:hover,
 .gate-draft-card:focus-visible,
 .gate-draft-card.is-selected {
-    border-color: #ffd36a;
-    outline: none;
-    transform: translateY(-4px);
-    box-shadow: 4px 4px #080507, inset 0 0 0 2px #ffd36a;
+    border-color: #ffe6ac;
+    outline: 2px solid #ffe6ac;
+    outline-offset: 3px;
+    transform: none;
+    box-shadow: 4px 4px #080507, inset 0 0 0 2px #ffe6ac;
 }
 
 .gate-draft-card__icon {
     z-index: 1;
     align-self: center;
     justify-self: center;
-    width: min(112px, 58%);
+    width: min(180px, 75%);
     max-height: 100%;
     object-fit: contain;
     image-rendering: pixelated;
@@ -2366,13 +2368,14 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 
 .gate-draft-card__role {
     color: #c9a98f;
-    font-size: clamp(9px, 1vw, 12px);
+    font-size: 14px;
     font-weight: 700;
 }
 
 .gate-draft-card__description {
-    font-size: clamp(10px, 1.1vw, 13px);
-    line-height: 1.2;
+    font-size: 15px;
+    font-weight: normal;
+    line-height: 1.3;
 }
 
 .gate-draft-card__changes {
@@ -2388,7 +2391,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 .gate-draft__hint {
     min-height: 18px;
     color: #d8c2ad;
-    font-size: clamp(9px, 1vw, 12px);
+    font-size: 14px;
     font-weight: 750;
     letter-spacing: 0.08em;
     text-align: center;
@@ -2454,7 +2457,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     }
 
     .gate-draft__eyebrow {
-        font-size: 8px;
+        font-size: 12px;
     }
 
     .gate-draft__header h1 {
@@ -2462,19 +2465,22 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     }
 
     .gate-draft__phase {
-        font-size: 9px;
+        font-size: 12px;
     }
 
     .gate-draft__cards {
         grid-template-columns: 1fr;
-        grid-template-rows: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(3, max-content);
+        align-content: start;
+        overflow-y: auto;
+        padding: 5px;
         gap: 6px;
         width: 100%;
         height: 100%;
     }
 
     .gate-draft-card {
-        grid-template: 1fr / 72px minmax(0, 1fr);
+        grid-template: auto / 72px minmax(0, 1fr);
         min-height: 48px;
         padding: 8px 10px;
         border-radius: 0;
@@ -2488,11 +2494,12 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 
     .gate-draft-card__icon {
         grid-column: 1;
-        width: 62px;
+        width: 72px;
     }
 
     .gate-draft-card__copy {
         grid-column: 2;
+        min-height: min-content;
         align-items: flex-start;
         justify-content: center;
         gap: 1px;
@@ -2503,7 +2510,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     .gate-draft-card__topline {
         min-height: 16px;
         gap: 3px;
-        font-size: 8px;
+        font-size: 12px;
     }
 
     .gate-draft-card__number,
@@ -2513,12 +2520,13 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     }
 
     .gate-draft-card__name {
-        font-size: 14px;
+        font-size: 18px;
     }
 
     .gate-draft-card__role,
     .gate-draft-card__description {
-        display: none;
+        display: block;
+        font-size: 14px;
     }
 
     .gate-draft-card__changes {
@@ -2526,13 +2534,13 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
         grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 7px;
         width: 100%;
-        font-size: 8px;
+        font-size: 12px;
         line-height: 1.12;
     }
 
     .gate-draft__hint {
         min-height: 10px;
-        font-size: 7px;
+        font-size: 11px;
     }
 
     .gate-draft-card.is-chosen {
@@ -2548,7 +2556,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     }
 
     .gate-draft__eyebrow {
-        font-size: 8px;
+        font-size: 12px;
     }
 
     .gate-draft__header h1 {
@@ -2557,7 +2565,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 
     .gate-draft__phase,
     .gate-draft__hint {
-        font-size: 8px;
+        font-size: 12px;
     }
 
     .gate-draft__cards {
@@ -2565,12 +2573,13 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     }
 
     .gate-draft-card {
-        grid-template-rows: 66px minmax(0, 1fr);
+        grid-template-rows: 92px auto;
+        align-content: start;
         padding: 7px;
     }
 
     .gate-draft-card__icon {
-        width: 60px;
+        width: 86px;
     }
 
     .gate-draft-card__copy {
@@ -2579,7 +2588,7 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 
     .gate-draft-card__topline {
         min-height: 18px;
-        font-size: 8px;
+        font-size: 12px;
     }
 
     .gate-draft-card__number,
@@ -2589,16 +2598,17 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
     }
 
     .gate-draft-card__name {
-        font-size: 15px;
+        font-size: 18px;
     }
 
     .gate-draft-card__role,
     .gate-draft-card__description {
-        display: none;
+        display: block;
+        font-size: 14px;
     }
 
     .gate-draft-card__changes {
-        font-size: 8px;
+        font-size: 12px;
         line-height: 1.08;
     }
 }
@@ -2673,4 +2683,20 @@ body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen_
 
 .meta-trophy__preview > button {
     margin-top: 14px;
+}
+
+.gate-draft-card__name {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: normal;
+    color: #eee1c6;
+}
+
+.gate-draft-card:active:not(:disabled) {
+    background: #101012;
+    box-shadow: inset 0 0 0 4px #82786a;
+}
+
+.gate-draft-card:disabled:not(.is-chosen):not(.is-dismissed) {
+    border-style: dashed;
+    cursor: default;
 }

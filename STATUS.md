@@ -2,42 +2,35 @@
 
 ## Aktualny zakres
 
-- Branch `codex/poprawki-graficzne-ui`, baza v0.9.0 (`925cbb5`, merge PR #14).
-- PRD 011: M135 `done`, M136–M146 `planned`. Użytkownik zaakceptował makiety; poprawiono zgłoszony portret Lewiatana; kod i zasoby aplikacji nie zostały zmienione.
-- M135: [podgląd](docs/design/m135/index.html) i [decyzje/walidacja](docs/design/m135/README.md). HUD (spokojny/atak/krytyczny), karta (zakup, hover, wciśnięcie, fokus, kupiona, wyposażona, wyposażona+fokus, blokada), pięć rozmiarów i lista assetów. Bez nowych rastrów/fontów. Samoocena w głównej rozmowie: APPROVED, jedna uwaga P3 dotycząca skalowania ramki poprawiona i zweryfikowana. Użytkownik wyłączył ponowne review przed publikacją.
-- M122–M134 ukończone: profil meta, Żar, Kuźnia, sześć trwałych ulepszeń Awakens, Pakty i Korony Zdobywcy. Historia w indeksie ROADMAP.md.
-- Aktualne ceny 180/500; wypłaty M132: porażka 0/5/10/20, zwycięstwo 100, bonusy 5/10/15/20. M133 daje bonus od pierwszego Awakens do końca runu także po Ascendant. M134 zachowuje stare odblokowania i replay.
+- Branch `codex/poprawki-graficzne-ui`, baza v0.9.0 (`925cbb5`, merge PR #14). Pakiet M136/M137/M144 następuje po commicie `ee60cea` zamykającym M135.
+- PRD 011: M135, M136, M137 i M144 `done`. Wdrożono piekielny HUD, karty level-up/Corruption/Gate Draft i pauzę. M138–M143 oraz M145–M146 `planned`.
+- M135: wygląd zaakceptowany; emblemat używa pełnej klatki idle Lewiatana. Produkcja korzysta z istniejących assetów, Georgia/system-ui i prymitywów; zero nowych rastrów, fontów lub zależności.
+- Samoocena bez subagenta: pierwszy przegląd CHANGES_REQUIRED (P2 przewijania Gate Draft), poprawka wdrożona, ponowny przegląd APPROVED. Użytkownik zlecił commit i push pakietu bez kolejnego review.
+- M122–M134 ukończone: profil meta, Żar, Kuźnia, sześć ulepszeń Awakens, Pakty i Korony Zdobywcy. Ceny 180/500 i wypłaty M132 pozostają bez zmian.
 
 ## Ostatnia istotna walidacja
 
-- Poprawka P3 po samoocenie M135: skalowanie podglądu odejmuje rzeczywisty padding kontenera. Smoke DOM przy szerokościach 320/390/844/1280 PASS — scrollWidth równy viewportowi; dla 320 px ramka ma 288 px i kończy się na 304 px. Zmiana wyłącznie w przeglądarce makiet; pełnego verify nie powtarzano, brak wpływu na aplikację.
-
-- Korekta odbiorowa M135, 2026-09-05: pełna klatka idle w emblemacie i scenie, wizualny smoke 1280×720 i 844×390 PASS. Ponowne verify PASS (721 testów, oba typechecki, build); diff-check PASS.
-- M135, 2026-09-05: wizualna i DOM kontrola makiet PASS; karta/HUD w pięciu rozmiarach, rozdzielony zakup/wyposażenie, kontrast tokenów. `./scripts/verify.sh` PASS: 99 plików / 721 testów, oba typechecki i build; linki/zasoby, składnia JS, limity i diff-check PASS. Nie jest to test działającej gry, fizycznego telefonu ani gamepada.
-
-- Plan PRD 011, 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 721 testów, oba typechecki i build; lokalne linki, `git diff --check` i limity kontekstu PASS. Zmiany wyłącznie dokumentacyjne; znane ostrzeżenie dużego chunka Vite pozostaje.
-- Baza v0.9.0, 2026-09-05: verify PASS (721 testów, oba typechecki, build), `meta:qualify` PASS. `cadenceQualified: false` i `variantBalanceQualified: false`: model nie kwalifikuje tempa ani siły ulepszeń dla rzeczywistych graczy.
-- M134: smoke Kuźni 1280×720, 390×844, 320×740 i 844×390, podgląd/porównanie/blokady/wyposażenie, osiem klatek i zasłanianie przez Wrota oraz trzy buildy Ascendant PASS. WebGL/Canvas i ograniczenie ruchu PASS. Niezależne review APPROVED po poprawkach. Fizyczny gamepad do sprawdzenia.
-- Przegląd UI: obejrzano menu, poradnik, początkowy HUD i Kuźnię; nie jest to pełny smoke wszystkich ekranów.
+- Poprawka P2: test przeglądarkowy `tools/playtest/gate-draft-scroll.html` w 320×740 — FAIL bez poprawki, PASS po poprawce. W grze strzałki przewijają do trzeciej karty, symulowany gamepad wraca do pierwszej z widocznym fokusem; hover nie przewija. Ponowne verify PASS (721 testów, oba typechecki, build).
+- 2026-09-05, M136/M137/M144: `./scripts/verify.sh` PASS — 99 plików / 721 testów, oba typechecki i build. Test regresyjny widoczności pauzy pod kartami i aktualizacja testu pełnych opisów Gate Draft. Rzeczywiste pomiary tekstu zastępują dawny szacunkowy test wysokości Corruption.
+- Chromium WebGL/Canvas: 1280×720, 1920×1080 i 844×390 — HUD, krytyczne HP, ostrzeżenie Wrót, snapshot końcówki, trzy typy wyborów i pauza PASS. Porównawcze klatki z bazy `ee60cea`; brak błędów pageerror w sesjach smoke.
+- Wszystkie 48 wariantów opisów rang 18 ulepszeń i trzy specjalizacje Corruption mieszczą się w kartach. Gate Draft 390×844 / 320×740: pełne opisy i brak overflow X PASS. Klawiatura, mysz, emulowany dotyk, obrót, blur/focus, symulowane wejście gamepada i ograniczenie ruchu PASS. Pauza zamraża czas i blokuje wybór aż do wznowienia.
+- Szczegóły i granice dowodów: [kontrakt PRD 011](docs/spec/prd-011-infernal-ui.md#wdrożenie-m136--m137--m144--2026-09-05). Nie jest to test fizycznego sprzętu ani pełnego naturalnego runu.
 
 ## Aktywne ryzyka i blokery
 
-- Wbudowana przeglądarka przy otwarciu podglądu raportuje TypeError MutationObserver (źródło nieustalone; makiety nie używają tego API). Podgląd i sprawdzone interakcje działają; nie oznaczono kontroli konsoli jako PASS.
-- M135 odebrany: zaakceptowano ornament, typografię i układ; emblemat oraz scena referencyjna używają pełnej klatki idle z aktualnego arkusza animacji.
-- Balans M133 i opłacalność cen przy wypłatach M132 wymagają normalnotempowych sparowanych playtestów.
-- Przed publicznym demem: fizyczne telefony, Safari i gamepad oraz ustalenie minimalnej macierzy wsparcia.
-- M112: zgłoszenie ruchu po restarcie do ponownej diagnozy; próby Chromium przeszły, WebKit nie uruchomił się z powodu brakującego zgodnego silnika.
-- Prawo Drugiego Kręgu może uwzględniać dopiero zwycięstwa zapisane po wdrożeniu profilu meta; wcześniej nie zapisywano trwałego sygnału zwycięstwa.
-- Znane ostrzeżenie Vite: główny chunk około 1,58 MB; animowane rastry/VFX około 20 MB, audio około 5,7 MB. Nowa oprawa musi kontrolować dodatkowy koszt.
+- Brak blokera bieżącego pakietu. Przed demem nadal potrzebne fizyczne telefony, Safari i gamepad; małe fonty skalowanego canvasa wymagają oceny na sprzęcie.
+- Balans M132/M133 i opłacalność cen wymagają normalnotempowych sparowanych playtestów. Model M130 nie kwalifikuje tempa ani siły ulepszeń dla rzeczywistych graczy.
+- M112: ruch po restarcie do ponownej diagnozy; próby Chromium przeszły, WebKit nie uruchomił się z powodu brakującego zgodnego silnika.
+- Znane ostrzeżenie Vite o dużym chunku (JS około 1,645 MB); pomiary mediany/p95 klatki przewidziane w M146.
+- Historyczny TypeError MutationObserver w przeglądarce makiet M135 nie został zdiagnozowany; nie wystąpił jako pageerror w obecnym smoke gry Chromium.
 
 ## Następny krok
 
-Po osobnym zleceniu rozpocząć M136 na podstawie odebranych makiet. Nie rozpoczynać M136 w ramach poprawki M135. Niezależnie pozostają playtesty ekonomii i sprzętowy smoke przed demem.
+Po osobnym zleceniu rozpocząć M138 — Kuźnia: oprawa i Przebudzenia. M139/M140 zależą od M138; M141 jest również wykonalny po M136.
 
 ## Handoff
 
-- [PRD 011](prd/011-piekielna-oprawa-ui.md) — zaakceptowany zakres planowania UI.
-- [Kontrakt UI](docs/spec/prd-011-infernal-ui.md) — kierunek, mapa plików, granice i walidacja.
-- [ROADMAP.md](ROADMAP.md) — milestone’y M135–M146 i historia ukończonych prac.
-- [spec.md](spec.md) — indeks aktualnej prawdy i planu.
-- [Kontrakt meta-progresji](docs/spec/prd-010-meta-progression.md) — zachowania, których oprawa nie zmienia.
+- [ROADMAP.md](ROADMAP.md) — bieżące milestone’y i indeks historii.
+- [Kontrakt UI](docs/spec/prd-011-infernal-ui.md) — zakres, mapa plików i walidacja.
+- [Makiety M135](docs/design/m135/README.md) — zaakceptowany kierunek.
+- [Kontrakt meta-progresji](docs/spec/prd-010-meta-progression.md) — zachowania zachowane przez zmianę oprawy.

@@ -8,6 +8,13 @@ export function isChoiceModalBlocked(
         reason !== choiceReason && !(reason === "gateDraft" && choiceReason !== "gateDraft"));
 }
 
+export function shouldShowPauseMessage(
+    reasons: readonly PauseReason[],
+    choiceReason: "gateDraft" | "levelUp" | "corruptionChoice" | undefined,
+): boolean {
+    return reasons.length > 0 && (choiceReason === undefined || isChoiceModalBlocked(reasons, choiceReason));
+}
+
 export interface ChoiceGamepadState {
     readonly left: boolean;
     readonly right: boolean;

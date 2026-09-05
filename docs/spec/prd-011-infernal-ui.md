@@ -2,7 +2,7 @@
 
 ## Status i źródło
 
-Plan na podstawie [PRD 011](../../prd/011-piekielna-oprawa-ui.md) i przeglądu z 2026-09-05. Nie jest opisem już wdrożonego UI. Baza v0.9.0; realizacja M135–M146 w ROADMAP.md. Przegląd wizualny objął menu, poradnik, początkowy HUD oraz Kuźnię; pozostałe ekrany wymagają własnego stanu bazowego przed zmianą.
+Plan na podstawie [PRD 011](../../prd/011-piekielna-oprawa-ui.md) i przeglądu z 2026-09-05. M136/M137/M144 są wdrożone; pozostała część dokumentu opisuje także zaplanowane ekrany. Baza v0.9.0; realizacja M135–M146 w ROADMAP.md. Przegląd wizualny objął menu, poradnik, początkowy HUD oraz Kuźnię; pozostałe ekrany wymagają własnego stanu bazowego przed zmianą.
 
 ## Kierunek i bramka projektu
 
@@ -44,3 +44,18 @@ Plan na podstawie [PRD 011](../../prd/011-piekielna-oprawa-ui.md) i przeglądu z
 ## Niezależne ryzyka
 
 Balans M132/M133, fizyczne telefony/Safari/gamepad, diagnoza M112 i budżet istniejących assetów nie są rozwiązane zmianą oprawy. Smoke UI nie stanowi kwalifikacji ekonomii ani pełnego runu.
+
+## Wdrożenie M136 / M137 / M144 — 2026-09-05
+
+- Wspólne role w `src/presentation/InfernalUi.ts`: ramki rysowane prymitywami Phasera, bez skalowania narożników, nowych rastrów, fontów i zależności. HUD: pełna klatka idle Lewiatana, emblemat Wrót, HP na żelazie, panel czasu/Souls, Corruption na dole i lokalne ostrzeżenie Wrót bez pulsowania. Lista ulepszeń zachowuje pełne dane i zawijanie.
+- Karty Phasera: większe proporcjonalne ilustracje, osobny tytuł Georgia, pełne opisy i rangi, obrys wyboru i numerowana akcja. Zachowano trzy obiekty na kartę (tło, kontener nagłówka, opis), więc wybór i grupowanie animacji pozostają zgodne z dotychczasowym kontraktem. Opis dopasowuje font do dostępnej wysokości; obrazy nie zasłaniają tekstu.
+- Gate Draft: ta sama paleta i narożniki; pełne opisy są dostępne także w portrait i niskim landscape. Dłuższe treści przewijają się zamiast znikać. Wybór nadal zatwierdza cała karta, a blokada i animacja rozliczenia pozostają dotychczasowe.
+- Pauza: statyczna ramka dopasowana do łącznej wysokości powodów, bez animacji wejścia/wyjścia. Przy dostępnej karcie panel pauzy jest ukryty; dodatkowa pauza przywraca komunikat i blokuje karty. Ustawienie ograniczenia ruchu wyłącza wejście/wyjście i rozbłysk kart Phasera oraz pulsowanie danych HUD-u. Nie zmieniono aktywnego czasu, progów, ofert ani reguł rozgrywki.
+- `./scripts/verify.sh` PASS: 99 plików, 721 testów, oba typechecki i build. Rozszerzono istniejący test polityki pauzy o regresję nakładania ramki na karty; dostosowano istniejący test dostępności opisów Gate Draft. Dawny szacunek wysokości Corruption z liczby znaków zastąpiono kontrolą rzeczywistego tekstu w przeglądarce.
+- Chromium: WebGL i Canvas, 1280×720 / 1920×1080 / 844×390 — HUD, niski HP obu celów, ostrzeżenie progu Wrót, snapshot 14:59 z 70% Corruption, level-up, Corruption, Gate Draft i pauza PASS. Zebrano porównawcze klatki HUD-u, trzech typów wyborów i pauzy z bazy `ee60cea`. To kontrolowane stany prezentacji, nie pełny naturalny run.
+- Przegląd faktycznych opisów wszystkich 48 wariantów rang 18 ulepszeń: mieszczą się przed stopką (najniższy dół tekstu 592,62 przy limicie 604 jednostek canvasa). Trzy opisy Corruption mieszczą się; najniższy dół 597,69. Gate Draft 390×844 i 320×740: pełne opisy, przewijanie i brak overflow X PASS. Kontrolki kart mają co najmniej 44×44 CSS px w sprawdzonych rozmiarach.
+- Smoke klawiatury (strzałki/Enter/1), myszy, emulowanego dotyku, obrotu, blur/focus i symulowanego gamepada PASS. Pauza zatrzymuje aktywny czas; wybór przy dodatkowej pauzie jest zablokowany, po wznowieniu działa. Ograniczenie ruchu PASS. Brak błędów `pageerror` w sprawdzonych sesjach Chromium.
+- Kontrast tokenów: tekst 12,18:1, pomocniczy 7,63:1, ramka 4,15:1, fokus 12,23:1; cyfry HP na pełnym pasku 6,32:1 / 6,24:1 (bez uwzględniania dodatkowego ciemnego obrysu).
+- Późniejsza samoocena na polecenie użytkownika (bez subagenta) wykazała P2 przewijania Gate Draft. Poprawiono przez natychmiastowe przewijanie aktywnej karty przy nawigacji klawiaturą/gamepadem; sam hover nie przewija. Ponowna samoocena: APPROVED; bez niezależnego review. Użytkownik następnie autoryzował commit i push bez kolejnego przeglądu. Fizyczne telefony/gamepad, Safari i pełny smoke końcowego runu pozostają ograniczeniami; na małym landscape tekst Phasera skaluje się z canvasem i wymaga jeszcze oceny sprzętowej. Ostrzeżenie dużego chunka Vite pozostaje (JS około 1,645 MB); pomiary czasu klatki należą do M146.
+
+- Regresja P2: uruchom `npm run dev`, otwórz `/tools/playtest/gate-draft-scroll.html` przy viewportcie 320×740. Test używa produkcyjnego DOM/CSS i legalnej oferty z ustalonym seedem; wynik w `document.documentElement.dataset.result` oraz konsoli. Sprawdza widoczność trzeciej karty, powrót fokusu do pierwszej i brak przewijania przy hoverze. Potwierdzono FAIL po wyłączeniu poprawki w odpowiedzi serwera testowego, PASS z poprawką. Dodatkowo w działającej grze klawiatura i symulowany gamepad przewijają właściwą kartę; ponowne verify PASS — 721 testów, oba typechecki i build. Test przeglądarkowy uruchamia się osobno od verify, bez nowych zależności.

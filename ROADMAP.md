@@ -1,10 +1,10 @@
 # Roadmapa
 
-Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implementacyjny jest `done` po spełnieniu kryteriów, walidacji repo i rozwiązaniu blokujących uwag review. M135 jest etapem projektu wizualnego, z odbiorem opisanym poniżej.
+Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implementacyjny jest `done` po spełnieniu kryteriów, walidacji repo i rozwiązaniu blokujących uwag review. M135 jest etapem projektu wizualnego, z odbiorem opisanym poniżej. Późniejsza samoocena M136/M137/M144 odbyła się bez subagenta na polecenie użytkownika; zgłoszony P2 naprawiono i zweryfikowano, a ponowna samoocena zakończyła się APPROVED. Wyniki opisuje kontrakt PRD 011.
 
 ## Aktualny plan
 
-PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. Użytkownik zlecił M135; dalsze milestone’y pozostają zaplanowane. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
+PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. M135 oraz M136, M137 i M144 ukończone; pozostałe milestone’y pozostają zaplanowane. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
 
 M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z tego wzorca zgodnie z zależnościami, a M146 zamyka odbiór. Wszystkie kryteria wspólne z kontraktu obowiązują milestone’y implementacyjne. Żaden krok nie autoryzuje commita, pusha ani publikacji.
 
@@ -22,7 +22,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M136 — Piekielny HUD walki
 
-- **Status:** `planned`.
+- **Status:** `done` — wdrożenie i walidacja 2026-09-05; ponowna samoocena pakietu APPROVED po naprawie P2, bez subagenta.
 - **Cel:** Nadać HUD-owi styl bez utraty widoczności walki.
 - **Zakres:** HP, emblematy, czas/faza, Souls, Corruption, postęp ścieżki i ostrzeżenia; minimalne wspólne style.
 - **Kryteria akceptacji:** Wszystkie dotychczasowe wartości i progi zachowane; krótkie i długie etykiety mieszczą się; ostrzeżenia widoczne bez zasłaniania centralnej walki; stany zagrożenia rozpoznawalne bez samego koloru.
@@ -32,7 +32,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M137 — Spójne karty wyborów podczas runu
 
-- **Status:** `planned`.
+- **Status:** `done` — wdrożenie i walidacja 2026-09-05; ponowna samoocena pakietu APPROVED po naprawie P2, bez subagenta.
 - **Cel:** Przenieść przyjęty styl na wybory gracza.
 - **Zakres:** Karty level-up, Corruption/Awakens i Gate Draft, ich ilustracje oraz fokus/wybór.
 - **Kryteria akceptacji:** Zachowane oferty, liczby i opisy; duże ilustracje nie wypierają efektów; klawiatura/dotyk/gamepad wskazują właściwą kartę; jeden wybór, prawidłowe wznowienie czasu.
@@ -102,7 +102,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M144 — Oprawa pauzy
 
-- **Status:** `planned`.
+- **Status:** `done` — wdrożenie i walidacja 2026-09-05; ponowna samoocena pakietu APPROVED po naprawie P2, bez subagenta.
 - **Cel:** Nadać pauzie styl pozostałych ekranów.
 - **Zakres:** Istniejące widoki pauzy i komunikaty blokujące rozgrywkę, typografia i elementy akcji.
 - **Kryteria akceptacji:** Dotychczasowe przyczyny pauzy i dostępne akcje zachowane; powód czytelny; wznowienie nie pozostawia dekoracji ani blokady wejścia; gra pozostaje zamrożona.

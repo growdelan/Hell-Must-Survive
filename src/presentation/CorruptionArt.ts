@@ -14,17 +14,16 @@ export const corruptionTerrainLayerCount = 4;
 export const corruptionChoiceLayout = Object.freeze({
     viewportWidth: 1280,
     viewportHeight: 720,
-    headingY: 145,
+    headingY: 112,
     cardCenters: Object.freeze([240, 640, 1040]),
     cardCenterY: 390,
     cardWidth: 350,
-    cardHeight: 390,
-    illustrationY: 263,
-    illustrationSize: 120,
-    textY: 325,
-    choiceFontSize: 16,
-    choiceLineSpacing: 3,
-    choiceCharactersPerLine: 34,
+    cardHeight: 500,
+    illustrationY: 242,
+    illustrationSize: 158,
+    textY: 375,
+    choiceFontSize: 21,
+    choiceLineSpacing: 4,
 });
 
 const stageRanks: Readonly<Record<CorruptionStage, number>> = Object.freeze({
