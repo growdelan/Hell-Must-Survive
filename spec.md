@@ -75,6 +75,11 @@
 - Żar i Pakty są globalne dla przyszłych demonów; warianty, loadout i mistrzostwo są przypisane do demona, a rekordy Potępienia do demona i Kręgu.
 - Pełny kontrakt profilu, ekonomii, wariantów, Paktów, replayu i walidacji: [`docs/spec/prd-010-meta-progression.md`](docs/spec/prd-010-meta-progression.md).
 
+### Piekielna oprawa UI — PRD 011 (planned)
+
+- Plan M135–M146 ujednolica HUD, karty, Kuźnię, menu, poradnik, audio, pauzę i wynik w kierunku obsydianu, nadpalonego żelaza, kości i żaru. Najpierw makiety HUD-u i karty do oceny użytkownika; obecna oprawa pozostaje wdrożoną bazą.
+- Bez zmian mechanik, ekonomii, profilu, replayu i sterowania. Phaser 3 i istniejące nakładki DOM pozostają; plan nie dodaje zależności. Kierunek, granice i macierz odbioru: [kontrakt PRD 011](docs/spec/prd-011-infernal-ui.md).
+
 ### Reguły balansu PRD 005
 
 - Wszystkie systemy klasyfikują Templara jako `elite`, a Gabriela jako `boss`; execute i displacement nie mogą traktować ich jak zwykłych celów.
@@ -244,5 +249,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-05.
-- Bieżący przyrost: PRD 010 (`implemented`) — meta-progresja Lewiatana i fundament wielu Kręgów, zrealizowane przez M122–M130 oraz ulepszenia M131–M133 na `codex/meta-progresja-lewiatana`.
-- Wydanie bazowe: publiczne `v0.8.5`, merge PR #13 (`db6a136`). Numer przyszłego wydania PRD 010 nie został ustalony.
+- Bieżący plan: PRD 011 (`planned`) — oprawa UI, M135–M146 na `codex/poprawki-graficzne-ui`. PRD 010 i przyrosty M122–M134 są wdrożone.
+- Wydanie bazowe: `v0.9.0`, merge PR #14 (`925cbb5`). Numer wydania PRD 011 nie został ustalony.
