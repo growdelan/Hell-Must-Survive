@@ -34,6 +34,7 @@ body {
 #game {
     width: 100%;
     height: 100%;
+    overflow: hidden;
 }
 
 canvas {
@@ -1352,9 +1353,14 @@ body.start-screen-active canvas {
     visibility: hidden;
 }
 
+body.start-screen-active {
+    --start-controls-right: max(16px, var(--safe-area-right, env(safe-area-inset-right, 0)));
+    --start-controls-bottom: max(14px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)));
+}
+
 body.start-screen-active .music-control {
-    right: max(16px, var(--safe-area-right, env(safe-area-inset-right, 0)));
-    bottom: max(14px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)));
+    right: var(--start-controls-right);
+    bottom: var(--start-controls-bottom);
     left: auto !important;
     top: auto !important;
     display: block;
@@ -1780,9 +1786,14 @@ body.start-screen-active .music-control {
         font-size: 14px;
     }
 
+    body.start-screen-active {
+        --start-controls-right: max(10px, var(--safe-area-right, env(safe-area-inset-right, 0)));
+        --start-controls-bottom: max(9px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)));
+    }
+
     body.start-screen-active .music-control {
-        right: max(10px, var(--safe-area-right, env(safe-area-inset-right, 0)));
-        bottom: max(9px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)));
+        right: var(--start-controls-right);
+        bottom: var(--start-controls-bottom);
         width: 46px;
     }
 
@@ -1961,9 +1972,14 @@ body.start-screen-active .music-control {
         min-height: 36px;
     }
 
+    body.start-screen-active {
+        --start-controls-right: max(9px, var(--safe-area-right, env(safe-area-inset-right, 0)));
+        --start-controls-bottom: max(8px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)));
+    }
+
     body.start-screen-active .music-control {
-        right: max(9px, var(--safe-area-right, env(safe-area-inset-right, 0)));
-        bottom: max(8px, var(--safe-area-bottom, env(safe-area-inset-bottom, 0)));
+        right: var(--start-controls-right);
+        bottom: var(--start-controls-bottom);
     }
 
     body.start-screen-active .music-control__panel {
@@ -2991,4 +3007,60 @@ body.start-screen-active .music-control__mute {
 body.start-screen-active:has(.music-control__panel:not([hidden])) .start-screen[data-view="credits"] .start-screen__credits-panel {
     max-height: 100%;
     overflow-y: auto;
+}
+
+.fullscreen-control {
+    position: absolute;
+    top: 0;
+    right: 52px;
+    width: 44px;
+}
+
+.fullscreen-control [hidden] {
+    display: none !important;
+}
+
+.fullscreen-control button {
+    width: 44px;
+    height: 44px;
+    padding: 8px;
+    border: 1px solid #82786a;
+    border-radius: 2px;
+    color: #eee7db;
+    background: #101012;
+    font-size: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.fullscreen-control button::before {
+    content: "⛶";
+    font-size: 22px;
+}
+
+.fullscreen-control button:focus-visible {
+    outline: 2px solid #ffe6ac;
+    outline-offset: 3px;
+}
+
+.fullscreen-control button:disabled {
+    color: #aaa39a;
+    cursor: default;
+}
+
+.fullscreen-control p {
+    position: absolute;
+    right: 0;
+    bottom: 50px;
+    width: min(280px, calc(100vw - 80px));
+    margin: 0;
+    padding: 8px;
+    color: #ffe6ac;
+    background: #101012;
+    font: 12px/1.4 system-ui, sans-serif;
+}
+
+.music-control:has(.fullscreen-control) {
+    display: block !important;
+    visibility: visible !important;
 }

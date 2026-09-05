@@ -1,3 +1,4 @@
+import { FullscreenControl } from "./presentation/FullscreenControl";
 import Phaser from "phaser";
 
 import "./style.css";
@@ -50,11 +51,20 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
 };
 
 const game = new Phaser.Game(gameConfig);
+const refreshFullscreenSize = (): void => {
+    window.requestAnimationFrame(() => game.scale.refresh());
+};
+document.addEventListener("fullscreenchange", refreshFullscreenSize);
+document.addEventListener("webkitfullscreenchange", refreshFullscreenSize);
 const audio = new ProceduralAudioController(game.events, window);
 const music = new MusicController(window);
 game.events.on(gameEvents.runStartConfirmed, () => music.startFromUserGesture());
 const destroyAudioControls = mountAudioControls(music, audio);
+const fullscreenControl = new FullscreenControl(document.querySelector<HTMLElement>(".music-control")!);
 window.addEventListener("beforeunload", () => {
+    document.removeEventListener("fullscreenchange", refreshFullscreenSize);
+    document.removeEventListener("webkitfullscreenchange", refreshFullscreenSize);
+    fullscreenControl.destroy();
     destroyAudioControls();
     music.destroy();
     audio.destroy();

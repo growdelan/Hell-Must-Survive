@@ -167,6 +167,8 @@
 
 ## Decyzje techniczne
 
+- M149: pełny ekran przez natywny Fullscreen API (fallback WebKit), bez zależności. Celem jest `document.documentElement`, aby objąć canvas, panele DOM i globalne audio. Jeden globalny przycisk przy głośniku, dostępny w menu, runie, pauzie i panelach, uruchamianie wyłącznie po geście użytkownika; stan z wydarzeń przeglądarki, obsługa odmowy i niedostępności. Bez automatycznego wznowienia runu, blokady orientacji i PWA. Phaser FIT zachowuje proporcje 16:9; po zmianie fullscreen odświeżamy skalę. Kontener gry przycina przepełnienie, aby stary rozmiar canvasa nie rozszerzał mobilnego viewportu podczas obrotu. Przełączenie i odmowa zachowują fokus przycisku; przycisk ma wyłącznie ikonę 44×44 px z zachowaną nazwą dostępną, obok głośnika (8 px odstępu po jego lewej stronie), we wszystkich scenach i rozmiarach widoku. Globalny kontroler jest usuwany przy zamknięciu aplikacji, a nie przy zmianie sceny. Esc pozostaje systemowym wyjściem z fullscreen; nie przechwytujemy go dodatkowym handlerem. Fizyczne urządzenia iOS wymagają odbioru sprzętowego.
+
 Wiążące uzasadnienia i konsekwencje decyzji znajdują się w [`docs/decisions/001-technical-decisions.md`](docs/decisions/001-technical-decisions.md). Najważniejsze granice:
 
 - TypeScript, Phaser 3, Vite i npm pozostają jedynym stosem aplikacji.
