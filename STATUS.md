@@ -2,6 +2,10 @@
 
 ## Aktualny zakres
 
+- M132 wdrożył zatwierdzone niższe wypłaty Żaru: baza 0/5/10/20 za porażkę i 100 za zwycięstwo; bonusy 5/10/15/20, Pakty bez zmian. Progi czasu 3:00 i 7:00; obecne salda, zakupy i odebrane bonusy zachowane. Dawne cele ekonomii M130 są historyczne.
+
+- M131 przebudował oprawę Kuźni zgodnie z uwagami użytkownika: tło Wrót i portret Lewiatana, ilustrowane karty, działy Przebudzenia/Pakty/Mistrzostwo, wybór ścieżki oraz stałe podsumowanie loadoutu i Potępienia. Po uwagach użytkownika portret korzysta z pełnej klatki idle zamiast uciętego rastra, aura ma opis i własny podgląd, a reset osobny czerwony panel. Zakres M131–M132 zakończony na `codex/meta-progresja-lewiatana`; M131 nie zmienia mechanik runu, a aktualne wypłaty opisuje M132.
+
 - Produkcyjną bazą jest opublikowane `v0.8.5`: PR #13 scalony do `main` jako `db6a136`, tag i GitHub Release istnieją, a Cloudflare Pages śledzi `main`.
 - M119–M121 oraz poprawka startu muzyki są `done`; szczegóły zakończonych prac: [archiwum v0.8.4–v0.8.5](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
 - Bieżący branch `codex/meta-progresja-lewiatana` kończy przyrostowy [PRD 010](prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md): poziomą meta-progresję Lewiatana i fundament wielu Kręgów. Wszystkie milestone'y M122–M130 są ukończone.
@@ -17,6 +21,12 @@
 - Plan prowadzi przez profil i konfigurację runu, rozliczenie Żaru, trzy niezależne przyrosty wariantów Awakens, Kuźnię, Pakty, mistrzostwo/fundament wielu Kręgów oraz końcową kwalifikację ekonomii i balansu.
 
 ## Ostatnia istotna walidacja
+
+- Publikacja M131–M132, 2026-09-05: niezależne review `sol_reviewer` zakończone w jednej rundzie `DECISION: APPROVED`, bez problemów blokujących i bez poprawek implementacyjnych. Ponowne `./scripts/verify.sh` PASS (99 plików / 729 testów, oba typechecki, build), `npm run meta:qualify` PASS, lokalne linki i `git diff --check` PASS. Użytkownik autoryzował commit i push na bieżący branch; produkcyjna baza pozostaje `v0.8.5`.
+
+- M132, 2026-09-05: `./scripts/verify.sh` PASS — oba typechecki, 99 plików / 729 testów i build; `npm run meta:qualify` PASS dla bieżących wypłat, wariantów, Paktów i baseline. Istniejąca tabela regresji settlementu została dopasowana do mniejszej liczby progów; sprawdzono bonusy, idempotencję i zaokrąglenia Paktów. Raport zachowuje stare wskaźniki kohorty (0% pierwszy wariant w 2–3 runach, 0% katalog w 4–6 h, 90% rangi III), ale oznacza `cadenceQualified: false`; tempo rzeczywistych graczy nie jest ponownie zakwalifikowane. `git diff --check` PASS.
+
+- M131, 2026-09-05 (także po poprawkach odbiorowych portretu, aury i resetu): `./scripts/verify.sh` PASS — oba typechecki, 99 plików / 737 testów i build Vite; `git diff --check` PASS; smoke Kuźni 1920×1080, 1280×720, 1280×800, 844×390, 390×844 i 320×740 bez poziomego overflow. Sprawdzono trzy ścieżki/działy, zakup→osobne wyposażenie, kolejne zakupy i brak Żaru, rangi Paktów, aury, anulowanie resetu, powrót fokusu oraz pomijanie ukrytych kontrolek w nawigacji wspólnej z gamepadem. Akcje profilu sprawdzono na izolowanym magazynie w pamięci; podgląd aury aktualizuje się razem z portretem, a nowe panele sprawdzono na 1280×800 i 390×844. Kuźnia uruchamia się w WebGL i Canvas bez błędów konsoli; start z Kuźni przechodzi do gry. Fizyczny gamepad pozostaje do sprawdzenia; niezależne review M131–M132 zatwierdzone przed publikacją.
 
 - M130, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 99 plików / 737 testów i build Vite; `npm run meta:qualify` PASS (90% trzech kohort ekonomii, farma 18%, po 20 unikalnych seedów dla sześciu wariantów, 32 seedy baseline). Lekki smoke Kuźni WebGL/Canvas i szybki start→wynik przeszedł, a niezależne review po czterech rundach poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto.
 - M129, 2026-09-04: `./scripts/verify.sh` PASS — oba typechecki, 96 plików / 730 testów i build Vite; niezależne review po dwóch rundach poprawek zakończone `DECISION: APPROVED`. Ciężkie E2E pełnego meczu pominięto; czytelność aury pozostaje do lekkiego smoke wizualnego.
@@ -43,7 +53,7 @@
 
 ## Następny krok
 
-Przygotować zakończony zakres M122–M130 do publikacji dopiero na jawne polecenie użytkownika; przed publicznym demem wykonać normalnotempowe sparowane playtesty oraz sprzętowy smoke telefonu, Safari i fizycznego gamepada.
+Ocenić tempo odblokowań po obniżeniu Żaru w M132. Przed publicznym demem wykonać normalnotempowe sparowane playtesty oraz sprzętowy smoke telefonu, Safari i fizycznego gamepada. Zakres M122–M132 na branchu oczekuje osobnego polecenia utworzenia/scalenia PR i wydania produkcyjnego.
 
 ## Handoff
 

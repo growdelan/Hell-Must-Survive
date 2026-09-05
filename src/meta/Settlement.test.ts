@@ -8,16 +8,15 @@ import { getBaseEmber, settleRun } from "./Settlement";
 
 describe("bazowa nagroda Żaru", () => {
     it.each([
-        [0, 0], [29_999, 0], [30_000, 1], [59_999, 1], [60_000, 2], [149_999, 4], [150_000, 5],
-        [179_999, 5], [180_000, 30], [359_999, 30], [360_000, 60], [539_999, 60], [540_000, 100],
-        [719_999, 100], [720_000, 150],
+        [0, 0], [179_999, 0], [180_000, 5], [419_999, 5],
+        [420_000, 10], [839_999, 10], [1_200_000, 10],
     ])("porażka po %i ms daje %i", (activeTimeMs, expected) => {
         expect(getBaseEmber("lost", activeTimeMs, false).amount).toBe(expected);
     });
 
     it("wejście Gabriela i zwycięstwo mają najwyższe checkpointy", () => {
-        expect(getBaseEmber("lost", 100, true)).toEqual({ id: "gabriel", amount: 180 });
-        expect(getBaseEmber("won", 100, true)).toEqual({ id: "victory", amount: 280 });
+        expect(getBaseEmber("lost", 100, true)).toEqual({ id: "gabriel", amount: 20 });
+        expect(getBaseEmber("won", 100, true)).toEqual({ id: "victory", amount: 100 });
     });
 });
 
@@ -34,14 +33,14 @@ describe("settlement runu", () => {
         const settled = settleRun(createDefaultMetaProfile(), result);
 
         expect(settled.receipt.firstTimeBonuses).toEqual([
-            { id: "first-formal-result", amount: 50 },
-            { id: "first-awakens-gluttony", amount: 50 },
-            { id: "first-awakens-abyss", amount: 50 },
-            { id: "first-ascendant-gluttony", amount: 80 },
-            { id: "first-victory", amount: 100 },
+            { id: "first-formal-result", amount: 5 },
+            { id: "first-awakens-gluttony", amount: 10 },
+            { id: "first-awakens-abyss", amount: 10 },
+            { id: "first-ascendant-gluttony", amount: 15 },
+            { id: "first-victory", amount: 20 },
         ]);
-        expect(settled.receipt.totalAward).toBe(610);
-        expect(settled.profile.ember).toEqual({ balance: 610, totalEarned: 610, totalSpent: 0 });
+        expect(settled.receipt.totalAward).toBe(160);
+        expect(settled.profile.ember).toEqual({ balance: 160, totalEarned: 160, totalSpent: 0 });
         expect(settled.profile.circleEntitlements).toContain("second-circle-entitlement");
         expect(settled.profile.unlockedPactRanks).toEqual({
             "broken-bastion": 1,
@@ -65,11 +64,11 @@ describe("settlement runu", () => {
         const settled = settleRun(createDefaultMetaProfile(), result);
 
         expect(settled.receipt).toMatchObject({
-            baseEmber: 30,
+            baseEmber: 5,
             activeCondemnation: 6,
             rewardedCondemnation: 3,
-            pactBonus: 7,
-            totalAward: 87,
+            pactBonus: 1,
+            totalAward: 11,
         });
     });
 
@@ -84,7 +83,7 @@ describe("settlement runu", () => {
             selection,
         }));
 
-        expect(settled.receipt).toMatchObject({ baseEmber: 180, rewardedCondemnation: 6, pactBonus: 86 });
+        expect(settled.receipt).toMatchObject({ baseEmber: 20, rewardedCondemnation: 6, pactBonus: 9 });
     });
 
     it("jest idempotentny dla tego samego settlementId", () => {
@@ -93,7 +92,7 @@ describe("settlement runu", () => {
         const duplicate = settleRun(first.profile, result);
 
         expect(duplicate.profile).toBe(first.profile);
-        expect(duplicate.receipt).toMatchObject({ alreadySettled: true, totalAward: 0, balance: 50 });
+        expect(duplicate.receipt).toMatchObject({ alreadySettled: true, totalAward: 0, balance: 5 });
     });
 
     it("pozostaje idempotentny po ponownym odczycie profilu", () => {
@@ -118,7 +117,7 @@ describe("settlement runu", () => {
         const first = settleRun(createDefaultMetaProfile(), createResult({ settlementId: "settlement-a" }));
         const second = settleRun(first.profile, createResult({ settlementId: "settlement-b" }));
 
-        expect(first.receipt.totalAward).toBe(50);
+        expect(first.receipt.totalAward).toBe(5);
         expect(second.receipt.totalAward).toBe(0);
         expect(second.profile.recentSettlementIds).toEqual(["settlement-a", "settlement-b"]);
     });

@@ -50,20 +50,20 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
     const firstTimeBonuses: Array<Readonly<{ id: FirstTimeBonusId; amount: number }>> = [];
     const newUnlocks: string[] = [];
     if (!profile.completedChallenges.includes("first-formal-result")) {
-        firstTimeBonuses.push({ id: "first-formal-result", amount: 50 });
+        firstTimeBonuses.push({ id: "first-formal-result", amount: 5 });
     }
     const demon = profile.demons[metaConfig.demonId] ?? profile.demons[defaultDemonId]!;
     for (const path of audit.awakenedPaths) {
-        if (!demon.paths[path].awakened) firstTimeBonuses.push({ id: `first-awakens-${path}`, amount: 50 });
+        if (!demon.paths[path].awakened) firstTimeBonuses.push({ id: `first-awakens-${path}`, amount: 10 });
     }
     const ascendantPath = result.build.ascendantPath;
     if (ascendantPath !== undefined && !demon.paths[ascendantPath].ascendant) {
-        firstTimeBonuses.push({ id: `first-ascendant-${ascendantPath}`, amount: 80 });
+        firstTimeBonuses.push({ id: `first-ascendant-${ascendantPath}`, amount: 15 });
     }
     const recordKey = createCircleRecordKey(metaConfig.demonId, metaConfig.circleId, metaConfig.arenaId);
     const previousRecord = profile.circleRecords[recordKey];
     if (result.outcome === "won" && !profile.completedChallenges.includes("first-victory")) {
-        firstTimeBonuses.push({ id: "first-victory", amount: 100 });
+        firstTimeBonuses.push({ id: "first-victory", amount: 20 });
         if (!profile.circleEntitlements.includes("second-circle-entitlement")) {
             newUnlocks.push("second-circle-entitlement");
         }
@@ -174,14 +174,12 @@ export function getBaseEmber(
     activeTimeMs: number,
     reachedGabriel: boolean,
 ): Readonly<{ id: string; amount: number }> {
-    if (outcome === "won") return { id: "victory", amount: 280 };
-    if (reachedGabriel) return { id: "gabriel", amount: 180 };
+    if (outcome === "won") return { id: "victory", amount: 100 };
+    if (reachedGabriel) return { id: "gabriel", amount: 20 };
     const seconds = Math.floor(Math.max(0, activeTimeMs) / 1_000);
-    if (seconds >= 720) return { id: "12:00", amount: 150 };
-    if (seconds >= 540) return { id: "09:00", amount: 100 };
-    if (seconds >= 360) return { id: "06:00", amount: 60 };
-    if (seconds >= 180) return { id: "03:00", amount: 30 };
-    return { id: seconds < 30 ? "before-00:30" : "early", amount: Math.min(5, Math.floor(seconds / 30)) };
+    if (seconds >= 420) return { id: "07:00", amount: 10 };
+    if (seconds >= 180) return { id: "03:00", amount: 5 };
+    return { id: "before-03:00", amount: 0 };
 }
 
 export function createCircleRecordKey(demonId: string, circleId: string, arenaId: string): string {

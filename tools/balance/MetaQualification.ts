@@ -1,3 +1,4 @@
+import { awakensVariantCatalog } from "../../src/meta/VariantCatalog.ts";
 import { getBaseEmber } from "../../src/meta/Settlement.ts";
 import type { AwakensVariantId } from "../../src/meta/MetaIdentifiers.ts";
 import { createPactRunProfile, getPactGateMaxHp } from "../../src/meta/PactRules.ts";
@@ -6,14 +7,12 @@ import { createRunInitialization } from "../../src/run/RunInitialization.ts";
 import { RunSession } from "../../src/run/RunSession.ts";
 
 export const metaQualificationThresholds = Object.freeze({
-    minimumCohortRate: 0.8,
     firstVariantRunMinimum: 2,
     firstVariantRunMaximum: 3,
     functionalCatalogMinimumMs: 4 * 60 * 60 * 1_000,
     functionalCatalogMaximumMs: 6 * 60 * 60 * 1_000,
     pactRankThreeMinimumMs: 4 * 60 * 60 * 1_000,
     pactRankThreeMaximumMs: 6 * 60 * 60 * 1_000,
-    maximumEarlyFarmRatio: 0.2,
     maximumWinRateDeltaPoints: 15,
     maximumAscendantLeadMs: 60_000,
     minimumPairedSeedsPerVariant: 20,
@@ -60,15 +59,20 @@ export interface MetaQualificationInput {
 export interface MetaQualificationReport {
     readonly passed: boolean;
     readonly evidence: Readonly<{
-        economy: "production-domain-simulation";
+        economy: "reward-schedule-and-historical-cohort";
         variants: "controlled-paired-proxy";
         baseline: "deterministic-regression";
         smoke: "separate-manual-protocol";
     }>;
     readonly economy: Readonly<{
-        firstVariantRate: number;
-        functionalCatalogRate: number;
-        pactRankThreeRate: number;
+        historicalCohort: Readonly<{
+            firstVariantRate: number;
+            functionalCatalogRate: number;
+            pactRankThreeRate: number;
+        }>;
+        cadenceQualified: false;
+        winsPerVariant: readonly number[];
+        gabrielLossesPerVariant: readonly number[];
         maximumEarlyFarmRatio: number;
         passed: boolean;
     }>;
@@ -102,9 +106,14 @@ export function evaluateMetaQualification(input: MetaQualificationInput): MetaQu
         metaQualificationThresholds.pactRankThreeMaximumMs,
     ));
     const maximumEarlyFarmRatio = calculateMaximumEarlyFarmRatio();
-    const economyPassed = [firstVariantRate, functionalCatalogRate, pactRankThreeRate]
-        .every((rate) => rate >= metaQualificationThresholds.minimumCohortRate)
-        && maximumEarlyFarmRatio < metaQualificationThresholds.maximumEarlyFarmRatio;
+    const victoryEmber = getBaseEmber("won", 840_000, true).amount;
+    const gabrielLossEmber = getBaseEmber("lost", 840_000, true).amount;
+    const winsPerVariant = awakensVariantCatalog.map(({ cost }) => Math.ceil(cost / victoryEmber));
+    const gabrielLossesPerVariant = awakensVariantCatalog.map(({ cost }) => Math.ceil(cost / gabrielLossEmber));
+    const economyPassed = victoryEmber === 100 && gabrielLossEmber === 20
+        && awakensVariantCatalog.every(({ tier }, index) => winsPerVariant[index] === (tier === 1 ? 2 : 5)
+            && gabrielLossesPerVariant[index] === (tier === 1 ? 9 : 25))
+        && maximumEarlyFarmRatio === 0;
 
     const variantIds = [...new Set(input.variantPairs.map(({ variantId }) => variantId))];
     const variants = variantIds.map((variantId) => {
@@ -152,15 +161,16 @@ export function evaluateMetaQualification(input: MetaQualificationInput): MetaQu
     return Object.freeze({
         passed,
         evidence: Object.freeze({
-            economy: "production-domain-simulation",
+            economy: "reward-schedule-and-historical-cohort",
             variants: "controlled-paired-proxy",
             baseline: "deterministic-regression",
             smoke: "separate-manual-protocol",
         }),
         economy: Object.freeze({
-            firstVariantRate,
-            functionalCatalogRate,
-            pactRankThreeRate,
+            historicalCohort: Object.freeze({ firstVariantRate, functionalCatalogRate, pactRankThreeRate }),
+            cadenceQualified: false,
+            winsPerVariant: Object.freeze(winsPerVariant),
+            gabrielLossesPerVariant: Object.freeze(gabrielLossesPerVariant),
             maximumEarlyFarmRatio,
             passed: economyPassed,
         }),

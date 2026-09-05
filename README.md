@@ -58,6 +58,10 @@ Animacje postaci i rodzin ataków można obejrzeć bez rozgrywania pełnego runu
 
 Stany uszkodzenia Wrót można wymusić parametrem deweloperskim `?gateDamageState=intact|damaged|heavy|critical|destroyed`. Do smoke rzeczywistych przejść klawisz `K` zadaje Wrotom obrażenia równe 26% maksymalnego HP, a klawisz `H` przy aktywnym Soul Furnace wywołuje legalną śmierć przeciwnika przy Wrotach i wynikające z niej leczenie.
 
+## Żar i odblokowania
+
+Zwykły run w buildzie produkcyjnym daje bazowo 0 Żaru za porażkę przed 3:00, 5 od 3:00, 10 od 7:00, 20 za porażkę po dotarciu do Gabriela i 100 za zwycięstwo. Liczy się najwyższy osiągnięty próg. Pakty zwiększają bazę o 8% za nagrodową rangę; jednorazowe osiągnięcia dodają małe bonusy. Koszty wariantów pozostają 180/500 Żaru. Runy deweloperskie nie wypłacają trwałych nagród. Szczegóły: [kontrakt Żaru](docs/spec/prd-010-meta-progression.md#rozliczenie-runu-i-żar).
+
 ## Build produkcyjny
 
 ```bash

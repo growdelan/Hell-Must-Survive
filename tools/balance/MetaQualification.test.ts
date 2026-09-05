@@ -8,11 +8,11 @@ describe("kwalifikacja meta-progresji PRD 010", () => {
         const report = evaluateMetaQualification(controlledMetaQualificationFixture);
 
         expect(report.passed).toBe(true);
-        expect(report.economy.firstVariantRate).toBeGreaterThanOrEqual(0.8);
-        expect(report.economy.functionalCatalogRate).toBeGreaterThanOrEqual(0.8);
-        expect(report.economy.pactRankThreeRate).toBeGreaterThanOrEqual(0.8);
+        expect(report.economy.cadenceQualified).toBe(false);
+        expect(report.economy.winsPerVariant).toEqual([2, 5, 2, 5, 2, 5]);
+        expect(report.economy.gabrielLossesPerVariant).toEqual([9, 25, 9, 25, 9, 25]);
         expect(report.economy.passed).toBe(true);
-        expect(report.economy.maximumEarlyFarmRatio).toBeCloseTo(0.18);
+        expect(report.economy.maximumEarlyFarmRatio).toBe(0);
         expect(report.variants).toHaveLength(6);
         expect(report.variants.every((variant) => variant.pairedSeeds === 20 && variant.passed)).toBe(true);
         expect(report.condemnation).toEqual({ builds: 3, monotonic: true });
@@ -20,7 +20,7 @@ describe("kwalifikacja meta-progresji PRD 010", () => {
     });
 
     it("wylicza granicę farmy z produkcyjnych checkpointów Żaru", () => {
-        expect(calculateMaximumEarlyFarmRatio()).toBeCloseTo(0.18);
+        expect(calculateMaximumEarlyFarmRatio()).toBe(0);
     });
 
     it("podnosi alarm po przekroczeniu budżetu wariantu", () => {

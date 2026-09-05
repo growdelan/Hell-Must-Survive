@@ -171,6 +171,23 @@ Kolejność wykonania: M122 → M123 → M124–M126 → M127 → M128 → M129 
 - **Walidacja:** `./scripts/verify.sh`, kontrolowana macierz seedów i buildów, smoke wszystkich wejść i viewportów, pomiar wydajności, audyt ekonomii oraz niezależne review diffu M122–M130.
 - **Ryzyka i zależności:** mała próba może dawać fałszywą pewność, symulacja nie zastąpi prawdziwych graczy, a fizyczne urządzenia mogą nadal wymagać osobnej kwalifikacji przed publicznym demem. Zależności: M122–M129.
 
+### M131 — Oprawa i ergonomia Kuźni
+
+- **Status:** `done`.
+- **Cel:** dopasować Kuźnię do oprawy menu i kart gry na podstawie uwag użytkownika z 2026-09-05.
+- **Zakres:** istniejące ilustracje, portret Lewiatana, podsumowanie loadoutu i Potępienia, działy Przebudzenia/Pakty/Mistrzostwo, wybór jednej ścieżki i trzy karty wariantów; po odbiorze pełny portret w okręgu, opis i podgląd aury oraz osobny panel resetu.
+- **Kryteria akceptacji:** czytelny desktop i mobile bez poziomego przewijania; zachowane zakupy, wyposażenie, Pakty, aury, reset z potwierdzeniem, start/powrót oraz klawiatura/gamepad; fokus i wybrany dział pozostają po akcji.
+- **Walidacja:** `./scripts/verify.sh`, smoke wizualny desktop/mobile oraz nawigacja i reprezentatywne akcje profilu PASS; niezależne review M131–M132 przed publikacją `APPROVED` (1 runda, bez poprawek).
+- **Poza zakresem:** ekonomia, mechaniki runu, nowe zależności, commit i push.
+
+### M132 — Niższe wypłaty Żaru i dłuższy grind
+
+- **Status:** `done`.
+- **Cel:** decyzja użytkownika 2026-09-05 — baza 0/5/10/20 za porażkę i 100 za zwycięstwo, z premią za Pakty.
+- **Zakres:** settlement, bonusy 5/10/15/20, testy regresyjne, aktualny kontrakt oraz oddzielenie historycznych celów kohorty M130 od kontroli nowych wypłat.
+- **Kryteria:** granice 3:00/7:00, priorytet Gabriela/zwycięstwa, idempotencja i brak ponownego bonusu; ceny i zapisane salda pozostają bez zmian; bez bonusów wariant 180/500 kosztuje 2/5 zwycięstw albo 9/25 porażek przy Gabrielu.
+- **Walidacja:** `./scripts/verify.sh`, `npm run meta:qualify` PASS; niezależne review M131–M132 `APPROVED`; rzeczywiste tempo odblokowań do ponownego playtestu, dawne cele M130 (2–3 runy / 6 h) nie są już bramką ekonomii.
+
 ## Ostatnio ukończone przyrosty
 
 - M121 (`done`) — animacje Wrót, Corruption i ataków Gabriela; wydane w `v0.8.5` po merge PR #13 (`db6a136`).

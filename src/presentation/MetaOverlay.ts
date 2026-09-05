@@ -10,6 +10,16 @@ import { createPactRunProfile } from "../meta/PactRules";
 import { createMetaPactView } from "./MetaPactPresentation";
 import { isAuraCosmeticId, type AuraCosmeticId, type MasteryBadgeId } from "../meta/Mastery";
 
+const paths = ["gluttony", "abyss", "hellspawn"] as const;
+const forgeViews = { awakens: "Przebudzenia", pacts: "Pakty", mastery: "Mistrzostwo" } as const;
+type ForgeView = keyof typeof forgeViews;
+const pathArt = { gluttony: "devouring-maw", abyss: "grasp-of-the-abyss", hellspawn: "broodmother" } as const;
+const variantArt: Record<string, string> = {
+    "second-heart": "living-carcass", "feeding-frenzy": "feast-of-flesh",
+    "void-shelter": "eyes-of-the-deep", "event-horizon": "drag-them-below",
+    "brood-bloom": "brood-within", "molting-brood": "parasitic-birth",
+};
+
 const pathLabels: Readonly<Record<UpgradePath, string>> = {
     gluttony: "Obżarstwo",
     abyss: "Otchłań",
@@ -30,6 +40,8 @@ export interface MetaOverlayActions {
 
 export class MetaOverlay {
     private readonly root: HTMLDivElement;
+    private view: ForgeView = "awakens";
+    private path: UpgradePath = "gluttony";
 
     public constructor(parent: HTMLElement, private readonly actions: MetaOverlayActions) {
         this.root = document.createElement("div");
@@ -39,63 +51,104 @@ export class MetaOverlay {
     }
 
     public render(state: MetaProfileControllerState, message = "", confirmingReset = false): void {
+        const focused = document.activeElement;
+        const focusKey = focused instanceof HTMLButtonElement && this.root.contains(focused)
+            ? focused.dataset.focusKey : undefined;
+        const purchasedId = focused instanceof HTMLButtonElement ? focused.dataset.purchaseId : undefined;
+        const scrollTop = this.root.scrollTop;
         const profile = state.profile;
         const selection = profile.lastRunSelection;
         const demon = profile.demons[selection.demonId]!;
-        const demonLabel = this.contentLabel(selection.demonId);
         const circleLabel = this.contentLabel(selection.circleId);
         const pactProfile = createPactRunProfile(profile.lastRunSelection.pactRanks);
         this.root.innerHTML = `
             <main class="meta-screen__shell" aria-labelledby="meta-title">
                 <header class="meta-screen__header">
-                    <div><p>PRZYGOTOWANIE RUNU</p><h1 id="meta-title">KUŹNIA ${demonLabel}</h1></div>
-                    <strong class="meta-screen__ember">ŻAR: ${profile.ember.balance}</strong>
+                    <div><p class="meta-eyebrow">HELL MUST SURVIVE · SANKTUARIUM</p><h1 id="meta-title">Kuźnia Lewiatana</h1></div>
+                    <div class="meta-screen__ember"><img src="/assets/ui/gate-upgrades/pixel-v1/icon_soul_furnace.png" alt="">
+                        <div><span>TWÓJ ŻAR</span><strong>${profile.ember.balance}</strong></div></div>
                 </header>
-                <section class="meta-screen__prep" aria-label="Konfiguracja następnego runu">
-                    <div><span>DEMON</span><strong>${demonLabel}</strong></div>
-                    <div><span>KRĄG</span><strong>${circleLabel}</strong></div>
-                    <div><span>POTĘPIENIE</span><strong>${pactProfile.condemnation} / 9 · ŻAR ×${pactProfile.estimatedEmberMultiplier.toFixed(2)}</strong></div>
-                </section>
-                <section class="meta-pacts" aria-labelledby="meta-pacts-title">
-                    <header><h2 id="meta-pacts-title">PAKTY</h2><p>Dobrowolne utrudnienia. Nie dają przewagi bojowej.</p></header>
-                    <div>${pactIds.map((id) => this.pactMarkup(id, state)).join("")}</div>
-                </section>
-                <section class="meta-mastery" aria-labelledby="meta-mastery-title">
-                    <header><h2 id="meta-mastery-title">MISTRZOSTWO ${demonLabel}</h2>
-                        <p>Ukończenia ${demon.record.completions} · Zwycięstwa ${demon.record.victories} · Rekord Potępienia ${demon.record.highestWinningCondemnation}</p></header>
-                    <div class="meta-mastery__paths">${(["gluttony", "abyss", "hellspawn"] as const).map((path) => `
-                        <span><strong>${pathLabels[path]}</strong>Awakens ${demon.paths[path].awakensActivations} · Ascendant ${demon.paths[path].ascendantActivations}</span>
-                    `).join("")}</div>
-                    <div class="meta-mastery__badges" aria-label="Odznaki mistrzostwa">
-                        ${demon.masteryMarkers.length === 0 ? "<span>Brak odznak</span>"
-                            : demon.masteryMarkers.map((id) => this.masteryBadgeMarkup(id)).join("")}
+                <div class="meta-screen__workspace">
+                    <aside class="meta-demon" aria-label="Przygotowanie Lewiatana">
+                        <p class="meta-eyebrow">${circleLabel}</p>
+                        <div class="meta-demon__portrait" data-aura="${demon.equippedCosmeticId ?? "none"}">
+                            <span class="meta-demon__sprite" role="img" aria-label="Lewiatan"></span>
+                        </div>
+                        <h2>Lewiatan</h2><p class="meta-demon__subtitle">Głód, którego nie ugasi piekło.</p>
+                        <div class="meta-demon__loadout" aria-label="Wyposażenie następnego runu">
+                            ${paths.map((path) => `<div><img src="/assets/cards/${pathArt[path]}.png" alt="">
+                                <span><small>${pathLabels[path]}</small><strong>${awakensVariantCatalog.find((variant) => variant.id === demon.loadout[path])?.name ?? "Infernal Rebirth"}</strong></span></div>`).join("")}
+                        </div>
+                        <div class="meta-demon__condemnation"><span>POTĘPIENIE <b>${pactProfile.condemnation} / 9</b></span>
+                            <div class="meta-ranks" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="${i < pactProfile.condemnation ? "is-lit" : ""}"></i>`).join("")}</div>
+                            <small>Żar z Paktami ×${pactProfile.estimatedEmberMultiplier.toFixed(2)}</small>
+                        </div>
+                    </aside>
+                    <div class="meta-workbench">
+                        <nav class="meta-tabs" aria-label="Działy Kuźni">
+                            ${Object.entries(forgeViews).map(([id, label], index) => `<button type="button" data-view="${id}"
+                                aria-pressed="${this.view === id}" aria-controls="meta-content" class="${this.view === id ? "is-selected" : ""}"><small aria-hidden="true">0${index + 1}</small>${label}</button>`).join("")}
+                        </nav>
+                        <div id="meta-content" class="meta-content" data-view="${this.view}">
+                            <section class="meta-awakens" aria-labelledby="meta-awakens-title" ${this.view === "awakens" ? "" : "hidden"}>
+                                <header class="meta-section-heading"><p class="meta-eyebrow">UKSZTAŁTUJ SWÓJ GŁÓD</p><h2 id="meta-awakens-title">Jedna ścieżka. Trzy oblicza.</h2>
+                                    <p>Wybierz wariant pierwszego Awakens dla każdej ścieżki.</p></header>
+                                <nav class="meta-path-picker" aria-label="Ścieżka Awakens">
+                                    ${paths.map((path) => `<button type="button" data-path="${path}" aria-pressed="${this.path === path}"
+                                        class="${this.path === path ? "is-selected" : ""}"><img src="/assets/cards/${pathArt[path]}.png" alt=""><span>${pathLabels[path]}</span></button>`).join("")}
+                                </nav>
+                                <div class="meta-screen__paths" data-path="${this.path}" aria-label="Warianty ${pathLabels[this.path]}">
+                                    <article class="meta-variant ${demon.loadout[this.path] === "infernal-rebirth" ? "is-equipped" : ""}">
+                                        <div class="meta-variant__art"><span class="meta-variant__tier">BAZOWE</span><img src="/assets/cards/${pathArt[this.path]}.png" alt=""></div>
+                                        <div class="meta-variant__body"><h3>Infernal Rebirth</h3><p>Bazowe Awakens tej ścieżki. Darmowe i zawsze dostępne.</p>
+                                            <small class="meta-variant__requirement">Twoje pierwotne przebudzenie.</small>
+                                            <button type="button" data-equip-path="${this.path}" data-equip-id="infernal-rebirth" aria-pressed="${demon.loadout[this.path] === "infernal-rebirth"}">
+                                                ${demon.loadout[this.path] === "infernal-rebirth" ? "✓ WYPOSAŻONO" : "WYPOSAŻ"}</button></div>
+                                    </article>
+                                    ${awakensVariantCatalog.filter((variant) => variant.path === this.path)
+                                        .map((variant) => this.variantMarkup(variant, state, selection.demonId)).join("")}
+                                </div>
+                            </section>
+                            <section class="meta-pacts" aria-labelledby="meta-pacts-title" ${this.view === "pacts" ? "" : "hidden"}>
+                                <header class="meta-section-heading"><p class="meta-eyebrow">CENA WIĘKSZEGO ŻARU</p><h2 id="meta-pacts-title">Zawrzyj pakt z piekłem</h2><p>Dobrowolne utrudnienia. Wyższe Potępienie zwiększa nagrodę.</p></header>
+                                <div class="meta-pacts__cards">${pactIds.map((id) => this.pactMarkup(id, state)).join("")}</div>
+                            </section>
+                            <section class="meta-mastery" aria-labelledby="meta-mastery-title" ${this.view === "mastery" ? "" : "hidden"}>
+                                <header class="meta-section-heading"><p class="meta-eyebrow">ŚLAD TWOICH PODBOJÓW</p><h2 id="meta-mastery-title">Mistrzostwo Lewiatana</h2><p>Twoje osiągnięcia i aury. Każdy run zostawia ślad.</p></header>
+                                <div class="meta-mastery__records"><div><strong>${demon.record.completions}</strong><span>Ukończone runy</span></div><div><strong>${demon.record.victories}</strong><span>Zwycięstwa</span></div><div><strong>${demon.record.highestWinningCondemnation}</strong><span>Rekord Potępienia</span></div></div>
+                                <div class="meta-mastery__paths">${paths.map((path) => `<div><img src="/assets/cards/${pathArt[path]}.png" alt=""><strong>${pathLabels[path]}</strong><span>Awakens ${demon.paths[path].awakensActivations} · Ascendant ${demon.paths[path].ascendantActivations}</span></div>`).join("")}</div>
+                                <h3>Trofea Potępienia</h3><div class="meta-mastery__badges" aria-label="Odznaki mistrzostwa">
+                                    ${demon.masteryMarkers.length === 0 ? "<p>Zwyciężaj przy Potępieniu 3, 6 i 9, by zdobywać odznaki.</p>" : demon.masteryMarkers.map((id) => this.masteryBadgeMarkup(id)).join("")}
+                                </div>
+                                <section class="meta-aura" aria-labelledby="meta-aura-title">
+                                    <div class="meta-aura__content"><h3 id="meta-aura-title">Aura Lewiatana</h3>
+                                        <p>Kolorowa poświata wokół Lewiatana w grze. Zmienia wyłącznie wygląd, nie statystyki.</p>
+                                        <p class="meta-aura__unlock">Odblokujesz aurę, wygrywając run z Ascendant danej ścieżki.${demon.unlockedCosmetics.length === 0 ? " Nie masz jeszcze odblokowanych aur." : ""}</p>
+                                        <div class="meta-mastery__cosmetics" role="group" aria-label="Aura profilowa">
+                                            <button type="button" data-cosmetic-id="none" aria-pressed="${demon.equippedCosmeticId === undefined}" class="${demon.equippedCosmeticId === undefined ? "is-selected" : ""}">BEZ AURY</button>
+                                            ${demon.unlockedCosmetics.map((id) => `<button type="button" data-cosmetic-id="${id}" aria-pressed="${demon.equippedCosmeticId === id}"
+                                                class="${demon.equippedCosmeticId === id ? "is-selected" : ""}">${this.cosmeticLabel(id)}</button>`).join("")}
+                                        </div>
+                                    </div>
+                                    <div class="meta-aura__preview">
+                                        <div class="meta-demon__portrait" data-aura="${demon.equippedCosmeticId ?? "none"}" aria-hidden="true"><span class="meta-demon__sprite"></span></div>
+                                        <span>Podgląd · ${demon.equippedCosmeticId === undefined ? "bez aury" : this.cosmeticLabel(demon.equippedCosmeticId).toLocaleLowerCase("pl-PL")}</span>
+                                    </div>
+                                </section>
+                                <section class="meta-profile-reset" aria-labelledby="meta-profile-reset-title">
+                                    <div><h3 id="meta-profile-reset-title">Reset postępu</h3>
+                                        <p>Usuwa Żar, zakupione warianty i osiągnięcia. Tej operacji nie można cofnąć.</p></div>
+                                    <button type="button" data-meta-action="requestReset" class="meta-screen__danger">ZRESETUJ PROFIL</button>
+                                </section>
+                            </section>
+                        </div>
                     </div>
-                    <div class="meta-mastery__cosmetics" role="group" aria-label="Aura profilowa">
-                        <button type="button" data-cosmetic-id="none" class="${demon.equippedCosmeticId === undefined ? "is-selected" : ""}">BEZ AURY</button>
-                        ${demon.unlockedCosmetics.map((id) => `<button type="button" data-cosmetic-id="${id}"
-                            class="${demon.equippedCosmeticId === id ? "is-selected" : ""}">${this.cosmeticLabel(id)}</button>`).join("")}
-                    </div>
-                </section>
-                <section class="meta-screen__paths" aria-label="Warianty Awakens">
-                    ${(["gluttony", "abyss", "hellspawn"] as const).map((path) => `
-                        <article class="meta-path">
-                            <h2>${pathLabels[path]}</h2>
-                            <button type="button" class="meta-variant meta-variant--default ${demon.loadout[path] === "infernal-rebirth" ? "is-equipped" : ""}"
-                                data-equip-path="${path}" data-equip-id="infernal-rebirth">
-                                <strong>Infernal Rebirth</strong><span>Bazowe Awakens · darmowe i zawsze dostępne</span>
-                                <b>${demon.loadout[path] === "infernal-rebirth" ? "WYPOSAŻONO" : "WYPOSAŻ"}</b>
-                            </button>
-                            ${awakensVariantCatalog.filter((variant) => variant.path === path)
-                                .map((variant) => this.variantMarkup(variant, state, selection.demonId)).join("")}
-                        </article>
-                    `).join("")}
-                </section>
-                <p class="meta-screen__status" role="status" aria-live="polite">${message || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
-                <nav class="meta-screen__actions" aria-label="Akcje Kuźni">
-                    <button type="button" data-meta-action="back">POWRÓT</button>
-                    <button type="button" data-meta-action="requestReset" class="meta-screen__danger">RESET PROFILU</button>
-                    <button type="button" data-meta-action="start" class="meta-screen__primary">ROZPOCZNIJ RUN</button>
-                </nav>
+                </div>
+                <footer class="meta-screen__footer">
+                    <p class="meta-screen__status" role="status" aria-live="polite">${message || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
+                    <nav class="meta-screen__actions" aria-label="Akcje Kuźni"><button type="button" data-meta-action="back">← POWRÓT</button>
+                        <button type="button" data-meta-action="start" class="meta-screen__primary">ROZPOCZNIJ RUN →</button></nav>
+                </footer>
             </main>
             <div class="meta-reset" role="dialog" aria-modal="true" aria-labelledby="meta-reset-title" ${confirmingReset ? "" : "hidden"}>
                 <section>
@@ -109,6 +162,30 @@ export class MetaOverlay {
         const shell = this.root.querySelector<HTMLElement>(".meta-screen__shell")!;
         shell.inert = confirmingReset;
         this.bindActions();
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("button")) {
+            button.dataset.focusKey = JSON.stringify({ ...button.dataset });
+        }
+        if (focusKey !== undefined) {
+            const buttons = [...this.root.querySelectorAll<HTMLButtonElement>("button")];
+            const target = buttons.find((button) => button.dataset.focusKey === focusKey && !button.disabled && button.getClientRects().length > 0)
+                ?? buttons.find((button) => purchasedId !== undefined && button.dataset.equipId === purchasedId && button.getClientRects().length > 0)
+                ?? this.root.querySelector<HTMLButtonElement>(this.view === "mastery"
+                    ? '[data-meta-action="requestReset"]' : `button[data-path="${this.path}"]`);
+            if (target?.getClientRects().length) target.focus({ preventScroll: true });
+        }
+        this.root.scrollTop = scrollTop;
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("button[data-view]")) {
+            button.addEventListener("click", () => {
+                this.view = button.dataset.view as ForgeView;
+                this.render(state, message, confirmingReset);
+            });
+        }
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("button[data-path]")) {
+            button.addEventListener("click", () => {
+                this.path = button.dataset.path as UpgradePath;
+                this.render(state, message, confirmingReset);
+            });
+        }
     }
 
     public moveFocus(direction: -1 | 1): void {
@@ -148,12 +225,15 @@ export class MetaOverlay {
         const requirementMet = isVariantRequirementMet(state.profile, demonId, variant);
         const requirement = variant.tier === 1 ? "Pierwsze Awakens tej ścieżki" : "Pierwsze Ascendant tej ścieżki";
         const action = purchased
-            ? `<button type="button" data-equip-path="${variant.path}" data-equip-id="${variant.id}" ${equipped ? "disabled" : ""}>${equipped ? "WYPOSAŻONO" : "WYPOSAŻ"}</button>`
-            : `<button type="button" data-purchase-id="${variant.id}" ${!requirementMet || state.profile.ember.balance < variant.cost ? "disabled" : ""}>KUP · ${variant.cost}</button>`;
-        return `<section class="meta-variant ${equipped ? "is-equipped" : ""}">
-            <div><strong>${variant.name}</strong><span>Poziom ${variant.tier} · ${variant.mechanic}</span></div>
-            <small>Cena: ${variant.cost} Żaru · ${requirement}${requirementMet ? " ✓" : " · zablokowane"}${purchased ? " · KUPIONO" : ""}</small>${action}
-        </section>`;
+            ? `<button type="button" data-equip-path="${variant.path}" data-equip-id="${variant.id}" aria-pressed="${equipped}">${equipped ? "✓ WYPOSAŻONO" : "WYPOSAŻ"}</button>`
+            : `<button type="button" data-purchase-id="${variant.id}" ${!requirementMet || state.profile.ember.balance < variant.cost ? "disabled" : ""}>${!requirementMet ? "ZABLOKOWANE" : `KUP · ${variant.cost} ŻARU`}</button>`;
+        const availability = purchased ? "W twojej kolekcji" : !requirementMet ? requirement
+            : state.profile.ember.balance < variant.cost ? `Brakuje ${variant.cost - state.profile.ember.balance} Żaru` : "Gotowe do odblokowania";
+        return `<article class="meta-variant ${equipped ? "is-equipped" : ""} ${!purchased && !requirementMet ? "is-locked" : ""}">
+            <div class="meta-variant__art"><span class="meta-variant__tier">WARIANT ${variant.tier === 1 ? "I" : "II"}</span><img src="/assets/cards/${variantArt[variant.id]}.png" alt=""></div>
+            <div class="meta-variant__body"><h3>${variant.name}</h3><p>${variant.mechanic}</p>
+                <small class="meta-variant__requirement">${purchased ? "ODKRYTE" : `${variant.cost} ŻARU`}<span>${availability}</span></small>${action}</div>
+        </article>`;
     }
 
     private pactMarkup(id: PactId, state: MetaProfileControllerState): string {
@@ -165,12 +245,14 @@ export class MetaOverlay {
         const unlocked = state.profile.unlockedPactRanks[id];
         const selected = state.profile.lastRunSelection.pactRanks[id];
         const view = createMetaPactView(id, unlocked, selected);
-        return `<article class="meta-pact">
-            <strong>${names[id]}</strong>
+        const art = id === "broken-bastion" ? "demonic_battlements" : id === "blood-price" ? "flames_of_retaliation" : "brand_of_ruin";
+        return `<article class="meta-pact ${unlocked === 0 ? "is-locked" : ""}">
+            <img src="/assets/ui/gate-upgrades/pixel-v1/icon_${art}.png" alt="">
+            <h3>${names[id]}</h3>
             <span>${view.effect}<small>${view.progress}</small></span>
             <div role="group" aria-label="Ranga ${names[id]}">
                 ${Array.from({ length: unlocked + 1 }, (_, rank) => `<button type="button"
-                    data-pact-id="${id}" data-pact-rank="${rank}" class="${selected === rank ? "is-selected" : ""}">${rank}</button>`).join("")}
+                    data-pact-id="${id}" data-pact-rank="${rank}" aria-pressed="${selected === rank}" aria-label="Ranga ${rank}" class="${selected === rank ? "is-selected" : ""}">${rank}</button>`).join("")}
             </div>
         </article>`;
     }

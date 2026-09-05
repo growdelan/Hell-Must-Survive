@@ -1,5 +1,7 @@
 # Kwalifikacja M130 — ekonomia i balans PRD 010
 
+> Wyniki poniżej są historycznym odbiorem M130 sprzed M132. Od 2026-09-05 obowiązują niższe wypłaty opisane w [aktualnym kontrakcie Żaru](prd-010-meta-progression.md#checkpointy-bazowe); dawne cele tempa nie stanowią już bramki, a nowe tempo graczy nie jest jeszcze zakwalifikowane.
+
 ## Decyzja
 
 Kontrolowana bramka M130 przechodzi bez zmiany wartości PRD. Wynik `npm run meta:qualify` to `passed: true`. Jest to kwalifikacja modelu domenowego i lekkiego smoke wewnętrznego MVP, nie zastępstwo dla kohorty prawdziwych graczy.

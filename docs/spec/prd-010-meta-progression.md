@@ -118,24 +118,22 @@ Wynik zapisu nie jest częścią czystego receiptu. Kontroler aplikacyjny zapisu
 
 | Najwyższy checkpoint | Żar |
 | --- | ---: |
-| Formalna porażka 0:30–2:59 | 1 za każde pełne 30 s, maksymalnie 5 |
-| 3:00 | 30 |
-| 6:00 | 60 |
-| 9:00 | 100 |
-| 12:00 | 150 |
-| Wejście do walki z Gabrielem | 180 |
-| Zwycięstwo | 280 |
+| Porażka przed 3:00 | 0 |
+| Porażka od 3:00 do 6:59 | 5 |
+| Porażka od 7:00, przed dotarciem do Gabriela | 10 |
+| Dotarcie do Gabriela i porażka | 20 |
+| Zwycięstwo | 100 |
 
-Porażka przed 0:30 nie ma bazowej wypłaty, ale pierwszy formalny wynik może otrzymać bonus pierwszego zakończenia. Run `incomplete` i run oznaczony jako deweloperski, smoke albo przyspieszony nie są rozliczane do trwałego profilu.
+M132 (decyzja użytkownika 2026-09-05) zastępuje startowe wypłaty PRD 010. Próg 7:00 oznacza połowę 14-minutowego etapu przed wejściem Gabriela. Nagroda wynika z najwyższego osiągniętego checkpointu, nie z sumy progów. Limit 20/100 dotyczy bazy; Pakty i jednorazowe bonusy mogą zwiększyć wypłatę. Run `incomplete` i run deweloperski nie są rozliczane do trwałego profilu.
 
 ### Bonusy pierwszorazowe
 
-- Pierwszy formalnie zakończony run: `+50`.
-- Pierwsze Awakens każdej ścieżki: `+50`.
-- Pierwszy Ascendant każdej ścieżki: `+80`.
-- Pierwsze zwycięstwo w Pierwszym Kręgu: `+100`.
+- Pierwszy formalnie zakończony run: `+5` (także przy porażce przed 3:00).
+- Pierwsze Awakens każdej ścieżki: `+10`.
+- Pierwszy Ascendant każdej ścieżki: `+15`.
+- Pierwsze zwycięstwo w Pierwszym Kręgu: `+20`.
 
-Bonusy nie są mnożone przez Potępienie. Ukończenia ścieżek wynikają z końcowego wyniku i nieodwracalnych progów zapisanych w runie.
+Bonusy nie są mnożone przez Potępienie. Ukończenia ścieżek wynikają z końcowego wyniku i nieodwracalnych progów zapisanych w runie. Zmiana nie odbiera istniejącego Żaru i odblokowań ani nie wypłaca ponownie już odebranych bonusów.
 
 ### Potępienie nagrodowe
 
@@ -314,7 +312,7 @@ UI obsługuje pointer, dotyk, klawiaturę i gamepad. Menu działa w mobile portr
 - Wszystkie rangi Paktów osobno i w kombinacji; porażka przed Gabrielem nie otrzymuje bonusu `Unbroken Champion`.
 - Replay po zmianie bieżącego loadoutu nadal używa konfiguracji wyniku.
 - Kosmetyka w WebGL i Canvas bez pogorszenia czytelności.
-- Kontrolowana kohorta ekonomii potwierdza pierwszy zakup po 2–3 runach, pełny katalog najpóźniej po 6 godzinach i nieopłacalność krótkich porażek.
+- M132 kontroluje bazowe wypłaty i brak powtarzalnej nagrody przed 3:00. Przy cenach 180/500 zakup wymaga 2/5 zwycięstw albo 9/25 porażek przy Gabrielu, bez bonusów i wydatków po drodze. Dawne cele 2–3 runy / pełny katalog do 6 h nie są już kryteriami odbioru; tempo rzeczywistych graczy wymaga ponownego playtestu.
 - Sparowane seedy porównują default i warianty; alarmem jest ponad 15 punktów procentowych różnicy win-rate albo ponad 60 sekund wcześniejszy medianowy Ascendant.
 
 ## Poza zakresem technicznym
@@ -328,6 +326,6 @@ UI obsługuje pointer, dotyk, klawiaturę i gamepad. Menu działa w mobile portr
 
 ## Wynik kwalifikacji M130
 
-Kontrolowana kwalifikacja, dokładne wyniki i ograniczenia dowodów są zapisane w [raporcie M130](prd-010-m130-qualification.md). Komenda `npm run meta:qualify` uruchamia powtarzalny audyt na produkcyjnych regułach settlementu, zakupów, Paktów, inicjalizacji runu i resolverach wariantów. Automatyczny wynik nie zawiera ręcznie ustawionych flag smoke. Startowe wartości Żaru, kosztów i siły wariantów pozostają bez korekty: spełniają progi modelu kontrolowanego.
+Kontrolowana kwalifikacja, dokładne wyniki i ograniczenia dowodów są zapisane w [raporcie M130](prd-010-m130-qualification.md). Komenda `npm run meta:qualify` uruchamia powtarzalny audyt na produkcyjnych regułach settlementu, zakupów, Paktów, inicjalizacji runu i resolverach wariantów. Automatyczny wynik nie zawiera ręcznie ustawionych flag smoke. M132 zmienia Żar. Raport zachowuje pomiary kohorty względem dawnych progów jako `historicalCohort`, bez używania ich jako bramki nowych wypłat; `cadenceQualified: false` jawnie oznacza brak ponownej kwalifikacji tempa graczy. Kontrola bieżącej ekonomii obejmuje wypłaty, zakupy za bazowe nagrody i brak farmy przed 3:00, a kwalifikacja mechanik wariantów oraz baseline pozostaje bez zmian.
 
 Macierz proxy nie zastępuje kohorty prawdziwych graczy. Przed publicznym demem nadal wymagane są normalnotempowe sparowane playtesty wariantów oraz sprzętowy smoke telefonu, Safari i fizycznego gamepada.

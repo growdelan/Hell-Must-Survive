@@ -59,6 +59,10 @@
 
 ### Meta-progresja Lewiatana PRD 010
 
+- M132: bazowy Żar za porażkę wynosi 0 przed 3:00, 5 od 3:00, 10 od 7:00 i 20 po dotarciu do Gabriela; zwycięstwo daje 100. Bonusy pierwszego wyniku/Awakens/Ascendant/zwycięstwa to 5/10/15/20. Pakty zachowują +8% bazy za rangę; ceny 180/500 i istniejące profile pozostają bez zmian. Cel to dłuższy grind premiujący zwycięstwa; dawne cele 2–3 runy / 6 h są historyczne, a nowe tempo wymaga playtestu.
+
+- M131: Kuźnia korzysta z tła Wrót menu, istniejącego portretu Lewiatana i ilustracji kart. Działy Przebudzenia/Pakty/Mistrzostwo rozdzielają zadania; Przebudzenia pokazują trzy warianty jednej wybranej ścieżki. Podsumowanie wyposażenia i Potępienia pozostaje widoczne. Zakupy i zmiana wyposażenia są osobnymi akcjami; ceny i mechaniki pozostają bez zmian. Portret używa pełnej klatki idle arkusza animacji z marginesem wewnątrz okręgu. Panel aury łączy opis kosmetyki, warunek odblokowania i podgląd; reset postępu ma osobny wyróżniony panel oraz zachowuje potwierdzenie.
+
 - Pierwszy run świeżego profilu zachowuje `Infernal Rebirth`, Potępienie 0 i cały balans `v0.8.5`.
 - Formalne zwycięstwo albo porażka rozlicza Żar dokładnie raz; incomplete, odświeżenie i narzędzia deweloperskie nie wypłacają trwałej nagrody.
 - Kuźnia odblokowuje się po pierwszym formalnym wyniku. Sześć jawnych wariantów pierwszego Awakens wymaga osiągnięcia ścieżki i trwałego zakupu; zakup nie wyposaża wariantu automatycznie.
@@ -138,7 +142,7 @@
 ## Architektura i przepływ danych
 
 - Kod gry znajduje się w `src/`; `src/main.ts` konfiguruje Phaser, a Vite obsługuje lokalny serwer i statyczny build do `dist/`.
-- `StartScene` zarządza responsywną warstwą DOM i świadomym wejściem do gry; planowana `MetaScene` oddziela Kuźnię i przygotowanie od menu startowego. `RunSession` pozostaje autorytatywnym, niezależnym od Phasera modelem, `RunScene` zarządza światem i adapterami, `HudScene` prezentuje snapshot oraz modale, a `ResultScene` pokazuje i rozlicza niezmienny wynik.
+- `StartScene` zarządza responsywną warstwą DOM i świadomym wejściem do gry; `MetaScene` oddziela Kuźnię i przygotowanie od menu startowego. `RunSession` pozostaje autorytatywnym, niezależnym od Phasera modelem, `RunScene` zarządza światem i adapterami, `HudScene` prezentuje snapshot oraz modale, a `ResultScene` pokazuje i rozlicza niezmienny wynik.
 - Systemy rozgrywki używają typowanych kontraktów, izolowanych strumieni RNG i jawnej kolejki modali; produkcyjna logika nie wywołuje bezpośrednio `Math.random`.
 - `MetaProfileV1` i settlement są czystą domeną w `src/meta/`; adapter `Storage` zapisuje jedną wersjonowaną wartość, działa fail-open i jest udostępniany scenom przez kontroler aplikacyjny. `RunMetaConfig` jest niezmiennym wejściem runu, a profil nie jest czytany przez logikę walki.
 - Istniejący numeryczny `RunSession.runId` pozostaje lokalnym identyfikatorem domeny; osobny losowy `settlementId` chroni trwałe rozliczenie przed powtórzeniem. Replay kopiuje pełną konfigurację i seed, lecz otrzymuje nowy settlement.
@@ -214,7 +218,7 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 - Zakończone bramki PRD 001–006 i M86 pozostają w indeksie `ROADMAP.md`, dokumentach domenowych oraz archiwach milestone'ów; nie są aktywnym planem wykonawczym.
 - PRD 007 wymaga aktualnej macierzy pokrycia, smoke każdej rodziny w deweloperskim showcase i normalnej scenie, regresji mechanicznych przy usuwaniu telegraphów oraz końcowego pełnego runu desktop, smoke mobile i pomiaru 60/30 FPS.
 - PRD 009 wymaga testów polityki menu, pełnej walidacji repozytorium oraz smoke planszy, credits, audio i przejścia do runu na desktopie, mobile landscape, mobile portrait i gamepadzie.
-- PRD 010 wymaga regresji identycznego baseline, testów profilu/settlementu/zakupów, smoke Kuźni i przygotowania na wszystkich wejściach, sparowanych prób sześciu wariantów, wszystkich rang Paktów, replayu pełnej konfiguracji i kontrolowanej walidacji ekonomii 2–3 runy / maksymalnie 6 godzin.
+- PRD 010 wymaga regresji identycznego baseline, testów profilu/settlementu/zakupów, smoke Kuźni i przygotowania na wszystkich wejściach, sparowanych prób sześciu wariantów, wszystkich rang Paktów, replayu pełnej konfiguracji i kontroli wypłat M132 i ponownego playtestu tempa odblokowań.
 
 ## Otwarte decyzje i TODO
 
@@ -235,6 +239,6 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-04.
-- Bieżący przyrost: PRD 010 (`planned`) — meta-progresja Lewiatana i fundament wielu Kręgów, realizowane przez M122–M130 na `codex/meta-progresja-lewiatana`.
+- Ostatnia aktualizacja: 2026-09-05.
+- Bieżący przyrost: PRD 010 (`implemented`) — meta-progresja Lewiatana i fundament wielu Kręgów, realizowane przez M122–M130 na `codex/meta-progresja-lewiatana`.
 - Wydanie bazowe: publiczne `v0.8.5`, merge PR #13 (`db6a136`). Numer przyszłego wydania PRD 010 nie został ustalony.
