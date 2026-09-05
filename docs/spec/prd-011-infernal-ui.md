@@ -9,7 +9,7 @@ Plan na podstawie [PRD 011](../../prd/011-piekielna-oprawa-ui.md) i przeglądu z
 - Obsydian i nadpalone żelazo jako powierzchnie; kość jako jasny detal, żar jako akcent akcji. Corruption pozostaje organiczne. Bogatsze narożniki i emblematy zamiast ornamentu pod tekstem.
 - Jeden zestaw ról koloru, typografii, odstępów, ramek, ikon oraz stanów: neutralny, hover, fokus, aktywny, wyposażony, zablokowany i zagrożenie. Fokus nie jest stanem wyposażenia.
 - M135 dostarcza makiety HUD-u i jednej karty wraz z wariantami stanów oraz widokiem mobile. Użytkownik ocenia konkretny projekt przed M136 i dalszą implementacją. Samo zapisanie planu nie zatwierdza wyglądu niewidzianych makiet.
-- TODO M135: ustalić dokładny krój nagłówków, intensywność ornamentu i minimalny zestaw nowych assetów. Nie wymaga to blokowania planowania.
+- M135: [makiety i propozycje decyzji](../design/m135/README.md) zaakceptowane przez użytkownika 2026-09-05 po wskazaniu poprawki portretu, którą wykonano. Georgia/system-ui, oszczędne narożniki i rombowe emblematy, istniejące rastry; zero nowych fontów i zależności. Lewiatan w emblemacie ma korzystać z pełnej klatki idle aktualnej animacji (256×320), nie ze starego rastra. M135 done; wdrożenie pozostaje zakresem M136 i dalszych.
 
 ## Granice techniczne
 

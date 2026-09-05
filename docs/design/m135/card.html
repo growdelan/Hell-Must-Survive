@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>M135 · Drugie Serce</title><link rel="stylesheet" href="theme.css">
+<style>
+    body { min-height: 100vh; background: radial-gradient(ellipse at 50% 35%, #52232255, #0b0a0ce8 70%), url('../../../public/assets/ui/gate-draft/gate_draft_background.webp') center / cover fixed; }
+    main { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px; gap: 64px; }
+    .context { width: 250px; } .context h1 { font-size: 36px; line-height: 1.1; color: var(--bone); margin: 12px 0 20px; }
+    .context p { color: var(--muted); } .rule { width: 70px; height: 2px; background: #b28b58; margin-top: 24px; }
+    .card { width: 350px; flex-shrink: 0; padding: 8px; }
+    .art { height: 210px; position: relative; background: radial-gradient(#87362c60, #21171a 70%); border-bottom: 1px solid #77634c; overflow: hidden; display: grid; place-items: center; }
+    .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, #171315); pointer-events: none; }
+    .art img { height: 186px; width: 186px; object-fit: contain; filter: drop-shadow(0 8px 18px #000); }
+    .path-label { position: absolute; z-index: 1; top: 10px; left: 12px; color: #f2d4c4; font-size: 11px; letter-spacing: .15em; background: #171315ee; padding: 3px 6px; }
+    .tier { position: absolute; z-index: 1; right: 12px; top: 10px; width: 27px; height: 27px; border: 1px solid #b3a287; text-align: center; background: #171315; font: 17px/25px Georgia, serif; }
+    .copy { padding: 2px 19px 16px; background: #171315; }
+    h2 { font-size: 31px; color: var(--bone); margin: 9px 0 8px; }
+    .effect { margin: 0 0 12px; color: #ece2d6; font-size: 15px; line-height: 1.55; }
+    .flavor { font: italic 14px/1.5 Georgia, serif; color: #c4afa2; border-top: 1px solid #56453a; padding-top: 12px; margin: 16px 0; }
+    .price { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0 10px; }
+    .price strong { font: 24px Georgia, serif; color: var(--ember); } .price span { font-size: 12px; color: var(--muted); }
+    .requirement { min-height: 36px; font-size: 12px; color: #d1c3b2; margin-bottom: 10px; }
+    .action { display: block; width: 100%; min-height: 48px; border: 1px solid #d3a66e; background: linear-gradient(#673621, #36211b); color: #ffebcc; letter-spacing: .09em; font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 3px #1d17154d; }
+    .action:hover:not(:disabled), .hover .action { background: linear-gradient(#854e2d, #45271b); border-color: #efd1a4; }
+    .action:active:not(:disabled), .pressed .action { background: #352018; box-shadow: inset 0 3px 8px #0009; transform: translateY(1px); }
+    .focus .action, .equipped-focus .action { outline: 3px solid var(--focus); outline-offset: 5px; }
+    .equipped .card, .equipped-focus .card { border-color: #d2b071; }
+    .seal { display: none; position: absolute; right: 12px; bottom: 15px; z-index: 1; border: 2px solid #d1b47c; background: #211c14; color: #ffe3a8; width: 42px; height: 42px; border-radius: 50%; text-align: center; font: 23px/38px Georgia, serif; }
+    .equipped .seal, .equipped-focus .seal { display: block; }
+    .equipped .action, .equipped-focus .action { background: #25241c; border-color: #bba270; color: #f4e3bc; }
+    .locked .art img { filter: grayscale(.8) brightness(.7); } .locked .action { background: #252224; color: #c9c0b6; border-color: #81766b; cursor: not-allowed; }
+    .locked .requirement { color: #edcfad; }
+    #feedback { min-height: 22px; color: var(--muted); font-size: 12px; margin: 8px 0 0; text-align: center; }
+    @media(max-width: 700px) { main { padding: 20px 16px; display: block; } .context { width: auto; max-width: 350px; margin: auto auto 20px; } .context h1 { font-size: 27px; margin: 5px 0; } .context p, .rule { display: none; } .card { width: 100%; max-width: 350px; margin: auto; } .art { height: 170px; } .art img { height: 156px; width: 156px; } h2 { font-size: 28px; } .copy { padding: 2px 13px 12px; } .flavor { margin: 12px 0; } }
+    @media(max-height: 500px) and (orientation: landscape) { main { padding: 18px; gap: 30px; } .context { width: 180px; } .context h1 { font-size: 27px; } .context p { font-size: 13px; } .card { display: grid; grid-template-columns: 145px 1fr; width: 550px; } .art { height: 100%; border-bottom: 0; border-right: 1px solid #77634c; } .art img { width: 133px; height: 170px; } .path-label { font-size: 10px; left: 5px; } .tier { top: 45px; right: 8px; } h2 { font-size: 26px; } .copy { padding: 0 14px 8px; } .effect { font-size: 14px; margin-bottom: 6px; } .flavor { margin: 8px 0; padding-top: 6px; font-size: 12px; } .requirement { min-height: 0; margin-bottom: 6px; } .price { padding-bottom: 6px; } }
+</style></head>
+<body><main>
+    <header class="context"><div class="eyebrow">KUŹNIA LEWIATANA</div><h1>Ukształtuj<br>swój głód.</h1><p>Jedna ścieżka.<br>Trzy oblicza.</p><div class="rule"></div></header>
+    <article class="card iron" aria-labelledby="cardTitle"><div class="art"><span class="path-label">OBŻARSTWO</span><span class="tier">I</span><img src="../../../public/assets/cards/living-carcass.png" alt="Ilustracja Drugiego Serca"><span class="seal" aria-hidden="true">✓</span></div><div class="copy"><h2 id="cardTitle">Drugie Serce</h2><p class="effect">Leczy 30% HP; od Awakens +15% maks. HP z uzupełnieniem przyrostu do końca runu.</p><p class="flavor">Jeszcze jedno uderzenie. Jeszcze jeden głód.</p><div class="price"><strong>180 <small>ŻARU</small></strong><span>WARIANT I</span></div><div id="requirement" class="requirement">Wymaga pierwszego Awakens tej ścieżki.<br>Warunek spełniony.</div><button id="action" class="action">KUP ULEPSZENIE</button><p id="feedback" role="status">Zakup nie zmienia wyposażenia.</p></div></article>
+</main><script>
+    const allowed = ['normal', 'hover', 'pressed', 'focus', 'owned', 'equipped', 'equipped-focus', 'locked'];
+    let state = new URLSearchParams(location.search).get('state') || 'normal';
+    if (!allowed.includes(state)) state = 'normal';
+    const action = document.getElementById('action');
+    function render() {
+        document.body.className = state;
+        action.disabled = state === 'locked';
+        action.textContent = state === 'locked' ? '🔒 ZABLOKOWANE' : state.startsWith('equipped') ? '✓ WYPOSAŻONO' : state === 'owned' ? 'WYPOSAŻ' : 'KUP ULEPSZENIE';
+        document.getElementById('requirement').innerHTML = state === 'locked' ? 'Odblokuj przez pierwsze Awakens<br>ścieżki Obżarstwo.' : state === 'owned' || state.startsWith('equipped') ? 'Ulepszenie kupione.<br>Bonus aktywuje pierwsze Awakens.' : 'Wymaga pierwszego Awakens tej ścieżki.<br>Warunek spełniony.';
+        document.getElementById('feedback').textContent = state.startsWith('equipped') ? 'Aktywne w następnym nowym runie.' : state === 'owned' ? 'Wybierz osobno, aby wyposażyć.' : state === 'locked' ? 'Podgląd dostępny przed odblokowaniem.' : 'Zakup nie zmienia wyposażenia.';
+    }
+    action.addEventListener('click', () => { state = state === 'owned' ? 'equipped' : state.startsWith('equipped') ? state : 'owned'; render(); });
+    render();
+</script></body></html>

@@ -4,19 +4,21 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implem
 
 ## Aktualny plan
 
-PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. Użytkownik zlecił planowanie bez implementacji. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
+PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. Użytkownik zlecił M135; dalsze milestone’y pozostają zaplanowane. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
 
 M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z tego wzorca zgodnie z zależnościami, a M146 zamyka odbiór. Wszystkie kryteria wspólne z kontraktu obowiązują milestone’y implementacyjne. Żaden krok nie autoryzuje commita, pusha ani publikacji.
 
 ### M135 — Makiety kierunku UI
 
-- **Status:** `planned`.
+- **Status:** `done` — użytkownik zaakceptował wygląd; zgłoszoną korektę portretu Lewiatana wykonano.
 - **Cel:** Ustalić konkretny styl przed implementacją.
 - **Zakres:** Makieta HUD-u i jednej karty z odmianą mobile, role typografii/koloru, stany interakcji, lista assetów.
 - **Kryteria akceptacji:** Widoki pokazują HP obu celów, czas, Souls, Corruption i ostrzeżenie; karta pokazuje fokus, wyposażenie i blokadę. Zapisana ocena użytkownika i korekty; bez wdrożenia UI.
 - **Walidacja:** Przegląd makiet z użytkownikiem, kontrola czytelności i kompletności stanów; linki i limity dokumentacji.
 - **Zależności i ryzyka:** Brak; dokładny font i ornament ustalane tu. Dalsza implementacja czeka na ocenę makiet.
 - **Poza zakresem:** Kod aplikacji i produkcja całego zestawu assetów.
+
+- **Rezultat M135:** [podgląd](docs/design/m135/index.html), [decyzje i walidacja](docs/design/m135/README.md). Makiety HUD-u i karty, pięć rozmiarów, stany oraz lista istniejących zasobów. Odbiór 2026-09-05: wygląd zaakceptowany, emblemat i scena referencyjna korzystają z pełnej klatki idle (0,0,256,320) aktualnego arkusza animacji zamiast starego rastra. Bez kodu aplikacji. Samoocena w głównej rozmowie: APPROVED, jedna uwaga P3 dotycząca skalowania ramki poprawiona i zweryfikowana. Użytkownik wyłączył ponowne review przed publikacją.
 
 ### M136 — Piekielny HUD walki
 

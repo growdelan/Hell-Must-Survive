@@ -77,6 +77,7 @@
 
 ### Piekielna oprawa UI — PRD 011 (planned)
 
+- M135 ma [makiety kierunku UI](docs/design/m135/README.md) zaakceptowane 2026-09-05: Georgia/system-ui, ramy z żelaza i kości, Corruption na dole HUD-u, osobny fokus i wyposażenie; bez nowych rastrów, fontów i zależności. Portret Lewiatana korzysta z pełnej klatki idle aktualnej animacji. Kierunek zatwierdzony; oprawa produkcyjna nie została jeszcze wdrożona.
 - Plan M135–M146 ujednolica HUD, karty, Kuźnię, menu, poradnik, audio, pauzę i wynik w kierunku obsydianu, nadpalonego żelaza, kości i żaru. Najpierw makiety HUD-u i karty do oceny użytkownika; obecna oprawa pozostaje wdrożoną bazą.
 - Bez zmian mechanik, ekonomii, profilu, replayu i sterowania. Phaser 3 i istniejące nakładki DOM pozostają; plan nie dodaje zależności. Kierunek, granice i macierz odbioru: [kontrakt PRD 011](docs/spec/prd-011-infernal-ui.md).
 

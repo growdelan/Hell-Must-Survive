@@ -2,7 +2,7 @@
 
 - Status: planned; decyzja użytkownika 2026-09-05 na podstawie przeglądu UI w tej rozmowie.
 - Baza: v0.9.0, branch `codex/poprawki-graficzne-ui`.
-- Autoryzowany teraz zakres: dokumentacja i milestone’y, bez implementacji.
+- Początkowo autoryzowano planowanie; następnie użytkownik zlecił M135 — makiety do oceny bez wdrażania stylu do gry i bez review.
 
 ## Problem i cel
 
