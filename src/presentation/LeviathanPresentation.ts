@@ -4,7 +4,7 @@ import type { WorldPoint } from "../combat/Combat";
 import type { RunSnapshot } from "../run/RunSession";
 import { getAbyssVisualProfile } from "../progression/Abyss";
 import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
-import { awakeningTextureKeys, getUpgradeVisualStates, upgradeArt, worldTextureKeys } from "./GameArt";
+import { awakeningTextureKeys, eventHorizonTentacleTextureKey, getUpgradeVisualStates, upgradeArt, worldTextureKeys } from "./GameArt";
 import { getLeviathanBehindGateDepth, groundAuraDepth } from "./PresentationDepth";
 
 export class LeviathanPresentation {
@@ -19,6 +19,8 @@ export class LeviathanPresentation {
     private readonly infernalSpines: Phaser.GameObjects.Graphics;
     private readonly mutationImages = new Map<string, Phaser.GameObjects.Image>();
     private readonly awakeningImages = new Map<UpgradePath, Phaser.GameObjects.Image>();
+    private readonly motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    private readonly eventHorizonTentacles: Phaser.GameObjects.Image[] = [];
     private readonly ascendantCrown: Phaser.GameObjects.Image | undefined;
     private lastSignature = "";
     private behindGate = false;
@@ -39,6 +41,14 @@ export class LeviathanPresentation {
         this.broodCocoons = scene.add.graphics().setDepth(3.5);
         this.infernalSpines = scene.add.graphics().setDepth(2.9);
         if (rasterArt) {
+            for (const side of [-1, 1]) {
+                this.eventHorizonTentacles.push(scene.add.image(0, 0, eventHorizonTentacleTextureKey)
+                    .setOrigin(side < 0 ? 0.465 : 0.535, 0.97)
+                    .setFlipX(side < 0)
+                    .setDisplaySize(112, 168)
+                    .setDepth(2.75)
+                    .setVisible(false));
+            }
             for (const graphics of [this.body, this.maw, this.wounds, this.secondMouth, this.aura, this.abyssLimbs,
                 this.abyssEyes, this.broodCocoons, this.infernalSpines]) {
                 graphics.setVisible(false);
@@ -62,7 +72,7 @@ export class LeviathanPresentation {
         }
         this.bodyDepths = [this.body, this.maw, this.wounds, this.secondMouth, this.abyssLimbs,
             this.abyssEyes, this.broodCocoons, this.infernalSpines,
-            ...this.mutationImages.values(), ...this.awakeningImages.values(),
+            ...this.mutationImages.values(), ...this.awakeningImages.values(), ...this.eventHorizonTentacles,
             ...(this.ascendantCrown ? [this.ascendantCrown] : [])]
             .map(object => [object, object.depth] as const);
     }
@@ -98,16 +108,15 @@ export class LeviathanPresentation {
         });
         if (this.rasterArt) {
             this.redrawRaster(snapshot, activeTimeMs);
-            this.abyssLimbs.clear().setVisible(snapshot.activeAwakensVariant === "event-horizon");
-            if (snapshot.activeAwakensVariant === "event-horizon") {
-                for (const side of [-1, 1]) {
-                    const sway = Math.sin(activeTimeMs / 520) * 12;
-                    this.abyssLimbs.lineStyle(9, 0x623b91, 0.95).beginPath()
-                        .moveTo(side * 28, 12).lineTo(side * 82, 48 + sway)
-                        .lineTo(side * 112, 5 + sway).lineTo(side * 102, -42).strokePath();
-                    this.abyssLimbs.fillStyle(0xb37cff, 1).fillCircle(side * 102, -42, 6);
-                }
-            }
+            const tentaclesVisible = snapshot.activeAwakensVariant === "event-horizon";
+            const reducedMotion = this.motionPreference.matches;
+            this.eventHorizonTentacles.forEach((image, index) => {
+                const side = index === 0 ? -1 : 1;
+                const sway = reducedMotion ? 0 : Math.sin(activeTimeMs / 520) * 0.045;
+                image.setVisible(tentaclesVisible)
+                    .setPosition(this.anchor.x + side * 28, this.anchor.y + 38)
+                    .setRotation(side * (0.42 + sway));
+            });
         } else if (signature !== this.lastSignature) {
             this.lastSignature = signature;
             this.redraw(snapshot);
@@ -150,6 +159,7 @@ export class LeviathanPresentation {
             image.destroy();
         }
         this.ascendantCrown?.destroy();
+        for (const image of this.eventHorizonTentacles) image.destroy();
     }
 
     private redrawRaster(snapshot: RunSnapshot, activeTimeMs: number): void {

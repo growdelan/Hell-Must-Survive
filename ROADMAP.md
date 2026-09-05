@@ -1,10 +1,12 @@
 # Roadmapa
 
-Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implementacyjny jest `done` po spełnieniu kryteriów, walidacji repo i rozwiązaniu blokujących uwag review. M135 jest etapem projektu wizualnego, z odbiorem opisanym poniżej. Późniejsza samoocena M136/M137/M144 odbyła się bez subagenta na polecenie użytkownika; zgłoszony P2 naprawiono i zweryfikowano, a ponowna samoocena zakończyła się APPROVED. Wyniki opisuje kontrakt PRD 011.
+Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implementacyjny jest `done` po spełnieniu kryteriów, walidacji repo i rozwiązaniu blokujących uwag review. M135 jest etapem projektu wizualnego, z odbiorem opisanym poniżej. Późniejsza samoocena M136/M137/M144 odbyła się bez subagenta na polecenie użytkownika; zgłoszony P2 naprawiono i zweryfikowano, a ponowna samoocena zakończyła się APPROVED. Wyniki opisuje kontrakt PRD 011. Wyjątek M145–M146: użytkownik jawnie wyłączył review; status done opiera się na implementacji i walidacji, bez oceny APPROVED.
 
 ## Aktualny plan
 
-PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. M135–M144 ukończone; M145–M146 pozostają zaplanowane. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
+Wydanie `v0.10.0` zamyka M135–M148. Finalny odbiór użytkownika: zaakceptowano całość, autoryzowano publikację przez PR, tag i release; bez kolejnego review.
+
+PRD 011 — odświeżenie oprawy UI na bazie v0.9.0. M135–M146 ukończone; odbiór M145–M146 i pomiary zapisane w kontrakcie. Po implementacji review pominięto na polecenie użytkownika; późniejsza samoocena autora zgłosiła P2 pomiarów, które poprawiono i zweryfikowano. Ograniczenia sprzętowe pozostają jawne. Źródło: [PRD 011](prd/011-piekielna-oprawa-ui.md); [kontrakt i wspólna macierz walidacji](docs/spec/prd-011-infernal-ui.md).
 
 M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z tego wzorca zgodnie z zależnościami, a M146 zamyka odbiór. Wszystkie kryteria wspólne z kontraktu obowiązują milestone’y implementacyjne. Żaden krok nie autoryzuje commita, pusha ani publikacji.
 
@@ -112,7 +114,7 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M145 — Klimatyczny ekran wyniku
 
-- **Status:** `planned`.
+- **Status:** `done` — implementacja/odbiór 2026-09-05; review pominięto na jawne polecenie użytkownika. [Walidacja i ograniczenia](docs/spec/prd-011-m145-m146-validation.md).
 - **Cel:** Spójnie pokazać zwycięstwo, porażkę i nagrodę.
 - **Zakres:** Oprawa wyniku, hierarchia statystyk i paragonu Żaru oraz istniejące akcje.
 - **Kryteria akceptacji:** Czytelne zwycięstwo i oba powody porażki; wszystkie liczby/bonusy nadal dostępne; replay zachowuje konfigurację; Kuźnia i powrót mają dotychczasową dostępność.
@@ -122,13 +124,27 @@ M135 ustala wygląd; M136 wdraża go na HUD-zie. Dalsze przyrosty korzystają z 
 
 ### M146 — Odbiór spójności całego UI
 
-- **Status:** `planned`.
+- **Status:** `done` — P2 z późniejszej samooceny autora poprawione: osiem prób z identycznego przedziału symulacji, zgodne checkpointy, zmiany mediany/p95 poniżej 10%; bez ponownego review. [Walidacja i ograniczenia](docs/spec/prd-011-m145-m146-validation.md).
 - **Cel:** Potwierdzić jakość przejść i koszt nowej oprawy.
 - **Zakres:** Przekrojowy smoke, poprawki ujawnionych niespójności, porównanie wydajności i aktualizacja dokumentacji.
 - **Kryteria akceptacji:** Ścieżka menu → run → wybory/pauza → wynik → Kuźnia → kolejny run spójna; macierz ekranów ukończona, bez błędów konsoli i blokujących uwag review; wyniki pomiaru zapisane.
 - **Walidacja:** Wspólna macierz z kontraktu, verify, diff-check, porównanie mediany/p95 czasu klatki i rozmiaru assetów; niezależne review. Brak sprzętu jawnie odnotować.
 - **Zależności i ryzyka:** M137–M145; dostępność urządzeń. Wcześniejsze uwagi użytkownika do makiet muszą być rozstrzygnięte.
 - **Poza zakresem:** Publikacja, pełne E2E meczu i kwalifikacja ekonomii M133.
+
+### M147 — Organiczne macki Przebudzenia
+
+- **Status:** `done` — dodatkowa korekta wizualna na polecenie użytkownika, 2026-09-05.
+- **Zakres:** Zastąpienie fioletowych łamanych Władcy Głębin grafiką macek i kontrola wszystkich sześciu wariantów.
+- **Kryteria:** Spójność z Lewiatanem, przezroczystość, dwie macki tylko podczas właściwego Przebudzenia, poprawna głębokość za Wrotami; mechanika bez zmian.
+- **Walidacja:** verify 722/722, WebGL/Canvas, widoczność/depth/lifecycle i ograniczenie ruchu PASS. [Zasób, prompty i kontrola wariantów](docs/spec/m147-awakens-tentacles.md). Bez review/commita/pusha.
+
+### M148 — Mniejszy HUD na desktopie
+
+- **Status:** `done` — korekta na polecenie użytkownika dla dużej/pełnoekranowej karty przeglądarki.
+- **Zakres:** HP, czas/Souls, Corruption i powiązane informacje przy Wrotach w skali 78%, gdy wyświetlany canvas ma co najmniej 1100 CSS px szerokości. Mniejsze widoki zachowują skalę 100%.
+- **Kryteria:** Panele zakotwiczone przy dotychczasowych krawędziach, liczby/progi zachowane; reakcja na resize bez zmniejszania kart wyboru i pauzy.
+- **Walidacja:** verify 722/722, WebGL/Canvas: 1920×1080, 1280×720, 844×390, 390×844 i powrót do desktopu; aktualizacja wartości, pauza i wybór level-up PASS. Powierzchnia paneli mniejsza o 39,16%; bez nowych assetów/zależności.
 
 ## Ostatnio ukończone przyrosty
 

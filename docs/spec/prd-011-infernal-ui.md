@@ -87,3 +87,12 @@ Balans M132/M133, fizyczne telefony/Safari/gamepad, diagnoza M112 i budżet istn
 - Walidacja poprawek: 6 testów audio PASS; pełne verify 99 plików / 722 testy, oba typechecki i build PASS; diff-check PASS. Chromium, pięć viewportów: otwarte audio nie przecina panelu Jak grać/O grze/Twórcy, panele mieszczą się w ekranie; Escape przywraca fokus i Powrót działa. Brak pageerror; klatki Twórców sprawdzone wizualnie w 320×740 i 844×390. Bez ponownego review, commita i pusha.
 
 - Ponowna samoocena autora całego diffu względem `dc5a9f1`, bez subagenta na polecenie użytkownika: APPROVED, brak nowych uwag; P2/P3 zamknięte. Użytkownik następnie autoryzował commit i push bez kolejnego review.
+
+## Wdrożenie M145 i odbiór M146 — 2026-09-05
+
+- Wynik używa wspólnych obsydianowych paneli, kościanych narożników i nagłówka Georgia. Oddzielne pola obejmują build/statystyki, fortyfikacje oraz paragon Żaru; wypłata i saldo mają większą typografię. Zwycięstwo i oba powody porażki pozostają jawne.
+- Zachowane wszystkie wiersze danych, settlement, dostępność Kuźni, powrót i konfiguracja replayu. Przyciski mają 84 jednostki wysokości (45,5 CSS px przy 844×390), stan hover oraz widoczną legendę skrótów. Ograniczenie ruchu pomija animacje wejścia i wyjścia wyniku. Bez nowych zależności, rastrów i fontów.
+- Review pominięto na jawne polecenie użytkownika dla M145–M146. Nie przypisuje się wyniku APPROVED ani niezależnego review. Bez commita i pusha.
+- Szczegółowy odbiór i pomiary: [M145–M146](prd-011-m145-m146-validation.md).
+
+- Późniejsza samoocena autora M145–M146 na polecenie użytkownika, bez subagenta: CHANGES_REQUIRED (P2 porównywalności pomiarów). P2 poprawiono: osiem prób ze stałym krokiem symulacji, przedział 5–15 s, identyczne checkpointy i zmiany mediany/p95 poniżej 10%. Harness, surowe próbki i ograniczenia zapisano w odbiorze. Bez ponownego review i bez zmian kodu gry.

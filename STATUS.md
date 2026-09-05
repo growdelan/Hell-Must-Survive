@@ -2,31 +2,29 @@
 
 ## Aktualny zakres
 
-- Branch `codex/poprawki-graficzne-ui`, baza pakietu `dc5a9f1`; pakiet M141–M143 zakończony; użytkownik autoryzował commit i push.
-- PRD 011: M135–M144 `done`. Menu ma oprawę HUD-u/Kuźni; cztery slajdy poradnika zachowują pełną treść i dodają podpisane ilustracje; audio zwija się do ikony we wszystkich dotychczasowych miejscach.
-- Mechaniki, nawigacja, profil, zapis ustawień i start muzyki zachowane. Brak nowych zależności, fontów i rastrów.
-- Późniejsza samoocena autora na polecenie użytkownika, bez subagenta: CHANGES_REQUIRED (P2: audio zasłania Twórców; P3: zbyt słaba asercja fokusu). Obie uwagi poprawione i zweryfikowane; ponowna samoocena całego diffu APPROVED. Użytkownik zlecił commit i push bez kolejnego review.
+- Zamknięty zakres wydania `v0.10.0`: PRD 011 / M135–M146 oraz korekty M147–M148. Użytkownik zaakceptował finalny wygląd i zachowanie oraz autoryzował commit, push, PR/scalenie, usunięcie brancha i tag/release.
+- M145–M146: samoocena autora po poprawce P2 APPROVED. M147–M148: odbiór użytkownika; kolejne review pominięto na jego jawne polecenie.
+- M147: organiczne macki Władcy Głębin zastępują fioletowe łamane; M148: stały HUD w skali 78% na dużym desktopowym canvasie (od 1100 CSS px), 100% w mniejszych widokach.
 
 ## Ostatnia istotna walidacja
 
-- 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build. Istniejący test audio rozszerzony o powrót fokusu i propagację klawiszy po zamknięciu.
-- Chromium WebGL: menu, wszystkie cztery slajdy, O grze/Twórcy/powrót, suwaki, Escape i fokus w pięciu viewportach od 320×740 do 1920×1080 PASS. Świeży profil → run PASS. Brak pageerror i overflow X treści.
-- Chromium Canvas: powracający profil → Kuźnia, dotyk, przewijanie klawiaturą, audio w poradniku i zapis głośności po reload PASS. Kontrola klatek z ograniczeniem ruchu; poprawiony odstęp audio od Powrotu na 320 px.
-- Po poprawkach review: test audio 6/6 PASS, pełne `verify.sh` 722/722 PASS. Chromium: audio bez kolizji i wyjścia paneli poza viewport w Jak grać/O grze/Twórcy na pięciu rozmiarach; Escape/fokus i powrót PASS, brak pageerror. `git diff --check` PASS.
-- Szczegóły: [kontrakt UI](docs/spec/prd-011-infernal-ui.md#wdrożenie-m141--m142--m143--2026-09-05). Bez fizycznego sprzętu, Safari i pełnego runu.
+- 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; diff-check PASS.
+- M148 Chromium WebGL/Canvas: desktop 1920×1080/1280×720, małe widoki 844×390/390×844 i powrót do desktopu — poprawna skala, wartości, pauza i wybór ulepszenia PASS; brak pageerror.
+- M147 Chromium WebGL/Canvas: sześć stanów Przebudzeń, widoczność dwóch macek tylko dla event-horizon, głębokość za Wrotami, kołysanie/ograniczenie ruchu i zamknięcie sceny PASS; brak pageerror. Stan wymuszany w harnessie, kontrola wizualna w grze.
+- Nowy asset PNG RGBA 1024×1536, 1 409 845 B; dwa sprite'y korzystają z jednej tekstury. [Kontrakt M147 i prompty](docs/spec/m147-awakens-tentacles.md).
+- [Odbiór M145–M146](docs/spec/prd-011-m145-m146-validation.md) pozostaje historyczną walidacją oprawy UI przed dodaniem assetu M147; pomiary P2: zgodny przedział 5–15 s, maks. wzrost mediany/p95 +4,6%/+7,7%.
 
 ## Aktywne ryzyka i blokery
 
-- Brak blokera pakietu. Przed demem potrzebne fizyczne telefony, Safari i gamepad; czytelność skalowanego canvasa wymaga oceny na sprzęcie.
+- Brak blokera lokalnej implementacji. Przed demem potrzebne fizyczne telefony, Safari i gamepad; mały tekst skalowanego canvasa wymaga oceny na sprzęcie.
+- Pomiary Chromium headless są zmienne i nie potwierdzają 60 FPS. Potrzebny odbiór wydajności na docelowym urządzeniu z renderowaniem sprzętowym. Znane ostrzeżenie Vite o dużym chunku pozostaje (JS około 1,648 MB).
 - Balans M132/M133 i ceny wymagają normalnotempowych sparowanych playtestów.
 - M112: ruch po restarcie do ponownej diagnozy; wcześniejsze próby Chromium przeszły, WebKit nie miał zgodnego silnika.
-- Znane ostrzeżenie Vite o dużym chunku (JS około 1,647 MB); pomiary mediany/p95 klatki przewidziane w M146.
-- Historyczny TypeError MutationObserver w przeglądarce makiet M135 nie wystąpił w obecnym smoke gry Chromium.
 
 ## Następny krok
 
-Po osobnym zleceniu M145 — Klimatyczny ekran wyniku, następnie M146 — odbiór spójności całego UI.
+Odbiór sprzętowy przed demem i sparowane playtesty balansu. Zakres M135–M148 zaakceptowany i zamknięty; brak kolejnego zaplanowanego milestone'u.
 
 ## Handoff
 
-- [ROADMAP.md](ROADMAP.md), [kontrakt UI](docs/spec/prd-011-infernal-ui.md), [makiety M135](docs/design/m135/README.md).
+- [ROADMAP.md](ROADMAP.md), [kontrakt UI](docs/spec/prd-011-infernal-ui.md), [odbiór i pomiary](docs/spec/prd-011-m145-m146-validation.md).

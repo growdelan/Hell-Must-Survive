@@ -163,6 +163,8 @@ export const gateRuntimeTextureKeys = {
 
 export { gateBodyContract } from "../combat/GateGeometry";
 
+export const eventHorizonTentacleTextureKey = "art-event-horizon-tentacle-v1";
+
 export const awakeningTextureKeys: Readonly<Record<UpgradePath, string>> = {
     gluttony: worldTextureKeys.gluttonyAwakens,
     abyss: worldTextureKeys.abyssAwakens,
@@ -336,6 +338,7 @@ export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...characterAssets,
     ...mutationAssets,
+    { key: eventHorizonTentacleTextureKey, path: `${assetRoot}/mutations/event-horizon-tentacle-v1.png` },
     ...cardAssets,
     ...worldAssets,
     ...gateDamageAssets,

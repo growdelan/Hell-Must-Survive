@@ -4,6 +4,8 @@ Przeglądarkowy survivors-like w TypeScript, Phaser 3 i Vite. Gracz steruje Lewi
 
 Publiczny build: [hell-must-survive.pages.dev](https://hell-must-survive.pages.dev/).
 
+Wersja `v0.10.0` ujednolica oprawę HUD-u, Kuźni, menu, poradnika, pauzy i wyniku. Na dużym desktopowym canvasie HUD jest pomniejszony do 78%, aby odsłaniał więcej areny; mniejsze widoki zachowują dotychczasową skalę. Władca Głębin otrzymał organiczne macki dopasowane do Lewiatana.
+
 ## Wymagania
 
 - Node.js 20.19+ albo 22.12+.

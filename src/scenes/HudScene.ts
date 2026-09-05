@@ -127,6 +127,7 @@ export class HudScene extends Phaser.Scene {
     private activePauseReasons: readonly PauseReason[] = [];
     private choiceInteractionBlocked = false;
     private gateDraftOverlay!: GateDraftOverlay;
+    private compactHudGroups: Phaser.GameObjects.Container[] = [];
     private previousSnapshot: RunSnapshotPayload | undefined;
 
     public constructor() {
@@ -139,9 +140,16 @@ export class HudScene extends Phaser.Scene {
         this.gateWarningRemainingMs = 0;
         this.gateThresholdWarnings = new GateThresholdWarningQueue();
         this.joystickPointerId = undefined;
+        this.compactHudGroups = [];
+        let hudStart = this.children.list.length;
         this.createHealthBars();
+        const healthObjects = this.children.list.slice(hudStart);
+        hudStart = this.children.list.length;
         this.createSoulsBar();
+        const soulsObjects = this.children.list.slice(hudStart);
+        hudStart = this.children.list.length;
         this.createCorruptionBar();
+        const corruptionObjects = this.children.list.slice(hudStart);
         this.upgradesText = this.add.text(1248, 150, "", {
             align: "right",
             color: infernalUi.text,
@@ -173,6 +181,15 @@ export class HudScene extends Phaser.Scene {
             padding: { x: 10, y: 7 },
             wordWrap: { width: 350 },
         }).setOrigin(1, 0).setScrollFactor(0).setDepth(8).setVisible(false);
+        this.groupCompactHud(healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x < 640), 32, 14);
+        this.groupCompactHud([
+            ...healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x >= 640),
+            this.gateWarningText, this.upgradesText,
+        ], 1248, 14).setDepth(8);
+        this.groupCompactHud([...soulsObjects, this.timerText, this.phaseText], 640, 14);
+        this.groupCompactHud(corruptionObjects, 640, 706);
+        this.resizeCompactHud();
+        this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCompactHud, this);
         this.transformationText = this.add.text(640, 205, "", {
             align: "center",
             backgroundColor: "#5d101c",
@@ -377,6 +394,21 @@ export class HudScene extends Phaser.Scene {
                 align: "center", color: "#ffbd69", fontFamily: "system-ui, sans-serif", fontSize: "10px",
             }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(82);
         });
+    }
+
+    private groupCompactHud(objects: Phaser.GameObjects.GameObject[], x: number, y: number): Phaser.GameObjects.Container {
+        for (const object of objects) {
+            const positioned = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform;
+            positioned.setPosition(positioned.x - x, positioned.y - y);
+        }
+        const group = this.add.container(x, y, objects).setScrollFactor(0);
+        this.compactHudGroups.push(group);
+        return group;
+    }
+
+    private resizeCompactHud(): void {
+        const scale = this.scale.displaySize.width >= 1100 ? 0.78 : 1;
+        for (const group of this.compactHudGroups) group.setScale(scale);
     }
 
     private createSoulsBar(): void {
@@ -1062,6 +1094,8 @@ export class HudScene extends Phaser.Scene {
     }
 
     private cleanup(): void {
+        this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCompactHud, this);
+        this.compactHudGroups = [];
         this.game.events.off(gameEvents.pauseChanged, this.handlePauseChanged, this);
         this.game.events.off(gameEvents.runSnapshotChanged, this.handleRunSnapshotChanged, this);
         this.game.events.off(gameEvents.gateWarning, this.handleGateWarning, this);
