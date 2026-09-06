@@ -9,13 +9,13 @@
 
 - M134 (decyzja użytkownika 2026-09-05): profilowe aury zastępują noszone na głowie Korony Zdobywcy (Kość/Ametyst/Żar). Zachowane identyfikatory i progi odblokowań; bez wpływu na mechanikę. Kontrakt: [mistrzostwo i kosmetyka](docs/spec/prd-010-meta-progression.md#mistrzostwo-i-kosmetyka).
 
-## Planowany przyrost PRD 012
+## Przyrost PRD 012
 
 - M151: [plan produkcji i materiały do odbioru](docs/validation/m151/README.md), 12 arkuszy / 10,8125 MiB RGBA; kierunek zaakceptowany 2026-09-06; łańcuch wyłącznie Wrota–ofiara, błędne połączenie z Lewiatanem na planszy wyłączone z akceptacji.
 
-- Trzy automatyczne synergie istniejących składników: Rozżarzone Łańcuchy (Chains + Moat), Uczta Bastionu (Devouring Maw + Soul Furnace), Zarodniki Zagłady (Brood Within + Infernal Brood). M151: kierunek odebrany; M152–M158 planned; brak implementacji kodu.
+- Trzy automatyczne synergie istniejących składników: Rozżarzone Łańcuchy (Chains + Moat), Uczta Bastionu (Devouring Maw + Soul Furnace), Zarodniki Zagłady (Brood Within + Infernal Brood). M151: kierunek odebrany; M152–M154 zaimplementowane lokalnie; M155–M158 planned. [Dowody paczki](docs/validation/m152/README.md).
 - Cel: różnorodne decyzje buildu i widowiskowe interakcje Wrót, Lewiatana i terenu. Bez nowych kart, ekonomii meta i trwałego katalogu odkryć. Receptury/podgląd w UI, finalne rastry/SFX i pełna kwalifikacja należą do zakresu.
-- [Kontrakt mechanik, integracji i walidacji](docs/spec/prd-012-synergies.md), [animacje i audio](docs/spec/prd-012-synergies-presentation.md), [PRD](prd/012-synergie-piekielne.md). Liczby są startową propozycją, nie wynikiem playtestu. Opis wdrożonej gry poniżej pozostaje aktualny do implementacji.
+- [Kontrakt mechanik, integracji i walidacji](docs/spec/prd-012-synergies.md), [animacje i audio](docs/spec/prd-012-synergies-presentation.md), [PRD](prd/012-synergie-piekielne.md). Liczby są startową propozycją, nie wynikiem playtestu. Implementacja trzech efektów nie zamyka późniejszych etapów UI, diagnostyki i kwalifikacji.
 
 ## Zakres funkcjonalny
 
@@ -175,7 +175,9 @@
 
 ## Decyzje techniczne
 
-- PRD 012 (planned): mały typowany evaluator i runtime synergii przy istniejącej domenie progresji, bez nowych zależności. Zdarzenia wyników akcji sterują logiką i prezentacją; osobne ograniczone pule logiczne/VFX, provenance bez rekurencji, brak dodatkowych losowań i zmian profilu meta. Szczegóły w kontrakcie PRD 012.
+- Synergie: zasięg Uczty korzysta z obrysu Wrót jak bazowy Piec; osłona jest dodawana po rozliczeniu obrażeń kroku. Boss używa istniejących skal źródeł Gate dla Łańcuchów/Uczty i spawned-autonomous dla larwy. Efektywne obrażenia wraz z Brand należą do pojedynczego licznika synergii, bez dodatkowego zapisu Gate. Finalne PNG/OGG w `public/assets/synergies/`, bez nowych zależności runtime; źródła, prompty i pakowanie w raporcie M152.
+
+- PRD 012 (M152–M154 implemented): mały typowany evaluator i runtime synergii przy istniejącej domenie progresji, bez nowych zależności. Zdarzenia wyników akcji sterują logiką i prezentacją; osobne ograniczone pule logiczne/VFX, provenance bez rekurencji, brak dodatkowych losowań i zmian profilu meta. Szczegóły w kontrakcie PRD 012.
 
 - M150 / v0.11.1: efekty podłoża mają warstwę 0.55 (grunt fosy 0.53), pod ciałem Lewiatana także za Wrotami. Zasłanianie wymaga przecięcia aktualnych obwiedni rastrów i położenia powyżej podstawy Wrót. Korekta v0.11.2: Wrota zachowują pełną nieprzezroczystość i mogą zasłaniać gracza; kolizje i mechanika pozostają bez zmian.
 
@@ -268,5 +270,5 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-06.
-- Bieżący plan: PRD 012 (`planned`), M151–M158, branch `codex/synergie-piekielne`; dokumentacja gotowa, kod bez implementacji synergii.
+- Bieżący plan: PRD 012, M151 odebrany, M152–M154 zaimplementowane lokalnie, M155–M158 planned; branch `codex/synergie-piekielne`.
 - Aktualna baza gry: v0.11.2; PRD 010/011 i M122–M150 wdrożone. Poprzednie wydania pozostają w indeksie ROADMAP.md.

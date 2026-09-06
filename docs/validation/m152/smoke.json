@@ -1,0 +1,277 @@
+[
+  {
+    "renderer": "webgl",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 2,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 80.00000000000045,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "webgl",
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 2,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 71.20000000000039,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 1,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 86.40000000000055,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 1,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 86.40000000000055,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "reducedMotion": true,
+    "muted": true,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 1,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 86.40000000000055,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  }
+]

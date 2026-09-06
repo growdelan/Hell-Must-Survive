@@ -25,6 +25,17 @@ const leadingPathDefinitions: readonly UpgradeDefinition[] = [
 ];
 
 describe("RunSession", () => {
+    it("Uczta nie dodaje osłony po śmiertelnym rozliczeniu walki", () => {
+        const session = new RunSession({ leviathanMaxHp: 420, gateMaxHp: 650, initialUpgradeRanks: { "devouring-maw": 1 } });
+        session.applyGateUpgrade("soul_furnace");
+        session.synchronizeSynergies();
+        expect(session.synergies.has("bastion-feast")).toBe(true);
+        session.resolveCombatOutcome({ gate: 650 }, false);
+        expect(session.addBastionWard()).toBe(0);
+        expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(0);
+        expect(session.getResult()?.reason).toBe("gate-destroyed");
+    });
+
     it("przy remisie chroni ostatnio wybraną bazową ścieżkę", () => {
         const session = new RunSession({
             leviathanMaxHp: 420,

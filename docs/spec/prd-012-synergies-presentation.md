@@ -1,6 +1,6 @@
 # PRD 012 — animacje, VFX, audio i odbiór
 
-Status: M151 done — [próbki i plan produkcji](../validation/m151/README.md) zaakceptowane przez użytkownika 2026-09-06 z wyłączeniem błędnego połączenia łańcucha z Lewiatanem; trasa wyłącznie Wrota–ofiara; implementacja efektów planned. [Mechaniki i wartości](prd-012-synergies.md). Żaden wymieniony finalny asset runtime nie jest jeszcze wyprodukowany. Docelowo public/assets/synergies/, wpisy w istniejącym manifeście i preloadzie. Nazwy plików poniżej są planowane.
+Status: M151 done — [próbki i plan produkcji](../validation/m151/README.md) zaakceptowane przez użytkownika 2026-09-06 z wyłączeniem błędnego połączenia łańcucha z Lewiatanem; trasa wyłącznie Wrota–ofiara; implementacja M152–M154 dostarczona lokalnie; końcowy odbiór użytkownika i sprzętu w M158. [Mechaniki i wartości](prd-012-synergies.md). Finalne arkusze runtime i OGG są w `public/assets/synergies/`, podpięte przez manifest GameArt i istniejący dekoder SFX. [Manifest pochodzenia](../../public/assets/synergies/manifest.json), [prompty](../validation/m152/prompts.json), [walidacja](../validation/m152/README.md).
 
 ## Kierunek i warstwy
 
@@ -11,7 +11,7 @@ Status: M151 done — [próbki i plan produkcji](../validation/m151/README.md) z
 
 ## Macierz assetów i przebiegu
 
-| Planowany asset | Klatka / klatki | Przebieg i znaczenie |
+| Asset | Klatka / klatki | Przebieg i znaczenie |
 | --- | --- | --- |
 | icons.png | 96×96 / 3 | Czytelne symbole łańcuch+ogień, paszcza+Wrota, pęknięty kokon; UI także 24/32 px |
 | chains-ember.png | 64×32 / 6 | Segmenty rozgrzanego łańcucha na istniejącej trasie; krótki rozbłysk przy faktycznym zapaleniu |

@@ -2,17 +2,17 @@
 
 ## Aktualny zakres
 
-- PRD 012: branch `codex/synergie-piekielne`, baza planu `65ab3be` / gra v0.11.2. M151 done: storyboardy desktop/mobile trzech synergii, próbki SFX i plan assetów w [pakiecie odbiorowym](docs/validation/m151/README.md). Odbiór użytkownika zapisany 2026-09-06; M152–M158 planned. Kod gry bez zmian. Review pominięte na polecenie użytkownika. Użytkownik zlecił commit i push M151 na `origin/codex/synergie-piekielne`.
+- PRD 012: branch `codex/synergie-piekielne`, baza `7d0558d` (M151 odebrany i zapisany). M152–M154 done: trzy synergie z logiką, grafiką, SFX, powiadomieniami i licznikami. Niezależne review APPROVED; commit i push zlecone przez użytkownika. M155–M158 planned. [Raport paczki](docs/validation/m152/README.md).
+
 - M135–M150 zakończone; szczegóły przeniesione do indeksowanego archiwum roadmapy podczas planowania.
 
 ## Ostatnia istotna walidacja
 
-- 2026-09-06, M151: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; znane ostrzeżenie dużego chunka Vite. Capture areny Chromium WebGL desktop/mobile PASS; prezentacja 1440/390 px: obrazy/audio/overflow/pageerror PASS. Oględziny plansz i prezentacji wykonane. Kod gry bez zmian; brak niezależnego review na polecenie użytkownika. Odbiór użytkownika 2026-09-06: oprawa i SFX zaakceptowane z wyłączeniem błędnego połączenia łańcucha z Lewiatanem.
+- 2026-09-06, M152–M154: `./scripts/verify.sh` PASS — 100 plików / 737 testów, oba typechecki, build. WebGL/Canvas × desktop/mobile oraz reduced motion/mute PASS: trzy proce każdego efektu, dokładne obrażenia, pauza i restart. Pełne pule i warstwy Wrót PASS; oględziny klatek wykonane. Niezależny reviewer: APPROVED, samodzielnie 73 testy i diff-check PASS; końcowa prezentacja również APPROVED. PNG 3,06 MiB / RGBA 10,81 MiB / OGG 67 KiB. Znane ostrzeżenie chunka Vite. Jednorazowy timeout starego testu atlasu przy równoległych nagraniach nie powtórzył się w samodzielnym pełnym verify; log zachowany.
+
 - M150/v0.11.2: WebGL/Canvas, sześć pozycji przy Wrotach PASS, alpha Wrót = 1. Fizyczny iOS niepotwierdzony. [Dowody](docs/validation/m150/README.md).
 
 ## Aktywne ryzyka i blokery
-
-- M151: plansze generowane mają jawne uproszczenia (dodatkowy odcinek łańcucha, powiększone węzły/uproszczenie fosy). Są próbkami kierunku; dokładną geometrię określa kontrakt. Kierunek zaakceptowany; w implementacji łańcuch wyłącznie Wrota–ofiara.
 
 - Użytkownik zgłosił niedziałający fullscreen w mobilnym Safari. Obsługa zależy od przeglądarki/urządzenia; fizyczny iOS i fallback WebKit nie są potwierdzone. Przy braku API przycisk jest nieaktywny.
 - Przed demem potrzebny odbiór fizycznych telefonów, Safari i gamepada oraz wydajności na docelowym sprzęcie. Headless nie potwierdza 60 FPS. Znane ostrzeżenie Vite o dużym chunku pozostaje.
@@ -21,7 +21,7 @@
 
 ## Następny krok
 
-Po zleceniu rozpocząć M152 — Rozżarzone Łańcuchy w pełnej oprawie, zgodnie z odebranym kierunkiem i trasą Wrota–ofiara. Odbiór sprzętowy i sparowane playtesty pozostają wymagane przed demem.
+Po zleceniu wykonać M155–M156 — receptury/wkład w UI i diagnostyka. Balans oraz odbiór użytkownika i sprzętu pozostają M157–M158.
 
 ## Handoff
 

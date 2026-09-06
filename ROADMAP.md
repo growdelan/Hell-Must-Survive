@@ -4,7 +4,7 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Done wymaga spe�
 
 ## Aktualny plan
 
-PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/synergie-piekielne`. Plan zapisany w `65ab3be`; M151 odebrany przez użytkownika, kod synergii niezaimplementowany. [PRD](prd/012-synergie-piekielne.md), [kontrakt](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md). Wspólne kryteria z kontraktów obowiązują wszystkie etapy. Wartości liczbowe startowe, kwalifikacja M157.
+PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/synergie-piekielne`. Plan zapisany w `65ab3be`; M151 odebrany przez użytkownika; M152–M154 done, M155–M158 planned. [Walidacja paczki](docs/validation/m152/README.md). [PRD](prd/012-synergie-piekielne.md), [kontrakt](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md). Wspólne kryteria z kontraktów obowiązują wszystkie etapy. Wartości liczbowe startowe, kwalifikacja M157.
 
 ### M151 — Kierunek wizualny i inwentaryzacja synergii
 
@@ -18,7 +18,7 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 ### M152 — Rozżarzone Łańcuchy w pełnej oprawie
 
-- **Status:** `planned`.
+- **Status:** `done` — paczka M152–M154; verify 737 testów PASS, WebGL/Canvas desktop/mobile i reduced motion/mute PASS, niezależne review APPROVED. [Dowody](docs/validation/m152/README.md).
 - **Cel:** Dostarczyć pierwszą grywalną synergię fortyfikacji.
 - **Zakres:** Minimalny wspólny evaluator/stan synergii, geometria rzeczywistego pulla, DOT/ślady z limitami, finalne rastry/SFX, pojedyncze powiadomienie, provenance i podstawowy licznik efektu.
 - **Kryteria akceptacji:** Chains I + Moat I aktywuje raz; realne przeciągnięcie zapala; brak proców bossa bez ruchu i kumulacji śladów; kompletna animacja działa podczas walki, pauzy i restartu.
@@ -28,7 +28,7 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 ### M153 — Uczta Bastionu w pełnej oprawie
 
-- **Status:** `planned`.
+- **Status:** `done` — paczka M152–M154; verify 737 testów PASS, WebGL/Canvas desktop/mobile i reduced motion/mute PASS, niezależne review APPROVED. [Dowody](docs/validation/m152/README.md).
 - **Cel:** Zamienić bezpośrednie pożarcia przy Wrotach w kontrolowany kontratak.
 - **Zakres:** Evaluator receptury, batch Devour, cztery ładunki, przygotowanie/cooldown, impuls i wspólny Soul Ward, węzły/strugi/impuls/SFX i liczniki.
 - **Kryteria akceptacji:** Jeden ładunek/batch, wykluczone wtórne źródła; impuls po 450 ms; limit osłony 2/6/10% zgodny z kontraktem; bez wskrzeszenia Wrót i zapamiętanych proców po końcu.
@@ -38,7 +38,7 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 ### M154 — Zarodniki Zagłady w pełnej oprawie
 
-- **Status:** `planned`.
+- **Status:** `done` — paczka M152–M154; verify 737 testów PASS, WebGL/Canvas desktop/mobile i reduced motion/mute PASS, niezależne review APPROVED. [Dowody](docs/validation/m152/README.md).
 - **Cel:** Nadać naturalnemu końcowi życia pomiotu efekt zależny od terenu.
 - **Zakres:** Jawna przyczyna końca życia, filtr źródeł, skażenie/tłumienie, pula kokon/larwa, ruch legalny względem Wrót, jednorazowy wybuch, finalne animacje/SFX i liczniki.
 - **Kryteria akceptacji:** Tylko właściwy timeout tworzy kokon; oczyszczenie przed wykluciem usuwa go; larwa nie rozmnaża się, nie blokuje ruchu i nie przekracza limitu 8; zgodność ze wspólnym pipeline śmierci.

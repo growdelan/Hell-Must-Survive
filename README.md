@@ -65,6 +65,16 @@ Stany uszkodzenia Wrót można wymusić parametrem deweloperskim `?gateDamageSta
 
 Zwykły run w buildzie produkcyjnym daje bazowo 0 Żaru za porażkę przed 3:00, 5 od 3:00, 10 od 7:00, 20 za porażkę po dotarciu do Gabriela i 100 za zwycięstwo. Liczy się najwyższy osiągnięty próg. Pakty zwiększają bazę o 8% za nagrodową rangę; jednorazowe osiągnięcia dodają małe bonusy. Koszty wariantów pozostają 180/500 Żaru. Runy deweloperskie nie wypłacają trwałych nagród. Szczegóły: [kontrakt Żaru](docs/spec/prd-010-meta-progression.md#rozliczenie-runu-i-żar).
 
+## Synergie piekielne
+
+Po skompletowaniu składników synergia aktywuje się automatycznie na bieżący run:
+
+- **Rozżarzone Łańcuchy:** Chains of Damnation I + Hellfire Moat I. Faktyczne przeciągnięcie przez fosę podpala ofiarę i zostawia krótkotrwałe ślady ognia.
+- **Uczta Bastionu:** Devouring Maw I + Soul Furnace I. Cztery bezpośrednie pożarcia w osobnych akcjach w zasięgu Pieca wywołują impuls i doładowują Soul Ward. Ładunki widać przy Wrotach i w pauzie.
+- **Zarodniki Zagłady:** Brood Within I + specjalizacja Infernal Brood. Naturalnie wygasający Hellspawn na nietłumionym skażeniu zostawia kokon bojowej larwy.
+
+Katalog receptur w pauzie, podgląd na kartach i podsumowanie wkładu w wyniku należą do kolejnego etapu UI.
+
 ## Build produkcyjny
 
 ```bash

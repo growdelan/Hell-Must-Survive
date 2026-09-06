@@ -13,7 +13,8 @@ export type BroodSpawnSource = "standard" | "devour" | "corruption" | "awakens-v
 export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | "infernalSpines"
     | "hellspawnAttack" | "broodExplosion" | "corruptionFire" | "corruptionImp"
     | "corruptionRift" | "corruptionSpikes" | "gateMoat" | "gateArtillery" | "gateChains" | "gateRetaliation"
-    | "gatePulse" | "gateBattlements" | "gateMaw" | "gateBrandExplosion";
+    | "gatePulse" | "gateBattlements" | "gateMaw" | "gateBrandExplosion"
+    | "scorched-chains" | "bastion-feast" | "doom-spores";
 
 export interface HellspawnRanks {
     readonly broodWithin: number;
@@ -53,7 +54,15 @@ export interface BroodExplosion extends WorldPoint {
     readonly provenance: "broodExplosion";
 }
 
+export interface BroodEndEvent extends WorldPoint {
+    readonly instanceId: number;
+    readonly kind: BroodKind;
+    readonly spawnSource: BroodSpawnSource;
+    readonly cause: "timeout" | "contact";
+}
+
 export interface BroodAdvanceResult {
+    readonly ended: readonly BroodEndEvent[];
     readonly hits: readonly BroodHit[];
     readonly explosions: readonly BroodExplosion[];
     readonly transformedIds: readonly number[];
@@ -95,6 +104,7 @@ export function getBroodmotherIntervalMs(rank: number): number | undefined {
 }
 
 interface BroodSlot {
+    instanceId: number;
     readonly id: number;
     active: boolean;
     kind: BroodKind;
@@ -119,6 +129,7 @@ const emptyRanks: HellspawnRanks = {
 
 export class BroodSystem {
     private readonly slots: BroodSlot[];
+    private nextInstanceId = 1;
     private ranks: HellspawnRanks = emptyRanks;
     private ascendant = false;
     private broodmotherAccumulatorMs = 0;
@@ -139,6 +150,7 @@ export class BroodSystem {
         this.impLimit = Math.max(1, toPositiveInteger(config.impLimit ?? maxActive));
         this.slots = Array.from({ length: capacity + 3 }, (_, index) => ({
             id: index + 1,
+            instanceId: 0,
             active: false,
             kind: "larva" as const,
             lifecycle: "maturing" as const,
@@ -192,6 +204,7 @@ export class BroodSystem {
             return undefined;
         }
         activateSlot(slot, kind, origin);
+        slot.instanceId = this.nextInstanceId++;
         slot.spawnSource = spawnSource;
         if (kind !== "imp" && kind !== "larva" && this.awakensVariant === "brood-bloom") slot.remainingMs *= 1.25;
         this.activeCount += 1;
@@ -272,7 +285,7 @@ export class BroodSystem {
         impDamageMultiplier = 1,
     ): BroodAdvanceResult {
         if (!Number.isFinite(deltaMs) || deltaMs <= 0) {
-            return { hits: [], explosions: [], transformedIds: [], recycledIds: [] };
+            return { hits: [], explosions: [], transformedIds: [], recycledIds: [], ended: [] };
         }
         if (this.awakensVariant === "molting-brood") {
             const missing = 3 - this.slots.filter((slot) => slot.active && slot.spawnSource === "eternal-swarm").length;
@@ -289,6 +302,7 @@ export class BroodSystem {
         const explosions: BroodExplosion[] = [];
         const transformedIds: number[] = [];
         const recycledIds: number[] = [];
+        const ended: BroodEndEvent[] = [];
         if (!isSuppressed(leviathan)) {
             this.advanceBroodmother(deltaMs, leviathan);
         }
@@ -335,6 +349,7 @@ export class BroodSystem {
                         infects: slot.kind === "parasite" && this.random.next() < infectChance,
                     });
                     if (slot.kind === "parasite") {
+                        ended.push({ instanceId: slot.instanceId, kind: slot.kind, spawnSource: slot.spawnSource, cause: "contact", x: slot.x, y: slot.y });
                         this.recycleSlot(slot);
                         recycledIds.push(slot.id);
                         continue;
@@ -345,6 +360,7 @@ export class BroodSystem {
                 }
             }
             if (slot.remainingMs <= 0) {
+                ended.push({ instanceId: slot.instanceId, kind: slot.kind, spawnSource: slot.spawnSource, cause: "timeout", x: slot.x, y: slot.y });
                 const explosion = this.createExplosion(slot);
                 if (explosion !== undefined) {
                     explosions.push(explosion);
@@ -353,7 +369,7 @@ export class BroodSystem {
                 recycledIds.push(slot.id);
             }
         }
-        return { hits, explosions, transformedIds, recycledIds };
+        return { hits, explosions, transformedIds, recycledIds, ended };
     }
 
     public retire(entityId: number, cause: "killed" | "broodExplosion" | "restart"): BroodExplosion | undefined {
@@ -439,6 +455,9 @@ export class BroodDefeatResolver {
             return undefined;
         }
         this.resolvedEnemyIds.add(defeat.enemyId);
+        if (["scorched-chains", "bastion-feast", "doom-spores"].includes(defeat.provenance)) {
+            return { soulsValue: defeat.soulsValue, spawned: [] };
+        }
         const spawned = [...broodSystem.handleEnemyDeath(
             defeat,
             defeat.distanceFromLeviathan,

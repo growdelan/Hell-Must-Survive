@@ -1,6 +1,6 @@
-# PRD 012 — kontrakt synergii (planned)
+# PRD 012 — kontrakt synergii
 
-Źródło: [PRD 012](../../prd/012-synergie-piekielne.md). Baza v0.11.2 / d1d5aba. Kontrakt opisuje przyszłe zachowanie; żadna synergia nie jest jeszcze zaimplementowana. Wartości poniżej są startowe do kwalifikacji M157. Jednostki przestrzeni: jednostki świata gry, czas: aktywne milisekundy.
+Źródło: [PRD 012](../../prd/012-synergie-piekielne.md). Baza v0.11.2 / d1d5aba. M152–M154 implementują trzy efekty lokalnie; UI katalogu/wyniku, rozszerzenie trace i kwalifikacja pozostają M155–M158. [Raport implementacji](../validation/m152/README.md). Wartości poniżej są startowe do kwalifikacji M157. Jednostki przestrzeni: jednostki świata gry, czas: aktywne milisekundy.
 
 ## 1. Aktywacja i wspólne reguły
 

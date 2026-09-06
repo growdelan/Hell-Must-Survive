@@ -1,3 +1,4 @@
+import { SynergyState } from "../progression/Synergies";
 import type { AwakensVariantId } from "../meta/MetaIdentifiers";
 import { applyDamage } from "../combat/Combat";
 import type { RunMetaConfig } from "../meta/RunMetaConfig";
@@ -68,6 +69,7 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly bastionStatus?: { readonly charges: number; readonly preparing: boolean; readonly cooldownMs: number };
     readonly activeAwakensVariant?: AwakensVariantId;
     readonly runId: number;
     readonly phase: RunPhase;
@@ -219,6 +221,8 @@ export class RunSession {
     private currentGateOffer = emptyGateDraftOffer;
     private readonly corruption = new CorruptionProgression();
     private readonly gateFortifications = new GateFortificationState();
+    public bastionStatus: RunSnapshot["bastionStatus"];
+    public readonly synergies = new SynergyState();
     private readonly soulFurnace = new SoulFurnaceRuntime();
     public readonly runId = nextRunId++;
 
@@ -248,8 +252,21 @@ export class RunSession {
         }
     }
 
+    public synchronizeSynergies(): void {
+        this.synergies.synchronize({ upgradeRanks: Object.fromEntries(this.upgradeRanks),
+            gateRanks: this.gateFortifications.getSnapshot().upgrades,
+            specialization: this.corruption.getSnapshot().specialization });
+    }
+
+    public addBastionWard(): number {
+        if (this.isEnded() || this.gateHp <= 0 || !this.synergies.has("bastion-feast")) return 0;
+        const gate = this.gateFortifications.getSnapshot();
+        return this.soulFurnace.addBastionWard(this.gateHp, this.config.gateMaxHp, gate.upgrades.soul_furnace ?? 0, gate.ascended);
+    }
+
     public advance(deltaMs: number): void {
         if (this.phase === "playing" && Number.isFinite(deltaMs) && deltaMs > 0) {
+            this.synchronizeSynergies();
             this.activeTimeMs += deltaMs;
             const gateFortifications = this.gateFortifications.getSnapshot();
             this.soulFurnace.advance(
@@ -579,6 +596,7 @@ export class RunSession {
             hellspawn: this.getPathPoints("hellspawn"),
         } satisfies Record<UpgradePath, number>;
         return {
+            bastionStatus: this.bastionStatus === undefined ? undefined : { ...this.bastionStatus },
             runId: this.runId,
             phase: this.phase,
             activeTimeMs: this.activeTimeMs,
@@ -612,6 +630,7 @@ export class RunSession {
                     this.config.gateMaxHp,
                     gateFortifications.upgrades.soul_furnace ?? 0,
                     gateFortifications.ascended,
+                    this.synergies.has("bastion-feast"),
                 ),
             }),
             ...(this.lossReason === undefined ? {} : { lossReason: this.lossReason }),

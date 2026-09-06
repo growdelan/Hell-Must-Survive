@@ -536,7 +536,7 @@ export class HudScene extends Phaser.Scene {
         this.tweens.killTweensOf([this.pauseBackdrop, this.pauseText]);
         this.pauseBackdrop.setVisible(payload.paused).setAlpha(0.88);
         this.pauseText.setVisible(payload.paused).setAlpha(1).setScale(1)
-            .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n"));
+            .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n") + (this.previousSnapshot?.bastionStatus === undefined ? "" : `\n\nUczta Bastionu: ${this.previousSnapshot.bastionStatus.preparing ? "przygotowanie" : this.previousSnapshot.bastionStatus.cooldownMs > 0 ? `${Math.ceil(this.previousSnapshot.bastionStatus.cooldownMs / 1000)} s` : `${this.previousSnapshot.bastionStatus.charges}/4`}`));
         const height = Math.max(210, this.pauseText.height + 72);
         this.pauseFrame.destroy();
         this.pauseFrame = createInfernalFrame(this, 190, 360 - height / 2, 900, height)

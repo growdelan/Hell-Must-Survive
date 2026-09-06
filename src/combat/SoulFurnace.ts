@@ -127,15 +127,25 @@ export class SoulFurnaceRuntime {
         return { damageToGate: damage - absorbed, absorbed };
     }
 
+    public addBastionWard(gateHp: number, gateMaxHp: number, rank: GateUpgradeRank | 0, ascended: boolean): number {
+        if (gateHp <= 0 || gateMaxHp <= 0 || rank === 0) return 0;
+        const cap = gateMaxHp * Math.max(0.02, getSoulFurnaceProfile(rank, ascended).soulWardMaxHpRatio);
+        const added = Math.min(gateMaxHp * 0.02, Math.max(0, cap - this.soulWardHp));
+        this.soulWardHp += added;
+        if (added > 0) this.soulWardAgeMs = 0;
+        return added;
+    }
+
     public getSnapshot(
         gateMaxHp: number,
         rank: GateUpgradeRank | 0,
         ascended: boolean,
+        bastionActive = false,
     ): SoulFurnaceSnapshot {
         const safeGateMaxHp = Number.isFinite(gateMaxHp) ? Math.max(0, gateMaxHp) : 0;
         const soulWardMaxHp = rank === 0
             ? 0
-            : safeGateMaxHp * getSoulFurnaceProfile(rank, ascended).soulWardMaxHpRatio;
+            : safeGateMaxHp * Math.max(bastionActive ? 0.02 : 0, getSoulFurnaceProfile(rank, ascended).soulWardMaxHpRatio);
         return Object.freeze({
             soulWardHp: this.soulWardHp,
             soulWardMaxHp,
