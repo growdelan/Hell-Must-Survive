@@ -4,6 +4,12 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implem
 
 ## Aktualny plan
 
+### M150 — Widoczność Lewiatana przy Wrotach
+
+- **Status:** `done` — fix v0.11.1; verify i smoke PASS, niezależne review APPROVED.
+- Aura Abyss i fosa pod postacią również za Wrotami; detekcja nakładania rastrów zamiast szerokiego prostokąta; Wrota przygasają do alpha 0.3 przy zasłanianiu gracza.
+- Regresja: sześć pozycji wokół Wrót, powrót przed Wrota, aura i fosa, Chromium WebGL/Canvas. [Walidacja](docs/validation/m150/README.md).
+
 ### M149 — Pełny ekran na komputerze i telefonie
 
 - **Status:** `done` — wydanie `v0.11.0`; P2/P3 naprawione, końcowa samoocena autora APPROVED, verify i cztery warianty smoke PASS. Finalny odbiór użytkownika zaakceptowany; autoryzowane commit, push, scalenie PR, usunięcie brancha i tag/release, bez kolejnego review. [Dowody i ograniczenia](docs/validation/m149/README.md).

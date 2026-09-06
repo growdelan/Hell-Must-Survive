@@ -19,7 +19,7 @@ export class HellfireMoatPresentation {
     private ascended = false;
 
     public constructor(scene: Phaser.Scene, private readonly bounds: GateBounds) {
-        this.ground = scene.add.graphics().setDepth(0.8).setVisible(false);
+        this.ground = scene.add.graphics().setDepth(0.53).setVisible(false);
         this.sparks = scene.add.graphics().setDepth(groundAuraDepth).setVisible(false);
         this.flames = Array.from({ length: rowSize * 2 }, () => scene.add
             .image(0, 0, gateRuntimeTextureKeys.hellfireMoat, 0)

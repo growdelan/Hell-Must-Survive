@@ -5660,12 +5660,14 @@ export class RunScene extends Phaser.Scene {
     }
 
     private syncLeviathanGateOcclusion(): void {
-        // Obejmuje również obrót i pulsowanie korony, by zmieniać warstwy poza nakładaniem rastrów.
-        const visualMargin = 160;
         const center = this.leviathan.body!.center;
+        const overlapsGate = Phaser.Geom.Intersects.RectangleToRectangle(
+            this.leviathan.getBounds(), this.gate.getBounds(),
+        );
         const behindGate = center.y < playerGateBounds.y
-            && center.y > gatePosition.y - gateDisplaySize / 2 - visualMargin
-            && Math.abs(center.x - gatePosition.x) < gateDisplaySize / 2 + visualMargin;
+            && overlapsGate;
+        // Prześwit zachowuje czytelność gracza bez przenoszenia go przed budowlę.
+        this.gate.setAlpha(behindGate ? 0.3 : 1);
         const depth = behindGate ? getLeviathanBehindGateDepth(3) : 3;
         if (this.leviathan.depth !== depth) this.leviathan.setDepth(depth);
         this.leviathanTrophy?.update(this.leviathan, behindGate, this.proceduralArt);

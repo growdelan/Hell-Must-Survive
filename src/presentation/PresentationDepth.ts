@@ -1,4 +1,4 @@
-export const groundAuraDepth = 1.85;
+export const groundAuraDepth = 0.55;
 
 export function getLeviathanBehindGateDepth(frontDepth: number): number {
     // Zachowuje kolejność warstw ciała między terenem (0.5) a Wrotami (1).

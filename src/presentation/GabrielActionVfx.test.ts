@@ -55,9 +55,9 @@ describe("rasterowe VFX Sir Gabriela", () => {
     });
 
     it("renderuje aurę i oczyszczenie pod jednostkami, ale ataki nad nimi", () => {
-        expect(getGabrielTelegraphDepth("aura")).toBe(1.85);
-        expect(getGabrielTelegraphDepth("purge")).toBe(1.85);
-        expect(getGabrielEffectDepth("aura")).toBe(1.85);
+        expect(getGabrielTelegraphDepth("aura")).toBe(0.55);
+        expect(getGabrielTelegraphDepth("purge")).toBe(0.55);
+        expect(getGabrielEffectDepth("aura")).toBe(0.55);
         expect(getGabrielEffectDepth("wide-strike")).toBeGreaterThan(3);
     });
 
