@@ -2,13 +2,13 @@
 
 ## Aktualny zakres
 
-- M150 zakończony; fix v0.11.1 przygotowany do publikacji na polecenie użytkownika. Aura Abyss i fosa pod Lewiatanem również za Wrotami, Wrota przygasają przy zasłanianiu, detekcja przecięcia rastrów. Bez zmian kolizji.
+- M150: v0.11.1 opublikowane (PR #17). Korekta v0.11.2 zgodnie z doprecyzowaniem użytkownika usuwa przygaszanie Wrót; zachowuje warstwy aury i fosy oraz detekcję przecięcia rastrów. Wrota mogą zasłaniać gracza jak wcześniej. Bez zmian kolizji.
 - M149 pozostaje zamknięty w v0.11.0; M135–M148 w v0.10.0.
 
 ## Ostatnia istotna walidacja
 
-- 2026-09-06: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; diff-check PASS. Niezależny reviewer powtórzył verify: PASS; decyzja APPROVED.
-- M150: sześć pozycji wokół Wrót × Chromium WebGL/Canvas PASS, aura i fosa pod postacią, przygaszenie i powrót alpha Wrót, brak pageerror. Zrzuty sprawdzone wizualnie. [Dowody i ograniczenia](docs/validation/m150/README.md).
+- 2026-09-06: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; diff-check PASS. Dla v0.11.1 niezależne review APPROVED; mała korekta v0.11.2 bez ponownego niezależnego review.
+- M150: sześć pozycji wokół Wrót × Chromium WebGL/Canvas PASS, aura i fosa pod postacią, stała alpha Wrót = 1 w v0.11.2, brak pageerror. Zrzuty sprawdzone wizualnie. [Dowody i ograniczenia](docs/validation/m150/README.md).
 
 ## Aktywne ryzyka i blokery
 

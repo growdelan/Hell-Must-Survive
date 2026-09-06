@@ -4,7 +4,7 @@ Przeglądarkowy survivors-like w TypeScript, Phaser 3 i Vite. Gracz steruje Lewi
 
 Publiczny build: [hell-must-survive.pages.dev](https://hell-must-survive.pages.dev/).
 
-Wersja `v0.11.1` poprawia widoczność Lewiatana przy Wrotach: aura i fosa pozostają pod postacią, a zasłaniające ją Wrota przygasają. Zachowuje przycisk pełnego ekranu z v0.11.0.
+Wersja `v0.11.2` poprawia widoczność Lewiatana przy Wrotach: aura i fosa pozostają pod postacią, Wrota zachowują pełną nieprzezroczystość. Zachowuje przycisk pełnego ekranu z v0.11.0.
 
 ## Wymagania
 

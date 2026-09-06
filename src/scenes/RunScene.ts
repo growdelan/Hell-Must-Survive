@@ -5666,8 +5666,6 @@ export class RunScene extends Phaser.Scene {
         );
         const behindGate = center.y < playerGateBounds.y
             && overlapsGate;
-        // Prześwit zachowuje czytelność gracza bez przenoszenia go przed budowlę.
-        this.gate.setAlpha(behindGate ? 0.3 : 1);
         const depth = behindGate ? getLeviathanBehindGateDepth(3) : 3;
         if (this.leviathan.depth !== depth) this.leviathan.setDepth(depth);
         this.leviathanTrophy?.update(this.leviathan, behindGate, this.proceduralArt);

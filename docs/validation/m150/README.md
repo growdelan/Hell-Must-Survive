@@ -14,3 +14,7 @@ PLAYWRIGHT_MODULE=/ścieżka/do/playwright node docs/validation/m150/smoke.cjs
 Zrzuty `/tmp/m150-{auto,canvas}-{front,left,behind,right,outside,return}.png`; wizualnie sprawdzone oba renderery za Wrotami. Test ustawia pozycję przy zatrzymanej fizyce, nie jest nową kwalifikacją kolizji ani pełnego runu. Fizyczne Safari/iOS pozostaje poza walidacją.
 
 Niezależny reviewer: APPROVED; pełny diff, kontrola screenów i niezależny verify PASS, diff-check PASS.
+
+## Korekta v0.11.2
+
+2026-09-06: użytkownik doprecyzował, że Wrota mają pozostać nieprzezroczyste. Usunięto wyłącznie ustawianie alpha Wrót. Smoke wymaga teraz alpha = 1 we wszystkich sześciu pozycjach, zachowuje asercje warstw aury i fosy; WebGL/Canvas PASS, brak pageerror. Verify: 722 testy, oba typechecki i build PASS; diff-check PASS. Bez nowego niezależnego review tej małej korekty. Powyższy opis przygaszania dokumentuje wcześniejsze v0.11.1.
