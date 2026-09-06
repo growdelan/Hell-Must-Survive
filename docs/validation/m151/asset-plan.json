@@ -1,0 +1,226 @@
+{
+    "status": "direction-accepted-awaiting-production",
+    "assets": [
+        {
+            "file": "icons.png",
+            "status": "planned-not-produced",
+            "frameWidth": 96,
+            "frameHeight": 96,
+            "frames": 3,
+            "columns": 3,
+            "rows": 1,
+            "atlasWidth": 288,
+            "atlasHeight": 96,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 32,
+            "scale": 0.3333333333333333,
+            "rgbaBytes": 110592
+        },
+        {
+            "file": "chains-ember.png",
+            "status": "planned-not-produced",
+            "frameWidth": 64,
+            "frameHeight": 32,
+            "frames": 6,
+            "columns": 3,
+            "rows": 2,
+            "atlasWidth": 192,
+            "atlasHeight": 64,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 64,
+            "scale": 1.0,
+            "rgbaBytes": 49152
+        },
+        {
+            "file": "chains-ignite.png",
+            "status": "planned-not-produced",
+            "frameWidth": 96,
+            "frameHeight": 96,
+            "frames": 8,
+            "columns": 4,
+            "rows": 2,
+            "atlasWidth": 384,
+            "atlasHeight": 192,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 64,
+            "scale": 0.6666666666666666,
+            "rgbaBytes": 294912
+        },
+        {
+            "file": "chains-trail.png",
+            "status": "planned-not-produced",
+            "frameWidth": 96,
+            "frameHeight": 96,
+            "frames": 12,
+            "columns": 4,
+            "rows": 3,
+            "atlasWidth": 384,
+            "atlasHeight": 288,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 48,
+            "scale": 0.5,
+            "rgbaBytes": 442368
+        },
+        {
+            "file": "feast-charge.png",
+            "status": "planned-not-produced",
+            "frameWidth": 96,
+            "frameHeight": 96,
+            "frames": 8,
+            "columns": 4,
+            "rows": 2,
+            "atlasWidth": 384,
+            "atlasHeight": 192,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 48,
+            "scale": 0.5,
+            "rgbaBytes": 294912
+        },
+        {
+            "file": "feast-nodes.png",
+            "status": "planned-not-produced",
+            "frameWidth": 32,
+            "frameHeight": 32,
+            "frames": 5,
+            "columns": 5,
+            "rows": 1,
+            "atlasWidth": 160,
+            "atlasHeight": 32,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 16,
+            "scale": 0.5,
+            "rgbaBytes": 20480
+        },
+        {
+            "file": "feast-pulse.png",
+            "status": "planned-not-produced",
+            "frameWidth": 384,
+            "frameHeight": 384,
+            "frames": 12,
+            "columns": 4,
+            "rows": 3,
+            "atlasWidth": 1536,
+            "atlasHeight": 1152,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 360,
+            "scale": 0.9375,
+            "rgbaBytes": 7077888
+        },
+        {
+            "file": "feast-ward.png",
+            "status": "planned-not-produced",
+            "frameWidth": 256,
+            "frameHeight": 256,
+            "frames": 8,
+            "columns": 4,
+            "rows": 2,
+            "atlasWidth": 1024,
+            "atlasHeight": 512,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 256,
+            "scale": 1.0,
+            "rgbaBytes": 2097152
+        },
+        {
+            "file": "spores-cocoon.png",
+            "status": "planned-not-produced",
+            "frameWidth": 64,
+            "frameHeight": 64,
+            "frames": 12,
+            "columns": 4,
+            "rows": 3,
+            "atlasWidth": 256,
+            "atlasHeight": 192,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 32,
+            "scale": 0.5,
+            "rgbaBytes": 196608
+        },
+        {
+            "file": "spores-dissolve.png",
+            "status": "planned-not-produced",
+            "frameWidth": 64,
+            "frameHeight": 64,
+            "frames": 6,
+            "columns": 3,
+            "rows": 2,
+            "atlasWidth": 192,
+            "atlasHeight": 128,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 32,
+            "scale": 0.5,
+            "rgbaBytes": 98304
+        },
+        {
+            "file": "spores-larva.png",
+            "status": "planned-not-produced",
+            "frameWidth": 64,
+            "frameHeight": 64,
+            "frames": 8,
+            "columns": 4,
+            "rows": 2,
+            "atlasWidth": 256,
+            "atlasHeight": 128,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 32,
+            "scale": 0.5,
+            "rgbaBytes": 131072
+        },
+        {
+            "file": "spores-burst.png",
+            "status": "planned-not-produced",
+            "frameWidth": 128,
+            "frameHeight": 128,
+            "frames": 8,
+            "columns": 4,
+            "rows": 2,
+            "atlasWidth": 512,
+            "atlasHeight": 256,
+            "pivot": [
+                0.5,
+                0.5
+            ],
+            "displayWidthWorld": 90,
+            "scale": 0.703125,
+            "rgbaBytes": 524288
+        }
+    ],
+    "totalRgbaBytes": 11337728,
+    "totalRgbaMiB": 10.8125,
+    "compressedGraphicsBudgetMiB": 4,
+    "audioBudgetMiB": 0.5,
+    "textureBudgetMiB": 32
+}

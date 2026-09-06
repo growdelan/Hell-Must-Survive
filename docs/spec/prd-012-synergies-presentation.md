@@ -1,6 +1,6 @@
 # PRD 012 — animacje, VFX, audio i odbiór
 
-Status: planned. [Mechaniki i wartości](prd-012-synergies.md). Żaden wymieniony nowy asset nie jest jeszcze wyprodukowany. Docelowo public/assets/synergies/, wpisy w istniejącym manifeście i preloadzie. Nazwy plików poniżej są planowane.
+Status: M151 done — [próbki i plan produkcji](../validation/m151/README.md) zaakceptowane przez użytkownika 2026-09-06 z wyłączeniem błędnego połączenia łańcucha z Lewiatanem; trasa wyłącznie Wrota–ofiara; implementacja efektów planned. [Mechaniki i wartości](prd-012-synergies.md). Żaden wymieniony finalny asset runtime nie jest jeszcze wyprodukowany. Docelowo public/assets/synergies/, wpisy w istniejącym manifeście i preloadzie. Nazwy plików poniżej są planowane.
 
 ## Kierunek i warstwy
 

@@ -4,11 +4,11 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Done wymaga spe�
 
 ## Aktualny plan
 
-PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/synergie-piekielne`. Wyłącznie planowanie zakończone; implementacja nie rozpoczęta. [PRD](prd/012-synergie-piekielne.md), [kontrakt](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md). Wspólne kryteria z kontraktów obowiązują wszystkie etapy. Wartości liczbowe startowe, kwalifikacja M157.
+PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/synergie-piekielne`. Plan zapisany w `65ab3be`; M151 odebrany przez użytkownika, kod synergii niezaimplementowany. [PRD](prd/012-synergie-piekielne.md), [kontrakt](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md). Wspólne kryteria z kontraktów obowiązują wszystkie etapy. Wartości liczbowe startowe, kwalifikacja M157.
 
 ### M151 — Kierunek wizualny i inwentaryzacja synergii
 
-- **Status:** `planned`.
+- **Status:** `done` — [materiały i odbiór](docs/validation/m151/README.md); akceptacja użytkownika 2026-09-06 z wyłączeniem błędnego połączenia łańcucha z Lewiatanem. Bez automatycznego review na jego polecenie.
 - **Cel:** Ustalić reviewowalny wzorzec oprawy przed produkcją.
 - **Zakres:** Trzy storyboardy na aktualnej arenie desktop/mobile, próbki rastrów i dźwięku, zestawienie reuse/nowe, pivots, warstwy, budżety.
 - **Kryteria akceptacji:** Każda synergia ma przygotowanie/rezultat/zanik, reprezentację reduced motion i zapisany odbiór użytkownika; assety mają ustaloną proweniencję i plan produkcji.

@@ -11,7 +11,9 @@
 
 ## Planowany przyrost PRD 012
 
-- Trzy automatyczne synergie istniejących składników: Rozżarzone Łańcuchy (Chains + Moat), Uczta Bastionu (Devouring Maw + Soul Furnace), Zarodniki Zagłady (Brood Within + Infernal Brood). Status: planned, M151–M158; brak implementacji.
+- M151: [plan produkcji i materiały do odbioru](docs/validation/m151/README.md), 12 arkuszy / 10,8125 MiB RGBA; kierunek zaakceptowany 2026-09-06; łańcuch wyłącznie Wrota–ofiara, błędne połączenie z Lewiatanem na planszy wyłączone z akceptacji.
+
+- Trzy automatyczne synergie istniejących składników: Rozżarzone Łańcuchy (Chains + Moat), Uczta Bastionu (Devouring Maw + Soul Furnace), Zarodniki Zagłady (Brood Within + Infernal Brood). M151: kierunek odebrany; M152–M158 planned; brak implementacji kodu.
 - Cel: różnorodne decyzje buildu i widowiskowe interakcje Wrót, Lewiatana i terenu. Bez nowych kart, ekonomii meta i trwałego katalogu odkryć. Receptury/podgląd w UI, finalne rastry/SFX i pełna kwalifikacja należą do zakresu.
 - [Kontrakt mechanik, integracji i walidacji](docs/spec/prd-012-synergies.md), [animacje i audio](docs/spec/prd-012-synergies-presentation.md), [PRD](prd/012-synergie-piekielne.md). Liczby są startową propozycją, nie wynikiem playtestu. Opis wdrożonej gry poniżej pozostaje aktualny do implementacji.
 
