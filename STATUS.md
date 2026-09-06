@@ -2,15 +2,13 @@
 
 ## Aktualny zakres
 
-- Zamknięty zakres wydania `v0.11.0`: M149 — jedna globalna ikona fullscreen obok głośnika w menu, runie, pauzie i panelach. Standardowy Fullscreen API i fallback WebKit, obsługa odmowy/niedostępności oraz skalowania po obrocie telefonu.
-- P2 (fokus) i P3 (kolizja z tytułem) naprawione. Końcowa samoocena autora APPROVED; użytkownik zaakceptował finalny wygląd i zachowanie oraz autoryzował commit, push, PR/scalenie, usunięcie brancha i tag/release. Bez kolejnego review.
-- M135–M148 pozostają zamknięte w `v0.10.0`.
+- M150 zakończony; fix v0.11.1 przygotowany do publikacji na polecenie użytkownika. Aura Abyss i fosa pod Lewiatanem również za Wrotami, Wrota przygasają przy zasłanianiu, detekcja przecięcia rastrów. Bez zmian kolizji.
+- M149 pozostaje zamknięty w v0.11.0; M135–M148 w v0.10.0.
 
 ## Ostatnia istotna walidacja
 
-- 2026-09-05: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; diff-check PASS.
-- M149 Chromium WebGL/Canvas × desktop/profil Androida: cztery warianty smoke PASS, brak pageerror. Wejście/wyjście, kolejne przełączenia Enterem, fokus po odmowie, brak API, zachowanie pauzy, skalowanie portrait/landscape i jedna globalna instancja po zmianie sceny.
-- Położenie przy audio, rozmiar 44 px i odstęp 8 px sprawdzone w smoke; screenshoty menu i pauzy sprawdzone wizualnie. [Harness i ograniczenia](docs/validation/m149/README.md).
+- 2026-09-06: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; diff-check PASS. Niezależny reviewer powtórzył verify: PASS; decyzja APPROVED.
+- M150: sześć pozycji wokół Wrót × Chromium WebGL/Canvas PASS, aura i fosa pod postacią, przygaszenie i powrót alpha Wrót, brak pageerror. Zrzuty sprawdzone wizualnie. [Dowody i ograniczenia](docs/validation/m150/README.md).
 
 ## Aktywne ryzyka i blokery
 
@@ -21,8 +19,8 @@
 
 ## Następny krok
 
-Odbiór sprzętowy przed demem i sparowane playtesty balansu. M149 zaakceptowany i zamknięty; brak kolejnego zaplanowanego milestone'u.
+Odbiór sprzętowy przed demem i sparowane playtesty balansu. M150 zaakceptowany przez niezależne review i zamknięty; brak kolejnego zaplanowanego milestone'u.
 
 ## Handoff
 
-- [ROADMAP.md](ROADMAP.md), [walidacja M149](docs/validation/m149/README.md), [spec.md](spec.md).
+- [ROADMAP.md](ROADMAP.md), [walidacja M150](docs/validation/m150/README.md), [spec.md](spec.md).

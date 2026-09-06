@@ -2,6 +2,10 @@
 
 Status: `done`, 2026-09-03 — implementacja, walidacja i review zakończone; użytkownik potwierdził wysokość przejścia oraz zamknięcie. Źródło: bezpośrednia prośba użytkownika i screen `codex-clipboard-8acce530-32fa-4ffc-9adf-dd49b4be3c0f.png` z żółtym prostokątem przy dolnej podstawie Wrót. Nie ma osobnego PRD. Implementacja `3137eab` jest wypchnięta na `codex/drobne-poprawki`, ale nie jest wydaniem i nie należy do opublikowanego `v0.8.3`.
 
+## Aktualizacja M150 — v0.11.1
+
+Kontrakt widoczności zastępuje pełne zasłonięcie opisane w pierwotnym odbiorze: przy przecięciu obwiedni rastrów i położeniu gracza za Wrotami ich alpha wynosi 0.3, po wyjściu 1. Efekty podłoża mają depth 0.55, grunt fosy 0.53, poniżej postaci również za Wrotami. Szeroki obszar z marginesem 160 nie jest już używany. Kolizje pozostają bez zmian. [Walidacja M150](../validation/m150/README.md).
+
 ## Efekt dla gracza
 
 Lewiatan może przejść poziomo za górną częścią Wrót w obie strony. Żółty prostokąt interpretujemy jako nieprzechodnią podstawę dla gracza, a jego górną krawędź jako początek wolnego przejścia ponad podstawą, nie linię środka postaci. Na fragmentach wspólnych z ilustracją Wrota zasłaniają ciało Lewiatana. Przed dolną podstawą Lewiatan ponownie jest rysowany nad Wrotami.

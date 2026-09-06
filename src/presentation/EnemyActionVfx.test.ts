@@ -27,11 +27,11 @@ describe("skalowanie VFX przeciwników", () => {
     });
 
     it("renderuje aury Kapłana i Egzorcysty pod jednostkami", () => {
-        expect(getEnemyTelegraphDepth("priest")).toBe(1.85);
-        expect(getEnemyTelegraphDepth("exorcist")).toBe(1.85);
-        expect(getEnemyImpactDepth("support")).toBe(1.85);
-        expect(getEnemyImpactDepth("consecration")).toBe(1.85);
-        expect(getEnemyImpactDepth("exorcism")).toBe(1.85);
+        expect(getEnemyTelegraphDepth("priest")).toBe(0.55);
+        expect(getEnemyTelegraphDepth("exorcist")).toBe(0.55);
+        expect(getEnemyImpactDepth("support")).toBe(0.55);
+        expect(getEnemyImpactDepth("consecration")).toBe(0.55);
+        expect(getEnemyImpactDepth("exorcism")).toBe(0.55);
         expect(getEnemyImpactDepth("melee")).toBeGreaterThan(3);
     });
 
@@ -68,7 +68,7 @@ describe("skalowanie VFX przeciwników", () => {
         const firstImpact = images[6]!;
 
         vfx.playImpact("priest", { x: 10, y: 20 }, 120, "support");
-        expect(firstImpact.setDepth).toHaveBeenLastCalledWith(1.85);
+        expect(firstImpact.setDepth).toHaveBeenLastCalledWith(0.55);
         tweenConfigs.at(-1)!.onComplete();
 
         vfx.playDeath("priest", { x: 10, y: 20 }, 80);

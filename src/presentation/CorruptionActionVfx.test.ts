@@ -85,7 +85,7 @@ describe("rasterowe VFX specjalizacji Corruption", () => {
         vfx.beginFrame();
         expect(images.slice(transientLimit).some(({ visible }) => visible)).toBe(false);
         vfx.renderUnder("crimson-regeneration", { x: 2, y: 3 }, 135);
-        expect(images[transientLimit]!.setDepth).toHaveBeenLastCalledWith(1.85);
+        expect(images[transientLimit]!.setDepth).toHaveBeenLastCalledWith(0.55);
         vfx.play("crimson-death-heal", { x: 4, y: 6 }, 88);
         expect(images[0]!.setDepth).toHaveBeenLastCalledWith(3.72);
         vfx.setPaused(true);
