@@ -2,10 +2,12 @@
 
 ## Aktualny zakres
 
-- M150: v0.11.1 opublikowane (PR #17). Korekta v0.11.2 zgodnie z doprecyzowaniem użytkownika usuwa przygaszanie Wrót; zachowuje warstwy aury i fosy oraz detekcję przecięcia rastrów. Wrota mogą zasłaniać gracza jak wcześniej. Bez zmian kolizji.
-- M149 pozostaje zamknięty w v0.11.0; M135–M148 w v0.10.0.
+- PRD 012 zaplanowany na branchu `codex/synergie-piekielne`, baza `d1d5aba` (gra v0.11.2). Trzy synergie: Rozżarzone Łańcuchy, Uczta Bastionu, Zarodniki Zagłady; M151–M158 planned. Bez implementacji kodu/assetów, bez commita/pusha.
+- M135–M150 zakończone; szczegóły przeniesione do indeksowanego archiwum roadmapy podczas planowania.
 
 ## Ostatnia istotna walidacja
+
+- 2026-09-06, plan PRD 012 i kompakcja: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; linki zmienionych dokumentów, limity kontekstu i diff-check PASS. Kod gry bez zmian; znane ostrzeżenie dużego chunka Vite. Walidacja nie potwierdza przyszłych synergii.
 
 - 2026-09-06: `./scripts/verify.sh` PASS — 99 plików / 722 testy, oba typechecki i build; diff-check PASS. Dla v0.11.1 niezależne review APPROVED; mała korekta v0.11.2 bez ponownego niezależnego review.
 - M150: sześć pozycji wokół Wrót × Chromium WebGL/Canvas PASS, aura i fosa pod postacią, stała alpha Wrót = 1 w v0.11.2, brak pageerror. Zrzuty sprawdzone wizualnie. [Dowody i ograniczenia](docs/validation/m150/README.md).
@@ -19,8 +21,8 @@
 
 ## Następny krok
 
-Odbiór sprzętowy przed demem i sparowane playtesty balansu. M150 zaakceptowany przez niezależne review i zamknięty; brak kolejnego zaplanowanego milestone'u.
+Po zleceniu implementacji rozpocząć M151: storyboardy i próbki oprawy trzech synergii z odbiorem użytkownika. Wartości mechanik są startowe do kwalifikacji M157. Odbiór sprzętowy i sparowane playtesty pozostają wymagane przed demem.
 
 ## Handoff
 
-- [ROADMAP.md](ROADMAP.md), [walidacja M150](docs/validation/m150/README.md), [spec.md](spec.md).
+- [PRD 012](prd/012-synergie-piekielne.md), [ROADMAP.md](ROADMAP.md), [mechaniki](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md), [spec.md](spec.md).

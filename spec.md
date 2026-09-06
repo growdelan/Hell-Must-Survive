@@ -9,6 +9,12 @@
 
 - M134 (decyzja użytkownika 2026-09-05): profilowe aury zastępują noszone na głowie Korony Zdobywcy (Kość/Ametyst/Żar). Zachowane identyfikatory i progi odblokowań; bez wpływu na mechanikę. Kontrakt: [mistrzostwo i kosmetyka](docs/spec/prd-010-meta-progression.md#mistrzostwo-i-kosmetyka).
 
+## Planowany przyrost PRD 012
+
+- Trzy automatyczne synergie istniejących składników: Rozżarzone Łańcuchy (Chains + Moat), Uczta Bastionu (Devouring Maw + Soul Furnace), Zarodniki Zagłady (Brood Within + Infernal Brood). Status: planned, M151–M158; brak implementacji.
+- Cel: różnorodne decyzje buildu i widowiskowe interakcje Wrót, Lewiatana i terenu. Bez nowych kart, ekonomii meta i trwałego katalogu odkryć. Receptury/podgląd w UI, finalne rastry/SFX i pełna kwalifikacja należą do zakresu.
+- [Kontrakt mechanik, integracji i walidacji](docs/spec/prd-012-synergies.md), [animacje i audio](docs/spec/prd-012-synergies-presentation.md), [PRD](prd/012-synergie-piekielne.md). Liczby są startową propozycją, nie wynikiem playtestu. Opis wdrożonej gry poniżej pozostaje aktualny do implementacji.
+
 ## Zakres funkcjonalny
 
 ### Pętla runu
@@ -167,6 +173,8 @@
 
 ## Decyzje techniczne
 
+- PRD 012 (planned): mały typowany evaluator i runtime synergii przy istniejącej domenie progresji, bez nowych zależności. Zdarzenia wyników akcji sterują logiką i prezentacją; osobne ograniczone pule logiczne/VFX, provenance bez rekurencji, brak dodatkowych losowań i zmian profilu meta. Szczegóły w kontrakcie PRD 012.
+
 - M150 / v0.11.1: efekty podłoża mają warstwę 0.55 (grunt fosy 0.53), pod ciałem Lewiatana także za Wrotami. Zasłanianie wymaga przecięcia aktualnych obwiedni rastrów i położenia powyżej podstawy Wrót. Korekta v0.11.2: Wrota zachowują pełną nieprzezroczystość i mogą zasłaniać gracza; kolizje i mechanika pozostają bez zmian.
 
 - M149: pełny ekran przez natywny Fullscreen API (fallback WebKit), bez zależności. Celem jest `document.documentElement`, aby objąć canvas, panele DOM i globalne audio. Jeden globalny przycisk przy głośniku, dostępny w menu, runie, pauzie i panelach, uruchamianie wyłącznie po geście użytkownika; stan z wydarzeń przeglądarki, obsługa odmowy i niedostępności. Bez automatycznego wznowienia runu, blokady orientacji i PWA. Phaser FIT zachowuje proporcje 16:9; po zmianie fullscreen odświeżamy skalę. Kontener gry przycina przepełnienie, aby stary rozmiar canvasa nie rozszerzał mobilnego viewportu podczas obrotu. Przełączenie i odmowa zachowują fokus przycisku; przycisk ma wyłącznie ikonę 44×44 px z zachowaną nazwą dostępną, obok głośnika (8 px odstępu po jego lewej stronie), we wszystkich scenach i rozmiarach widoku. Globalny kontroler jest usuwany przy zamknięciu aplikacji, a nie przy zmianie sceny. Esc pozostaje systemowym wyjściem z fullscreen; nie przechwytujemy go dodatkowym handlerem. Fizyczne urządzenia iOS wymagają odbioru sprzętowego.
@@ -257,6 +265,6 @@ Dokumenty szczegółowe są częścią aktualnej specyfikacji, a nie archiwum. L
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-05.
-- Bieżący plan: PRD 011 (`implemented`) — oprawa UI, M135–M146 na `codex/poprawki-graficzne-ui`. PRD 010 i przyrosty M122–M134 są wdrożone.
-- Wydanie bazowe: `v0.9.0`, merge PR #14 (`925cbb5`). Numer wydania PRD 011 i korekt M147–M148: `v0.10.0`, finalny zakres zaakceptowany przez użytkownika.
+- Ostatnia aktualizacja: 2026-09-06.
+- Bieżący plan: PRD 012 (`planned`), M151–M158, branch `codex/synergie-piekielne`; dokumentacja gotowa, kod bez implementacji synergii.
+- Aktualna baza gry: v0.11.2; PRD 010/011 i M122–M150 wdrożone. Poprzednie wydania pozostają w indeksie ROADMAP.md.
