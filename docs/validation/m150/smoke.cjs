@@ -40,7 +40,7 @@ const assert = require('node:assert/strict');
                             ...scene.hellfireMoatVisual.flames.map(flame => flame.depth),
                             ...scene.corruptionActionVfx.persistentEffects.filter(effect => effect.visible).map(effect => effect.depth)] };
                 }, { x, y });
-                assert.equal(state.alpha, behind ? 0.3 : 1, name);
+                assert.equal(state.alpha, 1, `${name}: gate must remain opaque`);
                 assert.equal(state.depth, behind ? 0.72 : 3, name);
                 assert.ok(state.auraDepth < state.depth, `${name}: aura covers player`);
                 assert.ok(state.groundDepths.every(depth => depth < state.depth), `${name}: ground effect covers player`);

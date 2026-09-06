@@ -7,7 +7,7 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Milestone implem
 ### M150 — Widoczność Lewiatana przy Wrotach
 
 - **Status:** `done` — fix v0.11.1; verify i smoke PASS, niezależne review APPROVED.
-- Aura Abyss i fosa pod postacią również za Wrotami; detekcja nakładania rastrów zamiast szerokiego prostokąta; Wrota przygasają do alpha 0.3 przy zasłanianiu gracza.
+- Aura Abyss i fosa pod postacią również za Wrotami; detekcja nakładania rastrów zamiast szerokiego prostokąta; Korekta v0.11.2 na życzenie użytkownika: Wrota pozostają nieprzezroczyste i zasłaniają gracza jak wcześniej.
 - Regresja: sześć pozycji wokół Wrót, powrót przed Wrota, aura i fosa, Chromium WebGL/Canvas. [Walidacja](docs/validation/m150/README.md).
 
 ### M149 — Pełny ekran na komputerze i telefonie

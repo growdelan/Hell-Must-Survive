@@ -4,7 +4,7 @@ Status: `done`, 2026-09-03 — implementacja, walidacja i review zakończone; u�
 
 ## Aktualizacja M150 — v0.11.1
 
-Kontrakt widoczności zastępuje pełne zasłonięcie opisane w pierwotnym odbiorze: przy przecięciu obwiedni rastrów i położeniu gracza za Wrotami ich alpha wynosi 0.3, po wyjściu 1. Efekty podłoża mają depth 0.55, grunt fosy 0.53, poniżej postaci również za Wrotami. Szeroki obszar z marginesem 160 nie jest już używany. Kolizje pozostają bez zmian. [Walidacja M150](../validation/m150/README.md).
+Korekta v0.11.2 na życzenie użytkownika przywraca pełne zasłanianie przez nieprzezroczyste Wrota; usunięto przygaszanie z v0.11.1. Detekcja nadal używa przecięcia obwiedni rastrów i położenia gracza za Wrotami. Efekty podłoża mają depth 0.55, grunt fosy 0.53, poniżej postaci również za Wrotami. Szeroki obszar z marginesem 160 nie jest już używany. Kolizje pozostają bez zmian. [Walidacja M150](../validation/m150/README.md).
 
 ## Efekt dla gracza
 
