@@ -1,0 +1,307 @@
+[
+  {
+    "renderer": "webgl",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 2,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 280.5533333333333,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 76.80000000000041,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 297.21999999999997
+        },
+        "bastion-feast": {
+          "activatedAtMs": 280.5533333333333,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0,
+          "firstTriggerAtMs": 6971.22
+        },
+        "doom-spores": {
+          "activatedAtMs": 280.5533333333333,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3,
+          "firstTriggerAtMs": 33199.22
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "webgl",
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 2,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 265.5933333333332,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 74.40000000000043,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 282.2599999999999
+        },
+        "bastion-feast": {
+          "activatedAtMs": 265.5933333333332,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0,
+          "firstTriggerAtMs": 6876.26
+        },
+        "doom-spores": {
+          "activatedAtMs": 265.5933333333332,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3,
+          "firstTriggerAtMs": 33104.26
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 1,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 330.75666666666683,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 86.40000000000055,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 347.4233333333335
+        },
+        "bastion-feast": {
+          "activatedAtMs": 330.75666666666683,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0,
+          "firstTriggerAtMs": 8061.423333333334
+        },
+        "doom-spores": {
+          "activatedAtMs": 330.75666666666683,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3,
+          "firstTriggerAtMs": 34289.42333333333
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "reducedMotion": false,
+    "muted": false,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 1,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 349.3,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 86.40000000000055,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 365.91
+        },
+        "bastion-feast": {
+          "activatedAtMs": 349.3,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0,
+          "firstTriggerAtMs": 8079.91
+        },
+        "doom-spores": {
+          "activatedAtMs": 349.3,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3,
+          "firstTriggerAtMs": 34307.91
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "viewport": {
+      "width": 844,
+      "height": 390
+    },
+    "reducedMotion": true,
+    "muted": true,
+    "initial": {
+      "active": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ],
+      "renderer": 1,
+      "gateAlpha": 1
+    },
+    "state": {
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 347.49666666666684,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 86.40000000000055,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 364.15666666666687
+        },
+        "bastion-feast": {
+          "activatedAtMs": 347.49666666666684,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 120,
+          "wardAdded": 39,
+          "hatched": 0,
+          "firstTriggerAtMs": 8078.156666666667
+        },
+        "doom-spores": {
+          "activatedAtMs": 347.49666666666684,
+          "triggers": 3,
+          "rejected": 0,
+          "damage": 72,
+          "wardAdded": 0,
+          "hatched": 3,
+          "firstTriggerAtMs": 34306.15666666666
+        }
+      },
+      "gateAlpha": 1,
+      "trailCount": 0,
+      "spores": 0,
+      "images": 0,
+      "missing": false
+    },
+    "reset": {
+      "burns": 0,
+      "spores": 0,
+      "charges": 0,
+      "active": 0
+    },
+    "errors": []
+  }
+]

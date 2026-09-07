@@ -1,0 +1,377 @@
+{
+  "config": {
+    "preset": "all",
+    "seed": 15701,
+    "mode": "on"
+  },
+  "initial": {
+    "runId": 1,
+    "phase": "playing",
+    "activeTimeMs": 0,
+    "crusadePhaseId": "first-crusade",
+    "crusadePhaseName": "The First Crusade",
+    "leviathanHp": 420,
+    "leviathanMaxHp": 420,
+    "gateHp": 650,
+    "gateMaxHp": 650,
+    "enemiesDefeated": 0,
+    "souls": 0,
+    "soulsForNextLevel": 65,
+    "level": 1,
+    "pendingLevelUps": 0,
+    "upgradeRanks": {
+      "devouring-maw": 3,
+      "feast-of-flesh": 3,
+      "bottomless-stomach": 3,
+      "ruptured-belly": 3,
+      "second-mouth": 3,
+      "brood-within": 3,
+      "parasitic-birth": 3,
+      "infernal-spines": 3,
+      "living-carcass": 3,
+      "broodmother": 3
+    },
+    "pathPoints": {
+      "gluttony": 15,
+      "abyss": 0,
+      "hellspawn": 15
+    },
+    "gluttonyAwakened": true,
+    "abyssAwakened": false,
+    "hellspawnAwakened": true,
+    "firstAwakenedPath": "gluttony",
+    "devouredEnemies": 0,
+    "bottomlessDevoursTowardNext": 0,
+    "bottomlessBonusMaxHp": 0,
+    "bottomlessBonusCap": 300,
+    "corruption": {
+      "currentCoverage": 1,
+      "maximumCoverage": 1,
+      "stage": "hell-claims-all",
+      "thresholds": [
+        {
+          "coverage": 0.05,
+          "reached": true
+        },
+        {
+          "coverage": 0.2,
+          "reached": true
+        },
+        {
+          "coverage": 0.4,
+          "reached": true
+        },
+        {
+          "coverage": 0.7,
+          "reached": true
+        }
+      ],
+      "bonusState": "active",
+      "pendingChoice": false,
+      "specialization": "infernal-brood"
+    },
+    "gateFortifications": {
+      "upgrades": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1,
+        "infernal_artillery": 1
+      },
+      "draftsCompleted": 4,
+      "ascended": true,
+      "ascendedAtMs": 0,
+      "soulWardHp": 0,
+      "soulWardMaxHp": 65,
+      "soulFurnaceHealing": 0,
+      "soulWardAbsorbed": 0
+    }
+  },
+  "final": {
+    "bastionStatus": {
+      "charges": 1,
+      "preparing": false,
+      "cooldownMs": 0
+    },
+    "runId": 1,
+    "phase": "won",
+    "activeTimeMs": 875016.6666660942,
+    "crusadePhaseId": "last-crusade",
+    "crusadePhaseName": "The Last Crusade",
+    "leviathanHp": 320.2428318584074,
+    "leviathanMaxHp": 484,
+    "gateHp": 574.6000000000076,
+    "gateMaxHp": 650,
+    "enemiesDefeated": 2191,
+    "souls": 468,
+    "soulsForNextLevel": 569,
+    "level": 19,
+    "pendingLevelUps": 0,
+    "upgradeRanks": {
+      "devouring-maw": 3,
+      "feast-of-flesh": 3,
+      "bottomless-stomach": 3,
+      "ruptured-belly": 3,
+      "second-mouth": 3,
+      "brood-within": 3,
+      "parasitic-birth": 3,
+      "infernal-spines": 3,
+      "living-carcass": 3,
+      "broodmother": 3
+    },
+    "pathPoints": {
+      "gluttony": 15,
+      "abyss": 0,
+      "hellspawn": 15
+    },
+    "gluttonyAwakened": true,
+    "abyssAwakened": false,
+    "hellspawnAwakened": true,
+    "firstAwakenedPath": "gluttony",
+    "devouredEnemies": 14,
+    "bottomlessDevoursTowardNext": 2,
+    "bottomlessBonusMaxHp": 64,
+    "bottomlessBonusCap": 300,
+    "corruption": {
+      "currentCoverage": 0.9591666666666666,
+      "maximumCoverage": 1,
+      "stage": "hell-claims-all",
+      "thresholds": [
+        {
+          "coverage": 0.05,
+          "reached": true
+        },
+        {
+          "coverage": 0.2,
+          "reached": true
+        },
+        {
+          "coverage": 0.4,
+          "reached": true
+        },
+        {
+          "coverage": 0.7,
+          "reached": true
+        }
+      ],
+      "bonusState": "active",
+      "pendingChoice": false,
+      "specialization": "infernal-brood"
+    },
+    "gateFortifications": {
+      "upgrades": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1,
+        "infernal_artillery": 1
+      },
+      "draftsCompleted": 4,
+      "ascended": true,
+      "ascendedAtMs": 0,
+      "soulWardHp": 0,
+      "soulWardMaxHp": 65,
+      "soulFurnaceHealing": 299,
+      "soulWardAbsorbed": 9
+    }
+  },
+  "outcome": {
+    "runId": 1,
+    "outcome": "won",
+    "reason": "gabriel-defeated",
+    "seed": 15701,
+    "activeTimeMs": 875016.6666660942,
+    "leviathanHp": 320.2428318584074,
+    "gateHp": 574.6000000000076,
+    "enemiesDefeated": 2191,
+    "build": {
+      "level": 19,
+      "pathPoints": {
+        "gluttony": 15,
+        "abyss": 0,
+        "hellspawn": 15
+      },
+      "upgrades": [
+        {
+          "id": "devouring-maw",
+          "name": "Devouring Maw",
+          "rank": 3
+        },
+        {
+          "id": "feast-of-flesh",
+          "name": "Feast of Flesh",
+          "rank": 3
+        },
+        {
+          "id": "bottomless-stomach",
+          "name": "Bottomless Stomach",
+          "rank": 3
+        },
+        {
+          "id": "ruptured-belly",
+          "name": "Ruptured Belly",
+          "rank": 3
+        },
+        {
+          "id": "second-mouth",
+          "name": "Second Mouth",
+          "rank": 3
+        },
+        {
+          "id": "brood-within",
+          "name": "Brood Within",
+          "rank": 3
+        },
+        {
+          "id": "parasitic-birth",
+          "name": "Parasitic Birth",
+          "rank": 3
+        },
+        {
+          "id": "infernal-spines",
+          "name": "Infernal Spines",
+          "rank": 3
+        },
+        {
+          "id": "living-carcass",
+          "name": "Living Carcass",
+          "rank": 3
+        },
+        {
+          "id": "broodmother",
+          "name": "Broodmother",
+          "rank": 3
+        }
+      ]
+    },
+    "stats": {
+      "enemiesDefeated": 2191,
+      "devouredEnemies": 14
+    },
+    "hp": {
+      "leviathan": {
+        "current": 320.2428318584074,
+        "max": 484
+      },
+      "gate": {
+        "current": 574.6000000000076,
+        "max": 650
+      }
+    },
+    "corruption": {
+      "finalCoverage": 0.9591666666666666,
+      "maximumCoverage": 1,
+      "highestStage": "hell-claims-all",
+      "specialization": "infernal-brood"
+    },
+    "synergies": [
+      {
+        "id": "scorched-chains",
+        "activatedAtMs": 0,
+        "triggers": 20,
+        "rejected": 0,
+        "damage": 105.64000000000395,
+        "wardAdded": 0,
+        "hatched": 0,
+        "firstTriggerAtMs": 487400.0000002012
+      },
+      {
+        "id": "bastion-feast",
+        "activatedAtMs": 0,
+        "triggers": 2,
+        "rejected": 0,
+        "damage": 7.640000000003644,
+        "wardAdded": 26,
+        "hatched": 0,
+        "firstTriggerAtMs": 533266.6666668899
+      },
+      {
+        "id": "doom-spores",
+        "activatedAtMs": 0,
+        "triggers": 525,
+        "rejected": 284,
+        "damage": 2999.434300000018,
+        "wardAdded": 0,
+        "hatched": 516,
+        "firstTriggerAtMs": 14416.6666666665
+      }
+    ]
+  },
+  "steps": 52657,
+  "wallMs": 23758.800000000745,
+  "metadata": {
+    "schemaVersion": 1,
+    "runKey": "all-15701-on",
+    "runId": 1,
+    "seed": 15701,
+    "seedSource": "replay",
+    "profile": "desktop",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceClass": "desktop",
+    "appVersion": "0.11.2",
+    "sourceRevision": "2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2",
+    "sourceDirty": true,
+    "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c",
+    "balanceRevision": "prd-012-m156-v1",
+    "startedAt": "2026-09-07T17:43:07.257Z",
+    "status": "won",
+    "checkpointSequence": 730652,
+    "checkpointActiveTimeMs": 871733.3333327685,
+    "endReason": "gabriel-defeated"
+  },
+  "diagnostics": {
+    "supported": true,
+    "asOfActiveTimeMs": 875016.6666660942,
+    "enabled": true,
+    "counters": {
+      "scorched-chains": {
+        "activatedAtMs": 0,
+        "triggers": 20,
+        "rejected": 0,
+        "damage": 105.64000000000395,
+        "wardAdded": 0,
+        "hatched": 0,
+        "firstTriggerAtMs": 487400.0000002012
+      },
+      "bastion-feast": {
+        "activatedAtMs": 0,
+        "triggers": 2,
+        "rejected": 0,
+        "damage": 7.640000000003644,
+        "wardAdded": 26,
+        "hatched": 0,
+        "firstTriggerAtMs": 533266.6666668899
+      },
+      "doom-spores": {
+        "activatedAtMs": 0,
+        "triggers": 525,
+        "rejected": 284,
+        "damage": 2999.434300000018,
+        "wardAdded": 0,
+        "hatched": 516,
+        "firstTriggerAtMs": 14416.6666666665
+      }
+    },
+    "peaks": {
+      "burns": 1,
+      "trails": 4,
+      "spores": 5
+    },
+    "damageBySource": {
+      "corruption-environment": 158978.84328783347,
+      "gate_artillery": 4154.994300000042,
+      "gate_moat": 7444.640775000173,
+      "gate_chains": 452.97440000000597,
+      "leviathan-autonomous": 105496.06549891835,
+      "doom-spores": 2999.434300000018,
+      "leviathan-direct": 8554.967438500136,
+      "scorched-chains": 105.64000000000395,
+      "bastion-feast": 7.640000000003644
+    },
+    "totalDamage": 288195.2000002523,
+    "unknownSources": 0,
+    "errors": []
+  },
+  "errors": []
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BastionFeastRuntime, DoomSporesRuntime, ScorchedChainsRuntime, SynergyState, pullCrossesMoat, type SynergyCounter } from "./Synergies";
+import { BastionFeastRuntime, DoomSporesRuntime, ScorchedChainsRuntime, SynergyState, previewSynergies, pullCrossesMoat, type SynergyCounter } from "./Synergies";
 import { SoulFurnaceRuntime } from "../combat/SoulFurnace";
 import { BroodDefeatResolver, BroodSystem } from "./Hellspawn";
 
@@ -20,6 +20,16 @@ describe("synergie", () => {
             state.synchronize({ upgradeRanks: {}, gateRanks: {} });
             expect(state.notifications).toEqual(["scorched-chains"]);
         }
+    });
+    it("podgląd obu kolejności nie obiecuje aktywnej synergii ani nie zmienia buildu", () => {
+        const gateBuild = { upgradeRanks: {}, gateRanks: { soul_furnace: 1 } };
+        expect(previewSynergies(gateBuild, { kind: "upgrade", id: "devouring-maw", rank: 1 })).toEqual(["bastion-feast"]);
+        const mawBuild = { upgradeRanks: { "devouring-maw": 1 }, gateRanks: {} };
+        expect(previewSynergies(mawBuild, { kind: "gate", id: "soul_furnace", rank: 1 })).toEqual(["bastion-feast"]);
+        expect(previewSynergies({ ...mawBuild, gateRanks: { soul_furnace: 1 } }, { kind: "gate", id: "soul_furnace", rank: 2 })).toEqual([]);
+        expect(gateBuild.upgradeRanks).toEqual({});
+        expect(previewSynergies({ upgradeRanks: { "brood-within": 1 }, gateRanks: {} }, { kind: "specialization", id: "infernal-brood" })).toEqual(["doom-spores"]);
+        expect(previewSynergies({ upgradeRanks: {}, gateRanks: {}, specialization: "infernal-brood" }, { kind: "upgrade", id: "brood-within", rank: 1 })).toEqual(["doom-spores"]);
     });
     it("sprawdza przebytą trasę, nie wizualny łańcuch ani nieruchomego bossa", () => {
         expect(pullCrossesMoat({ x: 150, y: 0 }, { x: 90, y: 0 }, gate, 45)).toBe(true);

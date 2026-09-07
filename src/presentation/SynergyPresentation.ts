@@ -66,7 +66,7 @@ export class SynergyPresentation {
         for (const point of result.dissolved) this.play(this.bursts, "spores-dissolve", point, now, this.reducedMotion ? 100 : 250, 6, 40);
         for (const point of result.bursts) this.play(this.bursts, "spores-burst", point, now, 320, 8, 100);
     }
-    public update(now: number, state: SynergyState, chains: ScorchedChainsRuntime, feast: BastionFeastRuntime, doom: DoomSporesRuntime, targets: readonly SynergyTarget[]): void {
+    public update(now: number, state: SynergyState, chains: ScorchedChainsRuntime, feast: BastionFeastRuntime, doom: DoomSporesRuntime, targets: readonly SynergyTarget[], allowNotification = true): void {
         this.burns.forEach((image) => image.setVisible(false));
         let index = 0;
         for (const [id] of chains.burns) {
@@ -103,7 +103,7 @@ export class SynergyPresentation {
         else if (pulseAge < 300) this.pulse.setFrame(8 + Math.min(3, Math.floor(pulseAge / 75))).setAlpha(0.35 * (1 - pulseAge / 300));
         for (const transient of [...this.bursts, ...this.streams, this.ward]) this.advanceTransient(transient, now);
         if (now >= this.notificationUntil) {
-            const id = state.notifications.shift();
+            const id = allowNotification ? state.notifications.shift() : undefined;
             this.notification.setVisible(id !== undefined);
             this.icon.setVisible(id !== undefined);
             if (id !== undefined) {

@@ -10,6 +10,8 @@ export const gameEvents = {
     runStartConfirmed: "run-start-confirmed",
     inputSourceChanged: "input-source-changed",
     pauseChanged: "pause-changed",
+    collectionToggle: "collection-toggle",
+    collectionClose: "collection-close",
     touchVectorChanged: "touch-vector-changed",
     runSnapshotChanged: "run-snapshot-changed",
     gateWarning: "gate-warning",

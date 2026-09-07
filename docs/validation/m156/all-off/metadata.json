@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "runKey": "m156-all-off",
+  "runId": 1,
+  "seed": 156,
+  "seedSource": "replay",
+  "profile": "desktop",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "deviceClass": "desktop",
+  "appVersion": "0.11.2",
+  "sourceRevision": "2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2",
+  "sourceDirty": true,
+  "sourceFingerprint": "28425d5b2fcb26ac57dd131491dbcde008460aa5f64d3a6882c268fec72400ec",
+  "balanceRevision": "prd-012-m156-v1",
+  "startedAt": "2026-09-07T00:00:00Z",
+  "status": "incomplete",
+  "checkpointSequence": 33,
+  "checkpointActiveTimeMs": 8000
+}

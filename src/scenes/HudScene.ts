@@ -1,3 +1,5 @@
+import { RunCollectionPanel } from "../presentation/RunCollectionPanel";
+import { getSynergyPreview } from "../presentation/SynergyUi";
 import Phaser from "phaser";
 import { createInfernalFrame, infernalUi } from "../presentation/InfernalUi";
 
@@ -58,6 +60,7 @@ const joystickCenter = new Phaser.Math.Vector2(120, 600);
 
 const pauseLabels: Record<PauseReason, string> = {
     manual: "PAUZA",
+    collection: "KOLEKCJA",
     blur: "BRAK FOKUSU",
     portrait: "OBRÓĆ URZĄDZENIE DO LANDSCAPE",
     levelUp: "WYBÓR ULEPSZENIA",
@@ -79,6 +82,7 @@ function getLeadingTransformation(snapshot: RunSnapshotPayload): string {
 export class HudScene extends Phaser.Scene {
     private pauseBackdrop!: Phaser.GameObjects.Rectangle;
     private pauseFrame!: Phaser.GameObjects.Graphics;
+    private collectionPanel!: RunCollectionPanel;
     private pauseText!: Phaser.GameObjects.Text;
     private joystickKnob: Phaser.GameObjects.Arc | undefined;
     private joystickPointerId: number | undefined;
@@ -112,7 +116,6 @@ export class HudScene extends Phaser.Scene {
     private corruptionText!: Phaser.GameObjects.Text;
     private corruptionBonusText!: Phaser.GameObjects.Text;
     private corruptionThresholdMarkers: Phaser.GameObjects.Rectangle[] = [];
-    private upgradesText!: Phaser.GameObjects.Text;
     private upgradeObjects: Array<Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text | Phaser.GameObjects.Image | Phaser.GameObjects.Container> = [];
     private currentOffer: UpgradeOfferPayload = { cards: [] };
     private currentCorruptionChoice: CorruptionChoicePayload = { options: [] };
@@ -150,15 +153,6 @@ export class HudScene extends Phaser.Scene {
         hudStart = this.children.list.length;
         this.createCorruptionBar();
         const corruptionObjects = this.children.list.slice(hudStart);
-        this.upgradesText = this.add.text(1248, 150, "", {
-            align: "right",
-            color: infernalUi.text,
-            fontFamily: "system-ui, sans-serif",
-            fontSize: "15px",
-            backgroundColor: "#101012",
-            padding: { x: 6, y: 4 },
-            wordWrap: { width: 350 },
-        }).setOrigin(1, 0).setScrollFactor(0).setDepth(8);
         this.timerText = this.add.text(640, 20, "00:00", {
             color: "#f4f4f5",
             fontFamily: "system-ui, sans-serif",
@@ -184,7 +178,7 @@ export class HudScene extends Phaser.Scene {
         this.groupCompactHud(healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x < 640), 32, 14);
         this.groupCompactHud([
             ...healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x >= 640),
-            this.gateWarningText, this.upgradesText,
+            this.gateWarningText,
         ], 1248, 14).setDepth(8);
         this.groupCompactHud([...soulsObjects, this.timerText, this.phaseText], 640, 14);
         this.groupCompactHud(corruptionObjects, 640, 706);
@@ -260,6 +254,8 @@ export class HudScene extends Phaser.Scene {
             .setDepth(22)
             .setVisible(false);
 
+        this.collectionPanel = new RunCollectionPanel(open => this.game.events.emit(gameEvents.collectionToggle, open));
+        this.game.events.on(gameEvents.collectionClose, this.handleCollectionClose, this);
         const gameElement = document.getElementById("game");
         if (gameElement === null) {
             throw new Error("Brak kontenera #game dla Gate Draft UI.");
@@ -531,12 +527,16 @@ export class HudScene extends Phaser.Scene {
         });
     }
 
+    private readonly handleCollectionClose = (): void => this.collectionPanel.close();
+
     private handlePauseChanged(payload: PauseChangedPayload): void {
         this.activePauseReasons = payload.reasons;
         this.tweens.killTweensOf([this.pauseBackdrop, this.pauseText]);
         this.pauseBackdrop.setVisible(payload.paused).setAlpha(0.88);
+        this.collectionPanel.setPauseReasons(payload.reasons);
         this.pauseText.setVisible(payload.paused).setAlpha(1).setScale(1)
-            .setText(payload.reasons.map((reason) => pauseLabels[reason]).join("\n\n") + (this.previousSnapshot?.bastionStatus === undefined ? "" : `\n\nUczta Bastionu: ${this.previousSnapshot.bastionStatus.preparing ? "przygotowanie" : this.previousSnapshot.bastionStatus.cooldownMs > 0 ? `${Math.ceil(this.previousSnapshot.bastionStatus.cooldownMs / 1000)} s` : `${this.previousSnapshot.bastionStatus.charges}/4`}`));
+            .setPosition(640, 360).setFontSize(22).setLineSpacing(4)
+            .setText(payload.reasons.map(reason => pauseLabels[reason]).join("\n"));
         const height = Math.max(210, this.pauseText.height + 72);
         this.pauseFrame.destroy();
         this.pauseFrame = createInfernalFrame(this, 190, 360 - height / 2, 900, height)
@@ -569,26 +569,6 @@ export class HudScene extends Phaser.Scene {
         snapshot.corruption.thresholds.forEach((threshold, index) => {
             this.corruptionThresholdMarkers[index]?.setFillStyle(threshold.reached ? 0xffbd69 : 0xd6b08a);
         });
-        const upgradeNames: Record<string, string> = {
-            "devouring-maw": "Devouring Maw",
-            "feast-of-flesh": "Feast of Flesh",
-            "bottomless-stomach": "Bottomless Stomach",
-            "ruptured-belly": "Ruptured Belly",
-            "second-mouth": "Second Mouth",
-            "grasp-of-the-abyss": "Grasp of the Abyss",
-            "many-armed-horror": "Many-Armed Horror",
-            "drag-them-below": "Drag Them Below",
-            "abyssal-reach": "Abyssal Reach",
-            "eyes-of-the-deep": "Eyes of the Deep",
-            "brood-within": "Brood Within",
-            "parasitic-birth": "Parasitic Birth",
-            "infernal-spines": "Infernal Spines",
-            "living-carcass": "Living Carcass",
-            "broodmother": "Broodmother",
-            "feeding-tentacles": "Feeding Tentacles",
-            "brood-feast": "Brood Feast",
-            "tentacled-brood": "Tentacled Brood",
-        };
         const transformation = snapshot.ascendantPath === "abyss"
             ? "BENEATH ALL THINGS"
             : snapshot.ascendantPath === "gluttony"
@@ -614,22 +594,13 @@ export class HudScene extends Phaser.Scene {
             this.transformationRemainingMs = 2600;
         }
         this.lastTransformation = transformation;
-        this.upgradesText.setText([transformation, ...Object.entries(snapshot.upgradeRanks)
-            .map(([id, rank]) => {
-                const rankLabel = `${upgradeNames[id] ?? id}  ${rank}/${id === "feeding-tentacles"
-                    || id === "brood-feast" || id === "tentacled-brood" ? 1 : 3}`;
-                return id === "bottomless-stomach"
-                    ? `${rankLabel}  •  DEVOUR ${snapshot.bottomlessDevoursTowardNext}/6`
-                        + `  •  HP +${snapshot.bottomlessBonusMaxHp}/${snapshot.bottomlessBonusCap}`
-                    : rankLabel;
-            })
-        ].join("\n"));
         if (reactions.leviathanHp) this.pulseHud([this.leviathanHpBar, this.leviathanHpText]);
         if (reactions.gateHp) this.pulseHud([this.gateHpBar, this.gateHpText]);
         if (reactions.souls || reactions.level) this.pulseHud([this.soulsBar, this.soulsText]);
         if (reactions.phase) this.pulseHud([this.phaseText], true);
         if (reactions.corruption) this.pulseHud([this.corruptionBar, this.corruptionText], true);
         this.previousSnapshot = snapshot;
+        this.collectionPanel.update(snapshot);
     }
 
     private handleCrusadePhaseAnnounced(payload: CrusadePhaseAnnouncementPayload): void {
@@ -717,7 +688,7 @@ export class HudScene extends Phaser.Scene {
             const cardTextureKey = getUpgradeCardTextureKey(card.id, import.meta.env.DEV, window.location.search);
             const icon = this.createChoiceHeader(x, card.name, index, cardTextureKey);
             const requirementLabel = getUpgradeRequirementLabel(card);
-            const text = this.add.text(x, 375, `${pathLabel}\n${requirementLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}`, {
+            const text = this.add.text(x, 375, `${pathLabel}\n${requirementLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}${getSynergyPreview(this.previousSnapshot, { kind: "upgrade", id: card.id, rank: card.nextRank }).map((line) => `\n${line}`).join("")}`, {
                 align: "center", color: infernalUi.text, fontFamily: infernalUi.bodyFont,
                 fontSize: "21px", lineSpacing: 5, wordWrap: { width: 310 },
             }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
@@ -739,7 +710,8 @@ export class HudScene extends Phaser.Scene {
             this.gateDraftOverlay.hide();
             return;
         }
-        this.gateDraftOverlay.show(payload);
+        this.gateDraftOverlay.show(payload, Object.fromEntries(payload.cards.map((card) => [card.id,
+            getSynergyPreview(this.previousSnapshot, { kind: "gate", id: card.id, rank: card.nextRank })])));
         this.refreshChoiceModalAvailability();
     }
 
@@ -806,9 +778,10 @@ export class HudScene extends Phaser.Scene {
             const textureKey = getCorruptionChoiceTextureKey(option.id, import.meta.env.DEV, window.location.search);
             const icon = this.createChoiceHeader(x, option.name, index, textureKey);
             const text = this.add.text(x, corruptionChoiceLayout.textY,
-                getCorruptionChoiceText(index, option).split("\n").slice(1).join("\n"), {
+                getCorruptionChoiceText(index, option).split("\n").slice(1).join("\n")
+                    + getSynergyPreview(this.previousSnapshot, { kind: "specialization", id: option.id }).map((line) => `\n${line}`).join(""), {
                     align: "center", color: infernalUi.text, fontFamily: infernalUi.bodyFont,
-                    fontSize: `${corruptionChoiceLayout.choiceFontSize}px`, lineSpacing: corruptionChoiceLayout.choiceLineSpacing, wordWrap: { width: 310 },
+                    fontSize: `${corruptionChoiceLayout.choiceFontSize}px`, lineSpacing: 1, wordWrap: { width: 310 },
                 }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
             this.fitChoiceText(text, 604);
             this.upgradeObjects.push(background, icon, text);
@@ -1018,7 +991,7 @@ export class HudScene extends Phaser.Scene {
             ? "corruptionChoice"
             : this.currentOffer.cards.length > 0 ? "levelUp" : undefined;
         this.choiceInteractionBlocked = isChoiceModalBlocked(this.activePauseReasons, choiceReason);
-        const showPauseMessage = shouldShowPauseMessage(this.activePauseReasons, choiceReason);
+        const showPauseMessage = !this.activePauseReasons.includes("collection") && shouldShowPauseMessage(this.activePauseReasons, choiceReason);
         this.pauseFrame.setVisible(showPauseMessage);
         this.pauseText.setVisible(showPauseMessage);
         this.gateDraftOverlay.setBlocked(this.choiceInteractionBlocked);
@@ -1108,6 +1081,8 @@ export class HudScene extends Phaser.Scene {
         for (const key of this.choiceKeys) {
             key.destroy();
         }
+        this.collectionPanel.destroy();
+        this.game.events.off(gameEvents.collectionClose, this.handleCollectionClose, this);
         this.gateDraftOverlay.destroy();
         this.game.events.emit(gameEvents.touchVectorChanged, { x: 0, y: 0 });
     }

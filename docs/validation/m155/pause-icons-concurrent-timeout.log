@@ -1,0 +1,40 @@
+OK: STATUS.md — 36/150 linii, 4256/12288 B.
+OK: ROADMAP.md — 117/350 linii, 11355/30720 B.
+OK: spec.md — 276/500 linii, 38821/40960 B.
+Rozmiary głównych plików kontekstu są w zalecanych granicach.
++ npm run typecheck
+
+> hell-must-survive@0.11.2 typecheck
+> tsc --noEmit && tsc --noEmit -p tsconfig.tools.json
+
++ npm test
+
+> hell-must-survive@0.11.2 test
+> vitest run
+
+
+ RUN  v4.1.11 /Users/gohan/IT/DevOps/Programowanie/godot/Hell-Must-Survive
+
+ ❯ src/playtest/M59TechnicalReadiness.test.ts (4 tests | 1 failed) 5493ms
+     × utrzymuje 16 niepustych klatek M121 bez pikseli przecinających granice atlasu 5337ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/playtest/M59TechnicalReadiness.test.ts > lekka bramka techniczna Milestone 59 > utrzymuje 16 niepustych klatek M121 bez pikseli przecinających granice atlasu
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/playtest/M59TechnicalReadiness.test.ts:105:5
+    103|     });
+    104|
+    105|     it("utrzymuje 16 niepustych klatek M121 bez pikseli przecinających…
+       |     ^
+    106|         for (const path of m121SpriteSheetPaths) {
+    107|             const { width, height, alpha } = await readPngAlpha(path);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 100 passed (101)
+      Tests  1 failed | 740 passed (741)
+   Start at  17:58:02
+   Duration  9.46s (transform 6.97s, setup 0ms, import 20.99s, tests 7.75s, environment 13ms)

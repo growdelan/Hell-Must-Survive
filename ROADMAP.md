@@ -4,7 +4,7 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Done wymaga spe�
 
 ## Aktualny plan
 
-PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/synergie-piekielne`. Plan zapisany w `65ab3be`; M151 odebrany przez użytkownika; M152–M154 done, M155–M158 planned. [Walidacja paczki](docs/validation/m152/README.md). [PRD](prd/012-synergie-piekielne.md), [kontrakt](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md). Wspólne kryteria z kontraktów obowiązują wszystkie etapy. Wartości liczbowe startowe, kwalifikacja M157.
+Wydanie v0.12.0: PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/synergie-piekielne`. Plan zapisany w `65ab3be`; M151 odebrany przez użytkownika; M152–M154 done; M155–M158 done po końcowej samoocenie APPROVED (1 runda poprawek); odbiór docelowy potwierdzony przez użytkownika. [Walidacja paczki](docs/validation/m152/README.md). [PRD](prd/012-synergie-piekielne.md), [kontrakt](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md). Wspólne kryteria z kontraktów obowiązują wszystkie etapy. Wartości liczbowe startowe, kwalifikacja M157.
 
 ### M151 — Kierunek wizualny i inwentaryzacja synergii
 
@@ -48,7 +48,7 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 ### M155 — Receptury i wkład synergii w interfejsie
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** Pozwolić graczowi świadomie skompletować i ocenić synergię.
 - **Zakres:** Podgląd aktywacji na trzech typach kart, katalog w pauzie, kolejka komunikatów, wynik i krótki poradnik.
 - **Kryteria akceptacji:** Obie kolejności składników poprawne; dwie aktywacje na karcie mieszczą się; wynik nie dubluje damage i rozróżnia dodaną osłonę; fokus oraz kolejka pauz zachowane.
@@ -58,7 +58,7 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 ### M156 — Diagnostyka i porównywalne próby synergii
 
-- **Status:** `planned`.
+- **Status:** `done`.
 - **Cel:** Umożliwić wiarygodną kwalifikację trzech efektów.
 - **Zakres:** Rozszerzenie lokalnego trace/analyzera o źródła, aktywacje, wardAdded i pule; presety oraz developerskie on/off bez przesuwania RNG.
 - **Kryteria akceptacji:** Bilans skutecznych obrażeń uzgadnia się bez unknown i dubli; stary trace ma jawne kompatybilne zachowanie; zgodny seed/konfiguracja/wejścia odtwarzają wynik; produkcja nie wysyła danych.
@@ -68,7 +68,7 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 ### M157 — Kwalifikacja balansu i zrozumiałości synergii
 
-- **Status:** `planned`.
+- **Status:** `done`. Użytkownik potwierdził pięciu graczy, progi 4/5 i 3/5 oraz wszystkie urządzenia. 31 kontrolowanych prób i analiza zakończone; 11 par bez alarmów, wartości pozostają bez zmian. Review zbiorcze APPROVED. Wynik pilotażu zapisany jako relacja użytkownika.
 - **Cel:** Potwierdzić sens buildów i dostroić wartości startowe.
 - **Zakres:** 22 kontrolowane runy według kontraktu, normalnotempowy run każdej synergii, alternatywne fortyfikacje, pilotaż pięciu graczy, wyłącznie uzasadnione korekty synergii.
 - **Kryteria akceptacji:** Zapisane wyniki i porównania, rozstrzygnięte alarmy dominacji, 4/5 rozumie składniki i 3/5 wskazuje kolejny eksperyment; brak udawanej kwalifikacji przy braku testerów.
@@ -78,7 +78,7 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 ### M158 — Odbiór efektów, wydajności i integracji
 
-- **Status:** `planned`.
+- **Status:** `done`. Review zbiorcze APPROVED: kontrole techniczne PASS, końcowe docelowe testy potwierdzone przez użytkownika 2026-09-07; przyjęto odbiór bez przekazanych surowych metryk. [Raport](docs/validation/m158/README.md).
 - **Cel:** Zamknąć przyrost jako kompletną i efektowną funkcję.
 - **Zakres:** Wspólny smoke trzech efektów, profilowanie pełnych pul, odbiór sprzętowy i wizualny, naprawy regresji, aktualna dokumentacja/README użycia.
 - **Kryteria akceptacji:** Kompletne assety bez placeholderów; macierz rendererów/wejść i warstwy M150 PASS; budżety i frame time spełnione albo jawny blocker; odbiór użytkownika i niezależne review bez blokujących uwag.
@@ -92,6 +92,11 @@ PRD 012 — trzy synergie piekielne; baza v0.11.2 / d1d5aba, branch `codex/syner
 
 - M122–M134 (`done`) — profil meta, Żar, warianty Awakens, Kuźnia, Pakty, mistrzostwo i Korony Zdobywcy; v0.9.0, merge PR #14 (`925cbb5`). [Szczegóły i walidacja](docs/archive/roadmap/v0.9.0-milestones-122-134.md).
 - M119–M121 (`done`) — zasłanianie i animacje świata oraz poprawka muzyki; v0.8.4–v0.8.5.
+
+## Dodatkowy zakres użytkownika — kolekcja (2026-09-07)
+
+- Build/Synergie, ikony/rangi/przemiany i trwałe odkrywanie składników: zaimplementowane, verify i smoke desktop/mobile PASS; odbiór użytkownika potwierdzony 2026-09-07; review zbiorcze APPROVED. [Kontrakt](docs/spec/run-collection.md).
+- Zastępuje listę po prawej i katalog w pauzie z M155. Odbiór docelowy M158 potwierdzony przez użytkownika; [końcowa samoocena APPROVED](docs/validation/roadmap-review/review-final.md).
 
 ## Ukończone milestone'y
 

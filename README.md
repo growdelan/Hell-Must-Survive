@@ -31,12 +31,12 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 
 ## Sterowanie
 
-- Klawiatura: `WASD` albo strzałki; `Escape` przełącza pauzę.
+- Klawiatura: `WASD` albo strzałki; `P` przełącza pauzę również na pełnym ekranie, a `Escape` w widoku okienkowym.
 - Gamepad: lewy analog albo D-pad; przycisk menu przełącza pauzę.
 - Mobile: wirtualny joystick w lewym dolnym rogu.
 - Muzyka zaczyna grać dopiero po `START` i rozpoczęciu gry; menu oraz panele informacyjne pozostają ciche. Ikona głośnika rozwija panel z osobną regulacją i wyciszeniem muzyki oraz efektów; Escape zamyka panel i przywraca fokus ikonie; klawisz `M` przełącza wyciszenie, a ustawienia są zapamiętywane w przeglądarce.
 - Karty wybiera się myszą, dotykiem, klawiszami `1`–`3`, strzałkami i `Enter` albo gamepadem.
-- Stała ikona pełnego ekranu ⛶ po lewej stronie głośnika, dostępna także podczas gry, pauzy i w panelach, obejmuje grę oraz wszystkie panele. Kliknij ponownie, aby wyjść; na komputerze można też wyjść klawiszem Esc obsługiwanym przez przeglądarkę. Funkcja wymaga obsługi przez przeglądarkę (na iOS zależy od urządzenia i wersji); przy braku obsługi przycisk jest nieaktywny. Przełączenie podczas pauzy nie wznawia runu.
+- Stała ikona pełnego ekranu ⛶ po lewej stronie głośnika, dostępna także podczas gry, pauzy i w panelach, obejmuje grę oraz wszystkie panele. Kliknij ponownie, aby wyjść; na komputerze można też wyjść klawiszem Esc obsługiwanym przez przeglądarkę. Funkcja wymaga obsługi przez przeglądarkę (na iOS zależy od urządzenia i wersji); przy braku obsługi przycisk jest nieaktywny. Wyjście z pełnego ekranu pauzuje run; wejście nie zmienia stanu pauzy.
 - Portrait zatrzymuje run do czasu powrotu do landscape.
 
 ## Walidacja
@@ -70,10 +70,12 @@ Zwykły run w buildzie produkcyjnym daje bazowo 0 Żaru za porażkę przed 3:00,
 Po skompletowaniu składników synergia aktywuje się automatycznie na bieżący run:
 
 - **Rozżarzone Łańcuchy:** Chains of Damnation I + Hellfire Moat I. Faktyczne przeciągnięcie przez fosę podpala ofiarę i zostawia krótkotrwałe ślady ognia.
-- **Uczta Bastionu:** Devouring Maw I + Soul Furnace I. Cztery bezpośrednie pożarcia w osobnych akcjach w zasięgu Pieca wywołują impuls i doładowują Soul Ward. Ładunki widać przy Wrotach i w pauzie.
+- **Uczta Bastionu:** Devouring Maw I + Soul Furnace I. Cztery bezpośrednie pożarcia w osobnych akcjach w zasięgu Pieca wywołują impuls i doładowują Soul Ward. Ładunki widać przy Wrotach i w panelu Synergie.
 - **Zarodniki Zagłady:** Brood Within I + specjalizacja Infernal Brood. Naturalnie wygasający Hellspawn na nietłumionym skażeniu zostawia kokon bojowej larwy.
 
-Katalog receptur w pauzie, podgląd na kartach i podsumowanie wkładu w wyniku należą do kolejnego etapu UI.
+Przyciski **Build** i **Synergie** po prawej rozwijają panel w lewo i pauzują grę. Build pokazuje ikony, poziomy/MAX, ścieżki, AWAKENS/ASCENDANT, fortyfikacje i specjalizację. Zamknij przyciskiem lub Esc/P; wcześniejsza ręczna pauza pozostaje aktywna.
+
+Katalog synergii zaczyna od znaków zapytania. Zdobycie składnika odkrywa jego ikonę na kolejne runy w tej przeglądarce. Oba składniki można odkryć w różnych runach — ujawnia to nazwę i opis receptury. Do aktywacji nadal trzeba mieć oba w bieżącym runie. Podgląd synergii na kartach pokazuje tylko poznane receptury. Wynik zawiera liczniki wkładu synergii.
 
 ## Build produkcyjny
 
@@ -87,3 +89,7 @@ Gotowe pliki statyczne powstają w `dist/`.
 Płatne ulepszenia Awakens (180/500 Żaru) od pierwszego przebudzenia wzmacniają Lewiatana do końca runu, również po Ascendant. Działają tylko dla pierwszej przebudzonej ścieżki. Dotychczasowe zakupy automatycznie otrzymują nowe efekty, opisane w Kuźni i [kontrakcie wariantów](docs/spec/prd-010-meta-progression.md#ulepszenia-m133).
 
 W dziale Mistrzostwo Kuźni zdobędziesz Koronę Zdobywcy za zwycięstwo z Ascendant. Odmiany Kość/Ametyst/Żar zastępują dawne aury; wcześniejsze odblokowania są zachowane. Możesz obejrzeć każdą koronę i porównać wygląd bez trofeum, a zdobyty wariant osobno wyposażyć. Korony zmieniają wyłącznie wygląd.
+
+### Szybka próba Rozżarzonych Łańcuchów
+
+Uruchom `npm run dev` i dopisz `?synergyPreset=chains` do adresu gry, następnie rozpocznij nowy run. Od startu otrzymasz Łańcuchy Potępienia I i Piekielną Fosę I. Pozwól przeciwnikom podejść do Wrót, żeby zobaczyć synergię. Usuń parametr, aby wrócić do zwykłego startu. Skrót działa tylko w trybie deweloperskim; `preview` i publiczny build ignorują go.

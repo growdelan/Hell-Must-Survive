@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "runKey": "feast-15701-on",
+  "balanceRevision": "prd-012-m156-v1",
+  "synergies": {
+    "supported": true,
+    "asOfActiveTimeMs": 1059116.6666657391,
+    "enabled": true,
+    "counters": {
+      "bastion-feast": {
+        "activatedAtMs": 0,
+        "triggers": 39,
+        "rejected": 0,
+        "damage": 5752.187325000003,
+        "wardAdded": 507,
+        "hatched": 0,
+        "firstTriggerAtMs": 24333.333333333674
+      }
+    },
+    "peaks": {
+      "burns": 0,
+      "trails": 0,
+      "spores": 0
+    },
+    "damageBySource": {
+      "gate_artillery": 21427.84697499999,
+      "leviathan-direct": 63319.69607812851,
+      "leviathan-autonomous": 36055.988121871436,
+      "bastion-feast": 5752.187325000003
+    },
+    "totalDamage": 126555.71849999993,
+    "unknownSources": 0,
+    "errors": []
+  },
+  "complete": true,
+  "status": "lost",
+  "endReason": "gate-destroyed",
+  "activeTimeMs": 1059116.6666657391,
+  "seed": 15701,
+  "profile": "desktop",
+  "validation": {
+    "errors": [],
+    "truncatedJsonl": false,
+    "sequenceGaps": 0,
+    "unknownSources": 0,
+    "hpReconciliationError": {
+      "leviathan": 3.155378180963453e-9,
+      "gate": 2.1827872842550278e-11
+    },
+    "soulsReconciliationError": 0,
+    "gateReconciliationError": 23009.419475000002
+  },
+  "phases": [
+    {
+      "phaseId": "first-crusade",
+      "startHp": {
+        "leviathan": 420,
+        "gate": 650
+      },
+      "endHp": {
+        "leviathan": 580,
+        "gate": 612.4299999999955
+      },
+      "damage": {
+        "leviathan": 50.24000000000024,
+        "gate": 205.9200000000028
+      },
+      "healing": {
+        "leviathan": 207.36000000000013,
+        "gate": 168.35000000000022
+      },
+      "wardAbsorbed": 18.72,
+      "spawns": 115,
+      "removals": 110,
+      "maximumPopulation": 9,
+      "gatePressureSeconds": 177,
+      "soulsProduced": 486,
+      "endingLevel": 5
+    },
+    {
+      "phaseId": "consecrated-host",
+      "startHp": {
+        "leviathan": 580,
+        "gate": 612.4299999999955
+      },
+      "endHp": {
+        "leviathan": 717.4879999999896,
+        "gate": 642.0199999999995
+      },
+      "damage": {
+        "leviathan": 180.80000000000064,
+        "gate": 197.83000000000106
+      },
+      "healing": {
+        "leviathan": 311.05199999999024,
+        "gate": 215.72000000000736
+      },
+      "wardAbsorbed": 36.17000000000007,
+      "spawns": 148,
+      "removals": 143,
+      "maximumPopulation": 17,
+      "gatePressureSeconds": 180,
+      "soulsProduced": 812,
+      "endingLevel": 8
+    },
+    {
+      "phaseId": "inquisition",
+      "startHp": {
+        "leviathan": 719.6479999999863,
+        "gate": 642.0199999999995
+      },
+      "endHp": {
+        "leviathan": 718.9279999999957,
+        "gate": 494.6399999999955
+      },
+      "damage": {
+        "leviathan": 908.4800000000009,
+        "gate": 408.6800000000012
+      },
+      "healing": {
+        "leviathan": 721.3600000000096,
+        "gate": 273.0000000000003
+      },
+      "wardAbsorbed": 84.70000000000017,
+      "spawns": 412,
+      "removals": 327,
+      "maximumPopulation": 96,
+      "gatePressureSeconds": 179,
+      "soulsProduced": 2141,
+      "endingLevel": 14
+    },
+    {
+      "phaseId": "holy-war-machine",
+      "startHp": {
+        "leviathan": 720,
+        "gate": 496.9149999999955
+      },
+      "endHp": {
+        "leviathan": 707.2839999999933,
+        "gate": 435.392499999993
+      },
+      "damage": {
+        "leviathan": 2011.840000000017,
+        "gate": 1097.5149999999892
+      },
+      "healing": {
+        "leviathan": 690.9279999999944,
+        "gate": 204.7500000000003
+      },
+      "wardAbsorbed": 182.0375000000002,
+      "spawns": 164,
+      "removals": 161,
+      "maximumPopulation": 96,
+      "gatePressureSeconds": 170,
+      "soulsProduced": 1435,
+      "endingLevel": 17
+    },
+    {
+      "phaseId": "last-crusade",
+      "startHp": {
+        "leviathan": 706.0839999999899,
+        "gate": 433.592499999993
+      },
+      "endHp": {
+        "leviathan": 710.7479999999815,
+        "gate": 0
+      },
+      "damage": {
+        "leviathan": 153.599999999999,
+        "gate": 0
+      },
+      "healing": {
+        "leviathan": 1657.8200000006477,
+        "gate": 395.84999999999906
+      },
+      "wardAbsorbed": 0,
+      "spawns": 327,
+      "removals": 327,
+      "maximumPopulation": 96,
+      "gatePressureSeconds": 333,
+      "soulsProduced": 2887,
+      "endingLevel": 22
+    }
+  ],
+  "damageBySource": {
+    "gate:penitent:penitent-basic:opening-wave": 25.74000000000035,
+    "gate:penitent:penitent-basic:regular": 674.4100000000055,
+    "leviathan:crusader:crusader-basic:regular": 258.5599999999951,
+    "leviathan:penitent:penitent-basic:regular": 59.04000000000207,
+    "leviathan:crusader:crusader-basic:opening-wave": 5.119999999999891,
+    "gate:longbowman:longbowman-basic:regular": 252.0424999999987,
+    "leviathan:templar:templar-basic:regular": 1283.520000000014,
+    "leviathan:templar:templar-basic:opening-wave": 57.12000000000023,
+    "leviathan:longbowman:longbowman-projectile:regular": 387.8400000000032,
+    "leviathan:priest:priest-basic:opening-wave": 3.519999999999982,
+    "leviathan:exorcist:exorcist-basic:opening-wave": 14.399999999999864,
+    "leviathan:priest:priest-basic:regular": 181.27999999999906,
+    "leviathan:exorcist:exorcist-basic:regular": 376.79999999999643,
+    "gate:longbowman:longbowman-basic:opening-wave": 1.8000000000000114,
+    "leviathan:paladin:paladin-basic:opening-wave": 4.480000000000018,
+    "gate:siege-engine:siege-impact:opening-wave": 72.58999999999992,
+    "leviathan:siege-engine:siege-impact:opening-wave": 19.200000000000045,
+    "leviathan:paladin:paladin-basic:regular": 318.0800000000013,
+    "gate:siege-engine:siege-impact:regular": 883.3624999999905,
+    "leviathan:paladin:paladin-charge:regular": 76.80000000000018,
+    "leviathan:siege-engine:siege-impact:regular": 105.60000000000025,
+    "leviathan:boss:gabriel-attack:boss": 153.599999999999
+  },
+  "largestHpLossSeconds": [
+    {
+      "second": 759,
+      "target": "gate",
+      "hpDamage": 17.640000000000043
+    },
+    {
+      "second": 766,
+      "target": "gate",
+      "hpDamage": 17.640000000000043
+    },
+    {
+      "second": 1053,
+      "target": "gate",
+      "hpDamage": 17.64
+    },
+    {
+      "second": 996,
+      "target": "leviathan",
+      "hpDamage": 17.440000000000055
+    },
+    {
+      "second": 995,
+      "target": "leviathan",
+      "hpDamage": 17.279999999999973
+    }
+  ],
+  "gatePressure": {
+    "averageAttackers": 2.659154929577465,
+    "maximumAttackers": 7,
+    "exposureSeconds": 1039,
+    "longestPeriodSeconds": 228
+  },
+  "playerDistanceAtHits": {
+    "average": 89.0796375803174,
+    "minimum": 31.9829744775802,
+    "maximum": 146.5431036854709
+  },
+  "souls": {
+    "kind": "collected",
+    "amount": 11,
+    "produced": 7777,
+    "collected": 7771,
+    "remaining": 6,
+    "lost": 0
+  },
+  "progression": {
+    "level": 22,
+    "pathPoints": {
+      "gluttony": 15,
+      "abyss": 0,
+      "hellspawn": 0
+    },
+    "upgradeRanks": {
+      "devouring-maw": 3,
+      "feast-of-flesh": 3,
+      "bottomless-stomach": 3,
+      "ruptured-belly": 3,
+      "second-mouth": 3
+    },
+    "awakens": [
+      "gluttony"
+    ],
+    "corruption": {
+      "current": 0.29041666666666666,
+      "maximum": 0.3129166666666667,
+      "stage": "living-hell",
+      "specialization": "crimson-dominion"
+    },
+    "gate": {
+      "upgrades": {
+        "soul_furnace": 2,
+        "infernal_artillery": 2
+      },
+      "ascended": false,
+      "contributions": {
+        "gate_artillery": 21427.84697499999,
+        "soulFurnaceHealing": 1259.9450000000093,
+        "soulWardAbsorbed": 321.6275000000006,
+        "enemiesPulled": 0,
+        "enemiesKnockedBack": 0,
+        "enemiesDevoured": 0
+      }
+    }
+  },
+  "gateContributions": {
+    "gate_artillery": 21427.84697499999,
+    "soulFurnaceHealing": 1259.9450000000093,
+    "soulWardAbsorbed": 321.6275000000006,
+    "enemiesPulled": 0,
+    "enemiesKnockedBack": 0,
+    "enemiesDevoured": 0
+  }
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "rank": 1,
+    "time": 0,
+    "width": 390,
+    "height": 390,
+    "visible": true
+  },
+  {
+    "rank": 1,
+    "time": 345.57519189487726,
+    "width": 396.24,
+    "height": 396.24,
+    "visible": true
+  },
+  {
+    "rank": 1,
+    "time": 1036.7255756846316,
+    "width": 383.76,
+    "height": 383.76,
+    "visible": true
+  },
+  {
+    "rank": 1,
+    "time": 1727.8759594743863,
+    "width": 396.24,
+    "height": 396.24,
+    "visible": true
+  },
+  {
+    "rank": 3,
+    "time": 0,
+    "width": 390,
+    "height": 390,
+    "visible": true
+  },
+  {
+    "rank": 3,
+    "time": 345.57519189487726,
+    "width": 400.92,
+    "height": 400.92,
+    "visible": true
+  },
+  {
+    "rank": 3,
+    "time": 1036.7255756846316,
+    "width": 379.08,
+    "height": 379.08,
+    "visible": true
+  },
+  {
+    "rank": 3,
+    "time": 1727.8759594743863,
+    "width": 400.92,
+    "height": 400.92,
+    "visible": true
+  }
+]

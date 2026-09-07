@@ -132,7 +132,8 @@ describe("lekka bramka techniczna Milestone 59", () => {
     it("każdej karcie i każdemu Rank I przypisuje widoczną prezentację rasterową", () => {
         const catalogKeys = new Set(gateFortificationArtAssets.map(({ key }) => key));
         const runSceneSource = readFileSync(new URL("../scenes/RunScene.ts", import.meta.url), "utf8")
-            + readFileSync(new URL("../presentation/HellfireMoatPresentation.ts", import.meta.url), "utf8");
+            + readFileSync(new URL("../presentation/HellfireMoatPresentation.ts", import.meta.url), "utf8")
+            + readFileSync(new URL("../presentation/ChainsPresentation.ts", import.meta.url), "utf8");
 
         for (const upgradeId of gateUpgradeIds) {
             const definition = getGateUpgradeDefinition(upgradeId);

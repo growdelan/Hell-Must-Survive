@@ -3,42 +3,21 @@ import { resolveGateMovement } from "../combat/GateMovement";
 import type { WorldPoint } from "../combat/Combat";
 import { distanceToGateOutline, getNearestPointOnGateOutline, type GateBounds } from "../combat/LateEnemyBehaviors";
 
-export const synergyNames = {
-    "scorched-chains": "Rozżarzone Łańcuchy",
-    "bastion-feast": "Uczta Bastionu",
-    "doom-spores": "Zarodniki Zagłady",
-} as const;
-export type SynergyId = keyof typeof synergyNames;
-export interface SynergyIngredients {
-    readonly upgradeRanks: Readonly<Record<string, number>>;
-    readonly gateRanks: Readonly<Record<string, number>>;
-    readonly specialization?: string;
-}
-export function evaluateSynergies(build: SynergyIngredients): SynergyId[] {
-    const ids: SynergyId[] = [];
-    if ((build.gateRanks.chains_of_damnation ?? 0) >= 1 && (build.gateRanks.hellfire_moat ?? 0) >= 1) ids.push("scorched-chains");
-    if ((build.upgradeRanks["devouring-maw"] ?? 0) >= 1 && (build.gateRanks.soul_furnace ?? 0) >= 1) ids.push("bastion-feast");
-    if ((build.upgradeRanks["brood-within"] ?? 0) >= 1 && build.specialization === "infernal-brood") ids.push("doom-spores");
-    return ids;
-}
-export interface SynergyCounter {
-    triggers: number;
-    rejected: number;
-    damage: number;
-    wardAdded: number;
-    hatched: number;
-}
+export * from "./SynergyCatalog";
+import { evaluateSynergies, type SynergyIngredients, type SynergyId, type SynergyCounter } from "./SynergyCatalog";
+
 export class SynergyState {
+    public enabled = true;
     public readonly counters = new Map<SynergyId, SynergyCounter>();
     public readonly notifications: SynergyId[] = [];
-    public synchronize(build: SynergyIngredients): void {
+    public synchronize(build: SynergyIngredients, now = 0): void {
         for (const id of evaluateSynergies(build)) {
             if (this.counters.has(id)) continue;
-            this.counters.set(id, { triggers: 0, rejected: 0, damage: 0, wardAdded: 0, hatched: 0 });
-            this.notifications.push(id);
+            this.counters.set(id, { activatedAtMs: now, triggers: 0, rejected: 0, damage: 0, wardAdded: 0, hatched: 0 });
+            if (this.enabled) this.notifications.push(id);
         }
     }
-    public has(id: SynergyId): boolean { return this.counters.has(id); }
+    public has(id: SynergyId): boolean { return this.enabled && this.counters.has(id); }
 }
 export interface SynergyTarget extends WorldPoint { readonly id: number; readonly hp: number }
 export interface SynergyHit { readonly targetId: number; readonly damage: number; readonly source: SynergyId }
@@ -77,6 +56,7 @@ export class ScorchedChainsRuntime {
         const previous = this.burns.get(target.id);
         if (previous !== undefined && previous.expiresAt > now) {
             previous.expiresAt = now + 2400;
+            counter.firstTriggerAtMs ??= now;
             counter.triggers += 1;
             return true;
         }
@@ -85,6 +65,7 @@ export class ScorchedChainsRuntime {
         const burn: ScorchedBurn = { targetId: target.id, x: target.x, y: target.y, expiresAt: now + 2400, nextTickAt: now + 400, lastTrailAt: now, trailCount: 1 };
         this.burns.set(target.id, burn);
         this.addTrail(target, now, counter);
+        counter.firstTriggerAtMs ??= now;
         counter.triggers += 1;
         return true;
     }
@@ -176,6 +157,7 @@ export class DoomSporesRuntime {
         if (now - this.lastAcceptedAt < 600 || this.spores.length >= 8) { counter.rejected += 1; return false; }
         this.lastAcceptedAt = now;
         this.spores.push({ instanceId: event.instanceId, x: event.x, y: event.y, state: "cocoon", bornAt: now, angle: 0 });
+        counter.firstTriggerAtMs ??= now;
         counter.triggers += 1;
         return true;
     }

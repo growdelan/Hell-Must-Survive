@@ -13,6 +13,15 @@ import {
 } from "./RunResultPresentation";
 
 describe("prezentacja wyniku runu", () => {
+    it("oddziela dodaną osłonę synergii od absorpcji i bazowych obrażeń", () => {
+        const gate = createEmptyGateSummary();
+        const result = createResult({ gate, synergies: [{ id: "bastion-feast", triggers: 2, rejected: 0, damage: 36.5, wardAdded: 13, hatched: 0 }] });
+        const lines = getGateRunResultLines(result).join("\n");
+        expect(lines).toContain("Uczta Bastionu: 2 wyzwoleń");
+        expect(lines).toContain("Obrażenia 36.5 • dodana osłona 13");
+        expect(lines).not.toContain("Zarodniki Zagłady");
+        expect(gate.damageBySource).toEqual({});
+    });
     it("pokazuje dokładne rangi Paktów i Potępienie zakończonego runu", () => {
         const selection = {
             ...createDefaultRunMetaSelection(),

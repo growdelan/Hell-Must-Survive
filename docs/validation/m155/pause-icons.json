@@ -1,0 +1,332 @@
+[
+  {
+    "width": 1280,
+    "height": 720,
+    "state": "mixed",
+    "icons": [
+      {
+        "key": "art-gate-upgrade-chains_of_damnation",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-hellfire_moat",
+        "alpha": 0.55
+      },
+      {
+        "key": "art-card-devouring-maw",
+        "alpha": 0.55
+      },
+      {
+        "key": "art-gate-upgrade-soul_furnace",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-brood-within",
+        "alpha": 1
+      },
+      {
+        "key": "art-corruption-choice-infernal-brood",
+        "alpha": 0.55
+      }
+    ],
+    "labels": [
+      "Rozżarzone Łańcuchy — ○ do skompletowania",
+      "Chains of Damnation I",
+      "✓ Zdobyte",
+      "Hellfire Moat I",
+      "○ Brakuje",
+      "+",
+      "Przeciągnij wroga łańcuchem przez fosę.",
+      "Uczta Bastionu — ○ do skompletowania",
+      "Devouring Maw I",
+      "○ Brakuje",
+      "Soul Furnace I",
+      "✓ Zdobyte",
+      "+",
+      "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.",
+      "Zarodniki Zagłady — ○ do skompletowania",
+      "Brood Within I",
+      "✓ Zdobyte",
+      "Infernal Brood",
+      "○ Brakuje",
+      "+",
+      "Pomiot po końcu życia na Corruption zostawia kokon."
+    ],
+    "outside": false
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "state": "all",
+    "icons": [
+      {
+        "key": "art-gate-upgrade-chains_of_damnation",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-hellfire_moat",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-devouring-maw",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-soul_furnace",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-brood-within",
+        "alpha": 1
+      },
+      {
+        "key": "art-corruption-choice-infernal-brood",
+        "alpha": 1
+      }
+    ],
+    "labels": [
+      "Rozżarzone Łańcuchy — ✓ aktywna",
+      "Chains of Damnation I",
+      "✓ Zdobyte",
+      "Hellfire Moat I",
+      "✓ Zdobyte",
+      "+",
+      "Przeciągnij wroga łańcuchem przez fosę.",
+      "Uczta Bastionu — ✓ aktywna",
+      "Devouring Maw I",
+      "✓ Zdobyte",
+      "Soul Furnace I",
+      "✓ Zdobyte",
+      "+",
+      "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.",
+      "Zarodniki Zagłady — ✓ aktywna",
+      "Brood Within I",
+      "✓ Zdobyte",
+      "Infernal Brood",
+      "✓ Zdobyte",
+      "+",
+      "Pomiot po końcu życia na Corruption zostawia kokon."
+    ],
+    "outside": false
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "state": "mixed",
+    "icons": [
+      {
+        "key": "art-gate-upgrade-chains_of_damnation",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-hellfire_moat",
+        "alpha": 0.55
+      },
+      {
+        "key": "art-card-devouring-maw",
+        "alpha": 0.55
+      },
+      {
+        "key": "art-gate-upgrade-soul_furnace",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-brood-within",
+        "alpha": 1
+      },
+      {
+        "key": "art-corruption-choice-infernal-brood",
+        "alpha": 0.55
+      }
+    ],
+    "labels": [
+      "Rozżarzone Łańcuchy — ○ do skompletowania",
+      "Chains of Damnation I",
+      "✓ Zdobyte",
+      "Hellfire Moat I",
+      "○ Brakuje",
+      "+",
+      "Przeciągnij wroga łańcuchem przez fosę.",
+      "Uczta Bastionu — ○ do skompletowania",
+      "Devouring Maw I",
+      "○ Brakuje",
+      "Soul Furnace I",
+      "✓ Zdobyte",
+      "+",
+      "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.",
+      "Zarodniki Zagłady — ○ do skompletowania",
+      "Brood Within I",
+      "✓ Zdobyte",
+      "Infernal Brood",
+      "○ Brakuje",
+      "+",
+      "Pomiot po końcu życia na Corruption zostawia kokon."
+    ],
+    "outside": false
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "state": "all",
+    "icons": [
+      {
+        "key": "art-gate-upgrade-chains_of_damnation",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-hellfire_moat",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-devouring-maw",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-soul_furnace",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-brood-within",
+        "alpha": 1
+      },
+      {
+        "key": "art-corruption-choice-infernal-brood",
+        "alpha": 1
+      }
+    ],
+    "labels": [
+      "Rozżarzone Łańcuchy — ✓ aktywna",
+      "Chains of Damnation I",
+      "✓ Zdobyte",
+      "Hellfire Moat I",
+      "✓ Zdobyte",
+      "+",
+      "Przeciągnij wroga łańcuchem przez fosę.",
+      "Uczta Bastionu — ✓ aktywna",
+      "Devouring Maw I",
+      "✓ Zdobyte",
+      "Soul Furnace I",
+      "✓ Zdobyte",
+      "+",
+      "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.",
+      "Zarodniki Zagłady — ✓ aktywna",
+      "Brood Within I",
+      "✓ Zdobyte",
+      "Infernal Brood",
+      "✓ Zdobyte",
+      "+",
+      "Pomiot po końcu życia na Corruption zostawia kokon."
+    ],
+    "outside": false
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "state": "mixed",
+    "icons": [
+      {
+        "key": "art-gate-upgrade-chains_of_damnation",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-hellfire_moat",
+        "alpha": 0.55
+      },
+      {
+        "key": "art-card-devouring-maw",
+        "alpha": 0.55
+      },
+      {
+        "key": "art-gate-upgrade-soul_furnace",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-brood-within",
+        "alpha": 1
+      },
+      {
+        "key": "art-corruption-choice-infernal-brood",
+        "alpha": 0.55
+      }
+    ],
+    "labels": [
+      "Rozżarzone Łańcuchy — ○ do skompletowania",
+      "Chains of Damnation I",
+      "✓ Zdobyte",
+      "Hellfire Moat I",
+      "○ Brakuje",
+      "+",
+      "Przeciągnij wroga łańcuchem przez fosę.",
+      "Uczta Bastionu — ○ do skompletowania",
+      "Devouring Maw I",
+      "○ Brakuje",
+      "Soul Furnace I",
+      "✓ Zdobyte",
+      "+",
+      "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.",
+      "Zarodniki Zagłady — ○ do skompletowania",
+      "Brood Within I",
+      "✓ Zdobyte",
+      "Infernal Brood",
+      "○ Brakuje",
+      "+",
+      "Pomiot po końcu życia na Corruption zostawia kokon."
+    ],
+    "outside": false
+  },
+  {
+    "width": 844,
+    "height": 390,
+    "state": "all",
+    "icons": [
+      {
+        "key": "art-gate-upgrade-chains_of_damnation",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-hellfire_moat",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-devouring-maw",
+        "alpha": 1
+      },
+      {
+        "key": "art-gate-upgrade-soul_furnace",
+        "alpha": 1
+      },
+      {
+        "key": "art-card-brood-within",
+        "alpha": 1
+      },
+      {
+        "key": "art-corruption-choice-infernal-brood",
+        "alpha": 1
+      }
+    ],
+    "labels": [
+      "Rozżarzone Łańcuchy — ✓ aktywna",
+      "Chains of Damnation I",
+      "✓ Zdobyte",
+      "Hellfire Moat I",
+      "✓ Zdobyte",
+      "+",
+      "Przeciągnij wroga łańcuchem przez fosę.",
+      "Uczta Bastionu — ✓ aktywna",
+      "Devouring Maw I",
+      "✓ Zdobyte",
+      "Soul Furnace I",
+      "✓ Zdobyte",
+      "+",
+      "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.",
+      "Zarodniki Zagłady — ✓ aktywna",
+      "Brood Within I",
+      "✓ Zdobyte",
+      "Infernal Brood",
+      "✓ Zdobyte",
+      "+",
+      "Pomiot po końcu życia na Corruption zostawia kokon."
+    ],
+    "outside": false
+  }
+]

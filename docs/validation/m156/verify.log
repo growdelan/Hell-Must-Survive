@@ -1,0 +1,44 @@
+OK: STATUS.md — 36/150 linii, 3029/12288 B.
+OK: ROADMAP.md — 117/350 linii, 10928/30720 B.
+OK: spec.md — 274/500 linii, 38190/40960 B.
+Rozmiary głównych plików kontekstu są w zalecanych granicach.
++ npm run typecheck
+
+> hell-must-survive@0.11.2 typecheck
+> tsc --noEmit && tsc --noEmit -p tsconfig.tools.json
+
++ npm test
+
+> hell-must-survive@0.11.2 test
+> vitest run
+
+
+ RUN  v4.1.11 /Users/gohan/IT/DevOps/Programowanie/godot/Hell-Must-Survive
+
+
+ Test Files  101 passed (101)
+      Tests  741 passed (741)
+   Start at  17:36:13
+   Duration  4.75s (transform 2.95s, setup 0ms, import 9.72s, tests 3.42s, environment 9ms)
+
++ npm run build
+
+> hell-must-survive@0.11.2 build
+> vite build
+
+vite v8.2.2 building client environment for production...
+transforming...
+✓ 131 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.53 kB │ gzip:   0.31 kB
+dist/assets/index-DNiuI0Ab.css     53.38 kB │ gzip:  10.99 kB
+dist/assets/index-BAmByfy-.js   1,676.05 kB │ gzip: 449.92 kB
+
+✓ built in 618ms
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+Walidacja Vitest + TypeScript + Phaser 3 + Vite zakończona powodzeniem (v24.13.1).

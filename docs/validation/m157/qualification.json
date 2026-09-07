@@ -1,0 +1,2009 @@
+{
+  "results": [
+    {
+      "key": "all-15701-off",
+      "preset": "all",
+      "seed": 15701,
+      "mode": "off",
+      "activeTimeMs": 877633.3333327548,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 287352.0000003167,
+      "synergyDamage": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 642.8000000000002
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 594.4750000000021
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 577.7300000000043
+        }
+      },
+      "wardSamples": 883,
+      "positiveWardSamples": 8,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3,
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1,
+        "infernal_artillery": 1
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "all-15701-on",
+      "preset": "all",
+      "seed": 15701,
+      "mode": "on",
+      "activeTimeMs": 875016.6666660942,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 288195.2000002523,
+      "synergyDamage": 3112.7143000000256,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 20,
+          "rejected": 0,
+          "damage": 105.64000000000395,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 487400.0000002012
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 2,
+          "rejected": 0,
+          "damage": 7.640000000003644,
+          "wardAdded": 26,
+          "hatched": 0,
+          "firstTriggerAtMs": 533266.6666668899
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 525,
+          "rejected": 284,
+          "damage": 2999.434300000018,
+          "wardAdded": 0,
+          "hatched": 516,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 642.6250000000002
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 598.6500000000024
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 590.3100000000047
+        }
+      },
+      "wardSamples": 880,
+      "positiveWardSamples": 20,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3,
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1,
+        "infernal_artillery": 1
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "all-15702-off",
+      "preset": "all",
+      "seed": 15702,
+      "mode": "off",
+      "activeTimeMs": 887699.999999398,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 291322.400000292,
+      "synergyDamage": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 640.6500000000003
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 636.0000000000006
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 639.8250000000033
+        }
+      },
+      "wardSamples": 893,
+      "positiveWardSamples": 30,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3,
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1,
+        "infernal_artillery": 1
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "all-15702-on",
+      "preset": "all",
+      "seed": 15702,
+      "mode": "on",
+      "activeTimeMs": 877399.999999422,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 291018.6000002941,
+      "synergyDamage": 3004.5653800000314,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 31,
+          "rejected": 0,
+          "damage": 263.7028800000039,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 2416.666666666667
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 13,
+          "hatched": 0,
+          "firstTriggerAtMs": 695266.6666665127
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 494,
+          "rejected": 262,
+          "damage": 2740.8625000000275,
+          "wardAdded": 0,
+          "hatched": 491,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 644.4250000000002
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 637.2250000000003
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 613.4250000000034
+        }
+      },
+      "wardSamples": 883,
+      "positiveWardSamples": 36,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3,
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1,
+        "infernal_artillery": 1
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15701-alternative",
+      "preset": "chains",
+      "seed": 15701,
+      "mode": "alternative",
+      "activeTimeMs": 481400.00000019424,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 38892.91499999999,
+      "synergyDamage": 0,
+      "counters": {},
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 525.9799999999983
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 360.3799999999991
+        }
+      },
+      "wardSamples": 485,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15701-off",
+      "preset": "chains",
+      "seed": 15701,
+      "mode": "off",
+      "activeTimeMs": 499650.0000002155,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 44360.799999999996,
+      "synergyDamage": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 493.2199999999985
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 318.7999999999995
+        }
+      },
+      "wardSamples": 503,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15701-on",
+      "preset": "chains",
+      "seed": 15701,
+      "mode": "on",
+      "activeTimeMs": 513283.3333335647,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 47320.424999999996,
+      "synergyDamage": 300.4199999999997,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 47,
+          "rejected": 0,
+          "damage": 300.4199999999997,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 749.9999999999997
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 502.5799999999984
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 332.83999999999935
+        }
+      },
+      "wardSamples": 517,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15702-alternative",
+      "preset": "chains",
+      "seed": 15702,
+      "mode": "alternative",
+      "activeTimeMs": 454383.3333334961,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 32751.435500000007,
+      "synergyDamage": 0,
+      "counters": {},
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 495.55999999999835
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 303.85999999999973
+        }
+      },
+      "wardSamples": 458,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15702-off",
+      "preset": "chains",
+      "seed": 15702,
+      "mode": "off",
+      "activeTimeMs": 486616.666666867,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 44122.2,
+      "synergyDamage": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 446.4199999999989
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 291.0799999999999
+        }
+      },
+      "wardSamples": 490,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15702-on",
+      "preset": "chains",
+      "seed": 15702,
+      "mode": "on",
+      "activeTimeMs": 497433.33333354624,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 46126.62999999999,
+      "synergyDamage": 322.5599999999995,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 47,
+          "rejected": 0,
+          "damage": 322.5599999999995,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 816.6666666666662
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 451.09999999999883
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 302.7799999999998
+        }
+      },
+      "wardSamples": 501,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15703-alternative",
+      "preset": "chains",
+      "seed": 15703,
+      "mode": "alternative",
+      "activeTimeMs": 502700.00000021904,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 42451.470000000016,
+      "synergyDamage": 0,
+      "counters": {},
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 561.0799999999988
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 285.5000000000002
+        }
+      },
+      "wardSamples": 506,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15703-off",
+      "preset": "chains",
+      "seed": 15703,
+      "mode": "off",
+      "activeTimeMs": 509666.6666668938,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 45755.9,
+      "synergyDamage": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 488.53999999999843
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 263.90000000000003
+        }
+      },
+      "wardSamples": 513,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "chains-15703-on",
+      "preset": "chains",
+      "seed": 15703,
+      "mode": "on",
+      "activeTimeMs": 508883.33333355957,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 44775.899999999994,
+      "synergyDamage": 349.55999999999966,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 56,
+          "rejected": 0,
+          "damage": 349.55999999999966,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 833.3333333333328
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 490.8799999999984
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 270.91999999999996
+        }
+      },
+      "wardSamples": 512,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15701-alternative",
+      "preset": "feast",
+      "seed": 15701,
+      "mode": "alternative",
+      "activeTimeMs": 481400.00000019424,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 38892.91499999999,
+      "synergyDamage": 0,
+      "counters": {},
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 525.9799999999983
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 360.3799999999991
+        }
+      },
+      "wardSamples": 485,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15701-off",
+      "preset": "feast",
+      "seed": 15701,
+      "mode": "off",
+      "activeTimeMs": 868666.666666109,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 95201.47397935095,
+      "synergyDamage": 0,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 579.6699999999951
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 568.6849999999916
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 295.41999999999143
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 254.1299999999901
+        }
+      },
+      "wardSamples": 874,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "soul_furnace": 2,
+        "infernal_artillery": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15701-on",
+      "preset": "feast",
+      "seed": 15701,
+      "mode": "on",
+      "activeTimeMs": 1059116.6666657391,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 126555.71849999993,
+      "synergyDamage": 5752.187325000003,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 39,
+          "rejected": 0,
+          "damage": 5752.187325000003,
+          "wardAdded": 507,
+          "hatched": 0,
+          "firstTriggerAtMs": 24333.333333333674
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 612.4299999999955
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 642.0199999999995
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 496.9149999999955
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 433.592499999993
+        }
+      },
+      "wardSamples": 1065,
+      "positiveWardSamples": 137,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "soul_furnace": 2,
+        "infernal_artillery": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15702-alternative",
+      "preset": "feast",
+      "seed": 15702,
+      "mode": "alternative",
+      "activeTimeMs": 454383.3333334961,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 32751.435500000007,
+      "synergyDamage": 0,
+      "counters": {},
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 495.55999999999835
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 303.85999999999973
+        }
+      },
+      "wardSamples": 458,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15702-off",
+      "preset": "feast",
+      "seed": 15702,
+      "mode": "off",
+      "activeTimeMs": 760483.3333330275,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 77153.77119999997,
+      "synergyDamage": 0,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 574.9249999999951
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 535.759999999991
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 155.19499999999215
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 53.584999999992554
+        }
+      },
+      "wardSamples": 766,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "soul_furnace": 2,
+        "infernal_artillery": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15702-on",
+      "preset": "feast",
+      "seed": 15702,
+      "mode": "on",
+      "activeTimeMs": 779683.3333329828,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 85590.20799999997,
+      "synergyDamage": 4172.8300962500025,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 28,
+          "rejected": 0,
+          "damage": 4172.8300962500025,
+          "wardAdded": 364,
+          "hatched": 0,
+          "firstTriggerAtMs": 36483.33333333375
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 595.4649999999967
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 564.8899999999925
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 192.9299999999931
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 99.99499999999375
+        }
+      },
+      "wardSamples": 785,
+      "positiveWardSamples": 125,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "soul_furnace": 2,
+        "infernal_artillery": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15703-alternative",
+      "preset": "feast",
+      "seed": 15703,
+      "mode": "alternative",
+      "activeTimeMs": 502700.00000021904,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 42451.470000000016,
+      "synergyDamage": 0,
+      "counters": {},
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 561.0799999999988
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 285.5000000000002
+        }
+      },
+      "wardSamples": 506,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15703-off",
+      "preset": "feast",
+      "seed": 15703,
+      "mode": "off",
+      "activeTimeMs": 811766.6666662415,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 86310.72962250005,
+      "synergyDamage": 0,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 621.3349999999991
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 465.9199999999955
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 287.1349999999957
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 156.02499999999588
+        }
+      },
+      "wardSamples": 817,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "soul_furnace": 2,
+        "infernal_artillery": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "feast-15703-on",
+      "preset": "feast",
+      "seed": 15703,
+      "mode": "on",
+      "activeTimeMs": 898916.6666660386,
+      "outcome": "lost",
+      "reason": "gate-destroyed",
+      "totalDamage": 112665.3487106251,
+      "synergyDamage": 6327.393359500003,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 31,
+          "rejected": 0,
+          "damage": 6327.393359500003,
+          "wardAdded": 403,
+          "hatched": 0,
+          "firstTriggerAtMs": 22783.33333333356
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 621.3349999999991
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 500.8049999999951
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 435.62499999999466
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 333.01999999999236
+        }
+      },
+      "wardSamples": 904,
+      "positiveWardSamples": 134,
+      "initialBuild": {
+        "devouring-maw": 3,
+        "feast-of-flesh": 3,
+        "bottomless-stomach": 3,
+        "ruptured-belly": 3,
+        "second-mouth": 3
+      },
+      "gateBuild": {
+        "soul_furnace": 2,
+        "infernal_artillery": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15701-alternative",
+      "preset": "spores",
+      "seed": 15701,
+      "mode": "alternative",
+      "activeTimeMs": 845049.9999994973,
+      "outcome": "lost",
+      "reason": "leviathan-destroyed",
+      "totalDamage": 276214.9600005069,
+      "synergyDamage": 2633.918800000036,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 502,
+          "rejected": 270,
+          "damage": 2633.918800000036,
+          "wardAdded": 0,
+          "hatched": 498,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 642.8000000000002
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 642.7500000000013
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 650
+        }
+      },
+      "wardSamples": 851,
+      "positiveWardSamples": 278,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "soul_furnace": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15701-off",
+      "preset": "spores",
+      "seed": 15701,
+      "mode": "off",
+      "activeTimeMs": 882516.6666660768,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 287265.80000049423,
+      "synergyDamage": 0,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 642.8000000000002
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 561.8000000000021
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 450.560000000003
+        }
+      },
+      "wardSamples": 888,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15701-on",
+      "preset": "spores",
+      "seed": 15701,
+      "mode": "on",
+      "activeTimeMs": 879633.3333327501,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 285705.0000006165,
+      "synergyDamage": 2850.241800000029,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 521,
+          "rejected": 283,
+          "damage": 2850.241800000029,
+          "wardAdded": 0,
+          "hatched": 515,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 641.0000000000002
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 547.4000000000025
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 431.12000000000256
+        }
+      },
+      "wardSamples": 885,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15702-alternative",
+      "preset": "spores",
+      "seed": 15702,
+      "mode": "alternative",
+      "activeTimeMs": 839299.9999995107,
+      "outcome": "lost",
+      "reason": "leviathan-destroyed",
+      "totalDamage": 275021.7400003044,
+      "synergyDamage": 2652.590000000029,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 465,
+          "rejected": 257,
+          "damage": 2652.590000000029,
+          "wardAdded": 0,
+          "hatched": 461,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 646.8750000000001
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 641.0000000000002
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 650
+        }
+      },
+      "wardSamples": 845,
+      "positiveWardSamples": 373,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "soul_furnace": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15702-off",
+      "preset": "spores",
+      "seed": 15702,
+      "mode": "off",
+      "activeTimeMs": 867383.3333327787,
+      "outcome": "lost",
+      "reason": "leviathan-destroyed",
+      "totalDamage": 287857.1000006191,
+      "synergyDamage": 0,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 637.4000000000003
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 588.8000000000013
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 441.56000000000273
+        }
+      },
+      "wardSamples": 873,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15702-on",
+      "preset": "spores",
+      "seed": 15702,
+      "mode": "on",
+      "activeTimeMs": 860683.3333327943,
+      "outcome": "lost",
+      "reason": "leviathan-destroyed",
+      "totalDamage": 285682.75000044494,
+      "synergyDamage": 2589.2060000000356,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 481,
+          "rejected": 256,
+          "damage": 2589.2060000000356,
+          "wardAdded": 0,
+          "hatched": 475,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 642.8000000000002
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 596.0000000000013
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 464.60000000000304
+        }
+      },
+      "wardSamples": 866,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15703-alternative",
+      "preset": "spores",
+      "seed": 15703,
+      "mode": "alternative",
+      "activeTimeMs": 880149.9999994156,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 285751.4000007721,
+      "synergyDamage": 2941.628000000045,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 509,
+          "rejected": 259,
+          "damage": 2941.628000000045,
+          "wardAdded": 0,
+          "hatched": 502,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 650
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 640.1500000000003
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 650
+        }
+      },
+      "wardSamples": 886,
+      "positiveWardSamples": 310,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "soul_furnace": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15703-off",
+      "preset": "spores",
+      "seed": 15703,
+      "mode": "off",
+      "activeTimeMs": 882516.6666660768,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 285545.40000050125,
+      "synergyDamage": 0,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 644.6000000000001
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 560.0000000000022
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 420.3200000000028
+        }
+      },
+      "wardSamples": 888,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    },
+    {
+      "key": "spores-15703-on",
+      "preset": "spores",
+      "seed": 15703,
+      "mode": "on",
+      "activeTimeMs": 887366.6666660655,
+      "outcome": "won",
+      "reason": "gabriel-defeated",
+      "totalDamage": 286635.2000006462,
+      "synergyDamage": 2740.7710000000507,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 510,
+          "rejected": 260,
+          "damage": 2740.7710000000507,
+          "wardAdded": 0,
+          "hatched": 503,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      },
+      "phaseHp": {
+        "first-crusade": {
+          "time": 0,
+          "hp": 650
+        },
+        "consecrated-host": {
+          "time": 180016.66666665344,
+          "hp": 650
+        },
+        "inquisition": {
+          "time": 360000.0000000529,
+          "hp": 644.6000000000001
+        },
+        "holy-war-machine": {
+          "time": 540000.0000002076,
+          "hp": 567.200000000002
+        },
+        "last-crusade": {
+          "time": 720016.6666664551,
+          "hp": 418.52000000000254
+        }
+      },
+      "wardSamples": 893,
+      "positiveWardSamples": 0,
+      "initialBuild": {
+        "brood-within": 3,
+        "parasitic-birth": 3,
+        "infernal-spines": 3,
+        "living-carcass": 3,
+        "broodmother": 3
+      },
+      "gateBuild": {
+        "infernal_artillery": 2,
+        "demonic_battlements": 2
+      },
+      "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c"
+    }
+  ],
+  "pairs": [
+    {
+      "preset": "all",
+      "seed": 15701,
+      "onSeconds": 875.0166666660942,
+      "offSeconds": 877.6333333327548,
+      "survivalDeltaSeconds": -2.6166666666605742,
+      "sharePercent": 1.0800715279079252,
+      "alarm": false,
+      "wardPositiveFraction": 0.022727272727272728,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 20,
+          "rejected": 0,
+          "damage": 105.64000000000395,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 487400.0000002012
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 2,
+          "rejected": 0,
+          "damage": 7.640000000003644,
+          "wardAdded": 26,
+          "hatched": 0,
+          "firstTriggerAtMs": 533266.6666668899
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 525,
+          "rejected": 284,
+          "damage": 2999.434300000018,
+          "wardAdded": 0,
+          "hatched": 516,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      }
+    },
+    {
+      "preset": "all",
+      "seed": 15702,
+      "onSeconds": 877.399999999422,
+      "offSeconds": 887.699999999398,
+      "survivalDeltaSeconds": -10.299999999976018,
+      "sharePercent": 1.0324307037409275,
+      "alarm": false,
+      "wardPositiveFraction": 0.04077010192525481,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 31,
+          "rejected": 0,
+          "damage": 263.7028800000039,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 2416.666666666667
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 13,
+          "hatched": 0,
+          "firstTriggerAtMs": 695266.6666665127
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 494,
+          "rejected": 262,
+          "damage": 2740.8625000000275,
+          "wardAdded": 0,
+          "hatched": 491,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      }
+    },
+    {
+      "preset": "chains",
+      "seed": 15701,
+      "onSeconds": 513.2833333335647,
+      "offSeconds": 499.65000000021547,
+      "survivalDeltaSeconds": 13.633333333349205,
+      "sharePercent": 0.6348632752136095,
+      "alarm": false,
+      "alternativeSeconds": 481.4000000001942,
+      "wardPositiveFraction": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 47,
+          "rejected": 0,
+          "damage": 300.4199999999997,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 749.9999999999997
+        }
+      }
+    },
+    {
+      "preset": "chains",
+      "seed": 15702,
+      "onSeconds": 497.4333333335462,
+      "offSeconds": 486.616666666867,
+      "survivalDeltaSeconds": 10.816666666679259,
+      "sharePercent": 0.6992923610504378,
+      "alarm": false,
+      "alternativeSeconds": 454.3833333334961,
+      "wardPositiveFraction": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 47,
+          "rejected": 0,
+          "damage": 322.5599999999995,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 816.6666666666662
+        }
+      }
+    },
+    {
+      "preset": "chains",
+      "seed": 15703,
+      "onSeconds": 508.88333333355956,
+      "offSeconds": 509.66666666689383,
+      "survivalDeltaSeconds": -0.7833333333342453,
+      "sharePercent": 0.7806878253703436,
+      "alarm": false,
+      "alternativeSeconds": 502.70000000021906,
+      "wardPositiveFraction": 0,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 56,
+          "rejected": 0,
+          "damage": 349.55999999999966,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 833.3333333333328
+        }
+      }
+    },
+    {
+      "preset": "feast",
+      "seed": 15701,
+      "onSeconds": 1059.116666665739,
+      "offSeconds": 868.666666666109,
+      "survivalDeltaSeconds": 190.44999999963014,
+      "sharePercent": 4.545181674267849,
+      "alarm": false,
+      "alternativeSeconds": 481.4000000001942,
+      "wardPositiveFraction": 0.12863849765258217,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 39,
+          "rejected": 0,
+          "damage": 5752.187325000003,
+          "wardAdded": 507,
+          "hatched": 0,
+          "firstTriggerAtMs": 24333.333333333674
+        }
+      }
+    },
+    {
+      "preset": "feast",
+      "seed": 15702,
+      "onSeconds": 779.6833333329829,
+      "offSeconds": 760.4833333330275,
+      "survivalDeltaSeconds": 19.199999999955295,
+      "sharePercent": 4.875359218954117,
+      "alarm": false,
+      "alternativeSeconds": 454.3833333334961,
+      "wardPositiveFraction": 0.1592356687898089,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 28,
+          "rejected": 0,
+          "damage": 4172.8300962500025,
+          "wardAdded": 364,
+          "hatched": 0,
+          "firstTriggerAtMs": 36483.33333333375
+        }
+      }
+    },
+    {
+      "preset": "feast",
+      "seed": 15703,
+      "onSeconds": 898.9166666660386,
+      "offSeconds": 811.7666666662415,
+      "survivalDeltaSeconds": 87.14999999979709,
+      "sharePercent": 5.6160953051781455,
+      "alarm": false,
+      "alternativeSeconds": 502.70000000021906,
+      "wardPositiveFraction": 0.14823008849557523,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 31,
+          "rejected": 0,
+          "damage": 6327.393359500003,
+          "wardAdded": 403,
+          "hatched": 0,
+          "firstTriggerAtMs": 22783.33333333356
+        }
+      }
+    },
+    {
+      "preset": "spores",
+      "seed": 15701,
+      "onSeconds": 879.6333333327501,
+      "offSeconds": 882.5166666660767,
+      "survivalDeltaSeconds": -2.88333333332662,
+      "sharePercent": 0.9976170525520656,
+      "alarm": false,
+      "alternativeSeconds": 845.0499999994973,
+      "wardPositiveFraction": 0,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 521,
+          "rejected": 283,
+          "damage": 2850.241800000029,
+          "wardAdded": 0,
+          "hatched": 515,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      }
+    },
+    {
+      "preset": "spores",
+      "seed": 15702,
+      "onSeconds": 860.6833333327943,
+      "offSeconds": 867.3833333327786,
+      "survivalDeltaSeconds": -6.6999999999844,
+      "sharePercent": 0.9063221353042853,
+      "alarm": false,
+      "alternativeSeconds": 839.2999999995108,
+      "wardPositiveFraction": 0,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 481,
+          "rejected": 256,
+          "damage": 2589.2060000000356,
+          "wardAdded": 0,
+          "hatched": 475,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      }
+    },
+    {
+      "preset": "spores",
+      "seed": 15703,
+      "onSeconds": 887.3666666660655,
+      "offSeconds": 882.5166666660767,
+      "survivalDeltaSeconds": 4.849999999988707,
+      "sharePercent": 0.9561878652705152,
+      "alarm": false,
+      "alternativeSeconds": 880.1499999994156,
+      "wardPositiveFraction": 0,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 510,
+          "rejected": 260,
+          "damage": 2740.7710000000507,
+          "wardAdded": 0,
+          "hatched": 503,
+          "firstTriggerAtMs": 14416.6666666665
+        }
+      }
+    }
+  ]
+}

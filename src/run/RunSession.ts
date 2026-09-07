@@ -1,4 +1,4 @@
-import { SynergyState } from "../progression/Synergies";
+import { SynergyState, type SynergyCounter, type SynergyId } from "../progression/Synergies";
 import type { AwakensVariantId } from "../meta/MetaIdentifiers";
 import { applyDamage } from "../combat/Combat";
 import type { RunMetaConfig } from "../meta/RunMetaConfig";
@@ -106,6 +106,7 @@ export interface CombatOutcomeResolution {
 }
 
 export interface RunResult {
+    readonly synergies?: readonly Readonly<SynergyCounter & { id: SynergyId }>[];
     readonly runId: number;
     readonly outcome: "won" | "lost";
     readonly reason: RunEndReason;
@@ -255,7 +256,7 @@ export class RunSession {
     public synchronizeSynergies(): void {
         this.synergies.synchronize({ upgradeRanks: Object.fromEntries(this.upgradeRanks),
             gateRanks: this.gateFortifications.getSnapshot().upgrades,
-            specialization: this.corruption.getSnapshot().specialization });
+            specialization: this.corruption.getSnapshot().specialization }, this.activeTimeMs);
     }
 
     public addBastionWard(): number {
@@ -671,6 +672,7 @@ export class RunSession {
             stats,
             hp,
             corruption: this.corruption.getRunSummary(),
+            synergies: Object.freeze([...this.synergies.counters].map(([id, counter]) => Object.freeze({ id, ...counter }))),
         });
     }
 

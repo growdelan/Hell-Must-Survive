@@ -109,6 +109,8 @@ export class ResultScene extends Phaser.Scene {
                     wordWrap: { width: runResultLayout.columnWidth },
                 },
             ).setOrigin(0.5);
+            let gateFontSize = runResultLayout.detailsFontSize;
+            while (gateDetails.height > 342 && gateFontSize > 12) gateDetails.setFontSize(--gateFontSize);
             this.resultObjects.push(gateDetails);
         }
         const settlementLines = getSettlementLines(this.result);
