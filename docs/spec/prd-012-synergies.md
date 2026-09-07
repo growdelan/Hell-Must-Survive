@@ -1,6 +1,6 @@
 # PRD 012 — kontrakt synergii
 
-Źródło: [PRD 012](../../prd/012-synergie-piekielne.md). Baza v0.11.2 / d1d5aba. M152–M154 implementują trzy efekty lokalnie; UI katalogu/wyniku, rozszerzenie trace i kwalifikacja pozostają M155–M158. [Raport implementacji](../validation/m152/README.md). Wartości poniżej są startowe do kwalifikacji M157. Jednostki przestrzeni: jednostki świata gry, czas: aktywne milisekundy.
+Źródło: [PRD 012](../../prd/012-synergie-piekielne.md). Baza v0.11.2 / d1d5aba. Wydanie v0.12.0 obejmuje zakończone M151–M158: trzy efekty, UI, rozszerzenie trace, kwalifikację i odbiór. [Raport implementacji](../validation/m152/README.md). Wartości poniżej są wartościami zakwalifikowanego kontraktu. Zasady paneli Build/Synergie i trwałych odkryć znajdują się w [kontrakcie kolekcji](run-collection.md). Jednostki przestrzeni: jednostki świata gry, czas: aktywne milisekundy.
 
 ## 1. Aktywacja i wspólne reguły
 
@@ -74,9 +74,9 @@ Dokładny wykaz produkcyjny i budżety: [oprawa synergii](prd-012-synergies-pres
 - Wspólny evaluator receptur dostarcza bieżące aktywacje i podgląd hipotetycznego wyboru. UI nie duplikuje warunków. Pokazuje wyłącznie nowe aktywacje wywołane ofertą, bez obietnicy niedostępnej synergii.
 - Karta: ikona łącznika + „Uruchomi: [nazwa]” i krótki opis. Gdy karta uruchamia dwie synergie, dwa zwięzłe wiersze; podstawowy efekt i ranga pozostają widoczne. Sprawdzić Gate Draft portrait 360×640 bez scrollowania.
 - Powiadomienie 2200 ms aktywnego czasu; jedna pozycja naraz, kolejka maksymalnie trzech unikalnych ID. Uruchomienie po opróżnieniu istniejących modali; nie zatrzymuje świata i nie odbiera fokusu. Koniec runu usuwa kolejkę.
-- Pauza: trzy receptury ze składnikami, statusem i krótką instrukcją wyzwolenia; Uczta pokazuje ładunki/cooldown. Jawne od początku, bez trwałego odblokowywania.
+- Pauza: panel Build/Synergie pokazuje bieżący build, rangi, przemiany, składniki i statusy. Nieznane składniki pozostają zamaskowane, a poznanie receptury nie aktywuje mechaniki bez bieżącego combo. Szczegóły trwałych odkryć i osobnego powodu pauzy są w [kontrakcie kolekcji](run-collection.md).
 - Wynik: tylko aktywowane synergie, liczba wyzwoleń, skuteczne obrażenia po redukcji i ograniczeniu do pozostałego HP, efektywna osłona dodana przez Ucztę oraz wyklute larwy. Nie twierdzić, że dodana osłona została w całości zużyta. Brak podwójnego doliczania do sum Gate/Corruption; wspólny ledger ma jeden zapis i osobne grupowanie.
-- Krótkie uzupełnienie istniejącego poradnika. Brak nowego menu, osiągnięć, persistent discovery i zmian profilu.
+- Krótkie uzupełnienie istniejącego poradnika. Kolekcja odkryć jest osobnym lokalnym zapisem, niezależnym od profilu meta; nie dodaje osiągnięć ani nowych kart.
 
 ## 7. Architektura i integracje
 
