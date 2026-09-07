@@ -16,6 +16,8 @@ function createAudioHarness(options: {
 } = {}): {
     readonly controller: ProceduralAudioController;
     readonly emit: (cue: AudioCue) => void;
+    readonly stopSynergies: () => void;
+    readonly getStoppedSources: () => number;
     readonly unlock: () => Promise<void>;
     readonly getCreatedContexts: () => number;
     readonly getOscillators: () => number;
@@ -28,6 +30,8 @@ function createAudioHarness(options: {
     readonly values: ReadonlyMap<string, string>;
 } {
     let cueListener: ((cue: AudioCue) => void) | undefined;
+    let stopListener: (() => void) | undefined;
+    let stoppedSources = 0;
     let unlockListener: EventListener | undefined;
     let createdContexts = 0;
     let oscillators = 0;
@@ -58,6 +62,8 @@ function createAudioHarness(options: {
             bufferSources += 1;
             return {
                 buffer: undefined as AudioBuffer | undefined,
+                stop: () => { stoppedSources += 1; },
+                playbackRate: { setValueAtTime: () => undefined },
                 connect: (node: unknown) => node,
                 start() {
                     if (this.buffer !== undefined) playedBuffers.push(this.buffer);
@@ -85,7 +91,8 @@ function createAudioHarness(options: {
         },
     };
     const events = {
-        on: (_event: string, listener: (cue: AudioCue) => void) => { cueListener = listener; },
+        on: (event: string, listener: (cue: AudioCue) => void) => { if (event === "audio-cue") cueListener = listener;
+            else if (event === "synergy-audio-stop") stopListener = listener as () => void; },
         off: () => { cueListener = undefined; },
     };
     const target = {
@@ -105,6 +112,8 @@ function createAudioHarness(options: {
     return {
         controller,
         emit: (cue) => cueListener?.(cue),
+        stopSynergies: () => stopListener?.(),
+        getStoppedSources: () => stoppedSources,
         unlock: async () => {
             unlockListener?.(new Event("pointerdown"));
             await Promise.resolve();
@@ -273,8 +282,25 @@ describe("proceduralne sygnały audio", () => {
         expect(resolveAudibleCue("corruption-impact")).toBeUndefined();
     });
 
+    it("ogranicza głosy synergii, przerywa je na pauzę i daje pierwszeństwo ostrzeżeniom", async () => {
+        const buffer = {} as AudioBuffer;
+        const cues: SampledSfxCue[] = ["synergy-ignite", "synergy-charge", "synergy-hatch", "synergy-burst", "gate-damage"];
+        const harness = createAudioHarness({ sampledBuffers: new Map(cues.map((cue) => [cue, [buffer]])) });
+        await harness.unlock();
+        for (const cue of cues.slice(0, 4)) { harness.emit(cue); await Promise.resolve(); }
+        expect(harness.getBufferSources()).toBe(3);
+        harness.stopSynergies();
+        expect(harness.getStoppedSources()).toBe(3);
+        harness.advanceTime(1);
+        harness.emit("synergy-ignite");
+        harness.emit("gate-damage");
+        await Promise.resolve();
+        expect(harness.getBufferSources()).toBe(4);
+        harness.controller.destroy();
+    });
+
     it("ma po cztery produkcyjne warianty dla każdego cue Priorytetu A", () => {
-        expect(Object.values(sampledSfxPaths).every((paths) => paths.length === 4)).toBe(true);
+        expect([sampledSfxPaths["gate-damage"], sampledSfxPaths["leviathan-attack"], sampledSfxPaths["leviathan-hit"]].every((paths) => paths.length === 4)).toBe(true);
         expect(Object.values(sampledSfxPaths).flat().every((path) => path.endsWith(".ogg"))).toBe(true);
     });
 });

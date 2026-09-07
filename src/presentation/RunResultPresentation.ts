@@ -1,3 +1,4 @@
+import { synergyNames } from "../progression/Synergies";
 import type { RunResult } from "../run/RunSession";
 import { getGateUpgradeDefinition, type GateUpgradeId } from "../progression/GateUpgrades";
 import { createPactRunProfile } from "../meta/PactRules";
@@ -114,6 +115,11 @@ export function getGateRunResultLines(result: RunResult): readonly string[] {
         `Kontrola: pull ${result.gate.enemiesPulled}   •   knockback ${result.gate.enemiesKnockedBack}   •   devour ${result.gate.enemiesDevoured}`,
         `Ascension 90%: ${ascension}`,
         `Wrota przy Gabrielu: ${gateAtGabriel}`,
+        ...(result.synergies ?? []).flatMap((entry) => [
+            `${synergyNames[entry.id]}: ${entry.triggers} wyzwoleń`,
+            `  Obrażenia ${formatGateMetric(entry.damage)}` + (entry.id === "bastion-feast" ? ` • dodana osłona ${formatGateMetric(entry.wardAdded)}`
+                : entry.id === "doom-spores" ? ` • wyklute larwy ${entry.hatched}` : ""),
+        ]),
     ];
 }
 

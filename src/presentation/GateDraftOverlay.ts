@@ -52,7 +52,7 @@ export class GateDraftOverlay {
         parent.append(this.root);
     }
 
-    public show(payload: GateDraftOfferPayload): void {
+    public show(payload: GateDraftOfferPayload, previews: Readonly<Record<string, readonly string[]>> = {}): void {
         this.cancelSelection();
         this.phase.textContent = `NADCHODZI: ${payload.phaseName}`;
         this.cards.replaceChildren();
@@ -77,6 +77,12 @@ export class GateDraftOverlay {
                     <span class="gate-draft-card__changes">${presentation.changes.map((change) => `<span>${change}</span>`).join("")}</span>
                 </span>
             `;
+            for (const line of previews[card.id] ?? []) {
+                const preview = document.createElement("span");
+                preview.className = "gate-draft-card__synergy";
+                preview.textContent = line;
+                button.querySelector(".gate-draft-card__copy")!.append(preview);
+            }
             button.addEventListener("pointerenter", () => this.setSelected(index, false));
             button.addEventListener("focus", () => this.setSelected(index, false));
             button.addEventListener("click", () => this.choose(index));

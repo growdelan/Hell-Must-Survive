@@ -1,5 +1,6 @@
+import type { SynergyDiagnosticsSnapshot } from "./SynergyDiagnostics.ts";
 export const balanceRunSchemaVersion = 1 as const;
-export const balanceRevision = "prd-005-m86-v4";
+export const balanceRevision = "prd-012-m156-v1";
 
 export type BalanceRunStatus = "active" | "won" | "lost" | "incomplete";
 export type BalanceObjective = "leviathan" | "gate";
@@ -65,6 +66,7 @@ export interface BalanceProgressionV1 {
 }
 
 export interface BalanceSnapshotV1 {
+    readonly synergies?: SynergyDiagnosticsSnapshot;
     readonly phaseId: string;
     readonly paused: boolean;
     readonly leviathan: Readonly<{ hp: number; maxHp: number }>;
@@ -95,7 +97,7 @@ export type BalanceEventTypeV1 =
     | "enemy-spawned" | "enemy-removed" | "objective-damage" | "objective-healing" | "ward-absorbed"
     | "souls-changed" | "upgrade-offered" | "upgrade-selected" | "gate-draft-opened" | "gate-upgrade-selected"
     | "corruption-offered" | "corruption-selected" | "progression-threshold" | "gate-contribution"
-    | "awakens-variant-activated" | "feeding-frenzy-consumed";
+    | "awakens-variant-activated" | "feeding-frenzy-consumed" | "enemy-damage";
 
 export interface BalanceEventV1<T = unknown> {
     readonly schemaVersion: 1;
@@ -182,6 +184,7 @@ function isFiniteNonNegative(value: unknown): value is number {
 }
 
 const balanceEventTypes = new Set<BalanceEventTypeV1>([
+    "enemy-damage", "awakens-variant-activated", "feeding-frenzy-consumed",
     "run-started", "run-checkpoint", "run-finished", "snapshot", "phase-prepared", "phase-committed",
     "pause-changed", "enemy-spawned", "enemy-removed", "objective-damage", "objective-healing", "ward-absorbed",
     "souls-changed", "upgrade-offered", "upgrade-selected", "gate-draft-opened", "gate-upgrade-selected",

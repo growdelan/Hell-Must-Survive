@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "runKey": "m156-chains-repeat",
+  "balanceRevision": "prd-012-m156-v1",
+  "synergies": {
+    "supported": true,
+    "asOfActiveTimeMs": 8000,
+    "enabled": true,
+    "counters": {
+      "scorched-chains": {
+        "activatedAtMs": 0,
+        "triggers": 16,
+        "rejected": 5,
+        "damage": 470.4000000000028,
+        "wardAdded": 0,
+        "hatched": 0,
+        "firstTriggerAtMs": 0
+      }
+    },
+    "peaks": {
+      "burns": 16,
+      "trails": 12,
+      "spores": 0
+    },
+    "damageBySource": {
+      "leviathan-direct": 2,
+      "leviathan-autonomous": 2,
+      "corruption-environment": 2,
+      "gate_moat": 2,
+      "scorched-chains": 470.4000000000028
+    },
+    "totalDamage": 478.4000000000028,
+    "unknownSources": 0,
+    "errors": []
+  },
+  "complete": false,
+  "status": "incomplete",
+  "activeTimeMs": 8000,
+  "seed": 156,
+  "profile": "desktop",
+  "validation": {
+    "errors": [],
+    "truncatedJsonl": false,
+    "sequenceGaps": 0,
+    "unknownSources": 0,
+    "hpReconciliationError": {
+      "leviathan": 0,
+      "gate": 0
+    },
+    "soulsReconciliationError": 0,
+    "gateReconciliationError": 2
+  },
+  "phases": [
+    {
+      "phaseId": "first-crusade",
+      "startHp": {
+        "leviathan": 420,
+        "gate": 650
+      },
+      "endHp": {
+        "leviathan": 420,
+        "gate": 650
+      },
+      "damage": {
+        "leviathan": 0,
+        "gate": 0
+      },
+      "healing": {
+        "leviathan": 0,
+        "gate": 0
+      },
+      "wardAbsorbed": 0,
+      "spawns": 18,
+      "removals": 0,
+      "maximumPopulation": 18,
+      "gatePressureSeconds": 0,
+      "soulsProduced": 0,
+      "endingLevel": 1
+    }
+  ],
+  "damageBySource": {},
+  "largestHpLossSeconds": [],
+  "gatePressure": {
+    "averageAttackers": 0,
+    "maximumAttackers": 0,
+    "exposureSeconds": 0,
+    "longestPeriodSeconds": 0
+  },
+  "playerDistanceAtHits": {
+    "average": 0,
+    "minimum": 0,
+    "maximum": 0
+  },
+  "souls": {
+    "produced": 0,
+    "collected": 0,
+    "remaining": 0,
+    "lost": 0
+  },
+  "progression": {
+    "level": 1,
+    "pathPoints": {
+      "gluttony": 0,
+      "abyss": 0,
+      "hellspawn": 0
+    },
+    "upgradeRanks": {},
+    "awakens": [],
+    "corruption": {
+      "current": 0.013333333333333334,
+      "maximum": 0.013333333333333334,
+      "stage": "stain"
+    },
+    "gate": {
+      "upgrades": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1
+      },
+      "ascended": false,
+      "contributions": {
+        "gate_moat": 2,
+        "soulFurnaceHealing": 0,
+        "soulWardAbsorbed": 0,
+        "enemiesPulled": 0,
+        "enemiesKnockedBack": 0,
+        "enemiesDevoured": 0
+      }
+    }
+  },
+  "gateContributions": {
+    "gate_moat": 2,
+    "soulFurnaceHealing": 0,
+    "soulWardAbsorbed": 0,
+    "enemiesPulled": 0,
+    "enemiesKnockedBack": 0,
+    "enemiesDevoured": 0
+  }
+}

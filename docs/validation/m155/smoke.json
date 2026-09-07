@@ -1,0 +1,186 @@
+[
+  {
+    "width": 1280,
+    "height": 720,
+    "root": "<div class=\"gate-draft\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"gate-draft-title\" style=\"--gate-draft-background: url(&quot;/assets/ui/gate-draft/gate_draft_background.web",
+    "styles": [
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720,
+          "left": 0
+        }
+      },
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720,
+          "top": 0,
+          "right": 1280,
+          "bottom": 720,
+          "left": 0
+        }
+      }
+    ],
+    "scroll": 465,
+    "cardsHeight": 465,
+    "previews": [
+      "↔ Uruchomi: Uczta Bastionu — Impuls obrażeń i Soul Ward.",
+      "↔ Uruchomi: Rozżarzone Łańcuchy — Podpalenie i ognisty ślad."
+    ],
+    "overflow": [
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "root": "<div class=\"gate-draft\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"gate-draft-title\" style=\"--gate-draft-background: url(&quot;/assets/ui/gate-draft/gate_draft_background.web",
+    "styles": [
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "left": 0
+        }
+      },
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080,
+          "top": 0,
+          "right": 1920,
+          "bottom": 1080,
+          "left": 0
+        }
+      }
+    ],
+    "scroll": 495,
+    "cardsHeight": 495,
+    "previews": [
+      "↔ Uruchomi: Uczta Bastionu — Impuls obrażeń i Soul Ward.",
+      "↔ Uruchomi: Rozżarzone Łańcuchy — Podpalenie i ognisty ślad."
+    ],
+    "overflow": [
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "width": 667,
+    "height": 375,
+    "root": "<div class=\"gate-draft\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"gate-draft-title\" style=\"--gate-draft-background: url(&quot;/assets/ui/gate-draft/gate_draft_background.web",
+    "styles": [
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 667,
+          "height": 375,
+          "top": 0,
+          "right": 667,
+          "bottom": 375,
+          "left": 0
+        }
+      },
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 667,
+          "height": 375,
+          "top": 0,
+          "right": 667,
+          "bottom": 375,
+          "left": 0
+        }
+      }
+    ],
+    "scroll": 249,
+    "cardsHeight": 249,
+    "previews": [
+      "↔ Uruchomi: Uczta Bastionu — Impuls obrażeń i Soul Ward.",
+      "↔ Uruchomi: Rozżarzone Łańcuchy — Podpalenie i ognisty ślad."
+    ],
+    "overflow": [
+      false,
+      false,
+      false
+    ]
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "root": "<div class=\"gate-draft\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"gate-draft-title\" style=\"--gate-draft-background: url(&quot;/assets/ui/gate-draft/gate_draft_background.web",
+    "styles": [
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 360,
+          "height": 640,
+          "top": 0,
+          "right": 360,
+          "bottom": 640,
+          "left": 0
+        }
+      },
+      {
+        "opacity": "1",
+        "visibility": "visible",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "width": 360,
+          "height": 640,
+          "top": 0,
+          "right": 360,
+          "bottom": 640,
+          "left": 0
+        }
+      }
+    ],
+    "scroll": 550,
+    "cardsHeight": 550,
+    "previews": [
+      "↔ Uruchomi: Uczta Bastionu — Impuls obrażeń i Soul Ward.",
+      "↔ Uruchomi: Rozżarzone Łańcuchy — Podpalenie i ognisty ślad."
+    ],
+    "overflow": [
+      false,
+      false,
+      false
+    ]
+  }
+]

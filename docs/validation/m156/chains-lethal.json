@@ -1,0 +1,420 @@
+[
+  {
+    "wounded": false,
+    "initialHp": 45,
+    "samples": [
+      {
+        "elapsed": 0,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 0
+      },
+      {
+        "elapsed": 16.666666666666664,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 1
+      },
+      {
+        "elapsed": 33.33333333333333,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 49.99999999999999,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 3
+      },
+      {
+        "elapsed": 66.66666666666666,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 4
+      },
+      {
+        "elapsed": 83.33333333333331,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 4
+      },
+      {
+        "elapsed": 99.99999999999997,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 4
+      },
+      {
+        "elapsed": 116.66666666666663,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 3
+      },
+      {
+        "elapsed": 133.3333333333333,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 149.99999999999994,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 1
+      },
+      {
+        "elapsed": 166.6666666666666,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 1
+      },
+      {
+        "elapsed": 183.33333333333326,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 1
+      },
+      {
+        "elapsed": 199.99999999999991,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 216.66666666666657,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 233.33333333333323,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 249.9999999999999,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 266.6666666666666,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 283.33333333333326,
+        "alive": true,
+        "hook": true,
+        "proxy": true,
+        "links": 2
+      },
+      {
+        "elapsed": 299.99999999999994,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 2
+      },
+      {
+        "elapsed": 316.66666666666663,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 2
+      },
+      {
+        "elapsed": 333.3333333333333,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 2
+      },
+      {
+        "elapsed": 350,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 366.6666666666667,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 383.33333333333337,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 400.00000000000006,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 416.66666666666674,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 433.3333333333334,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 450.0000000000001,
+        "alive": true,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 460,
+        "alive": true,
+        "hook": false,
+        "proxy": false,
+        "links": 0
+      }
+    ]
+  },
+  {
+    "wounded": true,
+    "initialHp": 45,
+    "samples": [
+      {
+        "elapsed": 0,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 0
+      },
+      {
+        "elapsed": 16.473333333333343,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 1
+      },
+      {
+        "elapsed": 32.94666666666669,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 2
+      },
+      {
+        "elapsed": 49.42000000000003,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 3
+      },
+      {
+        "elapsed": 65.89333333333337,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 4
+      },
+      {
+        "elapsed": 82.46333333333338,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 4
+      },
+      {
+        "elapsed": 99.03333333333339,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 115.6033333333334,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 132.27000000000007,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 148.93666666666672,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 165.60333333333338,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 182.27000000000004,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 198.9366666666667,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 215.60333333333335,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 232.27,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 248.93666666666667,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 265.60333333333335,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 282.27000000000004,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 298.9366666666667,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 315.6033333333334,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 332.2700000000001,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 348.9366666666668,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 365.60333333333347,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 382.27000000000015,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 398.93666666666684,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 415.6033333333335,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 432.2700000000002,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 448.9366666666669,
+        "alive": false,
+        "hook": true,
+        "proxy": false,
+        "links": 5
+      },
+      {
+        "elapsed": 460,
+        "alive": false,
+        "hook": false,
+        "proxy": false,
+        "links": 0
+      }
+    ]
+  }
+]

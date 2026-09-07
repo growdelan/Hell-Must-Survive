@@ -1,0 +1,1034 @@
+[
+  {
+    "preset": "chains",
+    "mode": "on",
+    "config": {
+      "upgradeRanks": {},
+      "gateRanks": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1
+      },
+      "synergyIds": [
+        "scorched-chains"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 16,
+          "rejected": 5,
+          "damage": 470.4000000000028,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 0
+        }
+      },
+      "peaks": {
+        "burns": 16,
+        "trails": 12,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "scorched-chains": 470.4000000000028
+      },
+      "totalDamage": 478.4000000000028,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      963.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      990.4000000000001,
+      1000
+    ]
+  },
+  {
+    "preset": "chains",
+    "mode": "repeat",
+    "config": {
+      "upgradeRanks": {},
+      "gateRanks": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1
+      },
+      "synergyIds": [
+        "scorched-chains"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 16,
+          "rejected": 5,
+          "damage": 470.4000000000028,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 0
+        }
+      },
+      "peaks": {
+        "burns": 16,
+        "trails": 12,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "scorched-chains": 470.4000000000028
+      },
+      "totalDamage": 478.4000000000028,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      963.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      971.1999999999998,
+      990.4000000000001,
+      1000
+    ]
+  },
+  {
+    "preset": "chains",
+    "mode": "off",
+    "config": {
+      "upgradeRanks": {},
+      "gateRanks": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1
+      },
+      "synergyIds": [
+        "scorched-chains"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": false,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2
+      },
+      "totalDamage": 8,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      992,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+    ]
+  },
+  {
+    "preset": "feast",
+    "mode": "on",
+    "config": {
+      "upgradeRanks": {
+        "devouring-maw": 1
+      },
+      "gateRanks": {
+        "soul_furnace": 1
+      },
+      "synergyIds": [
+        "bastion-feast"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 680,
+          "wardAdded": 13,
+          "hatched": 0,
+          "firstTriggerAtMs": 450
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "bastion-feast": 680
+      },
+      "totalDamage": 688,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      952,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      1000
+    ]
+  },
+  {
+    "preset": "feast",
+    "mode": "repeat",
+    "config": {
+      "upgradeRanks": {
+        "devouring-maw": 1
+      },
+      "gateRanks": {
+        "soul_furnace": 1
+      },
+      "synergyIds": [
+        "bastion-feast"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 680,
+          "wardAdded": 13,
+          "hatched": 0,
+          "firstTriggerAtMs": 450
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "bastion-feast": 680
+      },
+      "totalDamage": 688,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      952,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      960,
+      1000
+    ]
+  },
+  {
+    "preset": "feast",
+    "mode": "off",
+    "config": {
+      "upgradeRanks": {
+        "devouring-maw": 1
+      },
+      "gateRanks": {
+        "soul_furnace": 1
+      },
+      "synergyIds": [
+        "bastion-feast"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": false,
+      "counters": {
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2
+      },
+      "totalDamage": 8,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      992,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+    ]
+  },
+  {
+    "preset": "spores",
+    "mode": "on",
+    "config": {
+      "upgradeRanks": {
+        "brood-within": 1
+      },
+      "gateRanks": {},
+      "specialization": "infernal-brood",
+      "synergyIds": [
+        "doom-spores"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 8,
+          "damage": 24,
+          "wardAdded": 0,
+          "hatched": 1,
+          "firstTriggerAtMs": 0
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 1
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "doom-spores": 24
+      },
+      "totalDamage": 32,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      992,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      976
+    ]
+  },
+  {
+    "preset": "spores",
+    "mode": "repeat",
+    "config": {
+      "upgradeRanks": {
+        "brood-within": 1
+      },
+      "gateRanks": {},
+      "specialization": "infernal-brood",
+      "synergyIds": [
+        "doom-spores"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 8,
+          "damage": 24,
+          "wardAdded": 0,
+          "hatched": 1,
+          "firstTriggerAtMs": 0
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 1
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "doom-spores": 24
+      },
+      "totalDamage": 32,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      992,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      976
+    ]
+  },
+  {
+    "preset": "spores",
+    "mode": "off",
+    "config": {
+      "upgradeRanks": {
+        "brood-within": 1
+      },
+      "gateRanks": {},
+      "specialization": "infernal-brood",
+      "synergyIds": [
+        "doom-spores"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": false,
+      "counters": {
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2
+      },
+      "totalDamage": 8,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      992,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+    ]
+  },
+  {
+    "preset": "all",
+    "mode": "on",
+    "config": {
+      "upgradeRanks": {
+        "devouring-maw": 1,
+        "brood-within": 1
+      },
+      "gateRanks": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1
+      },
+      "specialization": "infernal-brood",
+      "synergyIds": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 16,
+          "rejected": 5,
+          "damage": 470.4000000000028,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 0
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 680,
+          "wardAdded": 13,
+          "hatched": 0,
+          "firstTriggerAtMs": 450
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 8,
+          "damage": 24,
+          "wardAdded": 0,
+          "hatched": 1,
+          "firstTriggerAtMs": 0
+        }
+      },
+      "peaks": {
+        "burns": 16,
+        "trails": 12,
+        "spores": 1
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "scorched-chains": 470.4000000000028,
+        "bastion-feast": 680,
+        "doom-spores": 24
+      },
+      "totalDamage": 1182.4000000000028,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      923.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      950.4000000000001,
+      976
+    ]
+  },
+  {
+    "preset": "all",
+    "mode": "repeat",
+    "config": {
+      "upgradeRanks": {
+        "devouring-maw": 1,
+        "brood-within": 1
+      },
+      "gateRanks": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1
+      },
+      "specialization": "infernal-brood",
+      "synergyIds": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": true,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 16,
+          "rejected": 5,
+          "damage": 470.4000000000028,
+          "wardAdded": 0,
+          "hatched": 0,
+          "firstTriggerAtMs": 0
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 680,
+          "wardAdded": 13,
+          "hatched": 0,
+          "firstTriggerAtMs": 450
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 8,
+          "damage": 24,
+          "wardAdded": 0,
+          "hatched": 1,
+          "firstTriggerAtMs": 0
+        }
+      },
+      "peaks": {
+        "burns": 16,
+        "trails": 12,
+        "spores": 1
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2,
+        "scorched-chains": 470.4000000000028,
+        "bastion-feast": 680,
+        "doom-spores": 24
+      },
+      "totalDamage": 1182.4000000000028,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      923.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      931.1999999999998,
+      950.4000000000001,
+      976
+    ]
+  },
+  {
+    "preset": "all",
+    "mode": "off",
+    "config": {
+      "upgradeRanks": {
+        "devouring-maw": 1,
+        "brood-within": 1
+      },
+      "gateRanks": {
+        "chains_of_damnation": 1,
+        "hellfire_moat": 1,
+        "soul_furnace": 1
+      },
+      "specialization": "infernal-brood",
+      "synergyIds": [
+        "scorched-chains",
+        "bastion-feast",
+        "doom-spores"
+      ]
+    },
+    "diagnostics": {
+      "supported": true,
+      "asOfActiveTimeMs": 8000,
+      "enabled": false,
+      "counters": {
+        "scorched-chains": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "bastion-feast": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        },
+        "doom-spores": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0
+        }
+      },
+      "peaks": {
+        "burns": 0,
+        "trails": 0,
+        "spores": 0
+      },
+      "damageBySource": {
+        "leviathan-direct": 2,
+        "leviathan-autonomous": 2,
+        "corruption-environment": 2,
+        "gate_moat": 2
+      },
+      "totalDamage": 8,
+      "unknownSources": 0,
+      "errors": []
+    },
+    "rng": {
+      "offers": 3004815669,
+      "gate": 879352245,
+      "crusade": 3697857336,
+      "abilities": 1723649484,
+      "corruption": 717945916,
+      "streams": {
+        "offers": -1290151627,
+        "crusade": 992417833,
+        "abilities": 1723649484,
+        "corruption": 171292809,
+        "spawn": 956057117,
+        "gate": 879352245
+      }
+    },
+    "hp": [
+      992,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000
+    ]
+  }
+]

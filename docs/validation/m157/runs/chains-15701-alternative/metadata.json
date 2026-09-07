@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "runKey": "chains-15701-alternative",
+  "runId": 1,
+  "seed": 15701,
+  "seedSource": "replay",
+  "profile": "desktop",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "deviceClass": "desktop",
+  "appVersion": "0.11.2",
+  "sourceRevision": "2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2",
+  "sourceDirty": true,
+  "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c",
+  "balanceRevision": "prd-012-m156-v1",
+  "startedAt": "2026-09-07T17:28:29.248Z",
+  "status": "lost",
+  "checkpointSequence": 12773,
+  "checkpointActiveTimeMs": 480583.3333335266,
+  "endReason": "gate-destroyed"
+}

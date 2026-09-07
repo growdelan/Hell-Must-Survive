@@ -1,51 +1,54 @@
 ---
 name: codex-flow-run-roadmap
-description: Wykonaj wykonalne milestone'y z ROADMAP.md w głównej rozmowie, z niezależnym reviewerem i trwałym checkpointem. Jawne uruchomienie tego workflow autoryzuje lokalny commit po każdym zatwierdzonym milestone'ie, bez pusha. Użyj na prośbę o realizację całej roadmapy lub autonomiczną pracę do ukończenia planu albo blokera.
+description: Wykonaj wszystkie otwarte milestone'y z ROADMAP.md, następnie review całości w tym samym wątku i maksymalnie trzy rundy poprawek z ponownym review. Nie wykonuj stagingu, commitów ani pusha i nie wywołuj żadnych subagentów.
 ---
 
 # Wykonanie roadmapy
 
-## Przygotowanie
+## Przygotowanie i zakres
 
-1. Przeczytaj `AGENTS.md`, `STATUS.md`, aktywne milestone'y z `ROADMAP.md` i potrzebne fragmenty `spec.md`. Sprawdź rozmiar kontekstu i stan Git. Nie czytaj archiwum domyślnie.
-2. Porównaj checkpoint w `STATUS.md` ze stanem repo i historią Git. Wznów uzgodniony milestone `in_progress`, następnie zbierz rzeczywiste milestone'y `planned` w kolejności zależności. Jeśli checkpoint wskazuje `approved`, ale commit nie powstał, najpierw potwierdź zgodność worktree z ocenionym zakresem i dokończ zapis/commit w autoryzowanym trybie. Nie wykonuj ponownie zatwierdzonej pracy tylko dlatego, że roadmapa nie została jeszcze zsynchronizowana. Pomijaj wpisy szablonowe; blokadę zależności zgłoś, nie obchodź jej.
-3. Pokaż kolejność i przypomnij, że ten workflow obejmuje lokalne commity. Jawne zlecenie wykonania roadmapy jest zgodą na te commity; nie pytaj ponownie. Jeśli użytkownik wykluczył commity, wykonuj pracę bez nich i zapisuj ten tryb w checkpointach.
-4. Ustal bazowy commit i istniejące zmiany użytkownika. Nie nadpisuj ich ani nie włączaj ich do commitów.
+1. Przeczytaj potrzebny kontekst projektu, `STATUS.md`, aktywną roadmapę i istotne wymagania ze specyfikacji. Sprawdź Git i rozmiar kontekstu; nie czytaj archiwum domyślnie.
+2. Zbierz wszystkie rzeczywiste otwarte milestone'y: `planned`, `in_progress` oraz `blocked`. Pomiń szablony i zakończone `done`. Dla `blocked` sprawdź, czy blokada nadal istnieje; rozwiązane blokady pozwalają wznowić pracę. Ustal kolejność zależności i nie dodawaj nowych funkcji poza uzgodnioną roadmapą.
+3. Porównaj checkpoint z Git. Zapisz stały bazowy commit całego przebiegu (`review_base`), listę milestone'ów oraz początkowe zmiany użytkownika. Nie przesuwaj tej bazy po milestone'ach ani poprawkach. Przy wznowieniu użyj zapisanej bazy i fazy, zamiast rozpoczynać nowy przebieg.
+4. Pokaż kolejność i kontynuuj bez dodatkowego potwierdzenia, jeśli zakres jest jasny. Cały workflow pozostawia wynik w worktree: nie wykonuj stagingu, commitów ani pusha, także po poprawkach i przy finalizacji. Publikacja jest osobnym krokiem na jawne polecenie użytkownika.
 
-## Podział odpowiedzialności
+## Odpowiedzialność i dokumentacja
 
-Główny agent implementuje, waliduje, rozpatruje uwagi i utrzymuje checkpoint. Nie deleguj implementacji wyłącznie po to, żeby główny agent czekał na raport. Opcjonalny `implementer` służy do zamkniętego zadania, gdy delegowanie daje konkretną korzyść, np. niezależnej pracy równoległej albo izolacji dużej ilości szczegółów. Przekaż mu zakres i własność plików; pamiętaj, że agenci współdzielą repo.
+Cały workflow wykonuje główny agent w jednym wątku: rozpoznanie, implementację wszystkich milestone'ów, testy, walidację, review, poprawki i checkpointy. Nie twórz, nie wznawiaj ani nie zlecaj pracy żadnym subagentom — także przez inne skille. Zakaz obejmuje `implementer`, `reviewer`, `planner`, explorerów i agentów wbudowanych. Nie deleguj nawet niezależnych zakresów plików ani kolejnych milestone'ów; realizuj je kolejno samodzielnie.
 
-Review wykonuje osobny custom agent `reviewer`. Dla każdego milestone'u utwórz nowego reviewera z wymaganiami, bazą porównania, pełnym diffem milestone'u i wynikami walidacji. Zachowaj tego samego reviewera do sprawdzenia poprawek tego milestone'u. Nie uruchamiaj review równolegle ze zmianami ocenianych plików. Gdy reviewer jest niedostępny, zapisz blokadę zamiast zastępować niezależne review samooceną.
+Wywołanie skilla oznacza wykonanie jego instrukcji w bieżącym wątku, a nie uruchomienie agenta. Ta zasada obowiązuje wszystkie skille używane przez `run-roadmap`. Custom agenci pozostają dostępni poza tym workflow. Review we własnym wątku jest samooceną, nie niezależnym review.
 
-Pełną aktualizację `spec.md` i README można odłożyć do finalizacji przez `$codex-flow-publish`. Zapisuj jednak na bieżąco w checkpointach nowe decyzje i fakty do uwzględnienia w dokumentacji oraz przekazuj je kolejnemu milestone'owi. Brak redakcyjnej aktualizacji dokumentacji nie blokuje review. Brak instrukcji, kontraktu lub innego artefaktu będącego kryterium akceptacji milestone'u jest częścią jego zakresu i podlega review.
+Aktualizuj checkpoint i statusy na bieżąco. Pełną redakcję specyfikacji i README można odłożyć do `$codex-flow-publish`, zachowując decyzje do przekazania dalej. Dokumenty będące kryteriami akceptacji są częścią implementacji i review. Sam brak odroczonej redakcyjnej synchronizacji nie blokuje oceny.
 
-## Pętla milestone'ów
+## Faza 1: wszystkie milestone'y
 
-1. Potwierdź cel, zakres, kryteria akceptacji, walidację i zależności. Zapisz checkpoint rozpoczęcia w `STATUS.md` oraz status `in_progress` w `ROADMAP.md`.
-2. Wykonaj `$codex-flow-implement-milestone` w głównej rozmowie. Dla oddelegowanego fragmentu odbierz i zweryfikuj wynik. Uruchom adekwatne kontrole produktu; pominięcie kontroli nie oznacza pozytywnej walidacji.
-3. Przekaż reviewerowi cały diff milestone'u, wymagania i wyniki kontroli. Wymagaj decyzji `DECISION: APPROVED` albo `DECISION: CHANGES_REQUIRED`.
-4. Przy `CHANGES_REQUIRED` zweryfikuj każde znalezisko i użyj `$codex-flow-address-review` do zasadnych poprawek. Przekaż temu samemu reviewerowi pełny aktualny diff, wcześniejsze znaleziska, odpowiedzi i nową walidację. Maksymalnie trzy rundy poprawek; po ich wyczerpaniu zapisz blokadę i zatrzymaj pętlę.
-5. Po `APPROVED` i spełnieniu kryteriów zapisz wynik review, walidacje i status `done`. Sprawdź końcowy diff, stage'uj tylko uzgodniony zakres i wykonaj lokalny commit milestone'u, jeśli autoryzowany. Uwzględnij jego checkpoint i zmianę roadmapy w commicie. Jeśli nie da się oddzielić zmian użytkownika, zatrzymaj się przed stagingiem.
-6. Sprawdź wynik commita i stan repo. Przejdź do następnego milestone'u bez ponownego pytania. Po ostatnim milestone'ie uruchom pełną dostępną walidację integracji; jej niepowodzenie zapisz jako blokadę finalizacji, nawet jeśli wcześniejsze review były pozytywne.
+1. Dla każdego wykonalnego milestone'u potwierdź zakres, kryteria i walidację. Zapisz `in_progress` w roadmapie i checkpoint rozpoczęcia.
+2. Użyj `$codex-flow-implement-milestone`, uruchom adekwatne kontrole i sprawdź wynik. Brak wykonanych kontroli nie jest pozytywną walidacją.
+3. Po implementacji i pozytywnej walidacji zapisz w checkpointie wynik `implemented_pending_review`. Pozostaw zmiany w worktree. W roadmapie pozostaw `in_progress` do końcowego review. Zachowaj zbiorczy checkpoint wszystkich wyników w worktree.
+4. Przejdź do kolejnego milestone'u bez review pośredniego i bez pytania o kontynuację. Checkpoint pozwala odróżnić zaimplementowane elementy oczekujące na review od jeszcze nierozpoczętych.
+5. Jeśli milestone jest zablokowany, zapisz przyczynę i kontynuuj inne niezależne, wykonalne elementy. Nie realizuj jego zależnych milestone'ów. Gdy nie ma dalszej wykonalnej pracy, a pozostały blokady, zapisz częściowy wynik i zatrzymaj workflow przed review całości. Nie ogłaszaj ukończenia roadmapy.
 
-## Trwały checkpoint
+## Faza 2: review całości i poprawki
 
-Aktualizuj `STATUS.md` przy rozpoczęciu milestone'u, po review, przy jego zakończeniu i przed planowanym zatrzymaniem. Zachowuj krótki stan, bez pełnych logów:
+1. Po implementacji wszystkich milestone'ów z uzgodnionego zakresu uruchom pełną dostępną walidację integracji. Napraw błędy mieszczące się w zakresie; przy nierozwiązywalnej blokadzie zatrzymaj pracę. Po pozytywnej walidacji zapisz checkpoint fazy `review`, sprawdź pełny zakres zmian w worktree i przejdź do review bez commita. Nie obejmuj oceną wcześniejszych zmian użytkownika.
+2. Użyj `$codex-flow-review` w tym samym wątku. Oceniaj cały aktualny zakres względem `review_base`, włącznie z integracją milestone'ów: zmiany staged, unstaged oraz zawartość nowych plików należących do zadania. Sam diff commitów ani samo `git diff` nie obejmują pełnego zakresu. Odczytaj `git diff <SHA_z_review_base> --` (podstaw zapisany SHA), `git status --short` i nowe pliki bez dodawania ich do indeksu. Wyłącz wcześniejsze zmiany użytkownika.
+3. Wymagaj `DECISION: APPROVED` albo `DECISION: CHANGES_REQUIRED`. Zapisz raport, oceniony zakres plików, rundę i wynik w checkpointie. Review rozpoczynaj dopiero po zakończeniu całej uzgodnionej implementacji.
+4. Jeśli istnieją zasadne poprawki z review, użyj `$codex-flow-address-review` w tym samym wątku, przekazując pełny raport i zakres całego przebiegu. Napraw zasadne problemy, odpowiedz na każde znalezisko i ponów adekwatną walidację. Po pozytywnej walidacji zapisz wynik w checkpointie, następnie ponownie użyj `$codex-flow-review` dla całego zakresu od tej samej bazy.
+5. Limit wynosi trzy rundy poprawek łącznie dla całego przebiegu: pierwsze review → poprawki 1 → review → poprawki 2 → review → poprawki 3 → ostatnie review. Wznowienie nie zeruje licznika. Po trzeciej rundzie nie uruchamiaj czwartej. Jeśli weryfikacja uwag nie wymaga zmian, zachowaj uzasadnione odpowiedzi w checkpointie.
+6. Po `APPROVED`, pozytywnej walidacji i spełnieniu kryteriów oznacz objęte oceną ukończone milestone'y jako `done`. Zapisz końcowy checkpoint z zakresem ostatniego review i pozostaw wszystkie zmiany niecommitowane. Aktualizacja końcowych statusów nie jest dodatkową rundą poprawek. Nierozwiązane drobne uwagi zgłoś jako nieblokujące; problemy ważne, krytyczne lub brak weryfikacji uniemożliwiają ogłoszenie sukcesu.
 
-- bieżący milestone i tryb commitowania;
-- commit bazowy milestone'u oraz opis wcześniejszych zmian użytkownika;
-- wynik `in_progress`, `approved`, `blocked` lub `not_started`, decyzja review i liczba rund poprawek;
-- komendy walidacji, wyniki i pominięcia z przyczyną;
-- nierozwiązane problemy i trwałe decyzje oczekujące na synchronizację dokumentacji;
-- następny krok i sposób odnalezienia commita.
+## Checkpoint i wznowienie
 
-Checkpoint zapisany w commicie milestone'u wskazuje **commit zawierający ten checkpoint** jako commit wyniku; nie próbuj wpisywać jego własnego SHA przed utworzeniem commita. Przy wznowieniu ustal ten SHA z historii Git i potwierdź zakres. Bez commita zapisz jawnie, że wynik pozostaje w worktree, wraz z zakresem plików. Sam brak checkpointu po awarii nie jest dowodem braku wykonanej pracy: porównaj także Git i kod.
+W `STATUS.md` zachowuj zwięźle: fazę (`implementation`, `review`, `fixes`, `complete` lub `blocked`), `review_base`, listę milestone'ów i ich wyników, zakres zmienionych i nowych plików oraz początkowe zmiany użytkownika, liczbę rund, ostatni raport review lub odnośnik do jego zapisu, walidacje, odłożone decyzje i następny krok. Nie dodawaj nowych statusów do schematu ROADMAP: `implemented_pending_review` jest wynikiem checkpointu.
 
-Nie nadpisuj odłożonych decyzji i wyników wcześniejszych milestone'ów, dopóki nie zostały odzwierciedlone w dokumentacji lub utrwalone w commitach możliwych do odnalezienia. `STATUS.md` pozostaje krótkim indeksem, a historia checkpointów pozostaje w Git. W trybie bez commitów zachowaj zwięzłe wyniki każdego zakończonego milestone'u aż do finalizacji.
+Checkpoint w worktree jest trwałym źródłem wyników wszystkich milestone'ów. Zachowaj zbiorczy stan, raporty i odłożone decyzje aż do osobnej publikacji; nie polegaj na historii commitów z tego przebiegu, ponieważ workflow ich nie tworzy.
 
-## Zatrzymanie i zakończenie
+Przy wznowieniu porównaj checkpoint z aktualną zawartością zmienionych i nowych plików. Nie powtarzaj zaimplementowanego milestone'u i nie pomijaj oczekującego review. Nie uznawaj wcześniejszego `APPROVED` za aktualne, jeśli oceniany zakres zmienił się od czasu review. Nieoczekiwane zmiany HEAD lub nakładające się zmiany użytkownika wymagają wyjaśnienia przed kontynuacją; nie przesuwaj po cichu bazy. Brak checkpointu po awarii wymaga porównania Git i kodu, nie zgadywania wyniku.
 
-Zatrzymaj pracę przy zmianie zakresu wymagającej decyzji, blokadzie zależności, nieskutecznej walidacji wykraczającej poza zakres, wyczerpaniu rund review lub nieoczekiwanych zmianach. Zapisz konkretną blokadę w `STATUS.md` i właściwy status w `ROADMAP.md`. Zmianę polecenia użytkownika uwzględnij zgodnie z jej treścią.
+## Zatrzymanie i wynik
 
-Na końcu podaj zwięzły handoff do `$codex-flow-publish`: wykonane i pozostałe milestone'y, odnośniki do commitów/checkpointów, decyzje review, walidacje, blokery i fakty do synchronizacji dokumentacji. Nie polegaj wyłącznie na historii rozmowy. Ostrzeżenia rozmiaru zgłoś jako osobny krok kompakcji. Nigdy nie wykonuj pusha bez osobnego jawnego polecenia.
+Zatrzymaj zależną pracę przy zmianie zakresu wymagającej decyzji, problemie wykraczającym poza zakres, niemożności oddzielenia cudzych zmian lub nieoczekiwanej modyfikacji repo. Zapisz blokadę. Nierozwiązane problemy po trzech rundach zatrzymują finalizację.
+
+Przed ogłoszeniem ukończenia sprawdź, czy nie pozostał żaden otwarty milestone z uzgodnionego zakresu. Nie kończ po pierwszym milestone'ie, nie pomijaj po cichu `blocked` i nie uruchamiaj wszystkich dostępnych skilli bez związku z zadaniem.
+
+Zwróć handoff do `$codex-flow-publish`: zakres i baza, wyniki milestone'ów, zmienione i nowe pliki, końcowa decyzja review całości, liczba rund, walidacje, blokery i fakty do synchronizacji dokumentacji. Ostrzeżenia rozmiaru zgłoś jako osobny krok kompakcji. Commit i push należą do osobnej publikacji, poza tym workflow.

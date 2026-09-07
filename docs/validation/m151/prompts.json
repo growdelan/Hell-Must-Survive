@@ -1,0 +1,34 @@
+{
+    "tool": "OpenAI built-in imagegen",
+    "date": "2026-09-06",
+    "references": [
+        "arena-desktop.png",
+        "arena-mobile.png"
+    ],
+    "prompts": [
+        {
+            "name": "chains",
+            "prompt": "Use case: compositing. Create a high-resolution game art direction storyboard sheet for Hell Must Survive. Input 1 is actual desktop game screenshot, input 2 actual mobile screenshot. Preserve the gate opaque, player, ground, fire moat geometry, UI and camera exactly within each panel; add only proposed effect and necessary target enemy near moat. Dark charcoal presentation board. 3 columns PREPARATION / RESULT / FADE, top row desktop screenshot compositions, second row mobile screenshot compositions; bottom strip isolated detailed raster material study plus a REDUCED MOTION example. These are concept storyboards not gameplay proof. English short labels only, readable. Painterly detailed organic game raster style consistent with screenshots, restrained effects, no full screen flash or camera shake. Keep player visible. Family: SCORCHED CHAINS. Amber glowing scorched iron chain pulls a small enemy genuinely across the EXISTING rectangular fire moat, ignites victim with a brief small flare, then victim movement leaves small low ground ember patches; fade to cooling ash. Do not replace moat with circle. Bottom material study: a glowing iron chain link, small ignition flare, charred ember ground patch with ragged edge. Reduced motion retains stationary ember patch and small victim glow, removes decorative streaks. Preparation chain taut, result ignition, fade patch dying. Effects below character, discreet in actual scale."
+        },
+        {
+            "name": "feast",
+            "prompt": "Use case: compositing. Create a high-resolution game art direction storyboard sheet for Hell Must Survive. Input 1 is actual desktop game screenshot, input 2 actual mobile screenshot. Preserve the gate opaque, player, ground, fire moat geometry, UI and camera exactly within each panel; add only proposed effect and necessary target enemy near moat. Dark charcoal presentation board. 3 columns PREPARATION / RESULT / FADE, top row desktop screenshot compositions, second row mobile screenshot compositions; bottom strip isolated detailed raster material study plus a REDUCED MOTION example. These are concept storyboards not gameplay proof. English short labels only, readable. Painterly detailed organic game raster style consistent with screenshots, restrained effects, no full screen flash or camera shake. Keep player visible. Family: BASTION FEAST. Blood-red organic soul furnace charge effect. PREPARATION show four small bone-rimmed nodes around gate, blood filament from one consumed victim fills fourth node; RESULT a thin ragged blood-red circular pulse boundary centered on gate anchor at its base, radius 180 world units (roughly 180 screenshot pixels desktop), transparent interior preserving player and gate, a brief ribbed ward hugging gate. FADE dark empty nodes cooling down and thin shield only. Bottom material closeups: organic charge node, narrow blood filament, ragged pulse edge, woven ward. Reduced motion four static nodes and stationary thin danger boundary, no decorative filaments. Timing caption 450 ms prepare / 300 ms fade / 8 s cooldown. Do not engulf gate in giant explosion."
+        },
+        {
+            "name": "chains-origin-correction",
+            "prompt": "Use case: precise-object-edit. Edit ONLY the chain origin in the supplied storyboard. In all preparation/result/reduced motion gameplay panels, the glowing chain MUST originate at the central GATE building's lower right pillar, NOT from the red player character below it. Remove any chain connection touching the player. Chain extends from gate pillar to same enemy on right across moat. Keep every other element, all material studies, the grid, text, colors and panels exactly unchanged.",
+            "selection": "discarded: removed player and flattened phases"
+        },
+        {
+            "name": "chains-origin-correction",
+            "prompt": "Use case: precise-object-edit. Edit ONLY the chain origin in the supplied storyboard. In all preparation/result/reduced motion gameplay panels, the glowing chain MUST originate at the central GATE building's lower right pillar, NOT from the red player character below it. Remove any chain connection touching the player. Chain extends from gate pillar to same enemy on right across moat. Keep every other element, all material studies, the grid, text, colors and panels exactly unchanged.",
+            "selection": "selected direction sample; residual diagonal decorative chain remains, not a runtime route"
+        }
+    ],
+    "outputs": {
+        "chains-storyboard.png": "exec-9e7b9952-427f-4ad6-8ee4-e771a88f0ffe.png",
+        "feast-storyboard.png": "exec-36961189-eede-4d16-b150-3e5b89260c2a.png",
+        "spores-storyboard.png": "exec-9579a185-e3fb-4529-ae3e-4c2100a22168.png"
+    },
+    "outputDirectory": "/Users/gohan/.codex/generated_images/01a07607-6189-7d40-9470-a223622efbab"
+}

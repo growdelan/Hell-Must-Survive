@@ -1,4 +1,5 @@
-export type AudioCue =
+export type SynergyAudioCue = "synergy-activation" | "synergy-ignite" | "synergy-charge" | "synergy-prepare" | "synergy-pulse" | "synergy-hatch" | "synergy-burst" | "synergy-charge-2" | "synergy-charge-3";
+export type AudioCue = SynergyAudioCue
     | "souls"
     | "level-up"
     | "awakens"
@@ -38,9 +39,19 @@ export type AudioCue =
     | "win"
     | "loss";
 
-export type SampledSfxCue = "gate-damage" | "leviathan-attack" | "leviathan-hit";
+export type SampledSfxCue = SynergyAudioCue | "gate-damage" | "leviathan-attack" | "leviathan-hit";
 
 export const sampledSfxPaths: Readonly<Record<SampledSfxCue, readonly string[]>> = {
+    "synergy-activation": [1].map((variant) => `/assets/synergies/audio/activation-${variant}.ogg`),
+    "synergy-ignite": [1, 2].map((variant) => `/assets/synergies/audio/ignite-${variant}.ogg`),
+    "synergy-charge-2": [1, 2].map((variant) => `/assets/synergies/audio/charge-${variant}.ogg`),
+    "synergy-charge-3": [1, 2].map((variant) => `/assets/synergies/audio/charge-${variant}.ogg`),
+    "synergy-charge": [1, 2].map((variant) => `/assets/synergies/audio/charge-${variant}.ogg`),
+    "synergy-prepare": [1].map((variant) => `/assets/synergies/audio/prepare-${variant}.ogg`),
+    "synergy-pulse": [1].map((variant) => `/assets/synergies/audio/pulse-${variant}.ogg`),
+    "synergy-hatch": [1, 2].map((variant) => `/assets/synergies/audio/hatch-${variant}.ogg`),
+    "synergy-burst": [1, 2].map((variant) => `/assets/synergies/audio/burst-${variant}.ogg`),
+
     "gate-damage": [1, 2, 3, 4].map((variant) => `/assets/audio/sfx/gate-damage-0${variant}.ogg`),
     "leviathan-attack": [1, 2, 3, 4].map((variant) => `/assets/audio/sfx/leviathan-attack-0${variant}.ogg`),
     "leviathan-hit": [1, 2, 3, 4].map((variant) => `/assets/audio/sfx/leviathan-hit-0${variant}.ogg`),
@@ -52,6 +63,16 @@ const sfxEnabledStorageKey = "hell-must-survive:sfx-enabled";
 const sfxVolumeStorageKey = "hell-must-survive:sfx-volume";
 const minimumSfxVolume = 0.01;
 const sampledSfxGains: Readonly<Record<SampledSfxCue, number>> = {
+    "synergy-activation": 0.3,
+    "synergy-ignite": 0.3,
+    "synergy-charge": 0.3,
+    "synergy-charge-2": 0.3,
+    "synergy-charge-3": 0.3,
+    "synergy-prepare": 0.3,
+    "synergy-pulse": 0.3,
+    "synergy-hatch": 0.3,
+    "synergy-burst": 0.3,
+
     "gate-damage": 0.55,
     "leviathan-attack": 0.42,
     "leviathan-hit": 0.5,
@@ -66,6 +87,16 @@ interface ToneStep {
 }
 
 const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
+    "synergy-activation": [],
+    "synergy-ignite": [],
+    "synergy-charge": [],
+    "synergy-charge-2": [],
+    "synergy-charge-3": [],
+    "synergy-prepare": [],
+    "synergy-pulse": [],
+    "synergy-hatch": [],
+    "synergy-burst": [],
+
     souls: [{ frequency: 760, offsetSeconds: 0, durationSeconds: 0.07, gain: 0.045, wave: "sine" }],
     "level-up": [
         { frequency: 440, offsetSeconds: 0, durationSeconds: 0.1, gain: 0.06, wave: "triangle" },
@@ -224,7 +255,7 @@ const directLeviathanAttackCues = new Set<AudioCue>([
 ]);
 
 export function resolveAudibleCue(cue: AudioCue): AudioCue | undefined {
-    if (retainedProgressionCues.has(cue) || cue === "gate-damage" || cue === "leviathan-hit") {
+    if (cue.startsWith("synergy-") || retainedProgressionCues.has(cue) || cue === "gate-damage" || cue === "leviathan-hit") {
         return cue;
     }
     return directLeviathanAttackCues.has(cue) ? "leviathan-attack" : undefined;
@@ -251,6 +282,7 @@ type SampledSfxLoader = (context: AudioContext) => Promise<SampledSfxBuffers>;
 const maximumFrameGain = 0.18;
 
 function getCueFamily(cue: AudioCue): string {
+    if (cue.startsWith("synergy-charge")) return "synergy-charge";
     if (cue.startsWith("gluttony-")) return "gluttony";
     if (cue.startsWith("abyss-")) return "abyss";
     if (cue.startsWith("leviathan-")) return "leviathan";
@@ -274,6 +306,7 @@ function getCuePriority(cue: AudioCue): number {
 
 export class ProceduralAudioController {
     private context: AudioContext | undefined;
+    private readonly synergyVoices = new Map<AudioBufferSourceNode, number>();
     private unlocked = false;
     private destroyed = false;
     private flushScheduled = false;
@@ -296,6 +329,7 @@ export class ProceduralAudioController {
         this.enabled = this.readEnabled();
         this.volume = this.readVolume();
         events.on("audio-cue", this.handleCue);
+        events.on("synergy-audio-stop", this.stopSynergyAudio);
         unlockTarget.addEventListener("pointerdown", this.unlock, { passive: true });
         unlockTarget.addEventListener("keydown", this.unlock);
     }
@@ -304,6 +338,8 @@ export class ProceduralAudioController {
         this.destroyed = true;
         this.pendingCues.clear();
         this.events.off("audio-cue", this.handleCue);
+        this.events.off("synergy-audio-stop", this.stopSynergyAudio);
+        this.stopSynergyAudio();
         this.unlockTarget.removeEventListener("pointerdown", this.unlock);
         this.unlockTarget.removeEventListener("keydown", this.unlock);
         void this.context?.close().catch(() => undefined);
@@ -327,6 +363,7 @@ export class ProceduralAudioController {
             return;
         }
         this.enabled = enabled;
+        if (!enabled) this.stopSynergyAudio();
         this.updateMasterGain();
         try {
             this.storage?.setItem(sfxEnabledStorageKey, String(enabled));
@@ -396,7 +433,7 @@ export class ProceduralAudioController {
         }
         const now = context.currentTime;
         const cues = [...this.pendingCues.entries()].flatMap(([family, cue]) => {
-            const cooldown = cue === "souls" ? 0.035
+            const cooldown = cue === "synergy-ignite" ? 0.5 : cue === "synergy-hatch" ? 0.3 : cue === "synergy-burst" ? 0.25 : cue === "souls" ? 0.035
                 : cue === "gate-damage" ? 0.16
                     : family === "leviathan" ? 0.06
                         : family === "gluttony" || family === "abyss" || family.startsWith("hellspawn-") ? 0.09
@@ -410,7 +447,9 @@ export class ProceduralAudioController {
         const requestedGain = cues.reduce((total, { cue }) => total
             + cuePlans[cue].reduce((cueTotal, step) => cueTotal + step.gain, 0), 0);
         const gainScale = requestedGain > 0 ? Math.min(1, maximumFrameGain / requestedGain) : 1;
+        const warningPresent = cues.some(({ cue }) => cue === "gate-damage" || cue === "leviathan-hit");
         for (const { family, cue } of cues) {
+            if (warningPresent && cue.startsWith("synergy-")) continue;
             this.lastPlayedAt.set(family, now);
             this.playCue(context, cue, now, gainScale);
         }
@@ -438,17 +477,37 @@ export class ProceduralAudioController {
         }
     }
 
+    private readonly stopSynergyAudio = (): void => {
+        for (const [source] of this.synergyVoices) source.stop();
+        this.synergyVoices.clear();
+        for (const [family, cue] of this.pendingCues) if (cue.startsWith("synergy-")) this.pendingCues.delete(family);
+    };
+
     private playSampledCue(context: AudioContext, cue: SampledSfxCue, now: number, gainScale: number): boolean {
         const buffers = this.sampledBuffers.get(cue);
         if (buffers === undefined || buffers.length === 0) {
             return false;
         }
+        const synergy = cue.startsWith("synergy-");
+        const priority = cue === "synergy-burst" || cue === "synergy-hatch" ? 0 : cue === "synergy-ignite" || cue.startsWith("synergy-charge") ? 1 : 2;
+        if (synergy && this.synergyVoices.size >= 3) {
+            const lowest = [...this.synergyVoices].sort((a, b) => a[1] - b[1])[0]!;
+            if (lowest[1] >= priority) return true;
+            lowest[0].stop();
+            this.synergyVoices.delete(lowest[0]);
+        }
+        if (cue === "gate-damage" || cue === "leviathan-hit") this.stopSynergyAudio();
         const index = this.nextSampleIndices.get(cue) ?? 0;
         const source = context.createBufferSource();
         const gain = context.createGain();
         source.buffer = buffers[index % buffers.length];
+        if (cue === "synergy-charge-2" || cue === "synergy-charge-3") source.playbackRate.setValueAtTime(cue.endsWith("2") ? 1.08 : 1.16, now);
         gain.gain.setValueAtTime(sampledSfxGains[cue] * gainScale, now);
         source.connect(gain).connect(this.ensureMasterGain(context));
+        if (synergy) {
+            this.synergyVoices.set(source, priority);
+            source.onended = () => this.synergyVoices.delete(source);
+        }
         source.start(now);
         this.nextSampleIndices.set(cue, (index + 1) % buffers.length);
         return true;
@@ -524,7 +583,7 @@ async function loadSampledSfx(context: AudioContext): Promise<SampledSfxBuffers>
 }
 
 function isSampledSfxCue(cue: AudioCue): cue is SampledSfxCue {
-    return cue === "gate-damage" || cue === "leviathan-attack" || cue === "leviathan-hit";
+    return cue in sampledSfxPaths;
 }
 
 function clampSfxVolume(volume: number): number {

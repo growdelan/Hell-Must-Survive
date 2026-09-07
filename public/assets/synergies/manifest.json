@@ -1,0 +1,242 @@
+[
+    {
+        "name": "icons",
+        "source": "exec-ed4488ad-4889-40df-85fd-25f57d2d73b0.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 3,
+        "rows": 1,
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frames": 3,
+        "bytes": 59147,
+        "rgbaBytes": 110592,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "chains-ember",
+        "source": "exec-94a6c4d7-c7c3-4946-8090-07eb0985b4ba.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 6,
+        "rows": 1,
+        "frameWidth": 64,
+        "frameHeight": 32,
+        "frames": 6,
+        "bytes": 7659,
+        "rgbaBytes": 49152,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "chains-ignite",
+        "source": "exec-2c3a09f0-0a90-4f7a-bdb7-22fbed9ecd88.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 2,
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frames": 8,
+        "bytes": 66192,
+        "rgbaBytes": 294912,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "chains-trail",
+        "source": "exec-e7cad08f-616d-4bb8-86de-23470eca041f.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 3,
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frames": 12,
+        "bytes": 219721,
+        "rgbaBytes": 442368,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "feast-charge",
+        "source": "exec-77dc911a-bcf1-46b1-9c5d-0f8b24a9ea3d.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 2,
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frames": 8,
+        "bytes": 55596,
+        "rgbaBytes": 294912,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "feast-nodes",
+        "source": "exec-4fc3d680-ec97-4cfd-8400-17c49cc4610f.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 5,
+        "rows": 1,
+        "frameWidth": 32,
+        "frameHeight": 32,
+        "frames": 5,
+        "bytes": 8708,
+        "rgbaBytes": 20480,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "feast-pulse",
+        "source": "exec-a8ffd90a-e94e-478b-8741-afc21e55f6d3.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 3,
+        "frameWidth": 384,
+        "frameHeight": 384,
+        "frames": 12,
+        "bytes": 1823613,
+        "rgbaBytes": 7077888,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "feast-ward",
+        "source": "exec-c588842f-a7a3-453e-a72b-b0042c0371a4.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 2,
+        "frameWidth": 256,
+        "frameHeight": 256,
+        "frames": 8,
+        "bytes": 653480,
+        "rgbaBytes": 2097152,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "spores-cocoon",
+        "source": "exec-a7374f89-fe01-4cb7-a388-345b5aed9e24.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 3,
+        "frameWidth": 64,
+        "frameHeight": 64,
+        "frames": 12,
+        "bytes": 77700,
+        "rgbaBytes": 196608,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "spores-dissolve",
+        "source": "exec-eb26128a-24eb-46f0-b72e-352a49647155.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 3,
+        "rows": 2,
+        "frameWidth": 64,
+        "frameHeight": 64,
+        "frames": 6,
+        "bytes": 23141,
+        "rgbaBytes": 98304,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "spores-larva",
+        "source": "exec-a857ad9f-509f-48f3-b1bb-c75acac08017.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 2,
+        "frameWidth": 64,
+        "frameHeight": 64,
+        "frames": 8,
+        "bytes": 26510,
+        "rgbaBytes": 131072,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    },
+    {
+        "name": "spores-burst",
+        "source": "exec-af4046d0-0fc3-494b-8708-54414b39ef6c.png",
+        "generator": "OpenAI built-in imagegen",
+        "date": "2026-09-06",
+        "version": 1,
+        "pivot": [
+            0.5,
+            0.5
+        ],
+        "cols": 4,
+        "rows": 2,
+        "frameWidth": 128,
+        "frameHeight": 128,
+        "frames": 8,
+        "bytes": 182987,
+        "rgbaBytes": 524288,
+        "processing": "Deterministic sheet resize preserving alpha; no recoloring or background removal",
+        "rights": "Generated for this project; service terms apply. No third-party stock imported."
+    }
+]

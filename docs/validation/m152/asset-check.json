@@ -1,0 +1,163 @@
+{
+  "pngBytes": 3204454,
+  "rgbaBytes": 11337728,
+  "oggBytes": 68521,
+  "assets": [
+    {
+      "name": "icons",
+      "size": [
+        288,
+        96
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.378,
+      "frames": 3
+    },
+    {
+      "name": "chains-ember",
+      "size": [
+        384,
+        32
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.789,
+      "frames": 6
+    },
+    {
+      "name": "chains-ignite",
+      "size": [
+        384,
+        192
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.675,
+      "frames": 8
+    },
+    {
+      "name": "chains-trail",
+      "size": [
+        384,
+        288
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.358,
+      "frames": 12
+    },
+    {
+      "name": "feast-charge",
+      "size": [
+        384,
+        192
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.734,
+      "frames": 8
+    },
+    {
+      "name": "feast-nodes",
+      "size": [
+        160,
+        32
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.523,
+      "frames": 5
+    },
+    {
+      "name": "feast-pulse",
+      "size": [
+        1536,
+        1152
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.489,
+      "frames": 12
+    },
+    {
+      "name": "feast-ward",
+      "size": [
+        1024,
+        512
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.487,
+      "frames": 8
+    },
+    {
+      "name": "spores-cocoon",
+      "size": [
+        256,
+        192
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.562,
+      "frames": 12
+    },
+    {
+      "name": "spores-dissolve",
+      "size": [
+        192,
+        128
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.738,
+      "frames": 6
+    },
+    {
+      "name": "spores-larva",
+      "size": [
+        256,
+        128
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.767,
+      "frames": 8
+    },
+    {
+      "name": "spores-burst",
+      "size": [
+        512,
+        256
+      ],
+      "alphaRange": [
+        0,
+        255
+      ],
+      "transparentFraction": 0.456,
+      "frames": 8
+    }
+  ]
+}

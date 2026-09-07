@@ -1,0 +1,286 @@
+{
+  "config": {
+    "preset": "chains",
+    "seed": 15702,
+    "mode": "off"
+  },
+  "initial": {
+    "runId": 1,
+    "phase": "playing",
+    "activeTimeMs": 0,
+    "crusadePhaseId": "first-crusade",
+    "crusadePhaseName": "The First Crusade",
+    "leviathanHp": 420,
+    "leviathanMaxHp": 420,
+    "gateHp": 650,
+    "gateMaxHp": 650,
+    "enemiesDefeated": 0,
+    "souls": 0,
+    "soulsForNextLevel": 65,
+    "level": 1,
+    "pendingLevelUps": 0,
+    "upgradeRanks": {
+      "devouring-maw": 3,
+      "feast-of-flesh": 3,
+      "bottomless-stomach": 3,
+      "ruptured-belly": 3,
+      "second-mouth": 3
+    },
+    "pathPoints": {
+      "gluttony": 15,
+      "abyss": 0,
+      "hellspawn": 0
+    },
+    "gluttonyAwakened": true,
+    "abyssAwakened": false,
+    "hellspawnAwakened": false,
+    "firstAwakenedPath": "gluttony",
+    "devouredEnemies": 0,
+    "bottomlessDevoursTowardNext": 0,
+    "bottomlessBonusMaxHp": 0,
+    "bottomlessBonusCap": 300,
+    "corruption": {
+      "currentCoverage": 0,
+      "maximumCoverage": 0,
+      "stage": "stain",
+      "thresholds": [
+        {
+          "coverage": 0.05,
+          "reached": false
+        },
+        {
+          "coverage": 0.2,
+          "reached": false
+        },
+        {
+          "coverage": 0.4,
+          "reached": false
+        },
+        {
+          "coverage": 0.7,
+          "reached": false
+        }
+      ],
+      "bonusState": "inactive",
+      "pendingChoice": false
+    },
+    "gateFortifications": {
+      "upgrades": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "draftsCompleted": 4,
+      "ascended": false,
+      "soulWardHp": 0,
+      "soulWardMaxHp": 0,
+      "soulFurnaceHealing": 0,
+      "soulWardAbsorbed": 0
+    }
+  },
+  "final": {
+    "runId": 1,
+    "phase": "lost",
+    "activeTimeMs": 486616.666666867,
+    "crusadePhaseId": "inquisition",
+    "crusadePhaseName": "The Inquisition",
+    "leviathanHp": 718.6559999999942,
+    "leviathanMaxHp": 720,
+    "gateHp": 0,
+    "gateMaxHp": 650,
+    "enemiesDefeated": 532,
+    "souls": 72,
+    "soulsForNextLevel": 429,
+    "level": 14,
+    "pendingLevelUps": 0,
+    "upgradeRanks": {
+      "devouring-maw": 3,
+      "feast-of-flesh": 3,
+      "bottomless-stomach": 3,
+      "ruptured-belly": 3,
+      "second-mouth": 3
+    },
+    "pathPoints": {
+      "gluttony": 15,
+      "abyss": 0,
+      "hellspawn": 0
+    },
+    "gluttonyAwakened": true,
+    "abyssAwakened": false,
+    "hellspawnAwakened": false,
+    "firstAwakenedPath": "gluttony",
+    "devouredEnemies": 105,
+    "bottomlessDevoursTowardNext": 0,
+    "bottomlessBonusMaxHp": 300,
+    "bottomlessBonusCap": 300,
+    "corruption": {
+      "currentCoverage": 0.22208333333333333,
+      "maximumCoverage": 0.22208333333333333,
+      "stage": "living-hell",
+      "thresholds": [
+        {
+          "coverage": 0.05,
+          "reached": true
+        },
+        {
+          "coverage": 0.2,
+          "reached": true
+        },
+        {
+          "coverage": 0.4,
+          "reached": false
+        },
+        {
+          "coverage": 0.7,
+          "reached": false
+        }
+      ],
+      "bonusState": "active",
+      "pendingChoice": false,
+      "specialization": "crimson-dominion"
+    },
+    "gateFortifications": {
+      "upgrades": {
+        "chains_of_damnation": 2,
+        "hellfire_moat": 2
+      },
+      "draftsCompleted": 4,
+      "ascended": false,
+      "soulWardHp": 0,
+      "soulWardMaxHp": 0,
+      "soulFurnaceHealing": 0,
+      "soulWardAbsorbed": 0
+    },
+    "lossReason": "gate-destroyed"
+  },
+  "outcome": {
+    "runId": 1,
+    "outcome": "lost",
+    "reason": "gate-destroyed",
+    "seed": 15702,
+    "activeTimeMs": 486616.666666867,
+    "leviathanHp": 718.6559999999942,
+    "gateHp": 0,
+    "enemiesDefeated": 532,
+    "build": {
+      "level": 14,
+      "pathPoints": {
+        "gluttony": 15,
+        "abyss": 0,
+        "hellspawn": 0
+      },
+      "upgrades": [
+        {
+          "id": "devouring-maw",
+          "name": "Devouring Maw",
+          "rank": 3
+        },
+        {
+          "id": "feast-of-flesh",
+          "name": "Feast of Flesh",
+          "rank": 3
+        },
+        {
+          "id": "bottomless-stomach",
+          "name": "Bottomless Stomach",
+          "rank": 3
+        },
+        {
+          "id": "ruptured-belly",
+          "name": "Ruptured Belly",
+          "rank": 3
+        },
+        {
+          "id": "second-mouth",
+          "name": "Second Mouth",
+          "rank": 3
+        }
+      ]
+    },
+    "stats": {
+      "enemiesDefeated": 532,
+      "devouredEnemies": 105
+    },
+    "hp": {
+      "leviathan": {
+        "current": 718.6559999999942,
+        "max": 720
+      },
+      "gate": {
+        "current": 0,
+        "max": 650
+      }
+    },
+    "corruption": {
+      "finalCoverage": 0.22208333333333333,
+      "maximumCoverage": 0.22208333333333333,
+      "highestStage": "living-hell",
+      "specialization": "crimson-dominion"
+    },
+    "synergies": [
+      {
+        "id": "scorched-chains",
+        "activatedAtMs": 0,
+        "triggers": 0,
+        "rejected": 0,
+        "damage": 0,
+        "wardAdded": 0,
+        "hatched": 0
+      }
+    ]
+  },
+  "steps": 29197,
+  "wallMs": 7070,
+  "metadata": {
+    "schemaVersion": 1,
+    "runKey": "chains-15702-off",
+    "runId": 1,
+    "seed": 15702,
+    "seedSource": "replay",
+    "profile": "desktop",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceClass": "desktop",
+    "appVersion": "0.11.2",
+    "sourceRevision": "2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2",
+    "sourceDirty": true,
+    "sourceFingerprint": "c5418e19670a662dac4360ea275e10adf491478c85c6f9161799d82db6142c1c",
+    "balanceRevision": "prd-012-m156-v1",
+    "startedAt": "2026-09-07T17:28:48.352Z",
+    "status": "lost",
+    "checkpointSequence": 15197,
+    "checkpointActiveTimeMs": 485583.33333353244,
+    "endReason": "gate-destroyed"
+  },
+  "diagnostics": {
+    "supported": true,
+    "asOfActiveTimeMs": 486616.666666867,
+    "enabled": false,
+    "counters": {
+      "scorched-chains": {
+        "activatedAtMs": 0,
+        "triggers": 0,
+        "rejected": 0,
+        "damage": 0,
+        "wardAdded": 0,
+        "hatched": 0
+      }
+    },
+    "peaks": {
+      "burns": 0,
+      "trails": 0,
+      "spores": 0
+    },
+    "damageBySource": {
+      "gate_chains": 1839.699999999999,
+      "gate_moat": 18226.94625,
+      "leviathan-direct": 17262.261000000002,
+      "leviathan-autonomous": 6793.2927499999905
+    },
+    "totalDamage": 44122.2,
+    "unknownSources": 0,
+    "errors": []
+  },
+  "errors": []
+}

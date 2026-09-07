@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M151 — trzy synergie piekielne</title>
+<style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #141113; color: #eee4d7; }
+    body { max-width: 1440px; margin: auto; padding: 28px; }
+    h1, h2 { font-family: Georgia, serif; color: #f2c78b; }
+    h1 { font-size: clamp(30px, 5vw, 58px); margin: 12px 0; }
+    p { max-width: 900px; line-height: 1.65; }
+    .eyebrow { letter-spacing: .12em; color: #cba88a; font-size: 13px; }
+    nav { display: flex; flex-wrap: wrap; gap: 18px; padding: 20px 0; }
+    a { color: #f2c78b; }
+    section { border-top: 1px solid #594137; padding: 28px 0; }
+    img { width: 100%; height: auto; display: block; border: 1px solid #594137; box-sizing: border-box; }
+    audio { width: min(100%, 420px); }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 20px 0; }
+    .steps p { margin: 0; background: #241b1c; padding: 16px; }
+    strong { color: #f1c98f; }
+    .note { border-left: 3px solid #a96546; padding-left: 16px; }
+    @media(max-width: 700px) { body { padding: 16px; } .steps { grid-template-columns: 1fr; } }
+</style>
+<header>
+    <div class="eyebrow">HELL MUST SURVIVE · M151 · MATERIAŁ DO ODBIORU</div>
+    <h1>Trzy synergie piekielne</h1>
+    <p>Rozgrzane żelazo, krwisty kontratak, blade kokony. Każda plansza pokazuje przygotowanie, rezultat i zanik na arenie desktop/mobile oraz próbki materiałów i wariant ograniczonego ruchu.</p>
+    <p class="note">To koncepcje oprawy. Synergie nie są jeszcze zaimplementowane. Generowane plansze mogą upraszczać geometrię i tekst HUD; obowiązujące czasy i skale podano poniżej oraz w planie zasobów.</p>
+    <nav aria-label="Synergie"><a href="#chains">Łańcuchy</a><a href="#feast">Uczta</a><a href="#spores">Zarodniki</a><a href="#acceptance">Odbiór</a><a href="README.md">Dokumentacja produkcji</a></nav>
+</header>
+<section id="chains">
+    <h2>01 / Rozżarzone Łańcuchy</h2>
+    <p>Chains of Damnation I + Hellfire Moat I. Bursztynowy żar w szczelinach żelaza, krótki zapłon ofiary i niskie plamy żaru.</p>
+    <a href="chains-storyboard.png" target="_blank"><img src="chains-storyboard.png" alt="Łańcuchy: storyboard desktop i mobile, studia żelaza, zapłonu i plamy żaru oraz reduced motion"></a>
+    <div class="steps"><p><strong>Przygotowanie</strong><br>Łańcuch wychodzi z Wrót. Rzeczywiste przeciągnięcie przez fosę wyzwala zapłon.</p><p><strong>Rezultat</strong><br>Rozbłysk 320 ms, podpalenie 2400 ms. Ślad ma promień 24, poniżej postaci.</p><p><strong>Zanik</strong><br>Plama gaśnie do 1600 ms. Reduced motion zachowuje nieruchomy żar, bez smug dekoracyjnych.</p></div>
+    <p class="note">Plansza zachowuje dodatkowy ukośny odcinek łańcucha po korekcie generatora. W grze obowiązuje wyłącznie trasa Wrota–ofiara; dekoracyjny odcinek przy graczu nie należy do projektu.</p>
+    <p>Próbka SFX · metaliczny zatrzask i syk · 280 ms</p><audio controls preload="metadata" src="chains-sample.ogg">Pobierz <a href="chains-sample.ogg">próbkę Łańcuchów</a>.</audio>
+</section>
+<section id="feast">
+    <h2>02 / Uczta Bastionu</h2>
+    <p>Devouring Maw I + Soul Furnace I. Cztery kościane węzły napełnia krew. Cienka krawędź impulsu podkreśla obszar bez zasłaniania gracza.</p>
+    <a href="feast-storyboard.png" target="_blank"><img src="feast-storyboard.png" alt="Uczta: ładowanie, impuls i cooldown na desktop i mobile, krwiste węzły i splot osłony"></a>
+    <div class="steps"><p><strong>Przygotowanie</strong><br>Jeden ładunek na batch pożarć. Cztery węzły po 16 jednostek przy filarach; wdech 450 ms.</p><p><strong>Rezultat</strong><br>Cały promień 180 rozliczany raz w 450 ms. Splot tarczy tylko przy rzeczywistym doładowaniu.</p><p><strong>Zanik</strong><br>Impuls wygasa 300 ms. Cooldown 8 s. Reduced motion: statyczne węzły i zapowiedź obszaru.</p></div>
+    <p>Próbka SFX · wdech i basowy wyrzut po 450 ms · 780 ms</p><audio controls preload="metadata" src="feast-sample.ogg">Pobierz <a href="feast-sample.ogg">próbkę Uczty</a>.</audio>
+</section>
+<section id="spores">
+    <h2>03 / Zarodniki Zagłady</h2>
+    <p>Brood Within I + Infernal Brood. Blada błona i ciemny rdzeń; ostry przód wyróżnia bojową larwę od bazowego pomiotu.</p>
+    <a href="spores-storyboard.png" target="_blank"><img src="spores-storyboard.png" alt="Zarodniki: narodziny kokonu, wyklucie larwy i rozpad na desktop i mobile, studia materiałów i reduced motion"></a>
+    <div class="steps"><p><strong>Przygotowanie</strong><br>Naturalny timeout dorosłego pomiotu na skażeniu. Kokon dojrzewa 900 ms.</p><p><strong>Rezultat</strong><br>Jedna larwa, jeden kontakt i wybuch o promieniu 45. Bez kolejnych narodzin.</p><p><strong>Zanik</strong><br>Oczyszczenie kokonu lub timeout larwy: suchy rozpad bez obrażeń. Reduced motion wyłącza pulsowanie.</p></div>
+    <p>Próbka SFX · pęknięcie błony · 190 ms</p><audio controls preload="metadata" src="spores-sample.ogg">Pobierz <a href="spores-sample.ogg">próbkę Zarodników</a>.</audio>
+</section>
+<section id="acceptance">
+    <h2>Odbiór kierunku</h2>
+    <p><strong>Kierunek zaakceptowany · 2026-09-06.</strong> 2026-09-06: użytkownik zaakceptował pozostałą oprawę i SFX po wyjaśnieniu błędu planszy Łańcuchów. Obowiązuje wyłącznie łańcuch Wrota–ofiara; połączenie z Lewiatanem i dodatkowy ukośny odcinek nie są zaakceptowane do implementacji. Finalne arkusze i integracja pozostają kolejnymi etapami.</p>
+    <p>Plan: 12 arkuszy, 10,8125 MiB RGBA bez mipmap; budżet tekstur 32 MiB, skompresowanej grafiki 4 MiB, audio 0,5 MiB. Próbki audio są syntezą kierunku, przed kalibracją w miksie gry.</p>
+    <nav><a href="asset-plan.json">Wymiary, pivots i skale</a><a href="prompts.json">Prompty i proweniencja</a><a href="arena-desktop.png">Oryginalna arena desktop</a><a href="arena-mobile.png">Oryginalna arena mobile</a></nav>
+</section>
+</html>

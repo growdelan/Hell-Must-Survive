@@ -1,0 +1,2 @@
+PASS: fullscreen enter/exit, P, duplicate event, Escape race, frozen active time, windowed Escape.
+Real Fullscreen API in headless Chromium; physical browser Escape exit requires manual confirmation.

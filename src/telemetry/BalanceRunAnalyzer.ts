@@ -1,3 +1,4 @@
+import { analyzeSynergyDiagnostics } from "./SynergyDiagnostics.ts";
 import {
     isBalanceMetadataV1,
     recoverJsonLines,
@@ -9,6 +10,8 @@ import {
 } from "./BalanceRunTrace.ts";
 
 export interface BalanceRunSummaryV1 {
+    readonly balanceRevision: string;
+    readonly synergies: ReturnType<typeof analyzeSynergyDiagnostics>;
     readonly schemaVersion: 1;
     readonly runKey: string;
     readonly complete: boolean;
@@ -125,10 +128,14 @@ export function analyzeBalanceRun(input: BalanceRunArtifactInput): BalanceRunSum
     }
     reconcileRunResult(events, latestSnapshot, souls, errors);
 
+    const synergies = analyzeSynergyDiagnostics(events, metadata.balanceRevision);
+    errors.push(...synergies.errors);
     const status = metadata.status === "active" ? "incomplete" : metadata.status;
     return {
         schemaVersion: 1,
         runKey: metadata.runKey,
+        balanceRevision: metadata.balanceRevision,
+        synergies,
         complete: (status === "won" || status === "lost") && errors.length === 0,
         status,
         ...(metadata.outcome === undefined ? {} : { outcome: metadata.outcome }),
