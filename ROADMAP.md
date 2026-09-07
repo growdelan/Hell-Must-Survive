@@ -4,10 +4,41 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Status `done` wy
 
 ## Aktualny plan
 
-- Brak aktywnych milestone’ów. Ostatni przyrost, PRD 012 (M151–M158), został zakończony i opublikowany jako `v0.12.0`.
-- Publikacja: PR #19 scalony do `main` w commicie `0a8d254`, tag `v0.12.0` i GitHub Release utworzone 2026-09-07. Worktree i `origin/main` są zsynchronizowane.
-- Baza review: `2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2`; pełny zakres, jedna runda poprawek i końcowa samoocena `APPROVED` są opisane w [archiwum przyrostu](docs/archive/roadmap/v0.12.0-milestones-151-158.md) oraz [raporcie review](docs/validation/roadmap-review/review-final.md).
-- Kontrakty: [PRD 012](prd/012-synergie-piekielne.md), [mechanika i walidacja](docs/spec/prd-012-synergies.md), [oprawa](docs/spec/prd-012-synergies-presentation.md), [kolekcja Build/Synergie](docs/spec/run-collection.md).
+- PRD 012, druga trójka synergii: M159–M161 `planned`, baza implementacji v0.12.0 po kompakcji (`9777123`). Plan nie oznacza rozpoczęcia implementacji.
+- Źródło: [PRD 012](prd/012-synergie-piekielne.md), zaakceptowane pomysły 4–6 z zadania „pomysły i PRD012” i zlecenie użytkownika z 2026-09-07. Szczegóły: [kontrakt drugiej trójki](docs/spec/prd-012-next-synergies.md).
+- Każdy milestone dostarcza jedną kompletną synergię: mechanikę, rastry/animacje/SFX, recepturę i odkrycia, wynik oraz diagnostykę. Walidację wykonuje agent w ramach implementacji. Brak milestone’ów odbioru, pilotażu, zatwierdzania assetów lub oczekiwania na ręczne testy użytkownika.
+- Kolejność M159 → M160 → M161 pozwala rozszerzać wspólny katalog przy każdym kroku. Sprawdzenie gry przez użytkownika nastąpi po całej implementacji i nie jest kryterium `done`. Błędy techniczne nadal trzeba naprawić; niezależne review przed publikacją pozostaje zgodne z AGENTS.md.
+- Zakończone M151–M158 pozostają `done`; baza ich review `2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2`, jedna runda poprawek i samoocena `APPROVED` dotyczą wyłącznie poprzedniego wydania. Nie przypisywać ich nowemu zakresowi.
+
+### M159 — Paszcza Otchłani
+
+- Status: `planned`.
+- Cel: macki kierują istniejące przyciągnięcia w stronę przygotowywanego ugryzienia Wrót.
+- Zakres: `Drag Them Below I + Maw Beneath the Gate I`; przekierowanie realnego ataku Abyss podczas telegraphu, czytelna sekwencja macki → paszcza → ugryzienie, pełna integracja katalogu/UI/odkryć i liczników zgodnie z kontraktem.
+- Kryteria akceptacji: aktywacja raz niezależnie od kolejności składników; tylko cele w bazowym zasięgu macki i strefie współpracy; boss nieruchomy, elita z bazową odpornością; brak ruchu przez Wrota. Poza przygotowaniem bazowy kierunek do Lewiatana. Brak dodatkowych ataków, obrażeń lub zwiększenia limitu pożarć. Efekt, ikona, SFX, wynik i preset działają w normalnej scenie; stare odkrycia pozostają zachowane.
+- Walidacja: `./scripts/verify.sh`, `git diff --check`; reprezentatywne regresje aktywacji, przekierowania/kolizji, końca telegraphu oraz pauzy/restartu; smoke agenta WebGL/Canvas desktop/mobile z reduced motion/mute i podglądem kolekcji. Licznik przemieszczeń odpowiada rzeczywistym zdarzeniom, a ledger nie dodaje fikcyjnego damage.
+- Poza zakresem: nowy atak macki, przebudowa AI, geometria Wrót, balans bazowej paszczy i ręczny odbiór.
+- Ryzyka/zależności: baza v0.12.0; kolejność aktualizacji Abyss/Maw i animacja nie mogą przemieścić ofiary po rozliczeniu ugryzienia. Korzystać z realnego centrum telegraphu, nie środka Wrót.
+
+### M160 — Żywa Artyleria
+
+- Status: `planned`.
+- Cel: trafienia artylerii na własnym Corruption tworzą krótkotrwałych obrońców.
+- Zakres: `Infernal Artillery I + Infernal Brood`; jajo po rzeczywistym impact, dojrzewanie, ograniczona jednostka atakująca, organiczna kapsuła i wyklucie; receptura/odkrycia, wynik, provenance, analyzer i preset.
+- Kryteria akceptacji: jedno jajo na kwalifikowany pocisk, także przy wielu trafionych wrogach; faktyczna skażona komórka bez Exorcism; oczyszczenie niszczy jajo; maksymalnie 6 jaj/obrońców łącznie, brak kolejki i potomstwa. Obrońca wygasa, respektuje przeszkody i zadaje damage przez wspólny resolver; jego koniec życia nie tworzy Zarodników. Obrażenia pocisku pozostają bazowe, obrażenia obrońcy mają osobne źródło. Kompletna oprawa i UI bez zmiany bazowej armii.
+- Walidacja: `./scripts/verify.sh`, `git diff --check`; regresje impact vs splash, recykling slotu pocisku, oczyszczenie, pełna pula, brak rekurencji z Zarodnikami, pauza/restart; smoke agenta WebGL/Canvas desktop/mobile. Sparowana kontrolowana próba on/off na tym samym seedzie i wejściach: poprawny ledger, limity i lifecycle.
+- Poza zakresem: HP pomiotu, nowa karta, zmiana celowania artylerii, globalny balans Hellspawn i ręczny odbiór.
+- Ryzyka/zależności: po M159 ze względu na wspólny katalog; mechanicznie niezależna. Globalne 70% Corruption nie zastępuje lokalnej komórki; osobne pule logiki i dekoracji oraz generacje pocisków zapobiegają duplikatom.
+
+### M161 — Głód Ruiny
+
+- Status: `planned`.
+- Cel: bezpośrednie pożarcie oznaczonej ofiary przenosi czasowe piętno na pobliskich wrogów, z rozszerzeniem przez Ruptured Belly.
+- Zakres: `Devouring Maw I + Brand of Ruin I`, opcjonalne istniejące `Ruptured Belly`; czasowe oznaczenia poza aurą, transfer i jego rastry/SFX, integracja resolvera/ledgera, katalogu/odkryć, wyniku i presetu.
+- Kryteria akceptacji: oznaczenie ofiary sprawdzane przed usunięciem; wyłącznie rzeczywisty bezpośredni Devour; jeden transfer/batch, do 6 odbiorców i 16 aktywnych piętn; aura i transfer nie mnożą premii dwukrotnie. Ruptured Belly korzysta z obszaru rzeczywistej eksplozji kwalifikowanych ofiar. Wtórne zabójstwa nie rozsiewają piętna, a przeniesione piętno nie uruchamia eksplozji Ascended poza bazową aurą. Wszystkie sześć synergii może współistnieć; katalog przewija się, odkrycia v1 przetrwają aktualizację, podglądy i wynik mieszczą nowe wpisy.
+- Walidacja: `./scripts/verify.sh`, `git diff --check`; regresje Devour vs wtórne źródła, Ruptured Belly, nakładanie/wygaśnięcie i ledger bez podwójnego damage; smoke agenta WebGL/Canvas desktop/mobile z sześcioma synergiami, pauzą, końcem runu i restartem. Kontrolowane pary on/off dla Głodu i wspólnego buildu, kontrola pul oraz porównanie frame time pełnej/ograniczonej oprawy z zapisem środowiska i ograniczeń.
+- Poza zakresem: nowe rangi/hybrydy, zmiana bazowej eksplozji Brand, migracja meta, osobny etap kwalifikacji przez testerów i ręczny odbiór.
+- Ryzyka/zależności: po M160, aby zweryfikować integrację sześciu efektów. Bazowe Brand jest aurą, nie trwałym statusem; nowy stan musi zachować dotychczasową semantykę i rozdzielić przypisanie premii.
 
 ## Ostatnio ukończone przyrosty
 

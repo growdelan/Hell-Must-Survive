@@ -2,6 +2,8 @@
 
 Źródło: [PRD 012](../../prd/012-synergie-piekielne.md). Baza v0.11.2 / d1d5aba. Wydanie v0.12.0 obejmuje zakończone M151–M158: trzy efekty, UI, rozszerzenie trace, kwalifikację i odbiór. [Raport implementacji](../validation/m152/README.md). Wartości poniżej są wartościami zakwalifikowanego kontraktu. Zasady paneli Build/Synergie i trwałych odkryć znajdują się w [kontrakcie kolekcji](run-collection.md). Jednostki przestrzeni: jednostki świata gry, czas: aktywne milisekundy.
 
+Plan kontynuacji M159–M161: [druga trójka synergii](prd-012-next-synergies.md). Jej odrębne zasady realizacji zastępują dla nowego zakresu historyczne bramki ręcznego odbioru z sekcji 8; kontrakt wydanych efektów pozostaje bez zmian.
+
 ## 1. Aktywacja i wspólne reguły
 
 | ID | Nazwa | Wszystkie wymagania |

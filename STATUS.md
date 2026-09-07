@@ -2,29 +2,24 @@
 
 ## Bieżący checkpoint
 
-- Faza: `complete`; publikacja `v0.12.0` zakończona. `main` i `origin/main` wskazują scalony commit `0a8d254`; tag oraz GitHub Release istnieją.
-- Zakres wydania: PRD 012, M151–M158 oraz dodatkowe dopracowanie fullscreen/pauzy, Soul Ward, prezentacji Chains i kolekcji Build/Synergie z trwałymi odkryciami składników.
-- Wszystkie milestone’y M151–M158 mają status `done`. Szczegóły przeniesiono do [archiwum roadmapy](docs/archive/roadmap/v0.12.0-milestones-151-158.md); dowody pozostają w `docs/validation/`.
-- `review_base`: `2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2`; 1 runda poprawek, końcowa samoocena pełnego zakresu `APPROVED`. Użytkownik zwolnił wydanie z niezależnego review.
+- Faza: `planned`; kontynuacja PRD 012, M159–M161: Paszcza Otchłani, Żywa Artyleria, Głód Ruiny. Zlecenie z 2026-09-07 obejmuje tylko planowanie; implementacja nie rozpoczęta.
+- Baza kodu: v0.12.0 (`0a8d254`) plus kompakcja dokumentacji `9777123`; branch `main`. Plan pozostaje w worktree, bez commita/pusha.
+- M151–M158 pozostają `done`. Ich historyczne `review_base`: `2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2`, 1 runda poprawek, samoocena `APPROVED`; użytkownik zwolnił tamtą publikację z niezależnego review. Nie jest to review nowego planu ani przyszłej implementacji.
+- Nowy przebieg implementacyjny nie został uruchomiony: brak jego `review_base`, wyników implementacji i review; licznik rund nie rozpoczęty. Ustalić stałą bazę dopiero przy rozpoczęciu przebiegu.
 
 ## Ostatnia istotna walidacja
 
-- 2026-09-07 po kompaktowaniu: lokalne linki, `./scripts/check-context-size.sh`, `./scripts/verify.sh` i `git diff --check` PASS — 102 pliki / 744 testy, oba typechecki i build.
-- M157: 31 kontrolowanych prób, 11 par on/off i 9 alternatyw; analyzer bez błędów/unknown, brak alarmu udziału obrażeń >20%, wartości bez zmian.
-- M158: kontrole techniczne PASS oraz odbiór docelowych testów potwierdzony przez użytkownika. Nie przypisujemy konkretnych FPS bez surowych metryk i modeli urządzeń.
+- Plan 2026-09-07: sprawdzono pomysły w zadaniu źródłowym, kontrakty i punkty integracji w kodzie; kontrola rozmiaru, lokalnych linków zmienionych dokumentów i `git diff --check` PASS. Zmiany wyłącznie dokumentacyjne, bez ponawiania testów gry.
+- Ostatnia walidacja kodu zapisana po kompakcji: `./scripts/verify.sh` PASS — 102 pliki / 744 testy, oba typechecki i build.
 
 ## Aktywne ryzyka i blokery
 
-- Brak otwartych blokerów dla opublikowanego v0.12.0.
-- Ograniczenia dowodów: odbiór sprzętowy M158 opiera się na relacji użytkownika; lokalne serie renderu nie są dowodem wydajności fizycznych telefonów.
-- Znane, nieblokujące ostrzeżenie: rozmiar chunka Vite. Starszy balans M132/M133, ceny i M112 nie należą do tego wydania.
+- Brak blokujących decyzji użytkownika w M159–M161. Parametry są startowe; walidacja i ewentualne korekty dodatku należą do implementującego agenta.
+- Paszcza wymaga zgodności kolejności telegraphu i pull; Artyleria osobnej puli/generacji impactu; Głód czasowych piętn i poprawnej atrybucji bez podwójnego Brand.
+- Ręczne testy użytkownika po całości nie są bramką milestone’ów. Brak fizycznego sprzętu/testerów dokumentować jako ograniczenie dowodów, bez oczekiwania na użytkownika. Nie deklarować sprzętowych FPS na podstawie emulacji.
+- Znane ostrzeżenie rozmiaru chunka Vite; publikacja i bramka sprzętowa publicznego dema poza tym planem.
 
 ## Następny krok
 
-- Brak aktywnego milestone’u. Przed kolejną zmianą wybrać i opisać nowy zakres w [ROADMAP.md](ROADMAP.md), zachowując kontrakty w [spec.md](spec.md).
-- Przydatne dokumenty obszaru v0.12.0: [kontrakt synergii](docs/spec/prd-012-synergies.md) i [kontrakt kolekcji](docs/spec/run-collection.md).
-
-## Handoff
-
-- Worktree jest czysty i nie wymaga dalszego odtwarzania poprzedniej sesji.
-- Kompakcja usunęła zamkniętą historię z tego pliku; szczegóły audytowe pozostają w Git, raportach walidacji i archiwum roadmapy.
+- Po osobnym zleceniu implementacji rozpocząć M159 i kontynuować według [ROADMAP.md](ROADMAP.md); obecne zlecenie kończy się na planie.
+- Czytać [kontrakt dodatku](docs/spec/prd-012-next-synergies.md), [PRD 012](prd/012-synergie-piekielne.md), [bazowe synergie](docs/spec/prd-012-synergies.md) i [kolekcję](docs/spec/run-collection.md).

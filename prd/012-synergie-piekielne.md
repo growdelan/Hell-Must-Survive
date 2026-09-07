@@ -1,6 +1,6 @@
 # PRD 012 — Synergie piekielne
 
-Status: planned. Data: 2026-09-06. Baza: v0.11.2, main d1d5aba. Branch: codex/synergie-piekielne.
+Status: pierwszy przyrost wydany w v0.12.0; druga trójka planned (M159–M161). Pierwotna data: 2026-09-06. Baza: v0.11.2, main d1d5aba. Branch: codex/synergie-piekielne.
 
 ## Kontekst i problem
 
@@ -9,7 +9,7 @@ Gra ma kompletną pętlę runu, trzy ścieżki Lewiatana, hybrydy, Wrota i specj
 ## Ustalenia i założenia
 
 - Użytkownik zlecił nowy branch, szczegółowy PRD, specyfikację i milestone’y wraz z efektownymi animacjami oraz kompletnym zakresem potrzebnym do działania. Obecne zlecenie obejmuje wyłącznie planowanie.
-- Zakres przyjęty z zaakceptowanej propozycji: Rozżarzone Łańcuchy, Uczta Bastionu i Zarodniki Zagłady. Pozostałe trzy pomysły nie należą do tego przyrostu.
+- Zakres przyjęty z zaakceptowanej propozycji: Rozżarzone Łańcuchy, Uczta Bastionu i Zarodniki Zagłady. Pozostałe trzy pomysły początkowo odłożono; zlecenie z 2026-09-07 włącza je do drugiego przyrostu tego samego PRD (poniżej).
 - Założenia projektowe: automatyczna aktywacja po zdobyciu składników, bez waluty i nowego draftu; stały poziom efektu synergii; wszystkie trzy mogą działać jednocześnie.
 - Wartości liczbowe i budżety assetów są propozycją startową do implementacji i kwalifikacji, nie wynikiem playtestu ani wcześniejszą decyzją użytkownika.
 - Pomiot nie ma obecnie modelu HP: „śmierć” w tej propozycji oznacza naturalne wygaśnięcie dorosłego Hellspawna. Nie dodajemy walki przeciw pomiotowi.
@@ -76,3 +76,14 @@ Pozostałe synergie, nowe karty bazowe, rangi synergii, rerolle, nowe demony/are
 - TODO M157: zatwierdzić albo skorygować wartości startowe na podstawie normalnotempowych prób. Zmiany poza synergiami wymagają osobnego zakresu.
 
 Specyfikacja: [kontrakt](../docs/spec/prd-012-synergies.md). Plan: [ROADMAP](../ROADMAP.md).
+
+## Rozszerzenie 2026-09-07 — kolejne trzy synergie
+
+Zlecenie użytkownika obejmuje wyłącznie planowanie M159–M161. Szczegółowy [kontrakt drugiej trójki](../docs/spec/prd-012-next-synergies.md) doprecyzowuje propozycje z zadania „pomysły i PRD012” i jest nadrzędny dla tego dodatku wobec historycznych wyłączeń i bramek odbioru powyżej.
+
+- F7 — Paszcza Otchłani: Drag Them Below I + Maw Beneath the Gate I kierują istniejące przyciągnięcia macek ku przygotowywanemu ugryzieniu.
+- F8 — Żywa Artyleria: Infernal Artillery I + Infernal Brood tworzą na skażonym terenie jaja krótkotrwałych obrońców.
+- F9 — Głód Ruiny: Devouring Maw I + Brand of Ruin I przenoszą piętno po bezpośrednim pożarciu; Ruptured Belly rozszerza obszar transferu.
+- Każda synergia zawiera mechanikę, finalną oprawę, SFX, odkrycia i UI, wynik, diagnostykę oraz walidację techniczną agenta. Zachowujemy wdrożony kontrakt trwałej kolekcji zamiast pierwotnego F4 o jawnych recepturach.
+- Nie ma milestone’ów ręcznego odbioru, pilotażu ani zatwierdzania animacji. Testy użytkownika po całej implementacji nie są zależnością ani kryterium ukończenia M159–M161. Techniczne błędy nadal blokują ukończenie; publikacja pozostaje osobnym zakresem.
+- Poza zakresem pozostają dalsze synergie, nowe bazowe karty, meta, demony/areny i szeroki balans. Liczby dodatku są propozycją startową do technicznej weryfikacji bez obowiązku oczekiwania na playtest człowieka.
