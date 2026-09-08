@@ -1,3 +1,6 @@
+import { separateTerrainObstacle } from "../events/TerrainCollision";
+import { TerrainEventRuntime, terrainEventBalance, type TerrainEventKind } from "../events/TerrainEvents";
+import { TerrainEventPresentation } from "../presentation/TerrainEventPresentation";
 import { HungerOfRuinRuntime } from "../progression/HungerOfRuin";
 import { LivingArtilleryRuntime } from "../progression/LivingArtillery";
 import { synergyPresets } from "../playtest/SynergyPresets";
@@ -535,6 +538,7 @@ export class RunScene extends Phaser.Scene {
     private leviathan!: Phaser.Physics.Arcade.Sprite;
     private leviathanTrophy: LeviathanTrophyPresentation | undefined;
     private gate!: Phaser.Physics.Arcade.Image;
+    private terrainObstacle!: Phaser.GameObjects.Rectangle;
     private playerGateBody!: Phaser.GameObjects.Rectangle;
     private gateDamageVisualState: GateDamageVisualState | undefined;
     private developmentGateDamageState: GateDamageVisualState | undefined;
@@ -563,6 +567,9 @@ export class RunScene extends Phaser.Scene {
     private hungerOfRuin = new HungerOfRuinRuntime();
     private readonly damageTargetIds = new WeakMap<object, number>();
     private readonly hungerBase = new Map<number, { damage: number; ignoresArmor: boolean }>();
+    private terrainPresentation?: TerrainEventPresentation;
+    private terrainEscort = new Set<number>();
+    private terrainPreset?: TerrainEventKind;
     private livingArtillery = new LivingArtilleryRuntime();
     private synergyPresentation?: SynergyPresentation;
     private scorchedChains = new ScorchedChainsRuntime();
@@ -867,6 +874,10 @@ export class RunScene extends Phaser.Scene {
             [this.enemyPool],
         );
         this.physics.add.collider(this.leviathan, this.playerGateBody);
+        this.terrainObstacle = this.add.rectangle(0, 0, 1, 1).setVisible(false);
+        this.physics.add.existing(this.terrainObstacle, true);
+        (this.terrainObstacle.body as Phaser.Physics.Arcade.StaticBody).enable = false;
+        this.physics.add.collider(this.leviathan, this.terrainObstacle);
         this.events.on(Phaser.Scenes.Events.POST_UPDATE, this.syncLeviathanGateOcclusion, this);
         this.attackGraphics = this.add.graphics().setDepth(4);
         this.groundAuraGraphics = this.add.graphics().setDepth(groundAuraDepth);
@@ -945,6 +956,8 @@ export class RunScene extends Phaser.Scene {
 
     public update(_time: number, delta: number): void {
         if (this.ended || this.finishingRun) {
+            this.terrainPresentation?.destroy();
+            this.terrainPresentation = undefined;
             this.game.events.emit("synergy-audio-stop");
             this.synergyPresentation?.destroy();
             this.synergyPresentation = undefined;
@@ -1140,6 +1153,11 @@ export class RunScene extends Phaser.Scene {
                         ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                         : {}),
         }, this.runSeed.root, scenarioUpgradeDefinitions, initialization.offerSeed, initialization.gateSeed);
+        const terrainPreset = developmentParams?.get("terrainEvent");
+        this.terrainPreset = terrainPreset === "sinner" || terrainPreset === "reliquary" || terrainPreset === "altar" ? terrainPreset : undefined;
+        this.session.terrainEvents = new TerrainEventRuntime(this.runSeed.root, this.terrainPreset);
+        this.session.terrainEvents.enabled = developmentParams?.get("terrainEvents") !== "off";
+        this.terrainEscort.clear();
         this.session.synergies.enabled = developmentParams?.get("synergies") !== "off";
         if (synergyPreset !== undefined) this.session.initializeDevelopmentGatePreset(synergyPreset.gateRanks);
         if (this.presentationShowcase !== undefined && isGateShowcase(this.presentationShowcase)) {
@@ -1402,6 +1420,117 @@ export class RunScene extends Phaser.Scene {
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
     }
 
+    private updateTerrainEvents(): void {
+        const snapshot = this.session.getSnapshot();
+        const runtime = this.session.terrainEvents;
+        const candidates = this.terrainPreset ? [{ x: 1700, y: 800 }] : [
+            { x: 420, y: 400 }, { x: 1980, y: 400 }, { x: 420, y: 1200 }, { x: 1980, y: 1200 },
+        ];
+        this.terrainPresentation ??= new TerrainEventPresentation(this);
+        const before = runtime.state;
+        const commands = runtime.advance({ now: snapshot.activeTimeMs, playing: snapshot.phase === "playing",
+            ended: !!this.session.getResult(), player: this.leviathan, candidates });
+        if (!before && runtime.state && this.terrainPreset) {
+            this.leviathan.setPosition(1700, 920);
+            if (this.terrainPreset === "sinner") this.session.resolveCombatOutcome({ gate: 100 }, false);
+        }
+        for (const command of commands) {
+            if (command.type === "spawn" || command.type === "reinforce") {
+                this.emitAudioCue("synergy-activation");
+                const count = command.kind === "altar" ? 6 : terrainEventBalance.escortLimit;
+                for (let index = 0; index < count && this.enemies.length < this.performanceProfile.enemyLimit; index++) {
+                    const angle = index * Math.PI * 2 / count;
+                    const role: EnemyRole = command.kind === "reliquary" ? index === 0 ? "priest" : "templar" : "penitent";
+                    const radius = command.kind === "altar" ? 260 : 160;
+                    const enemy = this.spawnEnemy(role, command.position.x + Math.cos(angle) * radius, command.position.y + Math.sin(angle) * radius);
+                    this.terrainEscort.add(enemy.id);
+                }
+            } else if (command.type === "cleanup") {
+                const summary = runtime.summary()!;
+                this.terrainPresentation.complete(summary.outcome === "success"
+                    ? command.kind === "sinner" ? `UWOLNIONY • naprawa +${Math.round(summary.healing)} HP • osłona ${Math.round(summary.shield ?? 0)} / 45 s`
+                        : command.kind === "reliquary" ? `TRANSPORT ZDOBYTY • ${summary.souls} Souls • przyciąganie dusz przez 20 s`
+                        : `RYTUAŁ ${summary.tier}/3 • ataki +${[0, 15, 25, 40][summary.tier ?? 0]}% przez ${Math.round((summary.buffMs ?? 0) / 1000)} s`
+                    : "Wydarzenie dobiegło końca", snapshot.activeTimeMs);
+                this.enemies = this.enemies.filter(enemy => {
+                    if (!this.terrainEscort.has(enemy.id) || enemy.hp <= 0) return true;
+                    this.balanceTelemetry?.record("enemy-removed", snapshot.activeTimeMs, {
+                        enemyId: enemy.id, role: enemy.role, plannedRole: enemy.plannedRole,
+                        phaseId: enemy.phaseId, groupKind: enemy.groupKind, reason: "terrain-cleanup",
+                    });
+                    enemy.image.disableBody(true, true); return false;
+                });
+                this.terrainEscort.clear();
+            } else {
+                const summary = runtime.summary()!;
+                if (command.kind === "sinner") {
+                    const healed = this.session.healGateFromTerrainEvent();
+                    summary.healing += healed;
+                    if (healed > 0) this.recordObjectiveHealing("gate", "terrain-sinner", healed, snapshot.activeTimeMs);
+                    summary.shield = this.session.terrainShield;
+                    this.emitAudioCue("corruption-heal");
+                } else {
+                    if (command.kind === "reliquary") {
+                        this.session.terrainMagnetUntil = snapshot.activeTimeMs + 20000;
+                        summary.buffMs = 20000;
+                        const beforeSouls = this.soulLedger.getSnapshot().soulsProduced;
+                        this.spawnSoul(command.position.x, command.position.y, terrainEventBalance.souls);
+                        summary.souls += this.soulLedger.getSnapshot().soulsProduced - beforeSouls;
+                    } else {
+                        summary.tier = command.tier;
+                        summary.buffMs = 20000 + command.tier * 10000;
+                        this.session.terrainFrenzyUntil = snapshot.activeTimeMs + summary.buffMs;
+                        this.session.terrainFrenzyMultiplier = [1, 1.15, 1.25, 1.4][command.tier]!;
+                        for (const enemy of this.enemies) {
+                            if (enemy.hp <= 0 || distanceBetween(enemy.image, command.position) > terrainEventBalance.ritualRadius) continue;
+                            const hp = enemy.hp;
+                            enemy.hp = applyEnemyDamage(enemy.role, hp, terrainEventBalance.waveDamage * Math.max(1, command.tier));
+                            summary.damage += hp - enemy.hp;
+                            this.recordOutgoingDamage(enemy.id, "terrain-altar", hp, enemy.hp);
+                            if (enemy.hp <= 0) enemy.deathProvenance = "terrain-altar";
+                            enemy.hitFlashMs = 150;
+                        }
+                        if (this.gabriel && distanceBetween(this.gabriel.image, command.position) <= terrainEventBalance.ritualRadius) {
+                            const hp = this.gabriel.battle.snapshot.hp;
+                            this.damageGabriel(terrainEventBalance.waveDamage, false, undefined, "gate");
+                            summary.damage += Math.max(0, hp - this.gabriel.battle.snapshot.hp);
+                            this.recordOutgoingDamage(0, "terrain-altar", hp, this.gabriel.battle.snapshot.hp);
+                        }
+                    }
+                    summary.cells += this.addCorruption(command.position, terrainEventBalance.corruptionRadius).length;
+                    this.emitAudioCue("synergy-burst");
+                }
+            }
+        }
+        this.terrainPresentation ??= new TerrainEventPresentation(this);
+        // Ground footprints, independent of the animated upper silhouette and ritual ring.
+        const obstacleBody = this.terrainObstacle.body as Phaser.Physics.Arcade.StaticBody;
+        const solid = runtime.state && runtime.state.stage !== "delivery" ? runtime.state : undefined;
+        obstacleBody.enable = !!solid;
+        if (solid) {
+            const footprint = solid.kind === "altar" ? { width: 174, height: 90, y: 32 }
+                : solid.kind === "reliquary" ? { width: 150, height: 76, y: 28 }
+                    : { width: 64, height: 58, y: 45 };
+            this.terrainObstacle.setPosition(solid.position.x, solid.position.y + footprint.y);
+            obstacleBody.setSize(footprint.width, footprint.height);
+            obstacleBody.reset(this.terrainObstacle.x, this.terrainObstacle.y);
+            const playerBody = this.leviathan.body as Phaser.Physics.Arcade.Body;
+            const shift = separateTerrainObstacle(playerBody, obstacleBody);
+            if (shift.x !== 0 || shift.y !== 0) {
+                // Body is already advanced; World.postUpdate will synchronize the sprite.
+                playerBody.position.x += shift.x;
+                playerBody.position.y += shift.y;
+                playerBody.updateCenter();
+            }
+        }
+        this.terrainPresentation.update(runtime.state, snapshot.activeTimeMs, gatePosition, {
+            shield: this.session.terrainShield, shieldMs: this.session.terrainShieldUntil - snapshot.activeTimeMs,
+            magnetMs: this.session.terrainMagnetUntil - snapshot.activeTimeMs,
+            frenzyMs: this.session.terrainFrenzyUntil - snapshot.activeTimeMs, frenzy: this.session.terrainFrenzyMultiplier,
+            player: this.leviathan,
+        });
+    }
+
     private updateCombat(delta: number): void {
         this.session.synchronizeSynergies();
         const enemyAttacks: EnemyAttack[] = [];
@@ -1430,7 +1559,7 @@ export class RunScene extends Phaser.Scene {
             tentacles: this.tentacleCooldownMs,
             "beneath-all-things": this.beneathCooldownMs,
             "infernal-spines": this.infernalSpinesCooldownMs,
-        }, delta, bonusState === "active");
+        }, delta * this.session.terrainFrenzyMultiplier, bonusState === "active");
         this.attackCooldownMs = cooldowns["auto-attack"];
         this.devourCooldownMs = cooldowns.devour;
         this.secondMouthCooldownMs = cooldowns["second-mouth"];
@@ -1667,6 +1796,10 @@ export class RunScene extends Phaser.Scene {
                 if (resolution === undefined) {
                     return;
                 }
+                const ritual = this.session.terrainEvents.state;
+                const progressBefore = ritual?.progress;
+                this.session.terrainEvents.recordDeath(enemy.id, position, this.leviathan, activeTimeMs);
+                if (ritual && ritual.progress !== progressBefore) this.terrainPresentation?.feed(position, ritual.position, activeTimeMs);
                 this.session.recordEnemyDefeated();
                 this.resolveEnemyCorruptionDeath(enemy, position, activeTimeMs);
                 this.spawnSoul(position.x, position.y, resolution.soulsValue);
@@ -1699,6 +1832,7 @@ export class RunScene extends Phaser.Scene {
             }
         }
         this.pendingCrimsonDeathHealing = 0;
+        this.updateTerrainEvents();
         const gateHp = this.session.getSnapshot().gateHp;
         const offscreen = !this.cameras.main.worldView.contains(this.gate.x, this.gate.y);
         const direction = this.getGateWarningDirection().direction;
@@ -1793,7 +1927,7 @@ export class RunScene extends Phaser.Scene {
         const artilleryCounter = this.session.synergies.has("living-artillery") ? this.session.synergies.counters.get("living-artillery") : undefined;
         for (const impact of [...advance.impacts].sort((a, b) => a.instanceId - b.instanceId)) {
             if (artilleryCounter !== undefined && !hasRunEnded(this.session.getResult())) this.livingArtillery.accept(impact, now,
-                point => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, now), artilleryCounter);
+                point => this.corruptionGrid.isCorrupted(point) && !this.isCorruptionSuppressedAt(point, now), artilleryCounter);
             this.showInfernalArtilleryImpact(impact);
             if (this.developmentM49Smoke && !this.developmentM49SmokeImpactReported) {
                 this.developmentM49SmokeImpactReported = true;
@@ -2431,7 +2565,7 @@ export class RunScene extends Phaser.Scene {
         const artillery = this.session.synergies.counters.get("living-artillery");
         if (artillery !== undefined) {
             const result = this.livingArtillery.advance(now, deltaMs, this.getBroodTargets(),
-                point => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, now),
+                point => this.corruptionGrid.isCorrupted(point) && !this.isCorruptionSuppressedAt(point, now),
                 point => this.isExorcismActiveAt(point, now), gateBounds, worldBounds, artillery);
             for (const hit of result.hits) this.applySynergyHit(hit);
             this.synergyPresentation?.artilleryEvents(result, now);
@@ -2440,7 +2574,7 @@ export class RunScene extends Phaser.Scene {
         const spores = this.session.synergies.counters.get("doom-spores");
         if (spores !== undefined) {
             const result = this.doomSpores.advance(now, deltaMs, this.getBroodTargets(),
-                (point) => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, now),
+                (point) => this.corruptionGrid.isCorrupted(point) && !this.isCorruptionSuppressedAt(point, now),
                 (point) => this.isExorcismActiveAt(point, now), gateBounds, worldBounds, spores);
             for (const hit of result.hits) this.applySynergyHit(hit);
             this.synergyPresentation?.sporeEvents(result, now);
@@ -2632,7 +2766,7 @@ export class RunScene extends Phaser.Scene {
             }]),
         ];
         for (const enemy of deaths) {
-            if (["scorched-chains", "bastion-feast", "doom-spores", "living-artillery"].includes(enemy.deathProvenance)) continue;
+            if (["scorched-chains", "bastion-feast", "doom-spores", "living-artillery", "terrain-altar"].includes(enemy.deathProvenance)) continue;
             const explosion = this.brandOfRuinRuntime.tryExplode(
                 activeTimeMs,
                 rank,
@@ -3237,7 +3371,7 @@ export class RunScene extends Phaser.Scene {
             this.leviathan,
             this.getBroodTargets(),
             (point) => this.corruptionGrid.isCorrupted(point)
-                && !this.isExorcismActiveAt(point, activeTimeMs),
+                && !this.isCorruptionSuppressedAt(point, activeTimeMs),
             (point) => this.isBroodSuppressedAt(point, activeTimeMs),
             this.session.getSnapshot().corruption.stage === "hell-claims-all"
                 && this.session.getSnapshot().corruption.specialization === "infernal-brood" ? 2 : 1,
@@ -3245,7 +3379,7 @@ export class RunScene extends Phaser.Scene {
         const sporeCounter = this.session.synergies.enabled ? this.session.synergies.counters.get("doom-spores") : undefined;
         if (sporeCounter !== undefined) for (const event of result.ended) {
             this.doomSpores.accept(event, activeTimeMs,
-                (point) => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, activeTimeMs), sporeCounter);
+                (point) => this.corruptionGrid.isCorrupted(point) && !this.isCorruptionSuppressedAt(point, activeTimeMs), sporeCounter);
         }
         const afterById = new Map(this.broodSystem.getActive().map((entity) => [entity.id, entity]));
         for (const hit of result.hits) {
@@ -3578,6 +3712,16 @@ export class RunScene extends Phaser.Scene {
         if (target?.id === 0 && this.gabriel !== undefined) {
             this.damageGabriel(30, false, undefined, "build", BrandDamageSource.LeviathanDirect);
             this.showLeviathanBasicAttack(this.gabriel.image);
+            this.attackCooldownMs = leviathanBaseAttackCooldownMs;
+            return;
+        }
+        const terrain = this.session.terrainEvents.state;
+        const object = terrain?.stage === "active" ? terrain.objects.filter(object => object.hp > 0
+            && distanceBetween(object, this.leviathan) <= leviathanAttackRange * this.getSpecializationRangeMultiplier())
+            .sort((a, b) => distanceBetween(a, this.leviathan) - distanceBetween(b, this.leviathan) || a.id - b.id)[0] : undefined;
+        if (object && (!target || distanceBetween(object, this.leviathan) + 20 < distanceBetween(target, this.leviathan))) {
+            this.session.terrainEvents.hit(object.id, 30, this.session.getSnapshot().activeTimeMs);
+            this.showLeviathanBasicAttack(object);
             this.attackCooldownMs = leviathanBaseAttackCooldownMs;
             return;
         }
@@ -4138,6 +4282,10 @@ export class RunScene extends Phaser.Scene {
         return resolveStrongestSlowMultiplier([...this.leviathanSlows, ...zoneSlows], activeTimeMs);
     }
 
+    private isCorruptionSuppressedAt(point: { readonly x: number; readonly y: number }, activeTimeMs: number): boolean {
+        return this.session.terrainEvents.suppresses(point) || this.isExorcismActiveAt(point, activeTimeMs);
+    }
+
     private isExorcismActiveAt(point: { readonly x: number; readonly y: number }, activeTimeMs: number): boolean {
         return this.abilityZonePool.active(activeTimeMs).some((zone) => zone.suppressesCorruption
             && isPointInAbilityRadius(zone, point, zone.radius));
@@ -4345,7 +4493,7 @@ export class RunScene extends Phaser.Scene {
         const stage = this.session.getSnapshot().corruption.stage;
         const corrupted = this.corruptionGrid.isCorrupted(point);
         if ((corrupted || stage === "hell-claims-all")
-            && this.isExorcismActiveAt(point, this.session.getSnapshot().activeTimeMs)) {
+            && this.isCorruptionSuppressedAt(point, this.session.getSnapshot().activeTimeMs)) {
             return "suppressed";
         }
         return corrupted ? "active" : "inactive";
@@ -4358,7 +4506,7 @@ export class RunScene extends Phaser.Scene {
         return isCorruptionEffectActive(
             this.session.getSnapshot().corruption.stage,
             this.corruptionGrid.isCorrupted(point),
-            this.isExorcismActiveAt(point, activeTimeMs),
+            this.isCorruptionSuppressedAt(point, activeTimeMs),
         );
     }
 
@@ -5041,6 +5189,7 @@ export class RunScene extends Phaser.Scene {
             ...(snapshot.hellspawnAwakened ? ["hellspawn"] : []),
         ];
         return {
+            terrainEvents: this.session.terrainEvents.summaries.map(summary => ({ ...summary })),
             synergies: {
                 enabled: this.session.synergies.enabled,
                 counters: Object.fromEntries([...this.session.synergies.counters].map(([id, counter]) => [id, { ...counter }])),
@@ -5429,8 +5578,8 @@ export class RunScene extends Phaser.Scene {
             } else {
                 const presentation = getSoulPresentation(soul.value);
                 soul.image.setScale(getSoulAnimatedScale(soul.baseScale, presentation, activeTimeMs, soul.id));
-                if (distance <= 230) {
-                    const velocity = velocityTowardsTarget(soul.image, this.leviathan, 420);
+                if (distance <= (activeTimeMs < this.session.terrainMagnetUntil ? 720 : 230)) {
+                    const velocity = velocityTowardsTarget(soul.image, this.leviathan, activeTimeMs < this.session.terrainMagnetUntil ? 650 : 420);
                     soul.image.setVelocity(velocity.x, velocity.y);
                 } else {
                     soul.image.setVelocity(0, 0);
@@ -6161,7 +6310,7 @@ export class RunScene extends Phaser.Scene {
     private advanceCorruptionGrowth(deltaMs: number, activeTimeMs: number): boolean {
         const added = this.corruptionGrowth.advance(
             deltaMs,
-            (point) => this.isExorcismActiveAt(point, activeTimeMs),
+            (point) => this.isCorruptionSuppressedAt(point, activeTimeMs),
         );
         if (added.length === 0) {
             return false;
@@ -6177,12 +6326,12 @@ export class RunScene extends Phaser.Scene {
         deathPosition: { readonly x: number; readonly y: number },
         activeTimeMs: number,
     ): void {
-        if (["scorched-chains", "bastion-feast", "doom-spores", "living-artillery"].includes(enemy.deathProvenance)) {
-            if (!this.isExorcismActiveAt(deathPosition, activeTimeMs)) this.addCorruption(deathPosition, getEnemyCorruptionRadius(enemy.role));
+        if (["scorched-chains", "bastion-feast", "doom-spores", "living-artillery", "terrain-altar"].includes(enemy.deathProvenance)) {
+            if (!this.isCorruptionSuppressedAt(deathPosition, activeTimeMs)) this.addCorruption(deathPosition, getEnemyCorruptionRadius(enemy.role));
             return;
         }
         const before = this.session.getSnapshot().corruption;
-        const suppressed = this.isExorcismActiveAt(deathPosition, activeTimeMs);
+        const suppressed = this.isCorruptionSuppressedAt(deathPosition, activeTimeMs);
         const deathWasOnCorruption = this.corruptionGrid.isCorrupted(deathPosition);
         const provenance = toCorruptionKillProvenance(enemy.deathProvenance);
         const radiusMultiplier = getCrimsonStainRadiusMultiplier(
@@ -6887,6 +7036,7 @@ export class RunScene extends Phaser.Scene {
         this.game.events.emit("synergy-audio-stop");
         this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncLeviathanGateOcclusion, this);
         this.playerGateBody?.destroy();
+        this.terrainObstacle?.destroy();
         window.removeEventListener("blur", this.handleBlur);
         window.removeEventListener("focus", this.handleFocus);
         document.removeEventListener("visibilitychange", this.handleVisibilityChange);
@@ -6908,6 +7058,9 @@ export class RunScene extends Phaser.Scene {
         this.presentationShowcaseEnemyAnimator = undefined;
         this.presentationShowcaseGabrielAnimator = undefined;
         this.presentationShowcaseBroodAnimators = [];
+        this.terrainPresentation?.destroy();
+        this.terrainPresentation = undefined;
+        this.terrainEscort.clear();
         this.leviathanActionVfx?.destroy();
         this.leviathanActionVfx = undefined;
         this.enemyActionVfx?.destroy();

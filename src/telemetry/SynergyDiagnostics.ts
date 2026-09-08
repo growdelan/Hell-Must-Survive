@@ -3,7 +3,7 @@ import { synergyNames, type SynergyCounter, type SynergyId } from "../progressio
 import type { BalanceEventV1 } from "./BalanceRunTrace.ts";
 
 export const outgoingDamageSources = [...gateDamageSourceIds, ...Object.keys(synergyNames),
-    "leviathan-direct", "leviathan-autonomous", "corruption-environment", "debug"] as const;
+    "leviathan-direct", "leviathan-autonomous", "corruption-environment", "terrain-altar", "debug"] as const;
 export interface EnemyDamagePayload {
     readonly hitId: number;
     readonly targetId: number;
@@ -45,7 +45,7 @@ export function analyzeSynergyDiagnostics(events: readonly BalanceEventV1[], rev
     const latest = snapshots.at(-1);
     const lastSnapshotEvent = events.filter((event) => event.type === "snapshot").at(-1);
     if (latest === undefined) {
-        if (revision.startsWith("prd-012-")) errors.push("Brak diagnostyki synergii w nowej kohorcie.");
+        if (revision.startsWith("prd-012-") || revision.startsWith("terrain-events-")) errors.push("Brak diagnostyki synergii w nowej kohorcie.");
         return { supported: false, reason: "Trace nie zawiera diagnostyki PRD 012; brak danych nie oznacza zerowego wkładu.", errors };
     }
     const totals: Record<string, number> = Object.create(null);

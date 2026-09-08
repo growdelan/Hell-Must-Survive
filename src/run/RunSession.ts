@@ -1,3 +1,4 @@
+import { TerrainEventRuntime, type TerrainEventState, type TerrainEventSummary } from "../events/TerrainEvents";
 import { SynergyState, type SynergyCounter, type SynergyId } from "../progression/Synergies";
 import type { AwakensVariantId } from "../meta/MetaIdentifiers";
 import { applyDamage } from "../combat/Combat";
@@ -69,6 +70,7 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly terrainEvent?: TerrainEventState;
     readonly bastionStatus?: { readonly charges: number; readonly preparing: boolean; readonly cooldownMs: number };
     readonly activeAwakensVariant?: AwakensVariantId;
     readonly runId: number;
@@ -106,6 +108,7 @@ export interface CombatOutcomeResolution {
 }
 
 export interface RunResult {
+    readonly terrainEvents?: readonly Readonly<TerrainEventSummary>[];
     readonly synergies?: readonly Readonly<SynergyCounter & { id: SynergyId }>[];
     readonly runId: number;
     readonly outcome: "won" | "lost";
@@ -222,6 +225,12 @@ export class RunSession {
     private currentGateOffer = emptyGateDraftOffer;
     private readonly corruption = new CorruptionProgression();
     private readonly gateFortifications = new GateFortificationState();
+    public terrainShield = 0;
+    public terrainShieldUntil = 0;
+    public terrainMagnetUntil = 0;
+    public terrainFrenzyUntil = 0;
+    public terrainFrenzyMultiplier = 1;
+    public terrainEvents: TerrainEventRuntime;
     public bastionStatus: RunSnapshot["bastionStatus"];
     public readonly synergies = new SynergyState();
     private readonly soulFurnace = new SoulFurnaceRuntime();
@@ -234,6 +243,7 @@ export class RunSession {
         offerSeed = seed,
         gateSeed = deriveSeed(seed, "gate"),
     ) {
+        this.terrainEvents = new TerrainEventRuntime(seed);
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
         this.gateHp = config.gateMaxHp;
@@ -253,6 +263,16 @@ export class RunSession {
         }
     }
 
+    public healGateFromTerrainEvent(): number {
+        if (this.isEnded() || this.phase !== "playing") return 0;
+        const before = this.gateHp;
+        const amount = this.config.gateMaxHp * 0.15;
+        this.gateHp = Math.min(this.config.gateMaxHp, this.gateHp + amount);
+        this.terrainShield = Math.min(this.config.gateMaxHp * 0.15, this.terrainShield + amount - (this.gateHp - before));
+        this.terrainShieldUntil = this.activeTimeMs + 45000;
+        return this.gateHp - before;
+    }
+
     public synchronizeSynergies(): void {
         this.synergies.synchronize({ upgradeRanks: Object.fromEntries(this.upgradeRanks),
             gateRanks: this.gateFortifications.getSnapshot().upgrades,
@@ -269,6 +289,8 @@ export class RunSession {
         if (this.phase === "playing" && Number.isFinite(deltaMs) && deltaMs > 0) {
             this.synchronizeSynergies();
             this.activeTimeMs += deltaMs;
+            if (this.activeTimeMs >= this.terrainShieldUntil) this.terrainShield = 0;
+            if (this.activeTimeMs >= this.terrainFrenzyUntil) this.terrainFrenzyMultiplier = 1;
             const gateFortifications = this.gateFortifications.getSnapshot();
             this.soulFurnace.advance(
                 deltaMs,
@@ -602,6 +624,7 @@ export class RunSession {
         } satisfies Record<UpgradePath, number>;
         return {
             bastionStatus: this.bastionStatus === undefined ? undefined : { ...this.bastionStatus },
+            terrainEvent: this.terrainEvents.snapshot(),
             runId: this.runId,
             phase: this.phase,
             activeTimeMs: this.activeTimeMs,
@@ -665,6 +688,7 @@ export class RunSession {
         });
         return Object.freeze({
             runId: this.runId,
+            terrainEvents: Object.freeze(this.terrainEvents.summaries.map(summary => Object.freeze({ ...summary, outcome: summary.outcome === "active" ? "cancelled" as const : summary.outcome }))),
             outcome: this.won ? "won" : "lost",
             reason: this.won ? "gabriel-defeated" : this.lossReason!,
             seed: this.seed,
@@ -694,7 +718,9 @@ export class RunSession {
         if (!Number.isFinite(damage) || damage <= 0) {
             return false;
         }
-        const resolution = this.soulFurnace.absorbDamage(damage);
+        const absorbed = Math.min(this.terrainShield, damage);
+        this.terrainShield -= absorbed;
+        const resolution = this.soulFurnace.absorbDamage(damage - absorbed);
         this.gateHp = applyDamage(this.gateHp, resolution.damageToGate);
         return true;
     }

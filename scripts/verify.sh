@@ -16,7 +16,7 @@ if ! command -v npm >/dev/null 2>&1; then
     exit 1
 fi
 
-if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit((major === 20 && minor >= 19) || major >= 22 ? 0 : 1)'; then
+if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit((major === 20 && minor >= 19) || (major === 22 && minor >= 12) || major > 22 ? 0 : 1)'; then
     echo "Błąd: Vite wymaga Node.js 20.19+ albo 22.12+. Wykryto: $(node --version)" >&2
     exit 1
 fi
@@ -25,6 +25,9 @@ if [ ! -d node_modules ]; then
     echo "Błąd: brak zależności. Uruchom npm install." >&2
     exit 1
 fi
+
+echo "+ git diff --check"
+git diff --check
 
 echo "+ npm run typecheck"
 npm run typecheck

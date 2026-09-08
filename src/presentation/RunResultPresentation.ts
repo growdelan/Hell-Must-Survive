@@ -51,6 +51,7 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         } as const)[result.corruption.specialization];
     const pactLine = result.metaConfig === undefined ? [] : [formatPactResult(result.metaConfig.pactRanks)];
     return [
+        ...(result.terrainEvents?.length ? [`Wydarzenia: ${result.terrainEvents.filter(event => event.outcome === "success").length}/${result.terrainEvents.length} • leczenie Wrót: ${Math.round(result.terrainEvents.reduce((sum, event) => sum + event.healing, 0))}`] : []),
         `Czas: ${formatRunTime(result.activeTimeMs)}   •   Seed: ${result.seed}`,
         `Build: poziom ${result.build.level}   •   Ascendant: ${path}`,
         ...formatUpgradeLines(result.build.upgrades, maximumCharactersPerLine),
