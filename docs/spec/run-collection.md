@@ -1,8 +1,12 @@
 # Build i trwałe odkrywanie synergii
 
-Uzgodnienie z użytkownikiem 2026-09-07: zamiast prawej listy tekstowej dwa przyciski Build/Synergie. Panel rozwija się w lewo od przycisków. Pokazuje przewijaną listę ikon, nazw i poziomów umiejętności/MAX, trzy ścieżki z punktami i wyróżnieniem wiodących, AWAKENS/formę końcową ASCENDANT, fortyfikacje z ascension oraz specjalizację Corruption.
+Uzgodnienie z użytkownikiem 2026-09-07: zamiast prawej listy tekstowej dwa przyciski Build/Synergie. Panel rozwija się w lewo od przycisków. Przyciski i panel są pozycjonowane względem rzeczywistego prostokąta canvasu, także przy czarnych pasach i zmianie rozmiaru okna. Pokazuje przewijaną listę ikon, nazw i poziomów umiejętności/MAX, trzy ścieżki z punktami i wyróżnieniem wiodących, AWAKENS/formę końcową ASCENDANT, fortyfikacje z ascension oraz specjalizację Corruption.
 
 Otwarcie dodaje osobny powód pauzy collection. Zamknięcie przyciskiem, Esc/P lub gamepad Menu usuwa wyłącznie ten powód. Zamknięcie nie wznawia wcześniejszej ręcznej pauzy. Wybory ulepszeń/fortyfikacji, ascension i portrait mają pierwszeństwo; kolekcja jest wtedy zamknięta i niedostępna. Panel obsługuje klawiaturę, focus, dotyk, przewijanie i reduced motion. Zastępuje też wcześniejszy katalog w ręcznej pauzie.
+
+## Podgląd podczas trzymania klawisza
+
+Tab pokazuje Build, wyłącznie lewy Shift pokazuje Synergie. Puszczenie klawisza zamyka chwilowy podgląd; w panelu otwartym kliknięciem skróty podglądu ustępują nawigacji Tab/Shift+Tab. Przy obu klawiszach ostatnio naciśnięty ma pierwszeństwo, a jego zwolnienie odsłania nadal trzymany. Kliknięcie przejmuje zwykłe sterowanie panelem. Esc/P, utrata fokusu i ukrycie dokumentu czyszczą chwilowy podgląd. Skróty respektują blokady kolekcji i nie przechwytują edycji pól tekstowych ani kombinacji Ctrl/Alt/Meta. Przyciski działają jak wcześniej. Otwarty podgląd używa tej samej pauzy collection.
 
 ## Odkrycia
 

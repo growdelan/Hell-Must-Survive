@@ -2,6 +2,14 @@
 
 Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Status `done` wymaga spełnienia kryteriów, walidacji i rozstrzygnięcia blokujących uwag review.
 
+## Wydanie v0.13.0
+
+- M159–M161 oraz skróty i responsywne pozycjonowanie kolekcji: ukończone, zatwierdzone do publikacji.
+
+## Drobne poprawki po M161
+
+- `done` — podgląd Build na przytrzymanym Tab i Synergii na lewym Shifcie; przyciski zachowane. Verify (756 testów, typechecki, build) i smoke klawiatury PASS.
+
 ## Aktualny plan
 
 - PRD 012, druga trójka synergii: M159–M161 zakończone; stała baza review `1525f31b02d8490a303511877863df9f6e055e53`.
