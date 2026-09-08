@@ -4,17 +4,17 @@ Przeglądarkowy survivors-like w TypeScript, Phaser 3 i Vite. Gracz steruje Lewi
 
 Publiczny build: [hell-must-survive.pages.dev](https://hell-must-survive.pages.dev/).
 
-Wersja `v0.11.2` poprawia widoczność Lewiatana przy Wrotach: aura i fosa pozostają pod postacią, Wrota zachowują pełną nieprzezroczystość. Zachowuje przycisk pełnego ekranu z v0.11.0.
+Wersja `v0.14.0` dodaje trzy wydarzenia terenowe z nagrodami, animacjami klatkowymi i kolizjami. Presety bezpośredniego uruchamiania wydarzeń są dostępne w DEV.
 
 ## Wymagania
 
-- Node.js 20.19+ albo 22.12+.
+- Node.js 24 zalecany (`.nvmrc`, opcjonalnie `nvm use`); obsługiwane 20.19+ lub 22.12+ zgodnie z `package.json`.
 - npm.
 
 ## Instalacja
 
 ```bash
-npm install
+npm ci
 ```
 
 ## Uruchamianie
@@ -45,7 +45,7 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 ./scripts/verify.sh
 ```
 
-Walidacja uruchamia testy Vitest, kontrolę typów TypeScript i produkcyjny build Vite.
+Walidacja sprawdza rozmiary dokumentów (ostrzeżenia), wersję Node i obecność zależności, `git diff --check`, oba projekty TypeScript, testy Vitest i produkcyjny build Vite. Błąd któregokolwiek kroku kończy skrypt niezerowym kodem. Nie uruchamia serwera, przeglądarki ani ciężkich testów E2E.
 
 Zapisany run można ponownie przeanalizować bez uruchamiania gry:
 
@@ -99,3 +99,25 @@ Dostępne są też presety `?synergyPreset=maw` (Paszcza Otchłani), `artillery`
 Paszcza Otchłani przekierowuje istniejący pull tylko podczas 650 ms przygotowania paszczy; na randze I macka atakuje co 1,85 s, a paszcza przygotowuje się co 18 s przy dostępnym celu. Żywa Artyleria zostawia jaja po impactach na skażeniu. Głód Ruiny po bezpośrednim pożarciu oznaczonego wroga przenosi na pobliskich przeciwników piętno na 3 s; poza aurą daje premię Brand do otrzymywanych obrażeń, bez kumulacji z aurą.
 
 Podczas rozgrywki przytrzymaj **Tab**, aby obejrzeć Build, lub **lewy Shift**, aby obejrzeć Synergie. Po puszczeniu podgląd znika. Przyciski Build/Synergie nadal otwierają panel na stałe; w panelu otwartym kliknięciem Tab/Shift+Tab służą do nawigacji klawiaturą.
+
+## Wydarzenia terenowe — wersje DEV
+
+Uruchom serwer na stałym porcie, aby poniższe linki działały:
+
+```bash
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+- [Spętany Grzesznik](http://127.0.0.1:5173/?terrainEvent=sinner&seed=162) — rozbij trzy pieczęcie autoatakiem. Dusza po 2 s leczy 15% maksymalnego HP Wrót; nadmiar daje osłonę na 45 s. Preset odbiera Wrotom 100 HP, aby leczenie było widoczne.
+- [Krucjata Relikwiarza](http://127.0.0.1:5173/?terrainEvent=reliquary&seed=164) — dogoń i rozbij przemieszczający się relikwiarz; nagroda to 100 bazowych Souls, Corruption i 20 s przyciągania dusz z większej odległości.
+- [Ołtarz Nienasycenia](http://127.0.0.1:5173/?terrainEvent=altar&seed=165) — progi 4/9/15 zabójstw dają +15/25/40% szybkości ataków Lewiatana na 30/40/50 s. Po progu wyjdź na 2 s, aby odebrać nagrodę, albo zostań po wyższy próg. Trzeci próg odbiera się automatycznie; timeout zachowuje zdobyty próg.
+- [Zwykły run z wydarzeniami](http://127.0.0.1:5173/?seed=166) / [ten sam seed bez wydarzeń](http://127.0.0.1:5173/?seed=166&terrainEvents=off).
+
+Po otwarciu kliknij **GRAJ**. Preset po 1 s przenosi Lewiatana blisko wydarzenia; po 5 s zapowiedzi rozpoczyna się próba trwająca maksymalnie 45 s (65 s przy ołtarzu). Ruch WASD/strzałkami, ataki automatyczne, `P` pauzuje. Odświeżenie strony pozwala powtórzyć próbę. Bieżąca meta-konfiguracja pozostaje aktywna; link nie resetuje profilu. Zwykłe fale nadal atakują Wrota. Pieczęcie i relikwiarz przyjmują bazowy autoatak, pozostałe moce służą walce z eskortą.
+
+Oprawa wydarzeń używa czteroklatkowych animacji póz (więzień, tragarze, paszcza), zatrzymywanych przez pauzę; reduced motion zwalnia je do 2 FPS.
+
+Parametry `terrainEvent=sinner|reliquary|altar`, `terrainEvents=off` i `seed` działają tylko w DEV. Build produkcyjny ignoruje te przełączniki. W normalnym runie trzy seedowane okazje zaczynają się około 1:30, 4:30 i 7:30; brak udziału nie daje kary. Parametry mechaniki są w `src/events/TerrainEvents.ts`. Brak nowych sekretów, usług i zależności npm.
+
+Wynik pokazuje ukończone wydarzenia i leczenie Wrót, a lokalne snapshoty trace oraz `npm run balance:analyze` zawierają szczegółowe podsumowania nagród i czasu udziału. Pełne playtesty i próby wydajności wykonuje użytkownik; aktualna walidacja nie jest dowodem globalnego balansu.

@@ -11,6 +11,7 @@ import {
 
 export interface BalanceRunSummaryV1 {
     readonly balanceRevision: string;
+    readonly terrainEvents: readonly import("../events/TerrainEvents").TerrainEventSummary[];
     readonly synergies: ReturnType<typeof analyzeSynergyDiagnostics>;
     readonly schemaVersion: 1;
     readonly runKey: string;
@@ -135,6 +136,7 @@ export function analyzeBalanceRun(input: BalanceRunArtifactInput): BalanceRunSum
         schemaVersion: 1,
         runKey: metadata.runKey,
         balanceRevision: metadata.balanceRevision,
+        terrainEvents: latestSnapshot?.terrainEvents ?? [],
         synergies,
         complete: (status === "won" || status === "lost") && errors.length === 0,
         status,

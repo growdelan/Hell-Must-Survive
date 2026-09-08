@@ -54,6 +54,26 @@ function snapshot(hp: number, produced: number): BalanceSnapshotV1 {
 }
 
 describe("BalanceRunAnalyzer", () => {
+    it("uzgadnia naprawę Wrót z wydarzenia bez zaliczania osłony jako HP", () => {
+        const session = new RunSession();
+        session.resolveCombatOutcome({ gate: 20 }, false);
+        const before = { ...snapshot(420, 0), gate: { hp: session.getSnapshot().gateHp, maxHp: 650, soulWard: 0 } };
+        const healed = session.healGateFromTerrainEvent();
+        expect(healed).toBe(20);
+        expect(session.terrainShield).toBeGreaterThan(0);
+        const after = { ...before, gate: { ...before.gate, hp: session.getSnapshot().gateHp } };
+        const events: BalanceEventV1[] = [
+            { schemaVersion: 1, sequence: 1, activeTimeMs: 0, type: "snapshot", payload: before },
+            { schemaVersion: 1, sequence: 2, activeTimeMs: 1000, type: "objective-healing",
+                payload: { target: "gate", sourceId: "terrain-sinner", amount: healed } },
+            { schemaVersion: 1, sequence: 3, activeTimeMs: 2000, type: "snapshot", payload: after },
+        ];
+        const summary = analyzeBalanceRun({ metadata: { ...metadata, status: "active", outcome: undefined,
+            endReason: undefined, checkpointSequence: events.length },
+            eventsJsonl: events.map(event => JSON.stringify(event)).join("\n") });
+        expect(summary.validation.hpReconciliationError.gate).toBe(0);
+    });
+
     it("uzgadnia faktyczne leczenie Wiecznego Głodu przy limicie HP i przyrost Drugiego Serca", () => {
         const session = new RunSession();
         session.damageLeviathan(3);

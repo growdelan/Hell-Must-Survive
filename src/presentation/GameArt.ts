@@ -1,3 +1,4 @@
+import { terrainArtAssets } from "./TerrainEventPresentation";
 import { synergyArtAssets } from "./SynergyPresentation";
 import type { EnemyRole } from "../combat/Combat";
 import type { BroodKind } from "../progression/Hellspawn";
@@ -338,6 +339,7 @@ export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     ...synergyArtAssets,
+    ...terrainArtAssets,
     ...characterAssets,
     ...mutationAssets,
     { key: eventHorizonTentacleTextureKey, path: `${assetRoot}/mutations/event-horizon-tentacle-v1.png` },
