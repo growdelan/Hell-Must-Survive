@@ -1,0 +1,70 @@
+[
+  {
+    "renderer": "webgl",
+    "width": 1280,
+    "counter": {
+      "activatedAtMs": 0,
+      "triggers": 1,
+      "rejected": 0,
+      "damage": 0,
+      "wardAdded": 0,
+      "hatched": 0,
+      "firstTriggerAtMs": 16.65999999999999
+    },
+    "moved": 31.380621050902793,
+    "atlas": 17,
+    "gateAlpha": 1,
+    "errors": []
+  },
+  {
+    "renderer": "webgl",
+    "width": 844,
+    "counter": {
+      "activatedAtMs": 0,
+      "triggers": 1,
+      "rejected": 0,
+      "damage": 0,
+      "wardAdded": 0,
+      "hatched": 0,
+      "firstTriggerAtMs": 99.01333333333336
+    },
+    "moved": 31.380621050902793,
+    "atlas": 17,
+    "gateAlpha": 1,
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "width": 1280,
+    "counter": {
+      "activatedAtMs": 0,
+      "triggers": 1,
+      "rejected": 0,
+      "damage": 0,
+      "wardAdded": 0,
+      "hatched": 0,
+      "firstTriggerAtMs": 16.570000000000004
+    },
+    "moved": 31.380621050902793,
+    "atlas": 17,
+    "gateAlpha": 1,
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "width": 844,
+    "counter": {
+      "activatedAtMs": 0,
+      "triggers": 1,
+      "rejected": 0,
+      "damage": 0,
+      "wardAdded": 0,
+      "hatched": 0,
+      "firstTriggerAtMs": 81.99666666666674
+    },
+    "moved": 31.380621050902793,
+    "atlas": 17,
+    "gateAlpha": 1,
+    "errors": []
+  }
+]

@@ -14,7 +14,7 @@ export type EnemyDeathProvenance = "standard" | "devour" | "feedingTentacles" | 
     | "hellspawnAttack" | "broodExplosion" | "corruptionFire" | "corruptionImp"
     | "corruptionRift" | "corruptionSpikes" | "gateMoat" | "gateArtillery" | "gateChains" | "gateRetaliation"
     | "gatePulse" | "gateBattlements" | "gateMaw" | "gateBrandExplosion"
-    | "scorched-chains" | "bastion-feast" | "doom-spores";
+    | "scorched-chains" | "bastion-feast" | "doom-spores" | "abyssal-maw" | "living-artillery" | "hunger-of-ruin";
 
 export interface HellspawnRanks {
     readonly broodWithin: number;
@@ -455,7 +455,7 @@ export class BroodDefeatResolver {
             return undefined;
         }
         this.resolvedEnemyIds.add(defeat.enemyId);
-        if (["scorched-chains", "bastion-feast", "doom-spores"].includes(defeat.provenance)) {
+        if (["scorched-chains", "bastion-feast", "doom-spores", "living-artillery"].includes(defeat.provenance)) {
             return { soulsValue: defeat.soulsValue, spawned: [] };
         }
         const spawned = [...broodSystem.handleEnemyDeath(

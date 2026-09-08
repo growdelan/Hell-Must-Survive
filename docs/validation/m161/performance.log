@@ -1,0 +1,8 @@
+webgl 1280 reduced=false: saturation PASS
+webgl 1280 reduced=true: saturation PASS
+webgl 844 reduced=false: saturation PASS
+webgl 844 reduced=true: saturation PASS
+canvas 1280 reduced=false: saturation PASS
+canvas 1280 reduced=true: saturation PASS
+canvas 844 reduced=false: saturation PASS
+canvas 844 reduced=true: saturation PASS

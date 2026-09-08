@@ -50,6 +50,7 @@ export interface BrandOfRuinDamage {
     readonly sourceId?: GateDamageSourceId;
     readonly bossSourceScalar?: number;
     readonly remainingDamageMultiplier?: number;
+    readonly transferredMark?: boolean;
 }
 
 export interface BrandOfRuinTarget extends WorldPoint {
@@ -95,7 +96,7 @@ export function resolveBrandOfRuinDamage(
     hit: BrandOfRuinDamage,
 ): number {
     const safeDamage = Number.isFinite(hit.damage) ? Math.max(0, hit.damage) : 0;
-    const brandMultiplier = rank !== 0 && isBrandOfRuinMarked(rank, gate, target)
+    const brandMultiplier = rank !== 0 && (isBrandOfRuinMarked(rank, gate, target) || hit.transferredMark === true)
         && isBrandOfRuinEligibleSource(hit.source, hit.sourceId)
         ? getBrandOfRuinProfile(rank).damageTakenMultiplier
         : 1;

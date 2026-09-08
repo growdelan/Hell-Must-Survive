@@ -1,4 +1,7 @@
 export const synergyNames = {
+    "hunger-of-ruin": "Głód Ruiny",
+    "living-artillery": "Żywa Artyleria",
+    "abyssal-maw": "Paszcza Otchłani",
     "scorched-chains": "Rozżarzone Łańcuchy",
     "bastion-feast": "Uczta Bastionu",
     "doom-spores": "Zarodniki Zagłady",
@@ -14,6 +17,9 @@ export function evaluateSynergies(build: SynergyIngredients): SynergyId[] {
     if ((build.gateRanks.chains_of_damnation ?? 0) >= 1 && (build.gateRanks.hellfire_moat ?? 0) >= 1) ids.push("scorched-chains");
     if ((build.upgradeRanks["devouring-maw"] ?? 0) >= 1 && (build.gateRanks.soul_furnace ?? 0) >= 1) ids.push("bastion-feast");
     if ((build.upgradeRanks["brood-within"] ?? 0) >= 1 && build.specialization === "infernal-brood") ids.push("doom-spores");
+    if ((build.upgradeRanks["drag-them-below"] ?? 0) >= 1 && (build.gateRanks.maw_beneath_gate ?? 0) >= 1) ids.push("abyssal-maw");
+    if ((build.gateRanks.infernal_artillery ?? 0) >= 1 && build.specialization === "infernal-brood") ids.push("living-artillery");
+    if ((build.upgradeRanks["devouring-maw"] ?? 0) >= 1 && (build.gateRanks.brand_of_ruin ?? 0) >= 1) ids.push("hunger-of-ruin");
     return ids;
 }
 export type SynergyChoice = { readonly kind: "upgrade" | "gate"; readonly id: string; readonly rank: number }
@@ -35,4 +41,5 @@ export interface SynergyCounter {
     damage: number;
     wardAdded: number;
     hatched: number;
+    marked?: number;
 }

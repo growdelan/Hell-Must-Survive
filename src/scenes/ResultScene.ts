@@ -98,7 +98,7 @@ export class ResultScene extends Phaser.Scene {
         if (hasGateSummary) {
             const gateDetails = this.add.text(
                 runResultLayout.gateColumnX,
-                runResultLayout.detailsCenterY,
+                273,
                 gateLines.join("\n"),
                 {
                     align: "left",

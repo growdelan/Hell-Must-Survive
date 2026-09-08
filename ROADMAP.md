@@ -4,15 +4,16 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Status `done` wy
 
 ## Aktualny plan
 
-- PRD 012, druga trójka synergii: M159–M161 `planned`, baza implementacji v0.12.0 po kompakcji (`9777123`). Plan nie oznacza rozpoczęcia implementacji.
+- PRD 012, druga trójka synergii: M159–M161 zakończone; stała baza review `1525f31b02d8490a303511877863df9f6e055e53`.
 - Źródło: [PRD 012](prd/012-synergie-piekielne.md), zaakceptowane pomysły 4–6 z zadania „pomysły i PRD012” i zlecenie użytkownika z 2026-09-07. Szczegóły: [kontrakt drugiej trójki](docs/spec/prd-012-next-synergies.md).
 - Każdy milestone dostarcza jedną kompletną synergię: mechanikę, rastry/animacje/SFX, recepturę i odkrycia, wynik oraz diagnostykę. Walidację wykonuje agent w ramach implementacji. Brak milestone’ów odbioru, pilotażu, zatwierdzania assetów lub oczekiwania na ręczne testy użytkownika.
-- Kolejność M159 → M160 → M161 pozwala rozszerzać wspólny katalog przy każdym kroku. Sprawdzenie gry przez użytkownika nastąpi po całej implementacji i nie jest kryterium `done`. Błędy techniczne nadal trzeba naprawić; niezależne review przed publikacją pozostaje zgodne z AGENTS.md.
+- Kolejność M159 → M160 → M161 pozwala rozszerzać wspólny katalog przy każdym kroku. Sprawdzenie gry przez użytkownika nastąpi po całej implementacji i nie jest kryterium `done`. Błędy techniczne nadal trzeba naprawić; użytkownik 2026-09-08 zatwierdził działanie i jawnie polecił pominąć niezależne review przed commitem/pushem.
+- Review M159–M161: samoocena `APPROVED`, 0 rund poprawek; [raport i zakres](docs/validation/roadmap-review-prd012-next/README.md). Walidacja: 756 testów, typechecki, build i smoke PASS.
 - Zakończone M151–M158 pozostają `done`; baza ich review `2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2`, jedna runda poprawek i samoocena `APPROVED` dotyczą wyłącznie poprzedniego wydania. Nie przypisywać ich nowemu zakresowi.
 
 ### M159 — Paszcza Otchłani
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: macki kierują istniejące przyciągnięcia w stronę przygotowywanego ugryzienia Wrót.
 - Zakres: `Drag Them Below I + Maw Beneath the Gate I`; przekierowanie realnego ataku Abyss podczas telegraphu, czytelna sekwencja macki → paszcza → ugryzienie, pełna integracja katalogu/UI/odkryć i liczników zgodnie z kontraktem.
 - Kryteria akceptacji: aktywacja raz niezależnie od kolejności składników; tylko cele w bazowym zasięgu macki i strefie współpracy; boss nieruchomy, elita z bazową odpornością; brak ruchu przez Wrota. Poza przygotowaniem bazowy kierunek do Lewiatana. Brak dodatkowych ataków, obrażeń lub zwiększenia limitu pożarć. Efekt, ikona, SFX, wynik i preset działają w normalnej scenie; stare odkrycia pozostają zachowane.
@@ -22,7 +23,7 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Status `done` wy
 
 ### M160 — Żywa Artyleria
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: trafienia artylerii na własnym Corruption tworzą krótkotrwałych obrońców.
 - Zakres: `Infernal Artillery I + Infernal Brood`; jajo po rzeczywistym impact, dojrzewanie, ograniczona jednostka atakująca, organiczna kapsuła i wyklucie; receptura/odkrycia, wynik, provenance, analyzer i preset.
 - Kryteria akceptacji: jedno jajo na kwalifikowany pocisk, także przy wielu trafionych wrogach; faktyczna skażona komórka bez Exorcism; oczyszczenie niszczy jajo; maksymalnie 6 jaj/obrońców łącznie, brak kolejki i potomstwa. Obrońca wygasa, respektuje przeszkody i zadaje damage przez wspólny resolver; jego koniec życia nie tworzy Zarodników. Obrażenia pocisku pozostają bazowe, obrażenia obrońcy mają osobne źródło. Kompletna oprawa i UI bez zmiany bazowej armii.
@@ -32,7 +33,7 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Status `done` wy
 
 ### M161 — Głód Ruiny
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: bezpośrednie pożarcie oznaczonej ofiary przenosi czasowe piętno na pobliskich wrogów, z rozszerzeniem przez Ruptured Belly.
 - Zakres: `Devouring Maw I + Brand of Ruin I`, opcjonalne istniejące `Ruptured Belly`; czasowe oznaczenia poza aurą, transfer i jego rastry/SFX, integracja resolvera/ledgera, katalogu/odkryć, wyniku i presetu.
 - Kryteria akceptacji: oznaczenie ofiary sprawdzane przed usunięciem; wyłącznie rzeczywisty bezpośredni Devour; jeden transfer/batch, do 6 odbiorców i 16 aktywnych piętn; aura i transfer nie mnożą premii dwukrotnie. Ruptured Belly korzysta z obszaru rzeczywistej eksplozji kwalifikowanych ofiar. Wtórne zabójstwa nie rozsiewają piętna, a przeniesione piętno nie uruchamia eksplozji Ascended poza bazową aurą. Wszystkie sześć synergii może współistnieć; katalog przewija się, odkrycia v1 przetrwają aktualizację, podglądy i wynik mieszczą nowe wpisy.

@@ -2,24 +2,20 @@
 
 ## Bieżący checkpoint
 
-- Faza: `planned`; kontynuacja PRD 012, M159–M161: Paszcza Otchłani, Żywa Artyleria, Głód Ruiny. Zlecenie z 2026-09-07 obejmuje tylko planowanie; implementacja nie rozpoczęta.
-- Baza kodu: v0.12.0 (`0a8d254`) plus kompakcja dokumentacji `9777123`; branch `main`. Plan pozostaje w worktree, bez commita/pusha.
-- M151–M158 pozostają `done`. Ich historyczne `review_base`: `2fda64c7cf9ea974d9ad5eaf4322c1be48d4c2b2`, 1 runda poprawek, samoocena `APPROVED`; użytkownik zwolnił tamtą publikację z niezależnego review. Nie jest to review nowego planu ani przyszłej implementacji.
-- Nowy przebieg implementacyjny nie został uruchomiony: brak jego `review_base`, wyników implementacji i review; licznik rund nie rozpoczęty. Ustalić stałą bazę dopiero przy rozpoczęciu przebiegu.
+- Faza: `complete`; branch `codex/prd012-kolejne-synergie`.
+- Stały `review_base`: `1525f31b02d8490a303511877863df9f6e055e53`. Początkowe zmiany użytkownika: brak, czysty worktree.
+- M159 Paszcza Otchłani, M160 Żywa Artyleria, M161 Głód Ruiny: `done` po implementacji, walidacji integracji i review całości.
+- Końcowa samoocena: `APPROVED`; rundy poprawek 0/3. [Raport](docs/validation/roadmap-review-prd012-next/README.md), [pełny zmieniony i nowy zakres](docs/validation/roadmap-review-prd012-next/scope.txt).
+- Użytkownik sprawdził działanie, zatwierdził całość i zlecił commit/push 2026-09-08. Na jego jawne polecenie pominięto niezależne review; zachowano samoocenę APPROVED.
 
-## Ostatnia istotna walidacja
+## Ostatnia walidacja i ograniczenia
 
-- Plan 2026-09-07: sprawdzono pomysły w zadaniu źródłowym, kontrakty i punkty integracji w kodzie; kontrola rozmiaru, lokalnych linków zmienionych dokumentów i `git diff --check` PASS. Zmiany wyłącznie dokumentacyjne, bez ponawiania testów gry.
-- Ostatnia walidacja kodu zapisana po kompakcji: `./scripts/verify.sh` PASS — 102 pliki / 744 testy, oba typechecki i build.
-
-## Aktywne ryzyka i blokery
-
-- Brak blokujących decyzji użytkownika w M159–M161. Parametry są startowe; walidacja i ewentualne korekty dodatku należą do implementującego agenta.
-- Paszcza wymaga zgodności kolejności telegraphu i pull; Artyleria osobnej puli/generacji impactu; Głód czasowych piętn i poprawnej atrybucji bez podwójnego Brand.
-- Ręczne testy użytkownika po całości nie są bramką milestone’ów. Brak fizycznego sprzętu/testerów dokumentować jako ograniczenie dowodów, bez oczekiwania na użytkownika. Nie deklarować sprzętowych FPS na podstawie emulacji.
-- Znane ostrzeżenie rozmiaru chunka Vite; publikacja i bramka sprzętowa publicznego dema poza tym planem.
+- Ponowne verify przed publikacją 2026-09-08: 756 testów / 105 plików, oba typechecki i build PASS. Smoke WebGL/Canvas desktop/mobile, UI 667×375/360×640, produkcja, pauza/restart, ledger i trzy serie pomiarów renderowania PASS. [Dowody integracji](docs/validation/m161/README.md).
+- Diff i kontrola kontekstu PASS; znane ostrzeżenie dużego chunka Vite. Brak blokerów.
+- Emulacja i kontrolowane fragmenty walki nie dowodzą FPS telefonu ani globalnego balansu/frajdy. Pomiar renderu nasyca trwałe pule, nie wszystkie krótkie dekoracje naraz.
+- Pełna szóstka działa w presecie DEV; normalny run nadal ma cztery Gate Drafty. Ręczne testy użytkownika nie są bramką ukończenia.
 
 ## Następny krok
 
-- Po osobnym zleceniu implementacji rozpocząć M159 i kontynuować według [ROADMAP.md](ROADMAP.md); obecne zlecenie kończy się na planie.
-- Czytać [kontrakt dodatku](docs/spec/prd-012-next-synergies.md), [PRD 012](prd/012-synergie-piekielne.md), [bazowe synergie](docs/spec/prd-012-synergies.md) i [kolekcję](docs/spec/run-collection.md).
+- Publikacja zatwierdzonego zakresu na `origin/codex/prd012-kolejne-synergie`; merge i wydanie wersji pozostają osobnymi czynnościami.
+- Kontrakt: [druga trójka](docs/spec/prd-012-next-synergies.md). Bieżące statusy specyfikacji i roadmapy zsynchronizowane.

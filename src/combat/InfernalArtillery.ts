@@ -30,6 +30,7 @@ export interface InfernalArtilleryProjectile extends WorldPoint {
 }
 
 export interface InfernalArtilleryImpact extends WorldPoint {
+    readonly instanceId: number;
     readonly slot: number;
     readonly radius: number;
     readonly hits: readonly InfernalArtilleryHit[];
@@ -46,6 +47,7 @@ export interface InfernalArtilleryAdvance {
 }
 
 interface ProjectileSlot {
+    readonly instanceId: number;
     x: number;
     y: number;
     readonly targetId: number;
@@ -95,6 +97,7 @@ export function selectInfernalArtilleryTargets(
 export class InfernalArtilleryRuntime {
     private readonly slots: Array<ProjectileSlot | undefined>;
     private cooldownRemainingMs = 0;
+    private nextInstanceId = 0;
 
     public constructor(
         capacity = 6,
@@ -135,6 +138,7 @@ export class InfernalArtilleryRuntime {
                 const target = selectedTargets[index]!;
                 const damageMultiplier = index === 0 ? 1 : profile.secondaryDamageMultiplier;
                 if (this.acquire({
+                    instanceId: ++this.nextInstanceId,
                     x: origin.x,
                     y: origin.y,
                     targetId: target.id,
@@ -182,6 +186,7 @@ export class InfernalArtilleryRuntime {
             projectile.x = projectile.targetX;
             projectile.y = projectile.targetY;
             impacts.push({
+                instanceId: projectile.instanceId,
                 slot,
                 x: projectile.x,
                 y: projectile.y,

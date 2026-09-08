@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "atlas": {
+    "file": "next-atlas.png",
+    "source": "OpenAI built-in image_gen, generated 2026-09-07 for this project",
+    "usage": "Project-generated asset; no external reference art",
+    "prompt": "4x4 transparent painted organic dark-fantasy sprite atlas: violet tentacle maw opening/snapping; amber bone egg cracking; squat bone-armored defender walking/striking; crimson toothy-mouth rune emerging/fading. Stable centers, no text.",
+    "size": [
+      1254,
+      1254
+    ],
+    "frameSize": [
+      313,
+      313
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ],
+    "rows": {
+      "0": "abyssal-maw",
+      "1": "living-artillery egg",
+      "2": "living-artillery defender",
+      "3": "hunger-of-ruin"
+    },
+    "runtimeScale": "28px notification, 40–64px world effects"
+  },
+  "audio": {
+    "maw.ogg": "prepare-1.ogg from existing synergy manifest; ffmpeg atempo=1.5, fade, 300ms",
+    "defender.ogg": "hatch-1.ogg from existing manifest; ffmpeg pitch 0.85, fade, 300ms",
+    "hunger.ogg": "ignite-1.ogg from existing manifest; ffmpeg pitch 0.7, fade, 300ms"
+  },
+  "validated": {
+    "alphaExtrema": [
+      0,
+      255
+    ],
+    "compressedBytes": 2222250,
+    "decodedBytes": 6290064,
+    "frameCount": 16
+  }
+}

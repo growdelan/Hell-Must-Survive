@@ -1,3 +1,7 @@
+import { HungerOfRuinRuntime } from "../progression/HungerOfRuin";
+import { LivingArtilleryRuntime } from "../progression/LivingArtillery";
+import { synergyPresets } from "../playtest/SynergyPresets";
+import { redirectAbyssalPull } from "../progression/AbyssalMaw";
 import { ChainsPresentation } from "../presentation/ChainsPresentation";
 import { OutgoingDamageLedger } from "../telemetry/SynergyDiagnostics";
 import { SynergyPresentation } from "../presentation/SynergyPresentation";
@@ -64,6 +68,7 @@ import {
     BrandOfRuinRuntime,
     getBossDamageSourceScalar,
     isBrandOfRuinMarked,
+    isBrandOfRuinEligibleSource,
     resolveBrandOfRuinDamage,
     withBrandOfRuinAttribution,
 } from "../combat/BrandOfRuin";
@@ -555,6 +560,10 @@ export class RunScene extends Phaser.Scene {
     private infernalArtilleryRuntime = new InfernalArtilleryRuntime();
     private infernalArtilleryProjectileVisuals: Phaser.GameObjects.Image[] = [];
     private infernalArtilleryImpactVisuals: InfernalArtilleryImpactVisual[] = [];
+    private hungerOfRuin = new HungerOfRuinRuntime();
+    private readonly damageTargetIds = new WeakMap<object, number>();
+    private readonly hungerBase = new Map<number, { damage: number; ignoresArmor: boolean }>();
+    private livingArtillery = new LivingArtilleryRuntime();
     private synergyPresentation?: SynergyPresentation;
     private scorchedChains = new ScorchedChainsRuntime();
     private pendingBastionPulse = false;
@@ -623,10 +632,11 @@ export class RunScene extends Phaser.Scene {
     private lastCrimsonDeathHealingAtMs = Number.NEGATIVE_INFINITY;
     private pendingCrimsonDeathHealing = 0;
     private outgoingDamage = new OutgoingDamageLedger();
-    private synergyPoolPeaks = { burns: 0, trails: 0, spores: 0 };
+    private synergyPoolPeaks = { burns: 0, trails: 0, spores: 0, defenders: 0, marks: 0 };
     private synergyNoticeAllowedAt = 0;
     private pendingUpgradeUnlock: UpgradeUnlockedPayload | undefined;
     private tentacleCooldownMs = 0;
+    private abyssalPullWindow?: import("../combat/MawBeneathGate").MawBeneathGateTelegraph;
     private feedingTentaclesRuntime = new FeedingTentaclesRuntime();
     private beneathCooldownMs = 0;
     private broodSystem!: BroodSystem;
@@ -918,6 +928,13 @@ export class RunScene extends Phaser.Scene {
         this.installDevelopmentM56Smoke();
         this.installPresentationShowcase();
 
+        const presetKey = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("synergyPreset") : null;
+        const preset = presetKey && Object.hasOwn(synergyPresets, presetKey) ? synergyPresets[presetKey as keyof typeof synergyPresets] : undefined;
+        if (preset && "specialization" in preset) {
+            this.addCorruption(gateBounds, 300);
+            this.session.chooseCorruptionSpecialization(preset.specialization);
+        }
+
         this.handleOrientationChange();
         this.startBalanceTelemetry();
         this.emitPauseState();
@@ -932,6 +949,9 @@ export class RunScene extends Phaser.Scene {
             this.synergyPresentation?.destroy();
             this.synergyPresentation = undefined;
             this.scorchedChains = new ScorchedChainsRuntime();
+            this.livingArtillery = new LivingArtilleryRuntime();
+            this.hungerOfRuin = new HungerOfRuinRuntime();
+            this.hungerBase.clear();
             this.doomSpores = new DoomSporesRuntime();
             this.bastionFeast = new BastionFeastRuntime();
             this.session.synergies.notifications.length = 0;
@@ -1062,7 +1082,7 @@ export class RunScene extends Phaser.Scene {
 
     private resetRunState(): void {
         this.outgoingDamage = new OutgoingDamageLedger();
-        this.synergyPoolPeaks = { burns: 0, trails: 0, spores: 0 };
+        this.synergyPoolPeaks = { burns: 0, trails: 0, spores: 0, defenders: 0, marks: 0 };
         this.pauseReasons = new PauseReasons();
         this.phaseModalQueue = new PhaseModalQueue();
         this.gateDraftSelectionHandoff.reset();
@@ -1108,9 +1128,11 @@ export class RunScene extends Phaser.Scene {
         });
         this.runMetaConfig = initialization.metaConfig;
         this.pactRunProfile = initialization.pactProfile;
+        const presetKey = developmentParams?.get("synergyPreset");
+        const synergyPreset = presetKey && Object.hasOwn(synergyPresets, presetKey) ? synergyPresets[presetKey as keyof typeof synergyPresets] : undefined;
         this.session = new RunSession({
             ...initialization.sessionConfig,
-            ...(this.getPresentationShowcaseRanks() !== undefined
+            ...(synergyPreset !== undefined ? { initialUpgradeRanks: synergyPreset.upgradeRanks } : this.getPresentationShowcaseRanks() !== undefined
                 ? { initialUpgradeRanks: this.getPresentationShowcaseRanks() }
                 : this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
                     ? { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }
@@ -1119,10 +1141,7 @@ export class RunScene extends Phaser.Scene {
                         : {}),
         }, this.runSeed.root, scenarioUpgradeDefinitions, initialization.offerSeed, initialization.gateSeed);
         this.session.synergies.enabled = developmentParams?.get("synergies") !== "off";
-        if (developmentParams?.get("synergyPreset") === "chains") {
-            this.session.applyGateUpgrade("chains_of_damnation");
-            this.session.applyGateUpgrade("hellfire_moat");
-        }
+        if (synergyPreset !== undefined) this.session.initializeDevelopmentGatePreset(synergyPreset.gateRanks);
         if (this.presentationShowcase !== undefined && isGateShowcase(this.presentationShowcase)) {
             const rank = this.presentationShowcaseOptions?.rank ?? 3;
             for (const upgradeId of getGateShowcaseUpgrades(this.presentationShowcase)) {
@@ -1206,6 +1225,9 @@ export class RunScene extends Phaser.Scene {
         this.infernalArtilleryRuntime = new InfernalArtilleryRuntime(this.getInfernalArtilleryPoolCapacity());
         this.chainsOfDamnationRuntime.reset();
         this.scorchedChains = new ScorchedChainsRuntime();
+        this.livingArtillery = new LivingArtilleryRuntime();
+        this.hungerOfRuin = new HungerOfRuinRuntime();
+        this.hungerBase.clear();
         this.bastionFeast = new BastionFeastRuntime();
         this.pendingBastionPulse = false;
         this.doomSpores = new DoomSporesRuntime();
@@ -1427,6 +1449,7 @@ export class RunScene extends Phaser.Scene {
         this.performAutoAttack();
         this.performDevour();
         this.performSecondMouth();
+        this.abyssalPullWindow = this.session.synergies.has("abyssal-maw") ? this.mawBeneathGateRuntime.getPullTelegraph(delta) : undefined;
         this.performTentacleAttack();
         this.performBeneathAllThings();
         this.performInfernalSpines();
@@ -1443,7 +1466,7 @@ export class RunScene extends Phaser.Scene {
         this.synergyPresentation?.update(activeTimeMs, this.session.synergies, this.scorchedChains, this.bastionFeast, this.doomSpores, this.getBroodTargets().map(target => ({
                 ...target, ...this.chainsPresentation?.getTargetPosition(target.id),
             })),
-            this.phaseModalQueue.next === undefined && activeTimeMs >= this.synergyNoticeAllowedAt);
+            this.phaseModalQueue.next === undefined && activeTimeMs >= this.synergyNoticeAllowedAt, this.livingArtillery, this.hungerOfRuin);
         this.updateHellfireMoat(delta);
         this.updateFlamesOfRetaliationBurn(delta);
 
@@ -1766,7 +1789,11 @@ export class RunScene extends Phaser.Scene {
             console.info("[M49_SMOKE]", JSON.stringify({ event: "fired", projectiles: advance.fired }));
         }
         if (advance.fired > 0) this.emitAudioCue("gate-execution");
-        for (const impact of advance.impacts) {
+        const now = this.session.getSnapshot().activeTimeMs;
+        const artilleryCounter = this.session.synergies.has("living-artillery") ? this.session.synergies.counters.get("living-artillery") : undefined;
+        for (const impact of [...advance.impacts].sort((a, b) => a.instanceId - b.instanceId)) {
+            if (artilleryCounter !== undefined && !hasRunEnded(this.session.getResult())) this.livingArtillery.accept(impact, now,
+                point => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, now), artilleryCounter);
             this.showInfernalArtilleryImpact(impact);
             if (this.developmentM49Smoke && !this.developmentM49SmokeImpactReported) {
                 this.developmentM49SmokeImpactReported = true;
@@ -2385,6 +2412,7 @@ export class RunScene extends Phaser.Scene {
         if (hasRunEnded(this.session.getResult())) return;
         this.session.bastionStatus = this.session.synergies.has("bastion-feast") ? { charges: this.bastionFeast.charges, preparing: this.bastionFeast.preparingAt !== undefined, cooldownMs: Math.max(0, this.bastionFeast.cooldownUntil - now) } : undefined;
         const targets = this.getBroodTargets();
+        this.hungerOfRuin.prune(now, targets);
         if (!this.session.synergies.enabled) return;
         const chains = this.session.synergies.counters.get("scorched-chains");
         if (chains !== undefined) for (const hit of this.scorchedChains.advance(now, targets, chains)) this.applySynergyHit(hit);
@@ -2399,6 +2427,15 @@ export class RunScene extends Phaser.Scene {
                 this.emitAudioCue("synergy-pulse");
                 for (const hit of hits) this.applySynergyHit(hit);
             }
+        }
+        const artillery = this.session.synergies.counters.get("living-artillery");
+        if (artillery !== undefined) {
+            const result = this.livingArtillery.advance(now, deltaMs, this.getBroodTargets(),
+                point => this.corruptionGrid.isCorrupted(point) && !this.isExorcismActiveAt(point, now),
+                point => this.isExorcismActiveAt(point, now), gateBounds, worldBounds, artillery);
+            for (const hit of result.hits) this.applySynergyHit(hit);
+            this.synergyPresentation?.artilleryEvents(result, now);
+            if (result.hatched.length > 0 || result.hits.length > 0) this.emitAudioCue("synergy-defender");
         }
         const spores = this.session.synergies.counters.get("doom-spores");
         if (spores !== undefined) {
@@ -2421,7 +2458,7 @@ export class RunScene extends Phaser.Scene {
             const before = this.gabriel?.battle.snapshot.hp ?? 0;
             if (before <= 0) return;
             this.damageGabriel(this.resolveBrandDamage(this.gabriel!.image, hit.damage,
-                hit.source === "doom-spores" ? BrandDamageSource.LeviathanAutonomous : BrandDamageSource.GateUpgrade, undefined, true), false, undefined, "gate");
+                (hit.source === "doom-spores" || hit.source === "living-artillery") ? BrandDamageSource.LeviathanAutonomous : BrandDamageSource.GateUpgrade, undefined, true), false, undefined, "gate");
             const after = this.gabriel?.battle.snapshot.hp ?? 0;
             counter.damage += Math.max(0, before - after);
             this.recordOutgoingDamage(0, hit.source, before, after);
@@ -2431,7 +2468,7 @@ export class RunScene extends Phaser.Scene {
         if (enemy === undefined) return;
         const before = enemy.hp;
         enemy.hp = applyEnemyDamage(enemy.role, enemy.hp, this.resolveBrandDamage(enemy.image, hit.damage,
-            hit.source === "doom-spores" ? BrandDamageSource.LeviathanAutonomous : BrandDamageSource.GateUpgrade));
+            (hit.source === "doom-spores" || hit.source === "living-artillery") ? BrandDamageSource.LeviathanAutonomous : BrandDamageSource.GateUpgrade));
         counter.damage += before - enemy.hp;
         this.recordOutgoingDamage(enemy.id, hit.source, before, enemy.hp);
         enemy.hitFlashMs = Math.max(enemy.hitFlashMs, 100);
@@ -2462,7 +2499,7 @@ export class RunScene extends Phaser.Scene {
                 currentHp,
                 Math.max(0, hit.damage) * getBossDamageSourceScalar(BrandDamageSource.GateUpgrade),
             );
-            const amplifiedHit = withBrandOfRuinAttribution(
+            const amplifiedHit = this.hungerBase.has(0) ? { ...hit, damage: amplifiedDamage, externalBonusDamage: Math.max(0, Math.min(currentHp, amplifiedDamage) - baseDamageDealt) } : withBrandOfRuinAttribution(
                 hit,
                 amplifiedDamage,
                 baseDamageDealt,
@@ -2492,7 +2529,7 @@ export class RunScene extends Phaser.Scene {
         const hpWithBrand = applyEnemyDamage(enemy.role, enemy.hp, amplifiedDamage);
         const resolution = this.gateRunSummaryState.damage.apply(
             enemy.hp,
-            withBrandOfRuinAttribution(
+            this.hungerBase.has(enemy.id) ? { ...hit, damage: amplifiedDamage, externalBonusDamage: Math.max(0, hpWithoutBrand - hpWithBrand) } : withBrandOfRuinAttribution(
                 hit,
                 amplifiedDamage,
                 enemy.hp - hpWithoutBrand,
@@ -2523,7 +2560,15 @@ export class RunScene extends Phaser.Scene {
         source: BrandDamageSource,
         sourceId?: GateDamageSourceId,
         boss = false,
+        ignoresArmor = false,
     ): number {
+        const targetId = boss ? 0 : this.damageTargetIds.get(target);
+        const transferredMark = targetId !== undefined && this.hasTransferredBrand(targetId, target);
+        if (targetId !== undefined) {
+            this.hungerBase.delete(targetId);
+            if (transferredMark && isBrandOfRuinEligibleSource(source, sourceId)) this.hungerBase.set(targetId,
+                { damage: damage * (boss ? getBossDamageSourceScalar(source) : 1), ignoresArmor });
+        }
         return resolveBrandOfRuinDamage(
             this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0,
             gateBounds,
@@ -2531,6 +2576,7 @@ export class RunScene extends Phaser.Scene {
             {
                 damage,
                 source,
+                transferredMark,
                 ...(sourceId === undefined ? {} : { sourceId }),
                 ...(boss ? { bossSourceScalar: getBossDamageSourceScalar(source) } : {}),
             },
@@ -2545,7 +2591,7 @@ export class RunScene extends Phaser.Scene {
             = BrandDamageSource.LeviathanAutonomous,
         telemetrySource: string = source,
     ): number {
-        const resolvedDamage = this.resolveBrandDamage(enemy.image, damage, source);
+        const resolvedDamage = this.resolveBrandDamage(enemy.image, damage, source, undefined, false, ignoresArmor);
         const hpWithoutBrand = applyEnemyDamage(enemy.role, enemy.hp, damage, ignoresArmor);
         const hp = applyEnemyDamage(
             enemy.role,
@@ -2553,10 +2599,8 @@ export class RunScene extends Phaser.Scene {
             resolvedDamage,
             ignoresArmor,
         );
-        this.gateRunSummaryState.damage.recordAttributedDamage(
-            "gate_brand_amplification",
-            Math.max(0, hpWithoutBrand - hp),
-        );
+        if (!this.hungerBase.has(enemy.id)) this.gateRunSummaryState.damage.recordAttributedDamage(
+            "gate_brand_amplification", Math.max(0, hpWithoutBrand - hp));
         this.recordOutgoingDamage(enemy.id, telemetrySource, enemy.hp, hp);
         return hp;
     }
@@ -2588,7 +2632,7 @@ export class RunScene extends Phaser.Scene {
             }]),
         ];
         for (const enemy of deaths) {
-            if (["scorched-chains", "bastion-feast", "doom-spores"].includes(enemy.deathProvenance)) continue;
+            if (["scorched-chains", "bastion-feast", "doom-spores", "living-artillery"].includes(enemy.deathProvenance)) continue;
             const explosion = this.brandOfRuinRuntime.tryExplode(
                 activeTimeMs,
                 rank,
@@ -2741,6 +2785,7 @@ export class RunScene extends Phaser.Scene {
         for (const projectile of projectiles) {
             const visual = this.infernalArtilleryProjectileVisuals[projectile.slot];
             if (visual !== undefined) {
+                if (this.session.synergies.has("living-artillery") && !this.proceduralArt) visual.setTexture("synergy-next-atlas", 4).setDisplaySize(26, 26);
                 visual.setPosition(projectile.x, projectile.y)
                     .setRotation(Math.atan2(projectile.targetY - projectile.y, projectile.targetX - projectile.x))
                     .setVisible(true);
@@ -2934,6 +2979,7 @@ export class RunScene extends Phaser.Scene {
         this.emitAudioCue("gluttony-attack");
         this.devourAttackNumber += 1;
         const devouredEnemies: EnemyEntity[] = [];
+        const hungerVictims: { x: number; y: number }[] = [];
         for (const hit of hits) {
             const damage = hit.damage;
             if (hit.targetId === 0) {
@@ -2943,14 +2989,27 @@ export class RunScene extends Phaser.Scene {
             const enemy = this.enemies.find((candidate) => candidate.id === hit.targetId);
             if (enemy !== undefined) {
                 const wasAlive = enemy.hp > 0;
+                const marked = this.session.synergies.has("hunger-of-ruin") && (this.hasTransferredBrand(enemy.id, enemy.image)
+                    || isBrandOfRuinMarked(this.session.getSnapshot().gateFortifications.upgrades.brand_of_ruin ?? 0, gateBounds, enemy.image));
                 enemy.hp = this.applyLeviathanDamage(enemy, damage, hit.executed, BrandDamageSource.LeviathanDirect);
                 enemy.hitFlashMs = 180;
                 if (wasAlive && hit.executed && enemy.hp <= 0) {
                     devouredEnemies.push(enemy);
+                    if (marked) hungerVictims.push({ x: enemy.image.x, y: enemy.image.y });
                 }
             }
         }
         this.recordDevourBatch(devouredEnemies, "devour");
+        if (hungerVictims.length > 0 && !hasRunEnded(this.session.getResult())) {
+            const now = this.session.getSnapshot().activeTimeMs;
+            const rupture = getRuptureProfile(this.session.getUpgradeRank("ruptured-belly"));
+            // Ruptured Belly ma jeden rzeczywisty obszar wokół Lewiatana dla całego batcha.
+            const areas = rupture === undefined ? hungerVictims.map(point => ({ ...point, radius: 100 }))
+                : [{ x: this.leviathan.x, y: this.leviathan.y, radius: rupture.radius }];
+            const marked = this.hungerOfRuin.transfer(this.devourAttackNumber, hungerVictims, areas, now, this.getBroodTargets(), this.session.synergies.counters.get("hunger-of-ruin")!);
+            this.synergyPresentation?.hungerTransfer(hungerVictims[0]!, marked, now);
+            if (marked.length > 0) this.emitAudioCue("synergy-hunger");
+        }
         if (this.session.synergies.has("bastion-feast")) {
             const snapshot = this.session.getSnapshot();
             const rank = snapshot.gateFortifications.upgrades.soul_furnace ?? 0;
@@ -3359,7 +3418,19 @@ export class RunScene extends Phaser.Scene {
                 this.emitAudioCue("hellspawn-impact");
             }
             enemy.hitFlashMs = isBeneath ? 260 : 160;
-            enemy.image.setPosition(enemy.image.x + resolution.pull.x, enemy.image.y + resolution.pull.y);
+            const from = { x: enemy.image.x, y: enemy.image.y };
+            const redirected = !isBeneath && !resolution.devoured && enemy.hp > 0
+                ? redirectAbyssalPull({ ...hit, pull: resolution.pull }, from, this.abyssalPullWindow, gateBounds, worldBounds, enemy.image.body?.halfWidth ?? 12)
+                : undefined;
+            const pull = redirected ?? resolution.pull;
+            enemy.image.setPosition(from.x + pull.x, from.y + pull.y);
+            if (redirected !== undefined && Math.hypot(pull.x, pull.y) > 1) {
+                const counter = this.session.synergies.counters.get("abyssal-maw")!;
+                counter.firstTriggerAtMs ??= this.session.getSnapshot().activeTimeMs;
+                counter.triggers += 1;
+                this.synergyPresentation?.abyssalPull(from, enemy.image, this.session.getSnapshot().activeTimeMs);
+                this.emitAudioCue("synergy-maw");
+            }
             if (resolution.devoured && enemy.hp <= 0) {
                 devouredEnemies.push(enemy);
             }
@@ -4674,9 +4745,10 @@ export class RunScene extends Phaser.Scene {
         const resolvedDamage = source === "build"
             ? this.resolveBrandDamage(gabriel.image, damage, buildDamageSource, undefined, true)
             : damage;
+        const hunger = this.hungerBase.has(0);
         const result = gabriel.battle.applyDamage(resolvedDamage, execution, displacement);
         if (source !== "gate") this.recordOutgoingDamage(0, source === "debug" ? "debug" : buildDamageSource, previousHp, result.hp);
-        if (source === "build") {
+        if (source === "build" && !hunger) {
             const baseDamageDealt = Math.min(
                 previousHp,
                 Math.max(0, damage) * getBossDamageSourceScalar(buildDamageSource),
@@ -4761,6 +4833,7 @@ export class RunScene extends Phaser.Scene {
             phaseId: provenance?.spawn.phaseId ?? this.session.getSnapshot().crusadePhaseId,
             groupKind: provenance?.spawn.groupKind ?? "runtime",
         };
+        this.damageTargetIds.set(image, enemy.id);
         this.enemies.push(enemy);
         this.balanceTelemetry?.record("enemy-spawned", this.session.getSnapshot().activeTimeMs, {
             enemyId: enemy.id,
@@ -4902,12 +4975,35 @@ export class RunScene extends Phaser.Scene {
         recorder.capture(activeTimeMs, () => this.createBalanceSnapshot());
     }
 
+    private hasTransferredBrand(id: number, target: { x: number; y: number }): boolean {
+        const snapshot = this.session.getSnapshot();
+        return this.session.synergies.has("hunger-of-ruin") && this.hungerOfRuin.has(id, snapshot.activeTimeMs)
+            && !isBrandOfRuinMarked(snapshot.gateFortifications.upgrades.brand_of_ruin ?? 0, gateBounds, target);
+    }
+
     private recordOutgoingDamage(targetId: number, sourceId: string, beforeHp: number, afterHp: number): void {
-        const hit = this.outgoingDamage.record(targetId, sourceId, beforeHp, afterHp);
-        if (hit !== undefined) this.balanceTelemetry?.record("enemy-damage", this.session.getSnapshot().activeTimeMs, hit);
+        const base = this.hungerBase.get(targetId);
+        this.hungerBase.delete(targetId);
+        let bonus = 0;
+        if (base !== undefined) {
+            const enemy = this.enemies.find(candidate => candidate.id === targetId);
+            const baseAfter = targetId === 0 ? Math.max(0, beforeHp - base.damage)
+                : enemy === undefined ? afterHp : applyEnemyDamage(enemy.role, beforeHp, base.damage, base.ignoresArmor);
+            bonus = Math.max(0, Math.min(beforeHp - afterHp, baseAfter - afterHp));
+        }
+        const now = this.session.getSnapshot().activeTimeMs;
+        const hit = this.outgoingDamage.record(targetId, sourceId, beforeHp, afterHp, bonus);
+        if (hit !== undefined) this.balanceTelemetry?.record("enemy-damage", now, hit);
+        if (bonus > 0) {
+            this.session.synergies.counters.get("hunger-of-ruin")!.damage += bonus;
+            const sourceCounter = this.session.synergies.counters.get(sourceId as import("../progression/Synergies").SynergyId);
+            if (sourceCounter !== undefined) sourceCounter.damage -= bonus;
+        }
     }
 
     private captureSynergyPoolPeaks(): void {
+        this.synergyPoolPeaks.marks = Math.max(this.synergyPoolPeaks.marks, this.hungerOfRuin.marks.size);
+        this.synergyPoolPeaks.defenders = Math.max(this.synergyPoolPeaks.defenders, this.livingArtillery.units.length);
         this.synergyPoolPeaks.burns = Math.max(this.synergyPoolPeaks.burns, this.scorchedChains.burns.size);
         this.synergyPoolPeaks.trails = Math.max(this.synergyPoolPeaks.trails, this.scorchedChains.trails.length);
         this.synergyPoolPeaks.spores = Math.max(this.synergyPoolPeaks.spores, this.doomSpores.spores.length);
@@ -6081,7 +6177,7 @@ export class RunScene extends Phaser.Scene {
         deathPosition: { readonly x: number; readonly y: number },
         activeTimeMs: number,
     ): void {
-        if (["scorched-chains", "bastion-feast", "doom-spores"].includes(enemy.deathProvenance)) {
+        if (["scorched-chains", "bastion-feast", "doom-spores", "living-artillery"].includes(enemy.deathProvenance)) {
             if (!this.isExorcismActiveAt(deathPosition, activeTimeMs)) this.addCorruption(deathPosition, getEnemyCorruptionRadius(enemy.role));
             return;
         }

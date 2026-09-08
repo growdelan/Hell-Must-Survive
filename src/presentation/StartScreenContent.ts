@@ -55,7 +55,7 @@ export const howToPlaySlides = [
         paragraphs: [
             "Przy 3:00, 6:00, 9:00 i 12:00 gra zatrzymuje się na Gate Draft: wybierasz jedną z trzech kart fortyfikacji.",
             "Odblokuj nową fortyfikację albo podnieś rangę posiadanej, maksymalnie do III. Rozwój Wrót jest niezależny od umiejętności Lewiatana i nie kosztuje dusz.",
-            "Przycisk Synergie pokazuje odkryte składniki i receptury. Karty zapowiadają aktywację poznanych synergii, a wynik podaje ich obrażenia i faktycznie dodaną osłonę.",
+            "Przycisk Synergie pokazuje odkryte składniki i receptury. Karty zapowiadają aktywację poznanych synergii, a wynik podaje ich wkład: przyciągnięcia Paszczy Otchłani, wyklucia Żywej Artylerii, premię Głodu Ruiny, obrażenia i faktycznie dodaną osłonę.",
             "Pierwsze osiągnięcie 90% Corruption trwale nadaje obecnym i później zdobytym fortyfikacjom efekty Ascended.",
         ],
     },

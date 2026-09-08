@@ -8,7 +8,7 @@
 
 ## Aktualny przyrost PRD 012
 
-- Zaplanowana kontynuacja PRD 012: M159–M161 — Paszcza Otchłani, Żywa Artyleria i Głód Ruiny. [Kontrakt drugiej trójki](docs/spec/prd-012-next-synergies.md) opisuje przyszłe zachowanie, integracje i oprawę. Implementacja jeszcze nie rozpoczęta.
+- Wdrożona w worktree kontynuacja PRD 012: M159–M161 — Paszcza Otchłani, Żywa Artyleria i Głód Ruiny. [Kontrakt drugiej trójki](docs/spec/prd-012-next-synergies.md) opisuje aktualne zachowanie, integracje i oprawę. Walidacja i samoocena zakończone; publikacja osobno.
 - Każdy nowy milestone dostarcza kompletną zmianę z walidacją agenta. Ręczne testy użytkownika nastąpią po całości i nie są bramką realizacji; historyczne odbiory M151–M158 nie przechodzą na nowy zakres.
 
 - Wydanie `v0.12.0` obejmuje trzy automatyczne synergie: Rozżarzone Łańcuchy (`Chains + Moat`), Ucztę Bastionu (`Devouring Maw + Soul Furnace`) i Zarodniki Zagłady (`Brood Within + Infernal Brood`). M151–M158 są zakończone; [szczegóły i walidacja](docs/archive/roadmap/v0.12.0-milestones-151-158.md).
@@ -76,7 +76,7 @@
 
 ## Decyzje techniczne
 
-- Plan M159–M161 rozszerza istniejący katalog i runtime’y bez zależności: Paszcza zmienia kierunek istniejącego pull, Artyleria ma osobną pulę 6 jaj/obrońców, Głód dodaje czasowe piętna bez kumulacji z aurą Brand. Zapis odkryć v1 pozostaje kompatybilny; szczegóły w kontrakcie drugiej trójki.
+- M159–M161 rozszerzają istniejący katalog i runtime’y bez zależności: Paszcza zmienia kierunek istniejącego pull, Artyleria ma osobną pulę 6 jaj/obrońców, Głód dodaje czasowe piętna bez kumulacji z aurą Brand. Zapis odkryć v1 pozostaje kompatybilny; szczegóły w kontrakcie drugiej trójki.
 
 - Projekt używa TypeScriptu, Phaser 3, Vite i npm; nie dodano nowych zależności dla v0.12.0. Fundamenty są w [rejestrze decyzji](docs/decisions/001-technical-decisions.md).
 - Zachowujemy czysty model domeny oddzielony od Phaser, seedowany root RNG z nazwanymi strumieniami, Phaser Arcade Physics oraz pooling z twardymi limitami.
@@ -130,5 +130,5 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-07.
-- Bieżący plan: pierwszy przyrost PRD 012 opublikowany jako `v0.12.0`; kontynuacja M159–M161 `planned`. Aktualny branch: `main`.
+- Bieżący plan: pierwszy przyrost PRD 012 opublikowany jako `v0.12.0`; kontynuacja M159–M161 `done` w worktree. Aktualny branch: `codex/prd012-kolejne-synergie`.
 - Aktualna baza gry: `v0.12.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

@@ -11,22 +11,28 @@ export interface EnemyDamagePayload {
     readonly beforeHp: number;
     readonly afterHp: number;
     readonly damage: number;
+    readonly bonusSourceId?: "hunger-of-ruin";
+    readonly bonusDamage?: number;
 }
 export interface SynergyDiagnosticsSnapshot {
     readonly enabled: boolean;
     readonly counters: Readonly<Partial<Record<SynergyId, Readonly<SynergyCounter>>>>;
-    readonly peaks: Readonly<{ burns: number; trails: number; spores: number }>;
+    readonly peaks: Readonly<{ burns: number; trails: number; spores: number; defenders?: number; marks?: number }>;
     readonly damageBySource: Readonly<Record<string, number>>;
 }
 
 export class OutgoingDamageLedger {
     private hitId = 0;
     private readonly totals: Record<string, number> = Object.create(null);
-    public record(targetId: number, sourceId: string, beforeHp: number, afterHp: number): EnemyDamagePayload | undefined {
+    public record(targetId: number, sourceId: string, beforeHp: number, afterHp: number, bonusDamage = 0): EnemyDamagePayload | undefined {
         const damage = beforeHp - afterHp;
         if (!Number.isFinite(damage) || damage <= 0) return undefined;
-        this.totals[sourceId] = (this.totals[sourceId] ?? 0) + damage;
-        return { hitId: ++this.hitId, targetId, sourceId, beforeHp, afterHp, damage };
+        const bonus = Math.max(0, Math.min(damage, Number.isFinite(bonusDamage) ? bonusDamage : 0));
+        this.totals[sourceId] = (this.totals[sourceId] ?? 0) + damage - bonus;
+        if (bonus > 0) this.totals["hunger-of-ruin"] = (this.totals["hunger-of-ruin"] ?? 0) + bonus;
+        return { hitId: ++this.hitId, targetId, sourceId, beforeHp, afterHp, damage,
+            ...(bonus > 0 ? { bonusSourceId: "hunger-of-ruin" as const, bonusDamage: bonus } : {}) };
+
     }
     public snapshot(): Readonly<Record<string, number>> { return { ...this.totals }; }
 }
@@ -39,7 +45,7 @@ export function analyzeSynergyDiagnostics(events: readonly BalanceEventV1[], rev
     const latest = snapshots.at(-1);
     const lastSnapshotEvent = events.filter((event) => event.type === "snapshot").at(-1);
     if (latest === undefined) {
-        if (revision === "prd-012-m156-v1") errors.push("Brak diagnostyki synergii w nowej kohorcie.");
+        if (revision.startsWith("prd-012-")) errors.push("Brak diagnostyki synergii w nowej kohorcie.");
         return { supported: false, reason: "Trace nie zawiera diagnostyki PRD 012; brak danych nie oznacza zerowego wkładu.", errors };
     }
     const totals: Record<string, number> = Object.create(null);
@@ -55,7 +61,12 @@ export function analyzeSynergyDiagnostics(events: readonly BalanceEventV1[], rev
         if (hitIds.has(hit.hitId)) { errors.push(`Podwójny hitId ${hit.hitId}.`); continue; }
         hitIds.add(hit.hitId);
         if (!outgoingDamageSources.includes(hit.sourceId)) unknownSources += 1;
-        totals[hit.sourceId] = (totals[hit.sourceId] ?? 0) + hit.damage;
+        const bonus = hit.bonusDamage ?? 0;
+        if (!Number.isFinite(bonus) || bonus < 0 || bonus > hit.damage || bonus > 0 && hit.bonusSourceId !== "hunger-of-ruin") {
+            errors.push("Niepoprawna atrybucja premii synergii."); continue;
+        }
+        totals[hit.sourceId] = (totals[hit.sourceId] ?? 0) + hit.damage - bonus;
+        if (bonus > 0) totals["hunger-of-ruin"] = (totals["hunger-of-ruin"] ?? 0) + bonus;
     }
     if (unknownSources > 0) errors.push(`Nieznane źródła zadanych obrażeń: ${unknownSources}.`);
     if (!isRecord(latest) || typeof latest.enabled !== "boolean" || !isRecord(latest.damageBySource) || !isRecord(latest.counters)
@@ -65,8 +76,10 @@ export function analyzeSynergyDiagnostics(events: readonly BalanceEventV1[], rev
     }
     for (const [pool, limit] of Object.entries({ burns: 16, trails: 12, spores: 8 })) {
         const value = latest.peaks[pool as keyof typeof latest.peaks];
-        if (!Number.isInteger(value) || value < 0 || value > limit) errors.push(`Niepoprawny szczyt puli: ${pool}.`);
+        if (!Number.isInteger(value) || Number(value) < 0 || Number(value) > limit) errors.push(`Niepoprawny szczyt puli: ${pool}.`);
     }
+    if (latest.peaks.defenders !== undefined && (!Number.isInteger(latest.peaks.defenders) || Number(latest.peaks.defenders) < 0 || Number(latest.peaks.defenders) > 6)) errors.push("Niepoprawny szczyt puli: defenders.");
+    if (latest.peaks.marks !== undefined && (!Number.isInteger(latest.peaks.marks) || Number(latest.peaks.marks) < 0 || Number(latest.peaks.marks) > 16)) errors.push("Niepoprawny szczyt puli: marks.");
     for (const [id, counter] of Object.entries(latest.counters)) {
         if (!(id in synergyNames) || !isRecord(counter)
             || (["triggers", "rejected", "damage", "wardAdded", "hatched"] as const).some((key) => !Number.isFinite(counter[key]) || Number(counter[key]) < 0)) {
