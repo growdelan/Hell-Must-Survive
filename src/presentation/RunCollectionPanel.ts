@@ -25,16 +25,26 @@ export class RunCollectionPanel {
     private snapshot?: RunSnapshot;
     private page?: Page;
     private blocked = false;
+    private readonly heldPages = new Map<string, Page>();
+    private pageBeforeHold?: Page;
     private previousFocus: HTMLElement | null = null;
 
-    public constructor(private readonly onPause: (open: boolean) => void) {
+    private readonly resizeObserver: ResizeObserver;
+    private layoutFrame = 0;
+
+    public constructor(private readonly canvas: HTMLCanvasElement, private readonly onPause: (open: boolean) => void) {
         this.buttons = { build: element("button", "Build"), synergies: element("button", "Synergie") };
         this.dock.setAttribute("aria-label", "Kolekcja rozgrywki");
         for (const [key, button] of Object.entries(this.buttons)) {
+            button.title = key === "build" ? "Przytrzymaj Tab" : "Przytrzymaj lewy Shift";
             button.type = "button";
             button.setAttribute("aria-controls", "run-collection-panel");
             button.setAttribute("aria-expanded", "false");
-            button.addEventListener("click", () => this.page === key ? this.close() : this.open(key as Page));
+            button.addEventListener("click", () => {
+                this.heldPages.clear();
+                this.pageBeforeHold = undefined;
+                this.page === key ? this.close() : this.open(key as Page);
+            });
             this.dock.append(button);
         }
         this.panel.id = "run-collection-panel";
@@ -51,8 +61,28 @@ export class RunCollectionPanel {
         this.panel.append(header, this.content);
         this.root.append(this.dock, this.panel);
         document.body.append(this.root);
+        this.resizeObserver = new ResizeObserver(this.scheduleLayout);
+        this.resizeObserver.observe(this.canvas);
+        window.addEventListener("resize", this.scheduleLayout);
+        this.updateLayout();
         document.addEventListener("keydown", this.handleKey, true);
+        document.addEventListener("keyup", this.handleKeyUp, true);
+        window.addEventListener("blur", this.releaseHeldPages);
+        document.addEventListener("visibilitychange", this.handleVisibility);
     }
+
+    private readonly updateLayout = (): void => {
+        const bounds = this.canvas.getBoundingClientRect();
+        Object.assign(this.root.style, {
+            left: `${bounds.left}px`, top: `${bounds.top}px`,
+            width: `${bounds.width}px`, height: `${bounds.height}px`,
+        });
+    };
+
+    private readonly scheduleLayout = (): void => {
+        cancelAnimationFrame(this.layoutFrame);
+        this.layoutFrame = requestAnimationFrame(this.updateLayout);
+    };
 
     public update(snapshot: RunSnapshot): void {
         this.snapshot = snapshot;
@@ -70,6 +100,8 @@ export class RunCollectionPanel {
     }
 
     public close(): void {
+        this.heldPages.clear();
+        this.pageBeforeHold = undefined;
         if (this.page === undefined) return;
         this.page = undefined;
         this.panel.hidden = true;
@@ -81,6 +113,12 @@ export class RunCollectionPanel {
     public destroy(): void {
         this.page = undefined;
         document.removeEventListener("keydown", this.handleKey, true);
+        document.removeEventListener("keyup", this.handleKeyUp, true);
+        window.removeEventListener("blur", this.releaseHeldPages);
+        document.removeEventListener("visibilitychange", this.handleVisibility);
+        this.resizeObserver.disconnect();
+        window.removeEventListener("resize", this.scheduleLayout);
+        cancelAnimationFrame(this.layoutFrame);
         this.root.remove();
     }
 
@@ -97,7 +135,45 @@ export class RunCollectionPanel {
         this.closeButton.focus();
     }
 
+    private readonly releaseHeldPages = (): void => {
+        if (this.heldPages.size === 0) return;
+        const previous = this.pageBeforeHold;
+        this.heldPages.clear();
+        this.pageBeforeHold = undefined;
+        if (previous === undefined) this.close();
+        else this.open(previous);
+    };
+
+    private readonly handleVisibility = (): void => {
+        if (document.hidden) this.releaseHeldPages();
+    };
+
+    private readonly handleKeyUp = (event: KeyboardEvent): void => {
+        if (!this.heldPages.has(event.code)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (this.heldPages.size === 1) this.releaseHeldPages();
+        else {
+            this.heldPages.delete(event.code);
+            this.open([...this.heldPages.values()].at(-1)!);
+        }
+    };
+
     private readonly handleKey = (event: KeyboardEvent): void => {
+        const shortcut = event.code === "Tab" ? "build" : event.code === "ShiftLeft" ? "synergies" : undefined;
+        const editing = event.target instanceof HTMLElement && !!event.target.closest("input, textarea, select, [contenteditable='true']");
+        const navigatingPanel = this.page !== undefined && this.heldPages.size === 0;
+        if (shortcut !== undefined && !navigatingPanel && !this.blocked && this.snapshot !== undefined && !editing
+            && !event.ctrlKey && !event.altKey && !event.metaKey) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (!event.repeat && !this.heldPages.has(event.code)) {
+                if (this.heldPages.size === 0) this.pageBeforeHold = this.page;
+                this.heldPages.set(event.code, shortcut);
+                this.open(shortcut);
+            }
+            return;
+        }
         if (this.page === undefined) return;
         if (event.key === "Escape" || event.key.toLowerCase() === "p") {
             event.preventDefault();

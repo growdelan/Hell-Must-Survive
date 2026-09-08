@@ -1,6 +1,6 @@
 import type { SynergyDiagnosticsSnapshot } from "./SynergyDiagnostics.ts";
 export const balanceRunSchemaVersion = 1 as const;
-export const balanceRevision = "prd-012-m156-v1";
+export const balanceRevision = "prd-012-m159-m161-v1";
 
 export type BalanceRunStatus = "active" | "won" | "lost" | "incomplete";
 export type BalanceObjective = "leviathan" | "gate";

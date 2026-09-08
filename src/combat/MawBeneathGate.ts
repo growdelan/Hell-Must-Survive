@@ -183,6 +183,12 @@ export class MawBeneathGateRuntime {
         return this.createAdvance();
     }
 
+    public getPullTelegraph(deltaMs: number): MawBeneathGateTelegraph | undefined {
+        const telegraph = this.createAdvance().telegraph;
+        return telegraph !== undefined && telegraph.remainingMs > deltaMs
+            ? { ...telegraph, remainingMs: telegraph.remainingMs - deltaMs } : undefined;
+    }
+
     public recordDevours(count: number): void {
         this.enemiesDevoured += Math.max(0, Math.floor(count));
     }

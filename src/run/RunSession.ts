@@ -551,6 +551,10 @@ export class RunSession {
         return this.gateFortifications.ascend(this.activeTimeMs);
     }
 
+    public initializeDevelopmentGatePreset(ranks: Readonly<Record<string, number>>): void {
+        if ((import.meta as ImportMeta & { readonly env?: { readonly DEV?: boolean } }).env?.DEV && !this.isEnded()) this.gateFortifications.initializeDevelopmentPreset(ranks);
+    }
+
     public applyGateUpgrade(upgradeId: string): boolean {
         if (this.isEnded()) {
             return false;

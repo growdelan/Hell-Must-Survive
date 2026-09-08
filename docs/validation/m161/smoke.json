@@ -1,0 +1,914 @@
+[
+  {
+    "renderer": "webgl",
+    "width": 1280,
+    "active": [
+      "scorched-chains",
+      "bastion-feast",
+      "doom-spores",
+      "abyssal-maw",
+      "living-artillery",
+      "hunger-of-ruin"
+    ],
+    "pairs": [
+      {
+        "enabled": false,
+        "transferred": false,
+        "direct": 10,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0,
+          "firstTriggerAtMs": 97.5666666666666
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 913.5666666666666,
+          "enabled": false,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0,
+              "firstTriggerAtMs": 97.5666666666666
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 0
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "gate_artillery": 10
+          },
+          "totalDamage": 40,
+          "unknownSources": 0,
+          "errors": []
+        }
+      },
+      {
+        "enabled": true,
+        "transferred": true,
+        "direct": 10.700000000000045,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 1.9600000000000364,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 1,
+          "firstTriggerAtMs": 913.5666666666666
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 8,
+          "wardAdded": 0,
+          "hatched": 1,
+          "marked": 0,
+          "firstTriggerAtMs": 97.5666666666666
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 1729.5666666666666,
+          "enabled": true,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 8,
+              "wardAdded": 0,
+              "hatched": 1,
+              "marked": 0,
+              "firstTriggerAtMs": 97.5666666666666
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 1.9600000000000364,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 1,
+              "firstTriggerAtMs": 913.5666666666666
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 1
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "hunger-of-ruin": 1.9600000000000364,
+            "gate_artillery": 10,
+            "living-artillery": 8
+          },
+          "totalDamage": 49.960000000000036,
+          "unknownSources": 0,
+          "errors": []
+        }
+      }
+    ],
+    "pause": {
+      "before": 1729.5666666666666,
+      "after": 1729.5666666666666
+    },
+    "reset": true,
+    "restarted": {
+      "marks": 0,
+      "units": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "webgl",
+    "width": 844,
+    "active": [
+      "scorched-chains",
+      "bastion-feast",
+      "doom-spores",
+      "abyssal-maw",
+      "living-artillery",
+      "hunger-of-ruin"
+    ],
+    "pairs": [
+      {
+        "enabled": false,
+        "transferred": false,
+        "direct": 10,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0,
+          "firstTriggerAtMs": 98.59333333333343
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 914.5933333333335,
+          "enabled": false,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0,
+              "firstTriggerAtMs": 98.59333333333343
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 0
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "gate_artillery": 10
+          },
+          "totalDamage": 40,
+          "unknownSources": 0,
+          "errors": []
+        }
+      },
+      {
+        "enabled": true,
+        "transferred": true,
+        "direct": 10.700000000000045,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 1.9600000000000364,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 1,
+          "firstTriggerAtMs": 914.5933333333335
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 8,
+          "wardAdded": 0,
+          "hatched": 1,
+          "marked": 0,
+          "firstTriggerAtMs": 98.59333333333343
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 1730.5933333333335,
+          "enabled": true,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 8,
+              "wardAdded": 0,
+              "hatched": 1,
+              "marked": 0,
+              "firstTriggerAtMs": 98.59333333333343
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 1.9600000000000364,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 1,
+              "firstTriggerAtMs": 914.5933333333335
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 1
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "hunger-of-ruin": 1.9600000000000364,
+            "gate_artillery": 10,
+            "living-artillery": 8
+          },
+          "totalDamage": 49.960000000000036,
+          "unknownSources": 0,
+          "errors": []
+        }
+      }
+    ],
+    "pause": {
+      "before": 1730.5933333333335,
+      "after": 1730.5933333333335
+    },
+    "reset": true,
+    "restarted": {
+      "marks": 0,
+      "units": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "width": 1280,
+    "active": [
+      "scorched-chains",
+      "bastion-feast",
+      "doom-spores",
+      "abyssal-maw",
+      "living-artillery",
+      "hunger-of-ruin"
+    ],
+    "pairs": [
+      {
+        "enabled": false,
+        "transferred": false,
+        "direct": 10,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0,
+          "firstTriggerAtMs": 82.52333333333337
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 898.5233333333333,
+          "enabled": false,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0,
+              "firstTriggerAtMs": 82.52333333333337
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 0
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "gate_artillery": 10
+          },
+          "totalDamage": 40,
+          "unknownSources": 0,
+          "errors": []
+        }
+      },
+      {
+        "enabled": true,
+        "transferred": true,
+        "direct": 10.700000000000045,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 1.9600000000000364,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 1,
+          "firstTriggerAtMs": 898.5233333333333
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 8,
+          "wardAdded": 0,
+          "hatched": 1,
+          "marked": 0,
+          "firstTriggerAtMs": 82.52333333333337
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 1714.5233333333333,
+          "enabled": true,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 8,
+              "wardAdded": 0,
+              "hatched": 1,
+              "marked": 0,
+              "firstTriggerAtMs": 82.52333333333337
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 1.9600000000000364,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 1,
+              "firstTriggerAtMs": 898.5233333333333
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 1
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "hunger-of-ruin": 1.9600000000000364,
+            "gate_artillery": 10,
+            "living-artillery": 8
+          },
+          "totalDamage": 49.960000000000036,
+          "unknownSources": 0,
+          "errors": []
+        }
+      }
+    ],
+    "pause": {
+      "before": 1714.5233333333333,
+      "after": 1714.5233333333333
+    },
+    "reset": true,
+    "restarted": {
+      "marks": 0,
+      "units": 0
+    },
+    "errors": []
+  },
+  {
+    "renderer": "canvas",
+    "width": 844,
+    "active": [
+      "scorched-chains",
+      "bastion-feast",
+      "doom-spores",
+      "abyssal-maw",
+      "living-artillery",
+      "hunger-of-ruin"
+    ],
+    "pairs": [
+      {
+        "enabled": false,
+        "transferred": false,
+        "direct": 10,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 0,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 0,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 0,
+          "firstTriggerAtMs": 81.94999999999999
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 897.95,
+          "enabled": false,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0,
+              "firstTriggerAtMs": 81.94999999999999
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 0
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "gate_artillery": 10
+          },
+          "totalDamage": 40,
+          "unknownSources": 0,
+          "errors": []
+        }
+      },
+      {
+        "enabled": true,
+        "transferred": true,
+        "direct": 10.700000000000045,
+        "hunger": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 1.9600000000000364,
+          "wardAdded": 0,
+          "hatched": 0,
+          "marked": 1,
+          "firstTriggerAtMs": 897.95
+        },
+        "artillery": {
+          "activatedAtMs": 0,
+          "triggers": 1,
+          "rejected": 0,
+          "damage": 8,
+          "wardAdded": 0,
+          "hatched": 1,
+          "marked": 0,
+          "firstTriggerAtMs": 81.94999999999999
+        },
+        "analysis": {
+          "supported": true,
+          "asOfActiveTimeMs": 1713.95,
+          "enabled": true,
+          "counters": {
+            "scorched-chains": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "bastion-feast": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "doom-spores": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "abyssal-maw": {
+              "activatedAtMs": 0,
+              "triggers": 0,
+              "rejected": 0,
+              "damage": 0,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 0
+            },
+            "living-artillery": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 8,
+              "wardAdded": 0,
+              "hatched": 1,
+              "marked": 0,
+              "firstTriggerAtMs": 81.94999999999999
+            },
+            "hunger-of-ruin": {
+              "activatedAtMs": 0,
+              "triggers": 1,
+              "rejected": 0,
+              "damage": 1.9600000000000364,
+              "wardAdded": 0,
+              "hatched": 0,
+              "marked": 1,
+              "firstTriggerAtMs": 897.95
+            }
+          },
+          "peaks": {
+            "burns": 0,
+            "trails": 0,
+            "spores": 0,
+            "defenders": 1,
+            "marks": 1
+          },
+          "damageBySource": {
+            "leviathan-direct": 30,
+            "hunger-of-ruin": 1.9600000000000364,
+            "gate_artillery": 10,
+            "living-artillery": 8
+          },
+          "totalDamage": 49.960000000000036,
+          "unknownSources": 0,
+          "errors": []
+        }
+      }
+    ],
+    "pause": {
+      "before": 1713.95,
+      "after": 1713.95
+    },
+    "reset": true,
+    "restarted": {
+      "marks": 0,
+      "units": 0
+    },
+    "errors": []
+  }
+]

@@ -1,4 +1,4 @@
-export type SynergyAudioCue = "synergy-activation" | "synergy-ignite" | "synergy-charge" | "synergy-prepare" | "synergy-pulse" | "synergy-hatch" | "synergy-burst" | "synergy-charge-2" | "synergy-charge-3";
+export type SynergyAudioCue = "synergy-hunger" | "synergy-defender" | "synergy-maw" | "synergy-activation" | "synergy-ignite" | "synergy-charge" | "synergy-prepare" | "synergy-pulse" | "synergy-hatch" | "synergy-burst" | "synergy-charge-2" | "synergy-charge-3";
 export type AudioCue = SynergyAudioCue
     | "souls"
     | "level-up"
@@ -42,6 +42,9 @@ export type AudioCue = SynergyAudioCue
 export type SampledSfxCue = SynergyAudioCue | "gate-damage" | "leviathan-attack" | "leviathan-hit";
 
 export const sampledSfxPaths: Readonly<Record<SampledSfxCue, readonly string[]>> = {
+    "synergy-defender": ["/assets/synergies/audio/defender.ogg"],
+    "synergy-hunger": ["/assets/synergies/audio/hunger.ogg"],
+    "synergy-maw": ["/assets/synergies/audio/maw.ogg"],
     "synergy-activation": [1].map((variant) => `/assets/synergies/audio/activation-${variant}.ogg`),
     "synergy-ignite": [1, 2].map((variant) => `/assets/synergies/audio/ignite-${variant}.ogg`),
     "synergy-charge-2": [1, 2].map((variant) => `/assets/synergies/audio/charge-${variant}.ogg`),
@@ -63,6 +66,9 @@ const sfxEnabledStorageKey = "hell-must-survive:sfx-enabled";
 const sfxVolumeStorageKey = "hell-must-survive:sfx-volume";
 const minimumSfxVolume = 0.01;
 const sampledSfxGains: Readonly<Record<SampledSfxCue, number>> = {
+    "synergy-defender": 0.3,
+    "synergy-hunger": 0.3,
+    "synergy-maw": 0.3,
     "synergy-activation": 0.3,
     "synergy-ignite": 0.3,
     "synergy-charge": 0.3,
@@ -87,6 +93,9 @@ interface ToneStep {
 }
 
 const cuePlans: Readonly<Record<AudioCue, readonly ToneStep[]>> = {
+    "synergy-defender": [],
+    "synergy-hunger": [],
+    "synergy-maw": [],
     "synergy-activation": [],
     "synergy-ignite": [],
     "synergy-charge": [],
@@ -433,7 +442,7 @@ export class ProceduralAudioController {
         }
         const now = context.currentTime;
         const cues = [...this.pendingCues.entries()].flatMap(([family, cue]) => {
-            const cooldown = cue === "synergy-ignite" ? 0.5 : cue === "synergy-hatch" ? 0.3 : cue === "synergy-burst" ? 0.25 : cue === "souls" ? 0.035
+            const cooldown = (cue === "synergy-maw" || cue === "synergy-defender" || cue === "synergy-hunger") ? 0.3 : cue === "synergy-ignite" ? 0.5 : cue === "synergy-hatch" ? 0.3 : cue === "synergy-burst" ? 0.25 : cue === "souls" ? 0.035
                 : cue === "gate-damage" ? 0.16
                     : family === "leviathan" ? 0.06
                         : family === "gluttony" || family === "abyss" || family.startsWith("hellspawn-") ? 0.09

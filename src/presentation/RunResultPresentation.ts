@@ -115,11 +115,16 @@ export function getGateRunResultLines(result: RunResult): readonly string[] {
         `Kontrola: pull ${result.gate.enemiesPulled}   •   knockback ${result.gate.enemiesKnockedBack}   •   devour ${result.gate.enemiesDevoured}`,
         `Ascension 90%: ${ascension}`,
         `Wrota przy Gabrielu: ${gateAtGabriel}`,
-        ...(result.synergies ?? []).flatMap((entry) => [
-            `${synergyNames[entry.id]}: ${entry.triggers} wyzwoleń`,
-            `  Obrażenia ${formatGateMetric(entry.damage)}` + (entry.id === "bastion-feast" ? ` • dodana osłona ${formatGateMetric(entry.wardAdded)}`
-                : entry.id === "doom-spores" ? ` • wyklute larwy ${entry.hatched}` : ""),
-        ]),
+        ...(result.synergies ?? []).flatMap((entry) => {
+            const title = `${synergyNames[entry.id]}: ${entry.triggers} wyzwoleń`;
+            const detail = entry.id === "abyssal-maw" ? `Przekierowane przyciągnięcia ${entry.triggers}`
+                : `${entry.id === "hunger-of-ruin" ? "Premia obrażeń" : "Obrażenia"} ${formatGateMetric(entry.damage)}`
+                    + (entry.id === "bastion-feast" ? ` • dodana osłona ${formatGateMetric(entry.wardAdded)}`
+                        : entry.id === "hunger-of-ruin" ? ` • nałożone piętna ${entry.marked ?? 0}`
+                            : entry.id === "living-artillery" ? ` • wykluci obrońcy ${entry.hatched}`
+                                : entry.id === "doom-spores" ? ` • wyklute larwy ${entry.hatched}` : "");
+            return (result.synergies?.length ?? 0) > 3 ? [`${title} • ${detail}`] : [title, `  ${detail}`];
+        }),
     ];
 }
 

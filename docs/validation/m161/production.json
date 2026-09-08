@@ -1,0 +1,22 @@
+{
+  "result": {
+    "gates": {},
+    "upgrades": {},
+    "synergies": 0,
+    "enabled": true,
+    "atlas": 17
+  },
+  "resultAlpha": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "errors": []
+}

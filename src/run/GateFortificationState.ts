@@ -30,6 +30,14 @@ export class GateFortificationState {
         return true;
     }
 
+    public initializeDevelopmentPreset(ranks: Readonly<Record<string, number>>): void {
+        if (!(import.meta as ImportMeta & { readonly env?: { readonly DEV?: boolean } }).env?.DEV) return;
+        for (const [id, rank] of Object.entries(ranks)) {
+            if (isGateUpgradeId(id) && Number.isInteger(rank) && rank >= 1 && rank <= 3) this.upgrades.set(id, rank as GateUpgradeRank);
+        }
+        this.draftsCompleted = Math.min(maximumGateDrafts, [...this.upgrades.values()].reduce((sum, rank) => sum + rank, 0));
+    }
+
     public ascend(activeTimeMs: number): boolean {
         if (this.ascended) {
             return false;

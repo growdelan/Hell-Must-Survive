@@ -148,7 +148,9 @@ describe("synergie", () => {
     it("zabójstwo synergii daje Souls bez narodzin z infekcji", () => {
         const brood = new BroodSystem({ maxActive: 10 });
         const resolver = new BroodDefeatResolver();
-        const result = resolver.resolve({ enemyId: 1, x: 0, y: 0, soulsValue: 5, infected: true, provenance: "doom-spores", distanceFromLeviathan: 0 }, brood);
-        expect(result).toEqual({ soulsValue: 5, spawned: [] });
+        for (const [enemyId, provenance] of (["doom-spores", "living-artillery"] as const).entries()) {
+            const result = resolver.resolve({ enemyId, x: 0, y: 0, soulsValue: 5, infected: true, provenance, distanceFromLeviathan: 0 }, brood);
+            expect(result).toEqual({ soulsValue: 5, spawned: [] });
+        }
     });
 });

@@ -1,0 +1,66 @@
+[
+  {
+    "renderer": "webgl",
+    "width": 1280,
+    "reduced": false,
+    "baseP95": 0.9000000022351742,
+    "newP95": 0.9000000022351742,
+    "changePercent": 0.0
+  },
+  {
+    "renderer": "webgl",
+    "width": 1280,
+    "reduced": true,
+    "baseP95": 0.9000000022351742,
+    "newP95": 0.9000000022351742,
+    "changePercent": 0.0
+  },
+  {
+    "renderer": "webgl",
+    "width": 844,
+    "reduced": false,
+    "baseP95": 0.8999999985098839,
+    "newP95": 0.9000000022351742,
+    "changePercent": 4.1392114180638373e-07
+  },
+  {
+    "renderer": "webgl",
+    "width": 844,
+    "reduced": true,
+    "baseP95": 0.9000000022351742,
+    "newP95": 0.9000000022351742,
+    "changePercent": 0.0
+  },
+  {
+    "renderer": "canvas",
+    "width": 1280,
+    "reduced": false,
+    "baseP95": 12.199999999254942,
+    "newP95": 12.100000001490116,
+    "changePercent": -0.8196721128765017
+  },
+  {
+    "renderer": "canvas",
+    "width": 1280,
+    "reduced": true,
+    "baseP95": 12.399999998509884,
+    "newP95": 12.199999999254942,
+    "changePercent": -1.612903219991746
+  },
+  {
+    "renderer": "canvas",
+    "width": 844,
+    "reduced": false,
+    "baseP95": 12.199999999254942,
+    "newP95": 12.100000001490116,
+    "changePercent": -0.8196721128765017
+  },
+  {
+    "renderer": "canvas",
+    "width": 844,
+    "reduced": true,
+    "baseP95": 12.399999998509884,
+    "newP95": 12.199999999254942,
+    "changePercent": -1.612903219991746
+  }
+]

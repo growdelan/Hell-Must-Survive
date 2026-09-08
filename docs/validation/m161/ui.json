@@ -1,0 +1,80 @@
+[
+  {
+    "width": 667,
+    "height": 375,
+    "draft": {
+      "previews": [
+        "↔ Uruchomi: Paszcza Otchłani — Zebranie wrogów przed ugryzieniem.",
+        "↔ Uruchomi: Żywa Artyleria — Kapsuły wykluwają posiłki.",
+        "↔ Uruchomi: Głód Ruiny — Rozsiewanie czasowych piętn."
+      ],
+      "inside": true,
+      "scroll": 285,
+      "client": 277
+    },
+    "result": [
+      {
+        "alpha": 1,
+        "text": "PIEKŁO POGRĄŻONE",
+        "top": 34.03515625,
+        "bottom": 85.96484375
+      },
+      {
+        "alpha": 1,
+        "text": "LEWIATAN ZOSTAŁ POKONANY\n\nCzas: 00:00   •   Seed: 2235815800\nBuild: poziom 5   •   Ascendant: brak\nUpgrade'y: Devouring Maw 1, Brood Within 1, Grasp of the Abyss 1\n  Drag Them Below 1\nPokonani: 0   •   Pożarci: 0\nCorruption: 8.7%   •   Maksimum: 8.7%\nEtap: Blood Soil   •   Specjalizacja: Infernal Brood\nPakty: Bastion 0 · Blood Price 0 · Champion 0   •   Potępienie: 0\nSouls: 0 zebranych / 0 wyprodukowanych   •   Na arenie: 0   •  \n  Utracone: 0\nHP Lewiatana: 0/420\nHP Wrót: 650/650",
+        "top": 154.3818359375,
+        "bottom": 395.6181640625
+      },
+      {
+        "alpha": 1,
+        "text": "FORTYFIKACJE WRÓT\nRangi: Maw Beneath the Gate I, Chains of Damnation I\n  Hellfire Moat I, Soul Furnace I, Infernal Artillery I\n  Brand of Ruin I\nObrażenia: Maw Beneath the Gate 0, Chains of Damnation 0\n  Hellfire Moat 0, Soul Furnace 0, Infernal Artillery 0\n  Brand of Ruin 0\nSoul Furnace: leczenie 0   •   absorpcja 0\nKontrola: pull 0   •   knockback 0   •   devour 0\nAscension 90%: nieosiągnięte\nWrota przy Gabrielu: Gabriel nie wszedł\nRozżarzone Łańcuchy: 0 wyzwoleń • Obrażenia 0\nUczta Bastionu: 0 wyzwoleń • Obrażenia 0 • dodana osłona 0\nZarodniki Zagłady: 0 wyzwoleń • Obrażenia 0 • wyklute larwy 0\nPaszcza Otchłani: 0 wyzwoleń • Przekierowane przyciągnięcia 0\nŻywa Artyleria: 0 wyzwoleń • Obrażenia 0 • wykluci obrońcy 0\nGłód Ruiny: 0 wyzwoleń • Premia obrażeń 0 • nałożone piętna 0",
+        "top": 108.986572265625,
+        "bottom": 437.013427734375
+      },
+      {
+        "alpha": 1,
+        "text": "Żar: run deweloperski — brak trwałej nagrody",
+        "top": 489.20361328125,
+        "bottom": 504.79638671875
+      },
+      {
+        "alpha": 1,
+        "text": "WSKAZÓWKA: W kolejnym runie zachowaj ruch i opuszczaj telegrafowane strefy przed atakiem.",
+        "top": 537.9918670654297,
+        "bottom": 558.0081329345703
+      },
+      {
+        "alpha": 1,
+        "text": "NOWY RUN",
+        "top": 593.8107070922852,
+        "bottom": 622.1892929077148
+      },
+      {
+        "alpha": 1,
+        "text": "POWTÓRZ TEN SEED",
+        "top": 595.8984222412109,
+        "bottom": 620.1015777587891
+      },
+      {
+        "alpha": 1,
+        "text": "ENTER / A · NOWY RUN     R / X · REPLAY",
+        "top": 656.21484375,
+        "bottom": 673.78515625
+      }
+    ]
+  },
+  {
+    "width": 360,
+    "height": 640,
+    "draft": {
+      "previews": [
+        "↔ Uruchomi: Paszcza Otchłani — Zebranie wrogów przed ugryzieniem.",
+        "↔ Uruchomi: Żywa Artyleria — Kapsuły wykluwają posiłki.",
+        "↔ Uruchomi: Głód Ruiny — Rozsiewanie czasowych piętn."
+      ],
+      "inside": true,
+      "scroll": 550,
+      "client": 550
+    }
+  }
+]

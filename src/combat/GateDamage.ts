@@ -23,6 +23,7 @@ export interface GateDamageHit {
     readonly sourceId: GateDamageSourceId;
     readonly bonusSourceId?: GateDamageSourceId;
     readonly baseDamageDealt?: number;
+    readonly externalBonusDamage?: number;
 }
 
 export interface GateDamageResolution {
@@ -55,10 +56,11 @@ export class GateDamagePipeline {
         const hp = Math.min(safeCurrentHp, Math.max(0, applyRawDamage(safeCurrentHp, hit.damage)));
         const damageDealt = safeCurrentHp - hp;
         if (damageDealt > 0) {
+            const attributedDamage = Math.max(0, damageDealt - Math.max(0, hit.externalBonusDamage ?? 0));
             const baseDamageDealt = hit.bonusSourceId !== undefined && Number.isFinite(hit.baseDamageDealt)
-                ? Math.max(0, Math.min(damageDealt, hit.baseDamageDealt ?? 0))
-                : damageDealt;
-            const attributedBonus = damageDealt - baseDamageDealt;
+                ? Math.max(0, Math.min(attributedDamage, hit.baseDamageDealt ?? 0))
+                : attributedDamage;
+            const attributedBonus = attributedDamage - baseDamageDealt;
             this.recordAttributedDamage(hit.sourceId, baseDamageDealt);
             if (hit.bonusSourceId !== undefined) {
                 this.recordAttributedDamage(hit.bonusSourceId, attributedBonus);

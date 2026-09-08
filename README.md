@@ -93,3 +93,9 @@ W dziale Mistrzostwo Kuźni zdobędziesz Koronę Zdobywcy za zwycięstwo z Ascen
 ### Szybka próba Rozżarzonych Łańcuchów
 
 Uruchom `npm run dev` i dopisz `?synergyPreset=chains` do adresu gry, następnie rozpocznij nowy run. Od startu otrzymasz Łańcuchy Potępienia I i Piekielną Fosę I. Pozwól przeciwnikom podejść do Wrót, żeby zobaczyć synergię. Usuń parametr, aby wrócić do zwykłego startu. Skrót działa tylko w trybie deweloperskim; `preview` i publiczny build ignorują go.
+
+Dostępne są też presety `?synergyPreset=maw` (Paszcza Otchłani), `artillery` (Żywa Artyleria), `hunger` (Głód Ruiny), `feast` (Uczta Bastionu), `spores` (Zarodniki Zagłady) oraz `all` (wszystkie sześć). Każdy daje składniki od startu po kliknięciu GRAJ; Artyleria i Zarodniki otrzymują również specjalizację i skażony teren. Pełna szóstka jest presetem testowym — zwykły run zachowuje cztery Gate Drafty.
+
+Paszcza Otchłani przekierowuje istniejący pull tylko podczas 650 ms przygotowania paszczy; na randze I macka atakuje co 1,85 s, a paszcza przygotowuje się co 18 s przy dostępnym celu. Żywa Artyleria zostawia jaja po impactach na skażeniu. Głód Ruiny po bezpośrednim pożarciu oznaczonego wroga przenosi na pobliskich przeciwników piętno na 3 s; poza aurą daje premię Brand do otrzymywanych obrażeń, bez kumulacji z aurą.
+
+Podczas rozgrywki przytrzymaj **Tab**, aby obejrzeć Build, lub **lewy Shift**, aby obejrzeć Synergie. Po puszczeniu podgląd znika. Przyciski Build/Synergie nadal otwierają panel na stałe; w panelu otwartym kliknięciem Tab/Shift+Tab służą do nawigacji klawiaturą.

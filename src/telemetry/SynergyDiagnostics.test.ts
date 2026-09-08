@@ -6,6 +6,17 @@ const event = (sequence: number, type: BalanceEventV1["type"], payload: unknown)
     schemaVersion: 1, sequence, type, activeTimeMs: sequence * 100, payload,
 });
 describe("diagnostyka synergii", () => {
+    it("przypisuje premię Głodu w pojedynczym rzeczywistym trafieniu bez podwójnych sum", () => {
+        const ledger = new OutgoingDamageLedger();
+        const hit = ledger.record(1, "gate_artillery", 100, 88, 2)!;
+        expect(hit).toMatchObject({ beforeHp: 100, afterHp: 88, damage: 12, bonusDamage: 2 });
+        expect(ledger.snapshot()).toEqual({ gate_artillery: 10, "hunger-of-ruin": 2 });
+        const snapshot = { synergies: { enabled: true, counters: { "hunger-of-ruin": { damage: 2, triggers: 1, rejected: 0, wardAdded: 0, hatched: 0 } },
+            peaks: { burns: 0, trails: 0, spores: 0, defenders: 0, marks: 1 }, damageBySource: ledger.snapshot() } };
+        const analysis = analyzeSynergyDiagnostics([event(1, "enemy-damage", hit), event(2, "snapshot", snapshot)], "prd-012-m159-m161-v1");
+        expect(analysis.errors).toEqual([]);
+        expect(analysis.totalDamage).toBe(12);
+    });
     it("uzgadnia faktyczne HP i wykrywa podwójny wpis, błędną kwotę oraz unknown", () => {
         const ledger = new OutgoingDamageLedger();
         const hit = ledger.record(1, "bastion-feast", 12, 0)!;

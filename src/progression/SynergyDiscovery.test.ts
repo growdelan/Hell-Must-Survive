@@ -3,6 +3,19 @@ import { SynergyDiscovery } from "./SynergyDiscovery";
 import { evaluateSynergies } from "./SynergyCatalog";
 
 describe("trwałe odkrywanie składników synergii", () => {
+    it("zachowuje zapis v1 i współdzieli poznane składniki nowych receptur", () => {
+        let raw = JSON.stringify({ version: 1, ingredients: ["devouring-maw", "soul_furnace", "infernal-brood"] });
+        const storage = { getItem: () => raw, setItem: (_key: string, value: string) => { raw = value; } };
+        const discovery = new SynergyDiscovery(storage);
+        expect(discovery.knowsRecipe("bastion-feast")).toBe(true);
+        expect(discovery.knowsRecipe("hunger-of-ruin")).toBe(false);
+        discovery.observe({ upgradeRanks: {}, gateRanks: { brand_of_ruin: 1, infernal_artillery: 1 } });
+        const restored = new SynergyDiscovery(storage);
+        expect(restored.knowsRecipe("hunger-of-ruin")).toBe(true);
+        expect(restored.knowsRecipe("living-artillery")).toBe(true);
+        expect(restored.knowsRecipe("bastion-feast")).toBe(true);
+        expect(evaluateSynergies({ upgradeRanks: {}, gateRanks: { brand_of_ruin: 1, infernal_artillery: 1 } })).toEqual([]);
+    });
     it("łączy odkrycia z różnych runów i nie aktywuje przez to synergii obecnego buildu", () => {
         const values = new Map<string,string>();
         let writes = 0;

@@ -1,6 +1,6 @@
 # PRD 012 — Synergie piekielne
 
-Status: pierwszy przyrost wydany w v0.12.0; druga trójka planned (M159–M161). Pierwotna data: 2026-09-06. Baza: v0.11.2, main d1d5aba. Branch: codex/synergie-piekielne.
+Status: pierwszy przyrost wydany w v0.12.0; druga trójka wdrożona w worktree (M159–M161). Pierwotna data: 2026-09-06. Baza: v0.11.2, main d1d5aba. Branch: codex/synergie-piekielne.
 
 ## Kontekst i problem
 
@@ -79,7 +79,7 @@ Specyfikacja: [kontrakt](../docs/spec/prd-012-synergies.md). Plan: [ROADMAP](../
 
 ## Rozszerzenie 2026-09-07 — kolejne trzy synergie
 
-Zlecenie użytkownika obejmuje wyłącznie planowanie M159–M161. Szczegółowy [kontrakt drugiej trójki](../docs/spec/prd-012-next-synergies.md) doprecyzowuje propozycje z zadania „pomysły i PRD012” i jest nadrzędny dla tego dodatku wobec historycznych wyłączeń i bramek odbioru powyżej.
+Pierwotne zlecenie obejmowało planowanie M159–M161; późniejsze uruchomienie run-roadmap objęło ich implementację i walidację. Szczegółowy [kontrakt drugiej trójki](../docs/spec/prd-012-next-synergies.md) doprecyzowuje propozycje z zadania „pomysły i PRD012” i jest nadrzędny dla tego dodatku wobec historycznych wyłączeń i bramek odbioru powyżej.
 
 - F7 — Paszcza Otchłani: Drag Them Below I + Maw Beneath the Gate I kierują istniejące przyciągnięcia macek ku przygotowywanemu ugryzieniu.
 - F8 — Żywa Artyleria: Infernal Artillery I + Infernal Brood tworzą na skażonym terenie jaja krótkotrwałych obrońców.

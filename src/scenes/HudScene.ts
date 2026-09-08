@@ -254,7 +254,7 @@ export class HudScene extends Phaser.Scene {
             .setDepth(22)
             .setVisible(false);
 
-        this.collectionPanel = new RunCollectionPanel(open => this.game.events.emit(gameEvents.collectionToggle, open));
+        this.collectionPanel = new RunCollectionPanel(this.game.canvas, open => this.game.events.emit(gameEvents.collectionToggle, open));
         this.game.events.on(gameEvents.collectionClose, this.handleCollectionClose, this);
         const gameElement = document.getElementById("game");
         if (gameElement === null) {

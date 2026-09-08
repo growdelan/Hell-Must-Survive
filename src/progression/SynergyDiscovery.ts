@@ -2,6 +2,9 @@ import type { SynergyIngredients, SynergyId } from "./SynergyCatalog";
 
 export const synergyDiscoveryKey = "hell-must-survive:synergy-discoveries:v1";
 export const synergyIngredientIds = {
+    "hunger-of-ruin": ["devouring-maw", "brand_of_ruin"],
+    "living-artillery": ["infernal_artillery", "infernal-brood"],
+    "abyssal-maw": ["drag-them-below", "maw_beneath_gate"],
     "scorched-chains": ["chains_of_damnation", "hellfire_moat"],
     "bastion-feast": ["devouring-maw", "soul_furnace"],
     "doom-spores": ["brood-within", "infernal-brood"],
