@@ -1,15 +1,84 @@
 # Aktualny stan projektu
 
-- Wydanie: `v0.14.0` — wydarzenia terenowe scalone na `main` w `a3638d5` (PR #21), lokalny tag wskazuje ten commit; baza poprzedniego wydania `6a30293` / `v0.13.0` (PR #20). M159–M161 i skróty kolekcji ukończone.
-- Bieżący zakres: wydarzenia terenowe M162–M166 `done` w v0.14.0. Użytkownik 2026-09-09 jawnie potwierdził odbiór v2/v3 i polecił zamknąć M163–M166 z obecnymi parametrami i znanymi ograniczeniami walidacji. [Wymagania](spec.md#wydarzenia-terenowe--bieżący-przyrost), [plan](ROADMAP.md#aktualny-plan--wydarzenia-terenowe), [raport](docs/validation/terrain-events/README.md).
-- `TerrainEventRuntime` należy do RunSession: osobny seed, harmonogram, trzy typy, aktywny czas, jednokrotne nagrody i podsumowania. Adapter RunScene obsługuje autoatak obiektów, eskortę, leczenie Wrót, Souls, Corruption i falę ołtarza. Korekta v3 zastępuje pozorne pulsowanie trzema arkuszami 2×2 z rzeczywistymi pozami więźnia, tragarzy i paszczy (627×627/klatkę, 4/6 FPS, reduced motion 2 FPS). Aktywny zegar zatrzymuje klatki na pauzie. Trzy główne PNG v2 nie są już ładowane; kotwa zostaje. Referencje stylu: Wrota i penitent; prompty w PROVENANCE.json. Brak nowych zależności npm.
-- Użytkownik 2026-09-08 polecił nie uruchamiać ciężkich E2E; sam wykona pełne próby. Nie wykonano macierzy pełnych runów/urządzeń ani pomiarów p50/p95. Nie przedstawiać ich jako PASS ani wymuszać nowych automatycznych E2E bez zlecenia.
-- Ostatnia walidacja techniczna po integracji harnessu (2026-09-09): `./scripts/verify.sh` PASS — kontrola harnessu i linków, 770 testów / 108 plików, typecheck obu projektów, build i diff-check. Wcześniejszy lekki przegląd v3 w przeglądarce (niepowtarzany podczas migracji harnessu): preload wszystkich presetów, więzień i tragarze na arenie oraz kolejne różne pozy paszczy; alpha trzech atlasów potwierdzone przez sips. Znane ostrzeżenie dużego chunka Vite pozostaje; brak dowodu globalnego balansu i FPS sprzętu.
-- Środowisko: Node 24.13.1, `.nvmrc` 24, npm. Verify zachowuje kontrolę rozmiaru dokumentów, sprawdza Node 20.19+ lub 22.12+ i diff. README opisuje `npm ci`, uruchomienie oraz przełączniki.
-- Serwer DEV: 2026-09-09 brak odpowiedzi na `http://127.0.0.1:5173/`; uruchomienie: `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Presety: `?terrainEvent=sinner&seed=162`, `?terrainEvent=reliquary&seed=164`, `?terrainEvent=altar&seed=165`. Po GRAJ wydarzenie pojawia się po 1 s blisko teleportowanego gracza; 5 s zapowiedzi, 45 s aktywności (65 s ołtarz). Grzesznik dodatkowo odejmuje 100 HP Wrót. Zwykły run: `?seed=166`; kontrola: `?seed=166&terrainEvents=off`.
-- Poprawka kolizji: trzy obiekty wydarzeń mają statyczny korpus Arcade dla Lewiatana, aktualizowany wraz z transportem; wyłączany przy delivery/braku wydarzenia. Review wykazał brak separacji stojącego gracza — dodano jawną separację podstawy i dwa testy regresji.
-- Niezależny review całego diffu: naprawione 3 uwagi (kolizja, telemetria leczenia Wrót, telemetria cleanup eskorty); szczegóły w raporcie.
-- Drobna poprawka 2026-09-09: stały napis wersji `vX.Y.Z` w lewym dolnym rogu, z istniejącego `__APP_VERSION__` / package.json zgodnego z tagiem wydania; nie przechwytuje wejścia i uwzględnia safe area. `./scripts/verify.sh` PASS (770 testów / 108 plików, oba typechecki, build); lekki smoke przeglądarkowy potwierdził położenie na planszy startowej i podczas runu. Bez ciężkich E2E i fizycznego smoke fullscreen/mobile; znane ostrzeżenie chunka pozostaje.
-- Następny krok: przygotowano poprawkowe wydanie `v0.14.1` (napis wersji, package.json i lockfile) do commita, pusha, tagu i GitHub Release na jawne zlecenie użytkownika. Stan publikacji potwierdza Git. Odbiór wydarzeń pozostaje zamknięty.
-- Harness: lokalnie przywrócony Codex Flow v1.6.0 (źródło `80216c1`), dopasowany do Phaser 3/TypeScript/npm; skille i role dostępne, kontrola harnessu dołączona do verify. Zmiany harnessu zapisano w `0478c8c`; nie utworzono aktywnego przebiegu produktu, a M162–M166 pozostają `done`.
-- Audyt kontynuacji 2026-09-09: sprawdzone parametry modelu, nagród i animacji odpowiadają opisowi v2/v3; brak lokalnych zmian w `src/` i `public/`. Po audycie użytkownik potwierdził odbiór; zaktualizowano statusy w roadmapie, specyfikacji i raporcie. Bez zmian mechanik ani ciężkich E2E.
+- Ostatnie wydanie: `v0.14.1`, commit `8dfaa71`; jego publikację potwierdzono przy resume 2026-09-09. Bieżący branch: `codex/doktryny-krucjaty`.
+- Bieżąca praca v3: [PRD 013](prd/013-doktryny-krucjaty.md), [M167–M172](ROADMAP.md#aktualny-plan--doktryny-krucjaty). Doktryny przebudowane w trudniejsze wyzwania: pierwsza zapowiedź 60–68 s, regularne powtórzenia do 14:00, napływ +40% → +140% względem baseline, większe opening/peak, pula 144/90 i rosnące limity rdzenia; wybór po pierwszej wygranej, wspólna progresja/osobne rekordy. [Kontrakt](docs/spec/crusade-doctrines.md).
+- Użytkownik zaakceptował aktualny wygląd i strojenie v3 oraz zlecił commit i push 2026-09-09. Publikacja przygotowana na gałęzi `codex/doktryny-krucjaty`; jej wykonanie potwierdza Git. Pełne playtesty i pomiary wydajności pozostają ograniczeniem walidacji.
+- Poprzednia walidacja v1: verify PASS — 789 testów / 111 plików, oba typechecki, build, harness i diff-check. Verify po rundzie 2 PASS; regresja kolektora potwierdza zapis/odczyt manewru, a wynik komunikat odblokowania bez fałszywego sukcesu przy błędzie zapisu.
+- Ograniczenia D05: ciężkie E2E, pełne playtesty, globalny balans, p50/p95 oraz fizyczne urządzenia pozostają po stronie użytkownika. Nie są PASS ani blokerem technicznego odbioru PRD 013. Fizyczny smoke iOS/fullscreen pozostaje bramką publicznego dema. Ostrzeżenie dużego chunka Vite pozostaje.
+- Historyczne M162–M166 `done` w v0.14.0; [kontrakt wydarzeń](docs/spec/terrain-events.md), [raport](docs/validation/terrain-events/README.md). Nie otwieramy ich ponownie. M159–M161 i skróty kolekcji zamknięte w v0.13.0; indeks w ROADMAP.
+- Środowisko: Phaser 3 / TypeScript / Vite / npm, Node 24.13.1. DEV działa na `127.0.0.1:5173`; presety w kontrakcie doktryn. Nowe zależności: brak.
+
+## Checkpoint run-roadmap
+
+- ID: `prd013-20260909`; workflow: `run-roadmap`; faza: `complete`; rundy poprawek: `2`.
+- Walidacja v3: verify PASS, 792 testy / 111 plików, oba typechecki, build i harness. Regresje 24 seedów potwierdzają wzrost w każdym etapie obu profili i doktryn; integracja z bramką przy wolnym polu emituje >98% planowanej populacji przed finałem, zachowuje późne natarcia. Graniczne limity rdzenia i historyczne sekwencje baseline PASS.
+- Rozszerzenie v3: jawne zlecenie użytkownika zwiększenia trudności od początku dla rozwiniętego profilu, także ponad dawne liczby przeciwników. Implementacja i techniczny odbiór zakończone; baza i 2 rundy zachowane.
+- Zakres: M167 → M168 → M169 → M170 → M171 → M172. M167–M172 `done` po przebudowie v2 i zleconym strojeniu v3 dla silniejszego profilu. Baza, własność i licznik rund zachowane.
+- review_base / expected_head: `8dfaa710ef5f0b0b097b0772dbc9f6f8f50f3d72`; publication: `prepared`.
+- Historyczna samoocena v2: `APPROVED`, cały zakres od stałej bazy; fingerprint przed/po `beedaaeaf45d37cc974b998376f620a011857547ef7717765b748eb8b56041fb`. Sprawdzono również niezmienione moduły progresji/replay i poprzednie naprawy R1–R4; brak nowych uwag i blokerów, licznik pozostaje 2.
+- Historyczny review_fingerprint: `f5527734920a4e48b1ad22f53cdd75e7015feafe1ff2ecd3ed18cdcea367d200`; po osobno zleconej poprawce HUD sprawdzono uzupełniający diff `HudScene.ts`/CSS: pozycja doktryny zależy od górnej krawędzi skalowanego Corruption i aktualizuje się przy resize/fullscreen. Samoocena poprawki `APPROVED`; wcześniejszy odbiór v2 zachowany dla pozostałego zakresu. STATUS poza fingerprintem, baza i indeks bez zmian.
+- Aktualna samoocena v3: `APPROVED`, cały uzgodniony zakres od stałej bazy, fingerprint przed/po `ce2eb46c718418b1eed3c1c8b2a8f9c96a3da8d1c8da652306e6c5063982ba29`. Sprawdzono narastanie napływu, kolejkę, pełny rdzeń i pool przed create, zgodność baseline, dostęp/replay/settlement oraz HUD i wcześniejsze poprawki R1–R4. Brak nowych uwag blokujących; licznik rund 2 zachowany.
+- review_fingerprint: `caacd1c1153ca1dfafbae6309fb980aa041c5e95edc341bf33fed1c65d6ed9a1` — `status-only`: wyłącznie 6 statusów ROADMAP `in_progress` → `done`, bez zmian kryteriów/zakresu; STATUS operacyjny poza fingerprintem. HEAD nadal zgodny z bazą, indeks pusty, brak nierozpoznanych ścieżek.
+- Smoke v3: Oblężenie desktop seed 6 — pełne natarcie 4 jednostek w 70,04 s; Procesja mobile 844×390 seed 15 + spores — kapłan/egzorcysta/2 eskorty w 77,16 s. HUD nad Corruption czytelny, brak błędów w konsoli odczytanej próby; karta zamknięta i viewport przywrócony. Konflikt/pauza/wynik mają zachowane wcześniejsze smoke i aktualne regresje; pełnych runów ani pomiarów wydajności nowej puli nie wykonywano.
+- Zgodność v3: wybór/replay v2 wraca do baseline z ostrzeżeniem. Po odświeżeniu należy ponownie wybrać doktrynę w Kuźni; Żar i odblokowania pozostają.
+- Własność: wcześniejsza dokumentacja planu PRD 013 włączona do zleconej realizacji; indeks pusty. Początkowe SHA-256:
+  - `ROADMAP.md` (modified): `0ea53dabe26f5c70aa0d5e20915b8eb0647e5d9ceab76a10c7952717e6cbf7cb`.
+  - `STATUS.md` (modified): `2bc299aa46537b17d262a32503de444f3e54d3b127c22f4c9165aad6971158b7`.
+  - `docs/spec/prd-010-meta-progression.md` (modified): `81f2ef8e6f40fba3a7b6e0edbea6e8ff3b7295c179340c49597ac2e762288ee9`.
+  - `spec.md` (modified): `a3a3295593310d111779ee049300a1eb4161ff7472d4973642d2c4d4b58d2fa9`.
+  - `docs/spec/crusade-doctrines.md` (untracked): `ef9ad5063e0488b27e6944965df0f9abe080c50908a396c34b6c9bc1f2bccf1e`.
+  - `prd/013-doktryny-krucjaty.md` (untracked): `7ea11c39813e73d0b49cc35e4ec3369ecb8904bed5f6eeaefc28e3ce51a0ad28`.
+
+- Historyczne wyniki v1 / M167: jawna, zamrożona konfiguracja i rewizja, fallback starych/nieznanych danych, nowy settlement replay; cztery pełne sekwencje dyrektora zgodne z HEAD (dwa seedy, oba profile). RNG ofert/gate/wydarzeń zachowane.
+- Wyniki M168/M169: wspólny runtime manewrów, osobny strumień, skład/geometria D03, zastępowanie jednej grupy po kontroli rdzenia/populacji; brak wejścia do backlogu, wygasanie, anulowanie i niezmieniony finał. Verify i krótkie smoke PASS.
+- Wyniki M170/M171: wybór Kuźni, autoryzacja start/replay i starej wygranej, opcjonalny słownik rekordów, wspólne nagrody/mistrzostwo, wynik i trace. Testy dekodowania, jednokrotnego settlementu, odrębności rekordów i restartu PASS.
+- Smoke desktop 1280×720: Oblężenie seed 6 + Broken Bastion III — 6 ról, pełny rdzeń; pauza kolekcji zatrzymała odliczanie; wynik/replay zachowały konfigurację. Procesja seed 15 + spores/Corruption — kapłan, egzorcysta, 4 eskorty. Procesja + altar — pominięcie `terrain-or-phase-conflict`, bez usuwania istniejącej Corruption/wydarzenia.
+- Smoke mobile landscape 844×390 (emulowany rozmiar/profil): Oblężenie seed 3 — 5 ról; Procesja seed 73 + spores — 4 role z rdzeniem. Świeży profil blokuje alternatywy i uruchamia baseline; stary znacznik wygranej odblokowuje wybór. Enter wybiera doktrynę bez startu, osobny START rozpoczyna run. Kliknięcia i klawiatura sprawdzone; gamepad przez istniejące regresje krawędzi wejścia i wspólną nawigację przycisków, bez fizycznego kontrolera/dotyku.
+- Wynik → nowy run: Procesja zachowana, seedy 1536590678 → 165086000; replay Oblężenia zachował seed 6 i Bastion III. DEV nie wypłaca Żaru. Testowe profile `doctrineProfile=old|fresh` używają RAM i nie zmieniają trwałego profilu użytkownika.
+- Smoke wykrył nakładanie nazwy doktryny na tekst wydarzenia: przeniesiono nad dolny HUD, ukrywanie podczas modali/pauzy zachowane. Zapowiedź statyczna i niezależna od audio; nie dodaje ruchu w reduced motion. Końcowy układ potwierdzony w 844×390: nazwa nad Corruption, tekst ołtarza i ostrzeżenia Wrót czytelne; konsola bez błędów.
+- Końcowy smoke po rundzie 2: wynik Procesji seed 15 czytelny w 1280×720; pełny build z doktryną chroni rozszerzona regresja budżetu wysokości. Dopasowanie uwzględnia także rzeczywisty pomiar tekstu Phaser.
+- Ryzyko do playtestów v2: wczesne machiny/wsparcie oraz większe grupy są celowo trudniejsze, uczciwość tempa wymaga oceny użytkownika. Zwykłe fale nie zajmują już rdzenia; aktywny poprzedni rdzeń i pełna populacja opóźniają kolejne natarcie.
+- Walidacja v2: verify PASS — 788 testów / 111 plików, oba typechecki, build, harness. Regresje obu profili i 3 seedów potwierdzają wczesny pełny rdzeń, co najmniej 7 emisji przy wolnym polu i emisję po 12:00; osobno pełna populacja, backlog, konflikt, pauza i koniec. Historyczne snapshoty baseline nadal PASS.
+- Smoke v2: Oblężenie seed 6 desktop — pełna grupa 5 ról w 70,81 s; mobile — 4 role w 74,83 s. Procesja seed 15 mobile + Corruption — kapłan/egzorcysta/templariusz/łucznik w 73,46 s; pauza kolekcji zatrzymała czas. Desktop Procesja + altar + Corruption: `waiting`, po zamknięciu wydarzenia pełne 6 s zapowiedzi, emisja 4 ról w 139,24 s. Czytelny HUD w 1280×720 i 844×390, SFX wyłączone, brak animacji zapowiedzi; konsola końcowej próby bez błędów. Próbne karty zamknięte, viewport przywrócony.
+- Zgodność v2: poprzedni wybór/replay v1 przechodzi w baseline z ostrzeżeniem; przed testem należy ponownie wybrać doktrynę w Kuźni. Żar i odblokowania pozostają. Pełne playtesty i sprzęt nadal nie były uruchamiane.
+- Ostatnia walidacja poprawki HUD: verify PASS, 788 testów / 111 plików, oba typechecki i build. Smoke faktycznego fullscreen (2560×1440) potwierdził odstęp zapowiedzi od Corruption, a 844×390 czytelność nazwy. Fullscreen wyłączony, viewport przywrócony, testowa karta zamknięta.
+- Blokery implementacji: brak. Użytkownik zaakceptował v3; pełne runy, globalny balans i wydajność większej populacji pozostają do późniejszej weryfikacji. Commit i push jawnie zlecone.
+
+- Oceniane ścieżki (STATUS jako pamięć operacyjna poza fingerprintem):
+  - `README.md`
+  - `ROADMAP.md`
+  - `docs/spec/crusade-doctrines.md`
+  - `docs/spec/prd-010-meta-progression.md`
+  - `prd/013-doktryny-krucjaty.md`
+  - `spec.md`
+  - `src/crusade/CrusadeDirector.ts`
+  - `src/crusade/CrusadeDoctrines.test.ts`
+  - `src/crusade/CrusadeDoctrines.ts`
+  - `src/crusade/DoctrineManeuvers.test.ts`
+  - `src/crusade/DoctrineManeuvers.ts`
+  - `src/events/TerrainEvents.ts`
+  - `src/main.ts`
+  - `src/meta/DoctrineAccess.test.ts`
+  - `src/meta/DoctrineAccess.ts`
+  - `src/meta/MetaProfile.ts`
+  - `src/meta/MetaProfileController.ts`
+  - `src/meta/RunMetaConfig.ts`
+  - `src/meta/Settlement.test.ts`
+  - `src/meta/Settlement.ts`
+  - `src/playtest/DoctrineSmoke.ts`
+  - `src/presentation/DoctrinePresentation.ts`
+  - `src/presentation/MetaOverlay.ts`
+  - `src/presentation/RunRestartPolicy.test.ts`
+  - `src/presentation/RunRestartPolicy.ts`
+  - `src/presentation/RunResultPresentation.test.ts`
+  - `src/presentation/RunResultPresentation.ts`
+  - `src/presentation/StartScreenOverlay.ts`
+  - `src/run/RunSession.ts`
+  - `src/scenes/HudScene.ts`
+  - `src/scenes/MetaScene.ts`
+  - `src/scenes/ResultScene.ts`
+  - `src/scenes/RunScene.ts`
+  - `src/scenes/StartScene.ts`
+  - `src/style.css`
+  - `src/telemetry/BalanceRunTrace.ts`
+  - `tools/balance/BalanceCollectorPlugin.test.ts`

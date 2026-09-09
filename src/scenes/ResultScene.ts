@@ -6,6 +6,7 @@ import { attachRunSettlement, type LossReason, type RunResult } from "../run/Run
 import {
     getGateRunResultLines,
     getRunResultLines,
+    getRunResultDetailsFontSize,
     getRunResultTip,
     getSettlementLines,
     runResultLayout,
@@ -85,15 +86,17 @@ export class ResultScene extends Phaser.Scene {
                 align: hasGateSummary ? "left" : "center",
                 color: infernalUi.text,
                 fontFamily: infernalUi.bodyFont,
-                fontSize: `${hasGateSummary
-                    ? runResultLayout.compactDetailsFontSize
-                    : runResultLayout.detailsFontSize}px`,
+                fontSize: `${getRunResultDetailsFontSize(this.result)}px`,
                 lineSpacing: hasGateSummary
                     ? runResultLayout.compactDetailsLineSpacing
                     : runResultLayout.detailsLineSpacing,
                 wordWrap: { width: hasGateSummary ? runResultLayout.columnWidth : 1080 },
             },
         ).setOrigin(0.5);
+        let detailsFontSize = getRunResultDetailsFontSize(this.result);
+        while (details.height > runResultLayout.detailsAvailableHeight && detailsFontSize > 10) {
+            details.setFontSize(--detailsFontSize);
+        }
         this.resultObjects.push(details);
         if (hasGateSummary) {
             const gateDetails = this.add.text(

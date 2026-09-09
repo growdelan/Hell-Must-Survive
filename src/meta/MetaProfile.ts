@@ -1,3 +1,5 @@
+import { authorizeDoctrine } from "./DoctrineAccess";
+import { resolveDoctrine } from "../crusade/CrusadeDoctrines";
 import {
     awakensVariantsByPath,
     defaultAwakensVariantId,
@@ -56,6 +58,7 @@ export interface MetaProfileV1 {
     readonly unlockedPactRanks: Readonly<Record<PactId, number>>;
     readonly circleEntitlements: readonly string[];
     readonly demons: Readonly<Record<string, DemonMetaProgress>>;
+    readonly doctrineRecords?: Readonly<Record<string, CircleMetaRecord>>;
     readonly circleRecords: Readonly<Record<string, CircleMetaRecord>>;
     readonly completedChallenges: readonly string[];
     readonly masteryMarkers: readonly MasteryBadgeId[];
@@ -147,12 +150,13 @@ export function decodeMetaProfile(
         circleEntitlements,
         demons,
         circleRecords: decodeCircleRecords(value.circleRecords, warnings),
+        ...(value.doctrineRecords === undefined ? {} : { doctrineRecords: decodeCircleRecords(value.doctrineRecords, warnings) }),
         completedChallenges: uniqueStrings(value.completedChallenges),
         masteryMarkers: uniqueStrings(value.masteryMarkers).filter(isMasteryBadgeId),
         recentSettlementIds: uniqueStrings(value.recentSettlementIds).slice(-maximumRecentSettlements),
         lastRunSelection: selection,
     });
-    return { profile, warnings: Object.freeze(warnings) };
+    return { profile: selection.doctrine === undefined ? profile : freezeMetaProfile({ ...profile, lastRunSelection: authorizeDoctrine(selection, profile) }), warnings: Object.freeze(warnings) };
 }
 
 export function encodeMetaProfile(profile: MetaProfileV1): string {
@@ -253,6 +257,8 @@ function decodeSelection(
             if (variant !== undefined) warnings.push(`Pominięto nieznany wariant dla ${path}.`);
             return [path, demon.loadout[path]];
         })) as Record<(typeof upgradePaths)[number], AwakensVariantId>),
+        ...(value.doctrine === undefined ? {} : { doctrine: resolveDoctrine(value.doctrine).config }),
+        ...(resolveDoctrine(value.doctrine).warning === undefined ? {} : { doctrineWarning: resolveDoctrine(value.doctrine).warning }),
         pactRanks: Object.freeze(Object.fromEntries(pactIds.map((id) => [
             id,
             content.supportedPacts.includes(id)
@@ -299,6 +305,9 @@ export function freezeMetaProfile(profile: MetaProfileV1): MetaProfileV1 {
         unlockedPactRanks: Object.freeze({ ...profile.unlockedPactRanks }),
         circleEntitlements: Object.freeze([...profile.circleEntitlements]),
         demons: Object.freeze(demons),
+        ...(profile.doctrineRecords === undefined ? {} : { doctrineRecords: Object.freeze(Object.fromEntries(
+            Object.entries(profile.doctrineRecords).map(([key, record]) => [key, Object.freeze({ ...record })]),
+        )) }),
         circleRecords: Object.freeze(Object.fromEntries(Object.entries(profile.circleRecords).map(([id, record]) => [
             id,
             Object.freeze({ ...record }),
@@ -308,6 +317,7 @@ export function freezeMetaProfile(profile: MetaProfileV1): MetaProfileV1 {
         recentSettlementIds: Object.freeze([...profile.recentSettlementIds]),
         lastRunSelection: Object.freeze({
             ...profile.lastRunSelection,
+            ...(profile.lastRunSelection.doctrine === undefined ? {} : { doctrine: Object.freeze({ ...profile.lastRunSelection.doctrine }) }),
             awakensVariants: Object.freeze({ ...profile.lastRunSelection.awakensVariants }),
             pactRanks: Object.freeze({ ...profile.lastRunSelection.pactRanks }),
         }),

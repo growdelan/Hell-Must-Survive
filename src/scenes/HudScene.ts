@@ -405,6 +405,14 @@ export class HudScene extends Phaser.Scene {
     private resizeCompactHud(): void {
         const scale = this.scale.displaySize.width >= 1100 ? 0.78 : 1;
         for (const group of this.compactHudGroups) group.setScale(scale);
+        const parent = this.game.canvas.parentElement;
+        if (parent) {
+            const canvasBounds = this.game.canvas.getBoundingClientRect();
+            const parentBounds = parent.getBoundingClientRect();
+            const corruptionTop = canvasBounds.top - parentBounds.top
+                + (706 - 82 * scale) * canvasBounds.height / 720;
+            parent.style.setProperty("--corruption-hud-top", `${corruptionTop}px`);
+        }
     }
 
     private createSoulsBar(): void {

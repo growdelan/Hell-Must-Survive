@@ -1,3 +1,4 @@
+import { resolveDoctrine, type DoctrineConfig } from "../crusade/CrusadeDoctrines";
 import type { RunSeed, RunSeedSource } from "../progression/SeededRandom";
 import { balanceRevision } from "../telemetry/BalanceRunTrace";
 import {
@@ -17,6 +18,8 @@ import type { AuraCosmeticId } from "./Mastery";
 export const metaContentRevision = "prd-010-m133-v1";
 
 export interface RunMetaSelection {
+    readonly doctrine?: DoctrineConfig;
+    readonly doctrineWarning?: string;
     readonly demonId: DemonId;
     readonly circleId: CircleId;
     readonly arenaId: ArenaId;
@@ -63,6 +66,7 @@ export function createRunMetaConfig(
     const frozenSelection = freezeSelection(selection);
     return Object.freeze({
         ...frozenSelection,
+        doctrine: resolveDoctrine(selection.doctrine).config,
         settlementId: createSettlementId(),
         seed: seed.root,
         seedSource: seed.source,
@@ -79,6 +83,7 @@ export function createReplayRunMetaConfig(
     const selection = freezeSelection(previous);
     return Object.freeze({
         ...selection,
+        doctrine: resolveDoctrine(previous.doctrine).config,
         settlementId: createSettlementId(),
         seed: seed.root,
         seedSource: "replay",
@@ -101,7 +106,11 @@ export function generateSettlementId(): string {
 }
 
 function freezeSelection(selection: RunMetaSelection): RunMetaSelection {
+    const doctrine = resolveDoctrine(selection.doctrine);
+    const warning = doctrine.warning ?? selection.doctrineWarning;
     return Object.freeze({
+        ...(selection.doctrine === undefined ? {} : { doctrine: doctrine.config }),
+        ...(warning === undefined ? {} : { doctrineWarning: warning }),
         demonId: selection.demonId,
         circleId: selection.circleId,
         arenaId: selection.arenaId,

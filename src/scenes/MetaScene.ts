@@ -44,6 +44,11 @@ export class MetaScene extends Phaser.Scene {
             equip: this.equip,
             setPactRank: this.setPactRank,
             setCosmetic: this.setCosmetic,
+            setDoctrine: id => {
+                const status = this.controller.setDoctrine(id);
+                this.overlay?.render(this.controller.getState(), status === "selected" ? "Doktryna zapisana. START rozpocznie nowy run."
+                    : status === "locked" ? "Najpierw wygraj podstawową krucjatę." : "Nie udało się zapisać doktryny.");
+            },
             start: this.startRun,
             back: this.goBack,
             requestReset: this.requestReset,

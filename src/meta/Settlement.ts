@@ -1,3 +1,5 @@
+import { resolveDoctrine } from "../crusade/CrusadeDoctrines";
+import { areDoctrinesUnlocked } from "./DoctrineAccess";
 import type { UpgradePath } from "../progression/Upgrades";
 import type { RunResult } from "../run/RunSession";
 import { defaultDemonId, pactIds, upgradePaths } from "./MetaIdentifiers";
@@ -41,6 +43,11 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
         return { profile, receipt: emptyReceipt(profile, true, true) };
     }
 
+    const doctrine = resolveDoctrine(metaConfig.doctrine);
+    if (doctrine.warning || (doctrine.config.id !== "baseline" && !areDoctrinesUnlocked(profile, metaConfig))) {
+        return { profile, receipt: emptyReceipt(profile, false, false) };
+    }
+    const isBaseline = doctrine.config.id === "baseline";
     const checkpoint = getBaseEmber(result.outcome, result.activeTimeMs, audit.reachedGabriel);
     const activeCondemnation = pactIds.reduce((sum, id) => sum + metaConfig.pactRanks[id], 0);
     const rewardedCondemnation = pactIds.reduce((sum, id) => sum + (
@@ -49,6 +56,9 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
     const pactBonus = Math.floor(checkpoint.amount * Math.min(9, rewardedCondemnation) * 0.08);
     const firstTimeBonuses: Array<Readonly<{ id: FirstTimeBonusId; amount: number }>> = [];
     const newUnlocks: string[] = [];
+    if (isBaseline && result.outcome === "won" && !areDoctrinesUnlocked(profile, metaConfig)) {
+        newUnlocks.push("crusade-doctrines");
+    }
     if (!profile.completedChallenges.includes("first-formal-result")) {
         firstTimeBonuses.push({ id: "first-formal-result", amount: 5 });
     }
@@ -61,7 +71,8 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
         firstTimeBonuses.push({ id: `first-ascendant-${ascendantPath}`, amount: 15 });
     }
     const recordKey = createCircleRecordKey(metaConfig.demonId, metaConfig.circleId, metaConfig.arenaId);
-    const previousRecord = profile.circleRecords[recordKey];
+    const doctrineKey = `${recordKey}:${doctrine.config.id}`;
+    const previousRecord = isBaseline ? profile.circleRecords[recordKey] : profile.doctrineRecords?.[doctrineKey];
     if (result.outcome === "won" && !profile.completedChallenges.includes("first-victory")) {
         firstTimeBonuses.push({ id: "first-victory", amount: 20 });
         if (!profile.circleEntitlements.includes("second-circle-entitlement")) {
@@ -146,7 +157,8 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
                 record: nextDemonRecord,
             },
         },
-        circleRecords: { ...profile.circleRecords, [recordKey]: nextRecord },
+        ...(isBaseline ? { circleRecords: { ...profile.circleRecords, [recordKey]: nextRecord } }
+            : { doctrineRecords: { ...profile.doctrineRecords, [doctrineKey]: nextRecord } }),
         completedChallenges: [...new Set([...profile.completedChallenges, ...challengeIds])],
         recentSettlementIds: [...profile.recentSettlementIds, metaConfig.settlementId]
             .slice(-maximumRecentSettlements),

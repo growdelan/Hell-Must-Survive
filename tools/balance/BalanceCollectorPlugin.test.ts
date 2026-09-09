@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { handleCollectorOperation } from "./BalanceCollectorPlugin";
-import type { BalanceRunMetadataV1 } from "../../src/telemetry/BalanceRunTrace";
+import { recoverJsonLines, type BalanceRunMetadataV1 } from "../../src/telemetry/BalanceRunTrace";
 
 const runKey = "20260829010000000-test001";
 const metadata: BalanceRunMetadataV1 = {
@@ -33,7 +33,13 @@ describe("BalanceCollectorPlugin", () => {
         await handleCollectorOperation(root, { operation: "append", payload: {
             schemaVersion: 1,
             runKey,
-            events: [{ schemaVersion: 1, sequence: 1, activeTimeMs: 0, type: "run-started", payload: {} }],
+            events: [
+                { schemaVersion: 1, sequence: 1, activeTimeMs: 0, type: "run-started", payload: {} },
+                { schemaVersion: 1, sequence: 2, activeTimeMs: 6, type: "doctrine-maneuvers", payload: {
+                    doctrine: { id: "iron-siege", revision: "doctrines-v3" },
+                    summaries: [{ status: "released", releasedCount: 6 }],
+                } },
+            ],
         } });
         await handleCollectorOperation(root, { operation: "finish", payload: {
             schemaVersion: 1,
@@ -41,7 +47,7 @@ describe("BalanceCollectorPlugin", () => {
             status: "won",
             outcome: "won",
             endReason: "gabriel-defeated",
-            checkpointSequence: 1,
+            checkpointSequence: 2,
             checkpointActiveTimeMs: 10,
         } });
 
@@ -49,7 +55,12 @@ describe("BalanceCollectorPlugin", () => {
             status: "won",
             outcome: "won",
         });
-        expect(await readFile(join(root, runKey, "events.jsonl"), "utf8")).toContain('"sequence":1');
+        const recovered = recoverJsonLines(await readFile(join(root, runKey, "events.jsonl"), "utf8"));
+        expect(recovered.truncated).toBe(false);
+        expect(recovered.events).toHaveLength(2);
+        expect(recovered.events[1]).toMatchObject({ type: "doctrine-maneuvers", payload: {
+            doctrine: { id: "iron-siege", revision: "doctrines-v3" }, summaries: [{ status: "released", releasedCount: 6 }],
+        } });
         expect(JSON.parse(await readFile(join(root, runKey, "summary.json"), "utf8"))).toMatchObject({
             runKey,
             status: "won",

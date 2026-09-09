@@ -1,3 +1,7 @@
+import { authorizeDoctrine } from "../meta/DoctrineAccess";
+import type { MetaProfileController } from "../meta/MetaProfileController";
+import { DoctrinePresentation } from "../presentation/DoctrinePresentation";
+import { baselineDoctrine, doctrinePerformanceProfile, doctrineRevision, type DoctrineId } from "../crusade/CrusadeDoctrines";
 import { separateTerrainObstacle } from "../events/TerrainCollision";
 import { TerrainEventRuntime, terrainEventBalance, type TerrainEventKind } from "../events/TerrainEvents";
 import { TerrainEventPresentation } from "../presentation/TerrainEventPresentation";
@@ -302,7 +306,6 @@ import {
 } from "../crusade/CrusadeDirector";
 import {
     getCrusadePressureLimits,
-    resolveLimitedSpawnRequests,
     resolveLimitedSpawnRoles,
 } from "../crusade/CrusadeRoleLimits";
 import { SeededRandom } from "../progression/SeededRandom";
@@ -567,6 +570,9 @@ export class RunScene extends Phaser.Scene {
     private hungerOfRuin = new HungerOfRuinRuntime();
     private readonly damageTargetIds = new WeakMap<object, number>();
     private readonly hungerBase = new Map<number, { damage: number; ignoresArmor: boolean }>();
+    private doctrinePresentation?: DoctrinePresentation;
+    private doctrineTraceState = "";
+    private doctrinePreset?: DoctrineId;
     private terrainPresentation?: TerrainEventPresentation;
     private terrainEscort = new Set<number>();
     private terrainPreset?: TerrainEventKind;
@@ -956,6 +962,9 @@ export class RunScene extends Phaser.Scene {
 
     public update(_time: number, delta: number): void {
         if (this.ended || this.finishingRun) {
+            this.doctrinePresentation?.destroy();
+            this.doctrinePresentation = undefined;
+            this.crusadeDirector.maneuvers.cancel();
             this.terrainPresentation?.destroy();
             this.terrainPresentation = undefined;
             this.game.events.emit("synergy-audio-stop");
@@ -1131,15 +1140,21 @@ export class RunScene extends Phaser.Scene {
         const scenarioUpgradeDefinitions = antiCampingUpgradeIds.length === 0
             ? availableUpgrades
             : availableUpgrades.filter((upgrade) => antiCampingUpgradeIds.includes(upgrade.id));
+        const doctrinePreset = developmentParams?.get("doctrinePreset");
+        this.doctrinePreset = doctrinePreset === "iron-siege" || doctrinePreset === "holy-procession" ? doctrinePreset : undefined;
+        const profile = (this.registry.get(registryKeys.metaProfileController) as MetaProfileController).getState().profile;
         const initialization = createRunInitialization({
             runSeed: this.runSeed,
-            ...(this.requestedMetaSelection === undefined ? {} : { selection: this.requestedMetaSelection }),
-            ...(this.replayMetaConfig === undefined ? {} : { replayMetaConfig: this.replayMetaConfig }),
+            ...(this.requestedMetaSelection === undefined ? {} : { selection: authorizeDoctrine(this.requestedMetaSelection, profile) }),
+            ...(this.replayMetaConfig === undefined ? {} : { replayMetaConfig: authorizeDoctrine(this.replayMetaConfig, profile) }),
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
             gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
         });
-        this.runMetaConfig = initialization.metaConfig;
+        this.runMetaConfig = this.doctrinePreset ? Object.freeze({ ...initialization.metaConfig,
+            doctrine: Object.freeze({ id: this.doctrinePreset, revision: doctrineRevision }) }) : initialization.metaConfig;
+        this.performanceProfile = doctrinePerformanceProfile(this.performanceProfile, this.runMetaConfig.doctrine?.id ?? "baseline");
+        this.doctrineTraceState = "";
         this.pactRunProfile = initialization.pactProfile;
         const presetKey = developmentParams?.get("synergyPreset");
         const synergyPreset = presetKey && Object.hasOwn(synergyPresets, presetKey) ? synergyPresets[presetKey as keyof typeof synergyPresets] : undefined;
@@ -1275,8 +1290,16 @@ export class RunScene extends Phaser.Scene {
         this.crusadeDirector = new CrusadeDirector(
             new SeededRandom(this.runSeed.streams.crusade),
             this.performanceProfile.id,
+            this.runMetaConfig.doctrine,
+            this.runSeed.root,
         );
-        this.crusadePopulationGate = new CrusadePhasePopulationGate(this.performanceProfile.id);
+        this.crusadePopulationGate = new CrusadePhasePopulationGate(this.performanceProfile.id, this.runMetaConfig.doctrine?.id);
+        if (this.doctrinePreset) {
+            const start = this.crusadeDirector.maneuvers.summaries[0]!.announceAtMs - 1_000;
+            this.session.advance(start);
+            this.crusadeDirector.advance(start);
+            if (this.terrainPreset) this.session.terrainEvents = new TerrainEventRuntime(this.runSeed.root, this.terrainPreset, start + 500);
+        }
         this.developmentM9SmokeState = undefined;
         this.developmentM10SmokeState = undefined;
         this.developmentM49Smoke = developmentParams?.get("m49Smoke") === "1";
@@ -4513,6 +4536,7 @@ export class RunScene extends Phaser.Scene {
     private updateSpawns(): void {
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         const update = this.crusadeDirector.prepareAdvance(activeTimeMs);
+        this.crusadeDirector.maneuvers.advance(activeTimeMs, this.session.terrainEvents.state !== undefined || update.preparedTransition !== undefined);
         this.applyCrusadeDirectorUpdate(update);
         if (update.preparedTransition !== undefined) {
             this.balanceTelemetry?.record("phase-prepared", activeTimeMs, {
@@ -4530,16 +4554,19 @@ export class RunScene extends Phaser.Scene {
             this.emitAudioCue("phase-change");
         }
         const rolesAtBatchStart = this.enemies.filter((enemy) => enemy.hp > 0).map((enemy) => enemy.role);
+        const initialLivingCount = rolesAtBatchStart.length;
         const releasedSpawns = this.crusadePopulationGate.release(
             activeTimeMs,
             this.enemies.length,
             this.performanceProfile.enemyLimit,
             update.spawns,
-            (batch) => {
-                const resolved = resolveLimitedSpawnRequests(
+            (batch, immediate) => {
+                const maneuver = this.crusadeDirector.maneuvers.resolveBatch(batch, rolesAtBatchStart,
+                    this.enemies.length + Math.max(0, rolesAtBatchStart.length - initialLivingCount),
+                    this.performanceProfile.enemyLimit, this.performanceProfile.id, immediate);
+                const resolved = maneuver ?? this.crusadeDirector.maneuvers.resolveOrdinaryBatch(
                     batch,
                     rolesAtBatchStart,
-                    activeTimeMs,
                     this.performanceProfile.id,
                     this.developmentScenario !== undefined,
                 );
@@ -4556,6 +4583,16 @@ export class RunScene extends Phaser.Scene {
                 spawn,
                 plannedRole: spawn.plannedRole ?? spawn.role,
             });
+        }
+        const summaries = this.crusadeDirector.maneuvers.summaries;
+        this.doctrinePresentation ??= new DoctrinePresentation(document.getElementById("game")!,
+            this.runMetaConfig.doctrine ?? baselineDoctrine, this.runMetaConfig.doctrineWarning);
+        this.doctrinePresentation.render(activeTimeMs, summaries);
+        const traceState = JSON.stringify(summaries);
+        if (this.doctrineTraceState !== traceState) {
+            this.doctrineTraceState = traceState;
+            if (import.meta.env.DEV && this.doctrinePreset) console.info("[DOCTRINE_SMOKE]", JSON.stringify({ activeTimeMs, profile: this.performanceProfile.id, doctrine: this.runMetaConfig.doctrine, summaries }));
+            this.balanceTelemetry?.record("doctrine-maneuvers", activeTimeMs, { doctrine: this.runMetaConfig.doctrine, summaries });
         }
     }
 
@@ -5096,6 +5133,7 @@ export class RunScene extends Phaser.Scene {
             checkpointActiveTimeMs: 0,
         }, new LocalBalanceTelemetrySink());
         this.balanceTelemetry.start();
+        this.balanceTelemetry.record("doctrine-maneuvers", snapshot.activeTimeMs, { doctrine: this.runMetaConfig.doctrine, summaries: this.crusadeDirector.maneuvers.summaries });
         this.balanceTelemetry.record("phase-committed", 0, { phaseId: snapshot.crusadePhaseId });
         this.balanceTelemetry.record("snapshot", 0, this.createBalanceSnapshot());
     }
@@ -5870,6 +5908,7 @@ export class RunScene extends Phaser.Scene {
         if (sessionResult === undefined) {
             return false;
         }
+        this.crusadeDirector.maneuvers.cancel();
         this.syncGateDamagePresentation(this.session.getSnapshot());
         const ledger = this.soulLedger.getSnapshot();
         const gateSnapshot = this.session.getSnapshot().gateFortifications;
@@ -5887,7 +5926,7 @@ export class RunScene extends Phaser.Scene {
                 : { gateHpAtGabriel: this.gateRunSummaryState.getGateHpAtGabriel() }),
         }));
         const runSnapshot = this.session.getSnapshot();
-        const result = attachRunMetaAudit(attachRunMetaConfig(attachRunSoulSummary(gateResult, {
+        const result = attachRunMetaAudit(attachRunMetaConfig(attachRunSoulSummary({ ...gateResult, doctrineManeuvers: this.crusadeDirector.maneuvers.summaries }, {
             produced: ledger.soulsProduced,
             collected: ledger.soulsCollected,
             remaining: ledger.soulsCurrentlyOnArena,
@@ -6555,6 +6594,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     private applyPauseState(): void {
+        this.doctrinePresentation?.setHidden(this.pauseReasons.isPaused);
         this.session.setPaused(this.pauseReasons.isPaused);
         this.balanceTelemetry?.record("pause-changed", this.session.getSnapshot().activeTimeMs, {
             paused: this.pauseReasons.isPaused,
@@ -7028,6 +7068,9 @@ export class RunScene extends Phaser.Scene {
     }
 
     private cleanup(): void {
+        this.doctrinePresentation?.destroy();
+        this.doctrinePresentation = undefined;
+        this.crusadeDirector.maneuvers.cancel();
         this.game.events.off(gameEvents.collectionToggle, this.handleCollectionToggle, this);
         this.chainsPresentation?.destroy();
         this.chainsPresentation = undefined;

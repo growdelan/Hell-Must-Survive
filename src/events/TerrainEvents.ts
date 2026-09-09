@@ -35,10 +35,10 @@ export class TerrainEventRuntime {
     private deathIds = new Set<number>();
     private commands: TerrainCommand[] = [];
     public enabled = true;
-    public constructor(seed: number, preset?: TerrainEventKind) {
+    public constructor(seed: number, preset?: TerrainEventKind, presetAtMs = 1000) {
         const random = new SeededRandom(deriveSeed(seed, "terrain-events"));
         const order = random.shuffle<TerrainEventKind>(["sinner", "reliquary", "altar"]);
-        this.schedule = preset ? [{ at: 1000, kind: preset }] : order.map((kind, index) => ({ kind, at: 90000 + index * 180000 + Math.floor(random.next() * 15000) }));
+        this.schedule = preset ? [{ at: presetAtMs, kind: preset }] : order.map((kind, index) => ({ kind, at: 90000 + index * 180000 + Math.floor(random.next() * 15000) }));
         this.random = random;
     }
     private readonly random: SeededRandom;

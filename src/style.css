@@ -3129,3 +3129,33 @@ body.gate-draft-active .music-control:has(.fullscreen-control) { display: none !
     .run-collection__content { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .run-collection__panel { animation: none; } }
+
+.doctrine-hud {
+    position: absolute;
+    top: calc(var(--corruption-hud-top, 86vh) - 10px);
+    left: 50%;
+    transform: translate(-50%, -100%);
+    max-width: 65%;
+    padding: 5px 12px;
+    border-bottom: 1px solid #99623e;
+    background: #160e12dc;
+    color: #f5d8a1;
+    font: 600 clamp(10px, 1.15vw, 15px)/1.4 system-ui, sans-serif;
+    text-align: center;
+    white-space: pre-line;
+    pointer-events: none;
+    z-index: 3;
+}
+.meta-doctrines { padding: 14px; border-bottom: 1px solid #714c38; }
+.meta-doctrines h2 { margin: 0; font-size: 20px; }
+.meta-doctrines p { font-size: 13px; color: #cfbda7; }
+.meta-doctrines > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.meta-doctrines button { flex: 1 1 160px; padding: 10px; color: #f5d8a1; background: #21151b; border: 1px solid #714c38; text-align: left; }
+.meta-doctrines button[aria-pressed="true"] { border-color: #ffba68; background: #46251d; }
+.meta-doctrines button:focus-visible { outline: 2px solid #ffe2aa; outline-offset: 2px; }
+.meta-doctrines button:disabled { opacity: .5; }
+.meta-doctrines span { display: block; font-size: 12px; margin-top: 5px; line-height: 1.4; }
+
+.start-screen__doctrine { margin: 8px auto 0; max-width: 760px; color: #dec7a4; font: 500 clamp(11px, 1.2vw, 16px)/1.35 system-ui, sans-serif; }
+
+.doctrine-hud[data-state="announced"] { border: 2px solid #ffba68; background: #341c12f2; color: #fff1c9; font-weight: 800; }

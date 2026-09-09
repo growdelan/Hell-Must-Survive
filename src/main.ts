@@ -1,3 +1,4 @@
+import { createDoctrineSmokeStorage } from "./playtest/DoctrineSmoke";
 import { FullscreenControl } from "./presentation/FullscreenControl";
 import Phaser from "phaser";
 
@@ -22,7 +23,7 @@ if (developmentSafeArea !== undefined) {
     applySafeAreaVariables(document.documentElement.style, developmentSafeArea);
 }
 
-const metaProfileController = new MetaProfileController(new MetaProfileStorage(resolveMetaStorage(window)));
+const metaProfileController = new MetaProfileController(new MetaProfileStorage((import.meta.env.DEV ? createDoctrineSmokeStorage(window.location.search) : undefined) ?? resolveMetaStorage(window)));
 
 const gameConfig: Phaser.Types.Core.GameConfig = {
     type: developmentRenderer === "canvas" ? Phaser.CANVAS : Phaser.AUTO,
