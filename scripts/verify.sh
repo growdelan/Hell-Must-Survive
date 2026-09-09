@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repo_root"
 
-"$repo_root/scripts/check-context-size.sh"
+"$repo_root/scripts/verify-harness.sh"
 
 if ! command -v node >/dev/null 2>&1; then
     echo "Błąd: Node.js nie jest dostępny." >&2
@@ -22,7 +22,7 @@ if ! node -e 'const [major, minor] = process.versions.node.split(".").map(Number
 fi
 
 if [ ! -d node_modules ]; then
-    echo "Błąd: brak zależności. Uruchom npm install." >&2
+    echo "Błąd: brak zależności. Uruchom npm ci." >&2
     exit 1
 fi
 

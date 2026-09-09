@@ -4,3 +4,11 @@
 /coverage/
 /.playtest/
 .DS_Store
+
+# Lokalne narzędzia harnessu i konfiguracja środowiska
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example

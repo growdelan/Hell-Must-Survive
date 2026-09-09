@@ -45,7 +45,7 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 ./scripts/verify.sh
 ```
 
-Walidacja sprawdza rozmiary dokumentów (ostrzeżenia), wersję Node i obecność zależności, `git diff --check`, oba projekty TypeScript, testy Vitest i produkcyjny build Vite. Błąd któregokolwiek kroku kończy skrypt niezerowym kodem. Nie uruchamia serwera, przeglądarki ani ciężkich testów E2E.
+Walidacja sprawdza konfigurację i lokalne odnośniki harnessu, rozmiary dokumentów (ostrzeżenia), wersję Node i obecność zależności, `git diff --check`, oba projekty TypeScript, testy Vitest i produkcyjny build Vite. Błąd któregokolwiek kroku kończy skrypt niezerowym kodem. Nie uruchamia serwera, przeglądarki ani ciężkich testów E2E.
 
 Zapisany run można ponownie przeanalizować bez uruchamiania gry:
 
@@ -121,3 +121,17 @@ Oprawa wydarzeń używa czteroklatkowych animacji póz (więzień, tragarze, pas
 Parametry `terrainEvent=sinner|reliquary|altar`, `terrainEvents=off` i `seed` działają tylko w DEV. Build produkcyjny ignoruje te przełączniki. W normalnym runie trzy seedowane okazje zaczynają się około 1:30, 4:30 i 7:30; brak udziału nie daje kary. Parametry mechaniki są w `src/events/TerrainEvents.ts`. Brak nowych sekretów, usług i zależności npm.
 
 Wynik pokazuje ukończone wydarzenia i leczenie Wrót, a lokalne snapshoty trace oraz `npm run balance:analyze` zawierają szczegółowe podsumowania nagród i czasu udziału. Pełne playtesty i próby wydajności wykonuje użytkownik; aktualna walidacja nie jest dowodem globalnego balansu.
+
+## Praca z Codex Flow
+
+Projekt korzysta z harnessu Codex Flow v1.6.0, dostosowanego do TypeScript/Phaser 3 i npm. npm nadal obsługuje całą aplikację. Dwa pomocnicze skrypty harnessu wymagają `uv` i Pythona 3.11+; uruchamiają się przez `uv run --script`, bez dodatkowych bibliotek. Instrukcja instalacji uv: [dokumentacja producenta](https://docs.astral.sh/uv/getting-started/installation/). Nie są potrzebne do `npm run dev`, `npm test` ani `npm run build`.
+
+- `$codex-flow-resume` odtwarza bieżący stan bez edycji plików.
+- Nowy zakres: `$codex-flow-create-prd` → `$codex-flow-plan-from-prd`; małe, jasne poprawki mogą pominąć PRD i milestone.
+- `$codex-flow-implement-milestone` realizuje wskazany milestone; `$codex-flow-run-roadmap` wykonuje otwarte milestone’y, następnie samoocenę i do trzech rund poprawek, w jednym wątku i bez publikacji.
+- `$codex-flow-review` ocenia zmiany, `$codex-flow-address-review` wdraża zasadne poprawki, a `$codex-flow-compact-context` porządkuje dokumentację bez utraty potrzebnych ustaleń.
+- `$codex-flow-publish` przygotowuje zmianę lub wykonuje jawnie zlecony commit/push. Sam `push` nie tworzy nowego commita.
+
+Skille są w [.agents/skills](.agents/skills), role w [.codex/agents](.codex/agents), a wspólne reguły w [kontrakcie flow](.agents/skills/codex-flow-run-roadmap/references/flow-contract.md). Implementer i planner są opcjonalni poza `run-roadmap`; niezależny reviewer działa wyłącznie na jawne zlecenie. Istniejące PRD, ukończone milestone’y i ich odbiory pozostają ważne; nowy przebieg nie wznawia ich automatycznie.
+
+`./scripts/verify-harness.sh` sprawdza sam harness; `./scripts/verify.sh` dodatkowo wykonuje dotychczasowe kontrole gry. Nie dodano testów harnessu ani automatycznych ciężkich E2E. Ich pominięcie nie oznacza potwierdzenia balansu lub wydajności fizycznego urządzenia.

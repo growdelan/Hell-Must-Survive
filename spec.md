@@ -1,5 +1,7 @@
 # Specyfikacja techniczna
 
+Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany powiązuj z PRD i milestone’em. Stan wdrożenia potwierdzają ROADMAP, STATUS i kod.
+
 ## Cel
 
 - *Hell Must Survive* jest przeglądarkową grą Phaser 3/Vite dla graczy lubiących krótkie, wymagające runy, eksperymentowanie z buildami i groteskową tematykę.
@@ -115,6 +117,8 @@ Poniższe liczby są bazą implementacji do dalszego strojenia, nie wynikiem pla
 
 ## Decyzje techniczne
 
+- Narzędzia pracy: Codex Flow v1.6.0 w `.agents/skills/` i `.codex/agents/`, ze [wspólnym kontraktem](.agents/skills/codex-flow-run-roadmap/references/flow-contract.md). Profil projektu pozostaje TypeScript/Phaser 3/Vite/npm; Python 3.11+ przez uv służy wyłącznie kontroli harnessu i fingerprintowi review, bez zależności runtime gry. Ujednolicenie dotyczy przyszłych prac, nie zmienia zaakceptowanych historycznych odbiorów ani ograniczeń E2E.
+
 - M159–M161 rozszerzają istniejący katalog i runtime’y bez zależności: Paszcza zmienia kierunek istniejącego pull, Artyleria ma osobną pulę 6 jaj/obrońców, Głód dodaje czasowe piętna bez kumulacji z aurą Brand. Zapis odkryć v1 pozostaje kompatybilny; szczegóły w kontrakcie drugiej trójki.
 
 - Projekt używa TypeScriptu, Phaser 3, Vite i npm; nie dodano nowych zależności dla v0.12.0. Fundamenty są w [rejestrze decyzji](docs/decisions/001-technical-decisions.md).
@@ -147,7 +151,7 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 ## Jakość i kryteria akceptacji
 
-- `./scripts/verify.sh` obejmuje kontrolę kontekstu, testy Vitest, typecheck i produkcyjny build; `git diff --check` jest wymagany przed publikacją.
+- `./scripts/verify.sh` obejmuje kontrolę harnessu i kontekstu, testy Vitest, typecheck i produkcyjny build; `git diff --check` jest wymagany przed publikacją.
 - Logika ma testy jednostkowe, a sceny, wejście, layout i prezentacja — kontrolowane smoke testy przeglądarkowe. Testy nie wymagają sekretów ani niestabilnych usług.
 - Mobile landscape jest walidowane przez emulację Chromium; fizyczny telefon jest obowiązkową bramką publicznego dema, ale nie blokuje wewnętrznego MVP.
 - Hipoteza wydajnościowa to 60 FPS na desktopie i minimum 30 FPS w emulacji mobile; pomiary muszą podawać renderer, urządzenie, build i ograniczenia.
@@ -161,7 +165,7 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 ## Zasady ewolucji
 
-- Zmiany funkcjonalne aktualizują `ROADMAP.md`, a trwałe zmiany zachowania lub architektury aktualizują `spec.md` albo właściwy dokument `docs/spec/`/`docs/decisions/`.
+- ROADMAP aktualizujemy, gdy zmienia się milestone, zależność lub przyszły plan; mała poprawka nie wymaga nowego milestone’u tylko dla formalności. Trwałe zmiany zachowania lub architektury aktualizują `spec.md` albo właściwy dokument `docs/spec/`/`docs/decisions/`.
 - README aktualizujemy tylko przy zmianie uruchamiania, konfiguracji, użycia lub ważnego zachowania.
 - Nie zmieniamy kodu ani kontraktów „przy okazji” kompaktowania dokumentacji.
 
