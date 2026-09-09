@@ -12,12 +12,12 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Status `done` wy
 
 ## Aktualny plan — wydarzenia terenowe
 
-- Status całości: `in_progress`. Playtest użytkownika odrzucił oprawę i powtarzalność pierwszej wersji; poprzednie `done` dotyczyło tylko technicznego prototypu i nie stanowi odbioru jakości. Zaakceptowano przebudowę v2 z nową oprawą, nagrodami oraz trzema progami ołtarza. Implementacja mechanik i trzy presety DEV gotowe do prób. Korekta v3 zastępuje pulsowanie rastrów czteroklatkowymi animacjami póz; zależy od assetów v2 i wspólnej prezentacji. Użytkownik 2026-09-08 polecił pominąć ciężkie E2E i sam wykona pełne playtesty; agent wykonuje testy logiki, typecheck, build oraz krótkie sprawdzenie uruchomienia. Nie traktować niewykonanej macierzy/pomiarów jako PASS.
+- Status całości: `done`. Użytkownik 2026-09-09 jawnie potwierdził odbiór wdrożonej wersji v2/v3 i polecił zamknąć M163–M166. Decyzja zastępuje oczekiwanie na odbiór po odrzuceniu pierwszego prototypu oraz dalszą kwalifikację jako warunek zamknięcia. Niewykonana macierz pełnych runów i pomiary p50/p95 pozostają ograniczeniem walidacji, nie wynikiem PASS.
 - Źródło: zaakceptowana koncepcja trzech opcjonalnych wydarzeń z rozmowy; [wymagania, decyzje i parametry startowe](spec.md#wydarzenia-terenowe--bieżący-przyrost). Nie powstaje osobny PRD.
 - Kolejność: **M162 → M163 → M164 → M165 → M166**. Pierwszy kompletny grywalny rezultat: M163 (Spętany Grzesznik). M164 i M165 używają wspólnego lifecycle, celowania, prezentacji i diagnostyki; kolejność ogranicza równoczesne zmiany adapterów świata.
-- Poniższa rozbudowana macierz przeglądarek, pełnych runów i pomiarów jest planem prób użytkownika po korekcie zlecenia; agent nie uruchamia ciężkiego E2E. Każdy etap ma własną walidację techniczną; M166 bada współdziałanie i wpływ całości, nie odkłada napraw wcześniejszych etapów. Nie przenosi się historycznej samooceny ani odstąpienia od review M159–M161 na nowy zakres.
+- Poniższa rozbudowana macierz przeglądarek, pełnych runów i pomiarów pozostaje zapisem planowanych prób, a od decyzji z 2026-09-09 nie jest warunkiem zamknięcia; agent nie uruchamia ciężkiego E2E. Każdy etap ma własną walidację techniczną; M166 bada współdziałanie i wpływ całości, nie odkłada napraw wcześniejszych etapów. Nie przenosi się historycznej samooceny ani odstąpienia od review M159–M161 na nowy zakres.
 
-- Implementacja i ograniczenia: [raport M162–M166](docs/validation/terrain-events/README.md). Do dalszej pracy w M166 pozostaje kwalifikacja parametrów po próbach użytkownika; nie oznaczono całego zakresu jako `done`.
+- Implementacja i ograniczenia: [raport M162–M166](docs/validation/terrain-events/README.md). Odbiór zamknięty decyzją użytkownika z 2026-09-09; zaakceptowano obecne parametry bez dodatkowych pomiarów wymaganych do zamknięcia.
 
 ### M162 — Deterministyczny model wydarzeń
 
@@ -28,28 +28,28 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Status `done` wy
 
 ### M163 — Spętany Grzesznik od początku do końca
 
-- Status: `in_progress` — przebudowa v2 po playteście. Zależności: M162.
+- Status: `done` — odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09. Zależności: M162.
 - Rezultat: pierwsze wydarzenie w zwykłym runie — trzy niszczalne pieczęcie, ograniczona eskorta, uwolnienie duszy i jednokrotne leczenie Wrót; rastry/animacje/SFX, zapowiedź, kierunek, timer, instrukcja i podsumowanie wyniku. Preset DEV oraz podstawowy zapis lokalnego trace.
 - Kryteria: świeży build może zniszczyć pieczęcie autoatakiem; legalne pozycje są osiągalne; obiekty nie generują proców ani nagród zwykłego wroga; eskortę obejmuje globalny limit. Zapisana macierz obsługiwanych źródeł obrażeń/celowania i konkretne parametry. Leczenie ograniczone max HP, bez wskrzeszenia Wrót i bez wpływu callbacków animacji. Odejście i timeout są bez dodatkowej kary; pełne sprzątanie.
 - Walidacja: verify, diff-check, regresje wielu trafień, pełnego HP/puli, śmierci przed dostarczeniem, pauzy i restartu; smoke sukcesu/ignorowania na WebGL/Canvas 1280×720 i 844×390, HUD 667×375, mute/reduced motion i istniejące synergie. Kontrolowana próba bazowego buildu. Dowody w [raporcie wydarzeń](docs/validation/terrain-events/README.md).
 
 ### M164 — Krucjata Relikwiarza
 
-- Status: `in_progress` — przebudowa v2 po playteście. Zależności: M163 — adapter celów i pełna wspólna integracja.
+- Status: `done` — odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09. Zależności: M163 — adapter celów i pełna wspólna integracja.
 - Rezultat: procesja po obrzeżu, relikwia jako cel, ograniczona eskorta, lokalne tłumienie Corruption, ewakuacja oraz nagroda Souls/Corruption; kompletna oprawa, instrukcja, wynik i preset.
 - Kryteria: legalna trasa nie przecina Wrót; zniszczenie przed ewakuacją nagradza raz; tłumienie działa wyłącznie w swoim obszarze i znika po końcu. Nakładanie z Exorcism nie usuwa cudzego źródła ani nie pozostawia tłumienia. Souls respektują ledger i pełną pulę; Corruption mierzy realnie nowe komórki. Parametry trasy, eskorty i nagród zapisane.
 - Walidacja: verify, diff-check; regresje ewakuacja/trafienie w tej samej aktualizacji, tłumienie nakładające się na Exorcism, pauza/reset i pełne pule. Smoke przechwycenia i ignorowania w obu rendererach i rozmiarach M163. Dowody w [raporcie wydarzeń](docs/validation/terrain-events/README.md).
 
 ### M165 — Ołtarz Nienasycenia i pełny zestaw
 
-- Status: `in_progress` — przebudowa v2 po playteście. Zależności: M164 — wspólny scheduler i obsługa źródeł Corruption/nagród.
+- Status: `done` — odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09. Zależności: M164 — wspólny scheduler i obsługa źródeł Corruption/nagród.
 - Rezultat: krąg rytuału, licznik kwalifikowanych zabójstw, jedna fala obrażeń/Corruption, kompletna oprawa, wynik i preset; docelowy wybór trzech różnych wydarzeń w pełnym runie.
 - Kryteria: zabójstwo liczy się raz tylko przy obecności gracza i ofiary w kręgu; wyjście przed pierwszym progiem zachowuje postęp; po progu 2 s poza kręgiem odbierają nagrodę. Timeout rozlicza zdobyty próg. Obiekty wydarzeń i sprzątana eskorta nie karmią rytuału. Fala respektuje resolver, immunitety i provenance; brak rekurencji i podwójnego damage/nagród. Zapisane promień, próg i siła fali; wszystkie warianty korzystają z jednego lifecycle.
 - Walidacja: verify, diff-check; regresje granic kręgu, wielu zabójstw, wyjścia/powrotu, timeoutu, bossów i synergii. Smoke rytuału oraz kolejności wszystkich wydarzeń z pauzą, końcem runu i restartem. Dowody w [raporcie wydarzeń](docs/validation/terrain-events/README.md).
 
 ### M166 — Integracja, presja i koszt wydarzeń
 
-- Status: `in_progress`. Zależności: M163–M165.
+- Status: `done` — zamknięte decyzją użytkownika 2026-09-09 z opisanymi ograniczeniami walidacji. Zależności: M163–M165.
 - Rezultat: sprawdzona całość, końcowe parametry i raport wpływu na run; kompatybilny analyzer trace, podsumowanie wyników i końcowe poprawki czytelności/balansu wynikające z pomiarów.
 - Kryteria: zwykły pełny run otrzymuje 2–3 okazje, jedna naraz, bez kolizji z draftami i finałem; skrócony run lub brak legalnego miejsca mają jawne przyczyny mniejszej liczby. Kontrolowane pary tego samego seeda/buildu z wydarzeniami on/off oraz udziałem/ignorowaniem porównują HP Wrót, Souls, Corruption, czas poza obroną i sukcesy. Zestaw obejmuje bazowy build, rozwinięte trzy ścieżki oraz preset synergii. Brak utraty nagród, przekroczeń pul i zmian niezwiązanych strumieni RNG; odmienne wyniki walki po udziale są oczekiwane.
 - Walidacja: verify, diff-check; smoke pełnego runu i przypadków końca, kolekcji oraz modali na WebGL/Canvas desktop/mobile, mute/reduced motion. Porównanie frame time p50/p95 i szczytów pul przy tej samej presji, z rozgrzewką, pełną/ograniczoną oprawą i wariantem off; wzrost p95 >10% wymaga analizy i naprawy regresji dodatku. Raport podaje środowisko i ograniczenia, bez deklaracji globalnego balansu lub FPS fizycznego telefonu. Dowody w [raporcie wydarzeń](docs/validation/terrain-events/README.md).

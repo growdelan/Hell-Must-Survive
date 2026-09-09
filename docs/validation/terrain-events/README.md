@@ -23,9 +23,9 @@ Prompty i źródła: [PROVENANCE.json](../../../public/assets/events/PROVENANCE.
 - Lekki przegląd w przeglądarce: rzeczywisty preload i prezentacja na tle areny, bez ciężkiego E2E. Uruchomiono wszystkie trzy presety i porównano różne klatki paszczy; wszystkie trzy arkusze mają rzeczywiste alpha potwierdzone przez sips. Dwa lekkie testy sprawdzają kolejność/zapętlenie klatek i reduced motion.
 - Nie wykonano pełnych runów on/off, kwalifikacji wszystkich buildów, pomiarów p50/p95 ani sprzętowych FPS. Użytkownik jawnie przejął te próby. Nie traktować technicznego PASS jako dowodu jakości zabawy lub globalnego balansu.
 
-## Do kontynuacji
+## Odbiór zamknięty — 2026-09-09
 
-Linki DEV w README pozostają te same. Użytkownik sprawdza przebudowaną wersję; konkretne problemy z czytelnością, wartością nagród lub balansem należy poprawiać na podstawie jego obserwacji. M163–M166 pozostają `in_progress` po odrzuceniu pierwszego odbioru; nie przywracać `done` wyłącznie na podstawie liczby testów.
+Użytkownik jawnie potwierdził odbiór zaimplementowanej wersji v2/v3 w v0.14.0 i polecił zamknąć M163–M166. Wszystkie mają status `done`; obecne parametry przyjęto bez dalszej kwalifikacji jako warunku zamknięcia. Decyzja zastępuje wcześniejsze oczekiwanie na uwagi po odrzuceniu prototypu. Nie oznacza wykonania pełnych runów on/off, macierzy urządzeń ani pomiarów p50/p95. Te ograniczenia pozostają aktualne. Verify ponowione 2026-09-09: 770 testów / 108 plików, typechecki i build PASS. Brak kolejnego uzgodnionego zakresu; przyszłe uwagi będą osobnymi poprawkami.
 
 ## Niezależny review 2026-09-08
 

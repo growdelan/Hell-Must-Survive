@@ -21,7 +21,7 @@ Przytrzymanie Tab pokazuje Build, lewego Shiftu — Synergie; puszczenie zamyka 
 
 ## Wydarzenia terenowe — bieżący przyrost
 
-Uzgodnione 2026-09-08; podstawowe mechaniki i presety DEV wdrożone, kwalifikacja pełnego zakresu pozostaje otwarta. Użytkownik przejął ciężkie E2E i pełne playtesty; agent ogranicza walidację do testów logiki, typechecków, buildu i krótkiego smoke uruchomienia. Celem są opcjonalne wypady po korzyść w bieżącym runie kosztem czasu spędzonego przy Wrotach. Pierwszym grywalnym rezultatem będzie Spętany Grzesznik; następnie Krucjata Relikwiarza i Ołtarz Nienasycenia. Plan: [M162–M166](ROADMAP.md#aktualny-plan--wydarzenia-terenowe).
+Uzgodnione 2026-09-08; mechaniki i presety DEV wdrożone w v0.14.0. Użytkownik 2026-09-09 potwierdził odbiór i zamknął M163–M166 z obecnymi parametrami; niewykonane pełne próby i pomiary pozostają ograniczeniem walidacji, bez blokowania zamknięcia. Użytkownik przejął ciężkie E2E i pełne playtesty; agent ogranicza walidację do testów logiki, typechecków, buildu i krótkiego smoke uruchomienia. Celem są opcjonalne wypady po korzyść w bieżącym runie kosztem czasu spędzonego przy Wrotach. Wdrożono Spętanego Grzesznika, Krucjatę Relikwiarza i Ołtarz Nienasycenia. Plan: [M162–M166](ROADMAP.md#aktualny-plan--wydarzenia-terenowe).
 
 ### Wymagania
 
@@ -168,9 +168,9 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-08.
-- Bieżący plan: wydarzenia terenowe M162 `done`, M163–M166 `in_progress` po odrzuceniu prototypu; przebudowa v2 wdrożona do prób; trzy presety DEV gotowe do prób. M159–M161 pozostają `done` w `v0.13.0`.
-- Aktualna wersja pakietu: `v0.13.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Ostatnia aktualizacja: 2026-09-09.
+- Bieżący plan: wydarzenia terenowe M162–M166 `done` w v0.14.0; odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09 z ograniczeniami walidacji opisanymi w raporcie. M159–M161 pozostają `done` w `v0.13.0`.
+- Aktualna wersja pakietu: `v0.14.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
 
 Oprawa v3 używa trzech arkuszy 2×2 z rzeczywistymi pozami: szarpanie więźnia, kroki tragarzy, otwieranie paszczy/język ołtarza. Każda klatka ma 627×627; odtwarzanie 4 FPS (transport 6), reduced motion 2 FPS. Aktywny zegar zamraża klatkę podczas pauzy. Usunięto kołysanie, obracanie i pulsujące skalowanie całych obiektów. Kotwy i efekty łańcuchów/krwi pozostają osobną warstwą. Styl bazuje na Wrotach i penitencie (rdza, kość, burgund, żar, perspektywa 3/4); źródła i prompty obok assetów. Pełne playtesty i pomiary pozostają niewykonane — [raport](docs/validation/terrain-events/README.md).
 
