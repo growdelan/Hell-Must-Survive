@@ -57,7 +57,7 @@ Rzeczywista emisja zależy od działań gracza, populacji i konfliktów; seed od
 
 Czysty `CrusadeDirector` posiada `DoctrineManeuvers`; scena przekazuje aktywny czas, stan konfliktu, żywe role i populację. Wspólna bramka emisji oraz zwykłe obrażenia/nagrody pozostają. Sprawdzenie całej grupy uwzględnia wcześniejsze emisje tej samej aktualizacji. Prezentacja nie inicjuje spawnu.
 
-Kuźnia opisuje wybór jako wyzwanie. HUD pokazuje nazwę, kierunek, odliczanie oraz oczekiwanie na konflikt lub poprzednią grupę. Zapowiedź ma wyraźną ramkę, jest statyczna i zrozumiała bez audio oraz w reduced motion. Pauza i modale ją ukrywają. Wynik i lokalny trace podają doktrynę, rewizję, rzeczywiste składy i stany manewrów. Produkcja nie wysyła nowej telemetrii.
+Kuźnia opisuje wybór jako wyzwanie i pokazuje emblemat każdej doktryny obok nazwy i opisu. Podstawowa krucjata: tarcza z mieczem; Oblężenie: wieża oblężnicza; Procesja: relikwiarz z aureolą. Emblematy mają wspólną oprawę postarzonego metalu i przezroczyste tło. HUD nad Corruption pokazuje sam emblemat zamiast stałej nazwy (nazwa pozostaje tekstem alternatywnym). Kierunek, odliczanie oraz oczekiwanie na konflikt lub poprzednią grupę pojawiają się jako osobny komunikat tylko w odpowiednim stanie; ostrzeżenie zgodności pozostaje czytelne. Zapowiedź ma wyraźną ramkę, jest statyczna i zrozumiała bez audio oraz w reduced motion. Pauza i modale ją ukrywają. Wynik i lokalny trace podają doktrynę, rewizję, rzeczywiste składy i stany manewrów. Produkcja nie wysyła nowej telemetrii.
 
 ## D04b — Progresja, rekordy i powrót do gry
 

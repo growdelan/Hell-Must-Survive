@@ -1,3 +1,4 @@
+import { doctrineEmblems } from "./DoctrineEmblems";
 import { doctrineIds, doctrines, type DoctrineId } from "../crusade/CrusadeDoctrines";
 import { areDoctrinesUnlocked } from "../meta/DoctrineAccess";
 import { pactIds, type AwakensVariantId, type PactId } from "../meta/MetaIdentifiers";
@@ -102,7 +103,7 @@ export class MetaOverlay {
                             <div>${doctrineIds.map(id => `<button type="button" data-doctrine="${id}"
                                 aria-pressed="${(selection.doctrine?.id ?? "baseline") === id}"
                                 ${id !== "baseline" && !areDoctrinesUnlocked(profile) ? "disabled" : ""}>
-                                <strong>${doctrines[id].name}</strong><span>${doctrines[id].description}</span><span>${this.doctrineRecord(state, id)}</span></button>`).join("")}</div>
+                                <img class="meta-doctrines__emblem" src="${doctrineEmblems[id]}" alt="" width="72" height="72"><strong>${doctrines[id].name}</strong><span>${doctrines[id].description}</span><span>${this.doctrineRecord(state, id)}</span></button>`).join("")}</div>
                         </section>
                         <nav class="meta-tabs" aria-label="Działy Kuźni">
                             ${Object.entries(forgeViews).map(([id, label], index) => `<button type="button" data-view="${id}"

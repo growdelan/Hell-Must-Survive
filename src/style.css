@@ -3136,9 +3136,6 @@ body.gate-draft-active .music-control:has(.fullscreen-control) { display: none !
     left: 50%;
     transform: translate(-50%, -100%);
     max-width: 65%;
-    padding: 5px 12px;
-    border-bottom: 1px solid #99623e;
-    background: #160e12dc;
     color: #f5d8a1;
     font: 600 clamp(10px, 1.15vw, 15px)/1.4 system-ui, sans-serif;
     text-align: center;
@@ -3158,4 +3155,26 @@ body.gate-draft-active .music-control:has(.fullscreen-control) { display: none !
 
 .start-screen__doctrine { margin: 8px auto 0; max-width: 760px; color: #dec7a4; font: 500 clamp(11px, 1.2vw, 16px)/1.35 system-ui, sans-serif; }
 
-.doctrine-hud[data-state="announced"] { border: 2px solid #ffba68; background: #341c12f2; color: #fff1c9; font-weight: 800; }
+.doctrine-hud[data-state="announced"] .doctrine-hud__detail { border: 2px solid #ffba68; background: #341c12f2; color: #fff1c9; font-weight: 800; }
+
+.doctrine-hud__emblem {
+    display: block;
+    width: clamp(40px, 4.4vw, 112px);
+    height: auto;
+    margin: 0 auto;
+    filter: drop-shadow(0 2px 3px #000);
+}
+.doctrine-hud__detail {
+    margin-top: 4px;
+    padding: 5px 12px;
+    border: 1px solid #99623e;
+    background: #160e12ed;
+}
+.meta-doctrines__emblem {
+    display: block;
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    margin: 0 auto 8px;
+    filter: drop-shadow(0 3px 4px #000);
+}

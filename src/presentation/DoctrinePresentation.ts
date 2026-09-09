@@ -1,12 +1,24 @@
+import { doctrineEmblems } from "./DoctrineEmblems";
 import { doctrines, type DoctrineConfig } from "../crusade/CrusadeDoctrines";
 import type { ManeuverSummary } from "../crusade/DoctrineManeuvers";
 
 const directions = { top: "↑ PÓŁNOC", right: "→ WSCHÓD", bottom: "↓ POŁUDNIE", left: "← ZACHÓD" };
 export class DoctrinePresentation {
     private readonly root = document.createElement("aside");
+    private readonly detail = document.createElement("div");
     public constructor(parent: HTMLElement, private readonly config: DoctrineConfig, private readonly warning?: string) {
         this.root.className = "doctrine-hud";
-        this.root.setAttribute("aria-live", "polite");
+        const name = doctrines[this.config.id].name;
+        const emblem = document.createElement("img");
+        emblem.className = "doctrine-hud__emblem";
+        emblem.src = doctrineEmblems[this.config.id];
+        emblem.alt = name;
+        emblem.width = 56;
+        emblem.height = 56;
+        this.detail.className = "doctrine-hud__detail";
+        this.detail.setAttribute("aria-live", "polite");
+        this.detail.hidden = true;
+        this.root.append(emblem, this.detail);
         parent.append(this.root);
     }
     public render(now: number, summaries: readonly Readonly<ManeuverSummary>[]): void {
@@ -17,8 +29,9 @@ export class DoctrinePresentation {
             : active?.state === "released" ? `${directions[active.edge]} · NATARCIE (${active.releasedRoles?.length ?? 0})`
                 : active?.state === "skipped" ? "NATARCIE ODWOŁANE" : "";
         this.root.dataset.state = active?.state ?? "idle";
-        const text = `${doctrines[this.config.id].name}${detail ? `\n${detail}` : ""}${this.warning ? `\n${this.warning}` : ""}`;
-        if (this.root.textContent !== text) this.root.textContent = text;
+        const text = [detail, this.warning].filter(Boolean).join("\n");
+        this.detail.hidden = text.length === 0;
+        if (this.detail.textContent !== text) this.detail.textContent = text;
     }
     public setHidden(hidden: boolean): void { this.root.hidden = hidden; }
     public destroy(): void { this.root.remove(); }
