@@ -46,6 +46,7 @@ Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza
 
 ### Sterowanie i prezentacja
 
+- Lewy dolny róg ekranu stale pokazuje wersję gry w formacie `vX.Y.Z`, również w fullscreen. Numer pochodzi z `package.json`, aktualizowanego zgodnie z tagiem wydania.
 - Plansza startowa wymaga świadomego `START`; obsługuje pointer, klawiaturę i gamepad. Mobile portrait wymaga obrotu do landscape.
 - Klawiatura, gamepad i wirtualny joystick korzystają ze wspólnej warstwy wejścia. Utrata fokusu, ręczna pauza, level-up, wybór Corruption i portrait są niezależnymi powodami zatrzymania gry.
 - Gate Draft jest interaktywnym modalem także w mobile portrait i obsługuje mysz, dotyk, klawiaturę oraz gamepad.
@@ -147,4 +148,4 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-09.
 - Bieżący plan: wydarzenia terenowe M162–M166 `done` w v0.14.0; odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09 z ograniczeniami walidacji opisanymi w raporcie. M159–M161 pozostają `done` w `v0.13.0`.
-- Aktualna wersja pakietu: `v0.14.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Aktualna wersja pakietu: `v0.14.1`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

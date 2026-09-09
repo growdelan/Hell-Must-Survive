@@ -51,6 +51,11 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
 };
 
 const game = new Phaser.Game(gameConfig);
+const versionLabel = document.createElement("span");
+versionLabel.className = "game-version";
+versionLabel.textContent = `v${__APP_VERSION__}`;
+versionLabel.setAttribute("aria-label", `Wersja gry ${__APP_VERSION__}`);
+document.body.append(versionLabel);
 const refreshFullscreenSize = (): void => {
     window.requestAnimationFrame(() => game.scale.refresh());
 };
