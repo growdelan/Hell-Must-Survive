@@ -12,10 +12,9 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 
 Przytrzymanie Tab pokazuje Build, lewego Shiftu — Synergie; puszczenie zamyka podgląd. Panel otwarty kliknięciem zachowuje nawigację Tab/Shift+Tab. Przyciski pozostają przełącznikami. Szczegóły: [kolekcja](docs/spec/run-collection.md).
 
-## Aktualny przyrost PRD 012
+## Ukończony przyrost PRD 012
 
 - Zakres wydania v0.13.0: M159–M161 — Paszcza Otchłani, Żywa Artyleria i Głód Ruiny. [Kontrakt drugiej trójki](docs/spec/prd-012-next-synergies.md) opisuje aktualne zachowanie, integracje i oprawę. Walidacja i samoocena zakończone; v0.13.0 opublikowane.
-- Każdy nowy milestone dostarcza kompletną zmianę z walidacją agenta. Ręczne testy użytkownika nastąpią po całości i nie są bramką realizacji; historyczne odbiory M151–M158 nie przechodzą na nowy zakres.
 
 - Wydanie `v0.12.0` obejmuje trzy automatyczne synergie: Rozżarzone Łańcuchy (`Chains + Moat`), Ucztę Bastionu (`Devouring Maw + Soul Furnace`) i Zarodniki Zagłady (`Brood Within + Infernal Brood`). M151–M158 są zakończone; [szczegóły i walidacja](docs/archive/roadmap/v0.12.0-milestones-151-158.md).
 - Receptury, diagnostyka, kwalifikacja i oprawa nie dodają nowych kart ani zależności runtime. Wartości synergii zachowano po kwalifikacji M157.
@@ -23,38 +22,11 @@ Przytrzymanie Tab pokazuje Build, lewego Shiftu — Synergie; puszczenie zamyka 
 
 ## Wydarzenia terenowe — bieżący przyrost
 
-Uzgodnione 2026-09-08; mechaniki i presety DEV wdrożone w v0.14.0. Użytkownik 2026-09-09 potwierdził odbiór i zamknął M163–M166 z obecnymi parametrami; niewykonane pełne próby i pomiary pozostają ograniczeniem walidacji, bez blokowania zamknięcia. Użytkownik przejął ciężkie E2E i pełne playtesty; agent ogranicza walidację do testów logiki, typechecków, buildu i krótkiego smoke uruchomienia. Celem są opcjonalne wypady po korzyść w bieżącym runie kosztem czasu spędzonego przy Wrotach. Wdrożono Spętanego Grzesznika, Krucjatę Relikwiarza i Ołtarz Nienasycenia. Plan: [M162–M166](ROADMAP.md#aktualny-plan--wydarzenia-terenowe).
+Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza i Ołtarz Nienasycenia. Użytkownik potwierdził odbiór wersji v2/v3 2026-09-09 i zamknął M163–M166 z obecnymi parametrami. Pełne runy, kwalifikacja wszystkich buildów, pomiary p50/p95 i sprzętowy smoke pozostają ograniczeniami walidacji, bez blokowania zamknięcia. Szczegółowe wymagania, architekturę, parametry oraz oprawę opisuje [kontrakt wydarzeń](docs/spec/terrain-events.md); plan i indeks milestone’ów są w [ROADMAP](ROADMAP.md#aktualny-plan--wydarzenia-terenowe), a dowody w [raporcie](docs/validation/terrain-events/README.md).
 
-### Wymagania
-
-- Jedno wydarzenie naraz, docelowo 2–3 okazje w pełnym runie. Zapowiedź, znacznik kierunku poza ekranem, cel i pozostały czas są czytelne na desktopie i mobile landscape. Zignorowanie lub upływ czasu oznacza utratę okazji, bez dodatkowej kary, fali odwetowej ani uszkodzenia Wrót.
-- Udział przez ruch i istniejące automatyczne ataki; brak przycisku interakcji, ręcznego ataku, nowego modala i pauzy wywoływanej wydarzeniem. Zwykłe powody pauzy zamrażają również wydarzenie. Gracz może odejść w dowolnym momencie.
-- Spętany Grzesznik: zniszczenie trzech świętych pieczęci uwalnia duszę wracającą do Wrót i przywracającą 15% maksymalnego HP. Niewykorzystana część naprawy staje się osobną osłoną Wrót na 45 s (limit 15% max HP, absorpcja przed Soul Ward, bez leczenia po porażce). Pieczęcie mają ograniczoną eskortę krucjaty. Dusza nie wymaga eskortowania przez gracza, nie ma HP i nie może utknąć w geometrii.
-- Krucjata Relikwiarza: procesja przemieszcza się po obrzeżu do punktu ewakuacji. Relikwia lokalnie tłumi Corruption; rozbicie jej przed ewakuacją daje 100 bazowych Souls przez istniejący mnożnik, skażenie w miejscu zniszczenia oraz 20 s przyciągania Souls z promienia 720 (bazowo 230), z prędkością 650 (bazowo 420). Niepowodzenie usuwa wpływ wydarzenia, nie utrwala tłumienia.
-- Ołtarz Nienasycenia: rytuał postępuje od zabójstw przeciwników wewnątrz kręgu, tylko gdy Lewiatan także w nim przebywa. Wyjście zachowuje postęp, lecz aktywny czas nadal biegnie. Progi wynoszą 4/9/15 zabójstw. Po zdobyciu progu wyjście poza krąg na 2 s odbiera nagrodę; powrót przerywa odbiór. Trzeci próg odbiera się automatycznie, a timeout rozlicza najlepszy zdobyty próg. Nagroda: +15/25/40% szybkości bezpośrednich ataków Lewiatana na 30/40/50 s oraz jedna fala obrażeń i Corruption; fala nie zasila kolejnego rytuału.
-- Nagrody dotyczą wyłącznie bieżącego runu. Bez nowej waluty, kart, meta-progresji, backendu, nowej areny i przebudowy AI. Zwykła krucjata i obrona Wrót trwają podczas udziału.
-
-### Architektura i decyzje
-
-- Czyste moduły TypeScript w `src/events/`: niemutowalny katalog definicji i parametrów, `TerrainEventRuntime` (harmonogram, typ, miejsce, stan i reguły trzech wariantów; mały scheduler pozostaje w tym module bez osobnej klasy dyrektora). Jeden właściciel stanu w `RunSession`; `RunScene` dostarcza obserwacje świata i wykonuje typowane polecenia spawn/despawn, obrażeń oraz Corruption. Nie powstaje ogólny silnik questów ani druga pętla czasu.
-- Cykl: oczekiwanie → zapowiedź → aktywne → rozstrzygnięcie → sprzątanie. Każda instancja ma stabilne ID; sukces, nagroda i sprzątanie są jednokrotne. Koniec runu anuluje pozostałe polecenia; porażka ma pierwszeństwo przed leczeniem. Przelot duszy jest prezentacją: czas dostarczenia nagrody wynika z modelu, nigdy z callbacku animacji.
-- Osobny strumień `terrain-events`, wyprowadzany przez istniejące `deriveSeed`, izoluje losowanie od ofert, krucjaty i fortyfikacji. Replay tej samej wersji, seeda, konfiguracji i wejść odtwarza wydarzenia; dodanie domeny nie zmienia istniejących seedów domenowych. Kolejność celów i remisów jest stabilna.
-- Kandydaci miejsc są legalnymi punktami poza bryłą Wrót i ich bezpośrednią strefą obrony, z marginesem od krawędzi. Procesja używa odcinków po obwodzie, które nie przecinają Wrót; bez navmesha. Wybór ma ograniczoną liczbę prób; brak legalnego miejsca pomija okazję i zapisuje przyczynę, bez nieskończonego retry.
-- Obiekty wydarzeń mają własne HP i kategorię celu, odrębną od `EnemyDefinition`. Wąski adapter wyboru celów i obrażeń umożliwia bazowy autoatak również świeżym buildem. Przy porównywalnym dystansie żywy wróg ma pierwszeństwo; obiekt poza zasięgiem nie przyciąga ataku. Pieczęci/relikwii nie można pożreć, przesuwać ani używać do leczenia z ofiary, proców śmierci, Souls i Corruption za zwykłe zabójstwo. Obiekty przyjmują bazowy autoatak (30 damage); AoE, Devour, fortyfikacje i jednostki autonomiczne walczą z przeciwnikami, bez obrażeń obiektów wydarzeń. Wróg ma pierwszeństwo przy różnicy dystansu do 20 jednostek. Macierz pozostaje wąska, aby każdy build miał tę samą bazową drogę ukończenia.
-- Decyzja po krytycznym playteście użytkownika: usunięto zawracanie przeciwników do środka wydarzenia; granica ołtarza nie jest kolizją ani celem AI. Eskorta korzysta z istniejących ról i ograniczonej grupy przypisanej do wydarzenia; wlicza się do globalnego limitu przeciwników i nie wypiera aktywnych jednostek. Przy braku miejsca pojawia się mniej eskorty, bez kolejki zaległych spawnów. Żywa eskorta znika przy rozstrzygnięciu bez nagród/proców; faktycznie zabita rozlicza zwykłą śmierć raz. Nie zastępuje regularnych fal.
-- Nagrody przechodzą przez autorytatywne operacje: jawna metoda leczenia Wrót w `RunSession` z limitem max HP i osobną czasową osłoną z nadmiaru (bez przypisania do Soul Furnace), istniejący ledger Souls i siatka Corruption. Fala ołtarza używa wspólnego resolvera obrażeń z własnym provenance, odpornościami bossa oraz jednorazowym rozliczeniem zabójstw. Tłumienie relikwii ma własne ID źródła: jego usunięcie nie usuwa stref Exorcism ani nie zmienia kontraktu ich efektów ubocznych.
-- `RunSnapshot`/`GameEventMap` przekazują HUD-owi mały snapshot celu, postępu, pozycji i czasu. Osobna prezentacja wydarzeń wykorzystuje manifest rastrów, istniejący mikser i ograniczone pule VFX. Logika działa identycznie z mute/reduced motion. Warstwy nie zasłaniają ważnych telegraphów; produkcyjne assety są kompletne dla każdego oddawanego wariantu.
-- Wynik i lokalny trace otrzymują podsumowanie: pojawienia, sukcesy, wygaśnięcia/pominięcia, czas udziału i rzeczywiście przyznane nagrody (efektywne leczenie, Souls, nowe skażone komórki, obrażenia fali). Dodatkowe pola zachowują odczyt starszych wyników/trace; zapis nie trafia do produkcyjnego backendu. DEV ma preset każdego wariantu i przełącznik on/off ignorowany przez produkcję.
-
-### Parametry startowe i granice walidacji
-
-Poniższe liczby są bazą implementacji do dalszego strojenia, nie wynikiem playtestu ani wcześniejszym wymaganiem użytkownika. Wspólny katalog przechowuje je w jednym miejscu.
-
-- Trzy okna startu w aktywnym czasie: 1:30–1:45, 4:30–4:45, 7:30–7:45; zapowiedź 5 s, aktywność do 45 s dla Grzesznika/transportu i 65 s dla ołtarza. Ostatnie rozstrzygnięcie wraz z dostarczeniem nagrody ma nastąpić przed 9:00. Okna omijają Gate Drafty i finał. Przed kompletem typów dostępne warianty mogą się powtarzać; po M165 każdy z trzech pojawia się najwyżej raz/run w seedowanej kolejności.
-- Grzesznik: naprawa 15% maksymalnego HP Wrót po 2 s aktywnego czasu; nadmiar zamienia się w 45-sekundową osłonę. HUD pokazuje rzeczywistą naprawę/osłonę oraz czas pozostałych premii. Timeout nie daje nagrody częściowej.
-- Wdrożone wartości startowe: pieczęć 60 HP (2 bazowe trafienia), relikwiarz 360 HP (12 trafień), transport osłania kapłan i dwóch templariuszy, Grzesznika 3 penitentów; ołtarz przywołuje 6 penitentów na początku i po progach I/II, bez nadpisywania ich AI. Krąg rytuału 230, progi 4/9/15, fala 120 raw damage na próg przeciw zwykłym celom (boss bazowe 120 przez własny resolver), relikwia 100 bazowych Souls przez bieżący mnożnik balansu i plama o promieniu 180, tłumienie o promieniu 160. Procesja pokonuje pionowy odcinek 400 jednostek w 45 s na bocznym obrzeżu. Cztery stałe legalne punkty na arenie 2400×1600 ograniczają wybór; preset używa punktu 1700×800. M163 musi wykazać wykonalność bazowym atakiem, a M166 zapisać końcowe wartości oraz wpływ na presję i gospodarkę runu. Nie zakładamy gwarancji ukończenia każdym buildem ani globalnego balansu.
-- Regresje obejmują granice timeout/sukces, wiele trafień w jednej aktualizacji, śmierć Wrót przed nagrodą, pauzę/blur/portrait, reset, pełne pule i nakładające się tłumienie. Sprawdzamy działanie przy istniejących synergiach oraz brak przypadkowych nagród/proców z obiektów.
-- Każdy etap implementacyjny wymaga `./scripts/verify.sh` i `git diff --check`; etapy grywalne dodatkowo smoke przeglądarkowego WebGL/Canvas, desktop/mobile landscape, mute/reduced motion. Fizyczny smoke pozostaje bramką publicznego dema; emulacja i kontrolowane próby nie dowodzą jakości zabawy ani FPS sprzętu.
+- Jedno wydarzenie działa naraz; okazje są opcjonalne, używają ruchu i istniejących automatycznych ataków oraz nie karzą za odejście lub timeout.
+- Nagrody dotyczą bieżącego runu, a pauza zamraża aktywny czas. Logika pozostaje w `RunSession`/`src/events/`, z osobnym seedem `terrain-events`, typowanymi poleceniami sceny i jednokrotnym rozstrzyganiem.
+- Obiekty mają własne cele, HP i fizyczne obrysy; nie karmią zwykłych proców, nagród ani AI. Wydarzenia nie dodają kart, waluty, meta-progresji, backendu, nowej areny ani ręcznego ataku.
 
 ## Zakres funkcjonalny
 
@@ -143,6 +115,7 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - [Meta-progresja PRD 010](docs/spec/prd-010-meta-progression.md)
 - [UI infernalne PRD 011](docs/spec/prd-011-infernal-ui.md)
 - [Synergie PRD 012](docs/spec/prd-012-synergies.md)
+- [Wydarzenia terenowe](docs/spec/terrain-events.md)
 - [Oprawa synergii](docs/spec/prd-012-synergies-presentation.md)
 - [Kolekcja Build/Synergie](docs/spec/run-collection.md)
 - [Architektura systemu](docs/spec/system-architecture.md)
@@ -175,7 +148,3 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - Ostatnia aktualizacja: 2026-09-09.
 - Bieżący plan: wydarzenia terenowe M162–M166 `done` w v0.14.0; odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09 z ograniczeniami walidacji opisanymi w raporcie. M159–M161 pozostają `done` w `v0.13.0`.
 - Aktualna wersja pakietu: `v0.14.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
-
-Oprawa v3 używa trzech arkuszy 2×2 z rzeczywistymi pozami: szarpanie więźnia, kroki tragarzy, otwieranie paszczy/język ołtarza. Każda klatka ma 627×627; odtwarzanie 4 FPS (transport 6), reduced motion 2 FPS. Aktywny zegar zamraża klatkę podczas pauzy. Usunięto kołysanie, obracanie i pulsujące skalowanie całych obiektów. Kotwy i efekty łańcuchów/krwi pozostają osobną warstwą. Styl bazuje na Wrotach i penitencie (rdza, kość, burgund, żar, perspektywa 3/4); źródła i prompty obok assetów. Pełne playtesty i pomiary pozostają niewykonane — [raport](docs/validation/terrain-events/README.md).
-
-Obiekty wydarzeń blokują Lewiatana fizycznym obrysem podstawy: ołtarz 174×90, transport 150×76, pal grzesznika 64×58. Jawna separacja usuwa nakładanie również przy spawnie pod graczem i nasunięciu transportu na stojącą postać. Kolizja działa od zapowiedzi, podąża za transportem i znika przy uwolnieniu/sprzątaniu. Krąg rytuału i łańcuchy nie są ścianami; AI przeciwników pozostaje bez zmian.
