@@ -1,6 +1,6 @@
 # PRD 011 — Piekielna oprawa UI
 
-- Status: planned; decyzja użytkownika 2026-09-05 na podstawie przeglądu UI w tej rozmowie.
+- Status: done — wdrożone w M135–M150; zob. [roadmapa](../ROADMAP.md#wcześniej-ukończone-przyrosty) i [aktualny kontrakt](../docs/spec/prd-011-infernal-ui.md). Pierwotna decyzja użytkownika: 2026-09-05.
 - Baza: v0.9.0, branch `codex/poprawki-graficzne-ui`.
 - Początkowo autoryzowano planowanie; następnie użytkownik zlecił M135 — makiety do oceny bez wdrażania stylu do gry i bez review.
 

@@ -40,7 +40,7 @@ check_file ROADMAP.md "$roadmap_max_lines" "$roadmap_max_bytes"
 check_file spec.md "$spec_max_lines" "$spec_max_bytes"
 
 if [ "$warnings" -gt 0 ]; then
-    echo "Kontekst wymaga uporządkowania: użyj \$codex-flow-compact-context."
+    echo "Rozważ skrócenie nieaktualnych treści lub wydzielenie szczegółów z linkami; zachowaj aktualne ustalenia."
 else
     echo "Rozmiary głównych plików kontekstu są w zalecanych granicach."
 fi

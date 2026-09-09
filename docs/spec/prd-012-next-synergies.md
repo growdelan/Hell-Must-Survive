@@ -1,12 +1,12 @@
-# PRD 012 — druga trójka synergii (wdrożone w worktree)
+# PRD 012 — druga trójka synergii (v0.13.0)
 
-Źródła: [PRD 012](../../prd/012-synergie-piekielne.md), propozycje 4–6 z zadania „pomysły i PRD012” (01a0759c-5cee-7770-85c0-e37c5f781e52), zlecenie użytkownika 2026-09-07. M159–M161 rozszerzają v0.12.0 i są wdrożone w worktree. Parametry przeszły walidację techniczną agenta; nie są wynikiem playtestów człowieka. [Review i walidacja](../validation/roadmap-review-prd012-next/README.md).
+Źródła: [PRD 012](../../prd/012-synergie-piekielne.md), propozycje 4–6 z zadania „pomysły i PRD012” (01a0759c-5cee-7770-85c0-e37c5f781e52), zlecenie użytkownika 2026-09-07. M159–M161 rozszerzają v0.12.0 i są scalone do main w wydaniu v0.13.0 (PR #20). Parametry przeszły walidację techniczną agenta; nie są wynikiem playtestów człowieka. [Review i walidacja](../validation/roadmap-review-prd012-next/README.md).
 
 ## Wspólne zasady i granica odbioru
 
 - Obowiązują [wspólne reguły synergii](prd-012-synergies.md) oraz [kolekcja odkryć](run-collection.md): automatyczna aktywacja raz/run, brak nowych kart/walut, aktywny czas, stabilne ID, osobny provenance, ograniczone pule, zwykłe nagrody raz, brak kaskad od wtórnych zabójstw. Runtime obsługuje sześć synergii naraz. Zwykły run zachowuje limit czterech Gate Draftów; pełną szóstkę (sześć różnych fortyfikacji) wymusza wyłącznie preset DEV do testów integracji.
 - M159–M161 zawierają implementację i walidację techniczną agenta. Historyczne wymagania M151–M158 dotyczące odbioru storyboardów, pilotażu pięciu osób, normalnotempowych prób człowieka i sprzętu nie są bramkami nowego zakresu. Nie tworzymy milestone’u oczekującego na użytkownika. Użytkownik sprawdzi całość po implementacji; brak jego testów nie blokuje `done`.
-- Zachować obowiązek poprawnej walidacji i review zgodny z uruchomionym workflow; niezależne review przed publikacją nie zostaje zniesione. Publikacja i publiczne demo są poza zakresem tego planu.
+- Walidacja i samoocena M159–M161 są zakończone. Pierwotny wymóg niezależnego review przed publikacją został dla tego zakresu zastąpiony jawną decyzją użytkownika z 2026-09-08 o jego pominięciu; zob. [aktualny plan](../../ROADMAP.md#ukończony-plan-prd-012). Publikację v0.13.0 wykonano osobno; publiczne demo pozostaje poza zakresem tego planu.
 - Parametry można stroić w obrębie danej synergii na podstawie kontrolowanych prób, zapisując powód i końcowe wartości. Brak playtestów człowieka jest ograniczeniem wiedzy o balansie/frajdzie, nie TODO wymagającym jego decyzji.
 
 ## M159 — Paszcza Otchłani (`abyssal-maw`)
