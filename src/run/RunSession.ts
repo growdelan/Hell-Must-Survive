@@ -1,3 +1,6 @@
+import { evaluateTrial, type TrialProgress } from "../meta/TrialProgress";
+import { normalizeTrialBook, type TrialBook } from "../meta/TrialBook";
+import type { RunMetaSelection } from "../meta/RunMetaConfig";
 import type { ManeuverSummary } from "../crusade/DoctrineManeuvers";
 import { TerrainEventRuntime, type TerrainEventState, type TerrainEventSummary } from "../events/TerrainEvents";
 import { SynergyState, type SynergyCounter, type SynergyId } from "../progression/Synergies";
@@ -62,6 +65,8 @@ export interface RunSoulSummary {
 }
 
 export interface RunConfig {
+    readonly trialSelection?: RunMetaSelection;
+    readonly trialBook?: TrialBook;
     readonly leviathanMaxHp: number;
     readonly gateMaxHp: number;
     readonly firstLevelSouls?: number;
@@ -71,6 +76,8 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly trialProgress?: TrialProgress;
+    readonly trialWarning?: string;
     readonly terrainEvent?: TerrainEventState;
     readonly bastionStatus?: { readonly charges: number; readonly preparing: boolean; readonly cooldownMs: number };
     readonly activeAwakensVariant?: AwakensVariantId;
@@ -109,6 +116,7 @@ export interface CombatOutcomeResolution {
 }
 
 export interface RunResult {
+    readonly activatedSynergies?: readonly SynergyId[];
     readonly doctrineManeuvers?: readonly Readonly<ManeuverSummary>[];
     readonly terrainEvents?: readonly Readonly<TerrainEventSummary>[];
     readonly synergies?: readonly Readonly<SynergyCounter & { id: SynergyId }>[];
@@ -625,6 +633,9 @@ export class RunSession {
             hellspawn: this.getPathPoints("hellspawn"),
         } satisfies Record<UpgradePath, number>;
         return {
+            ...(this.config.trialSelection === undefined ? {} : { trialProgress: evaluateTrial(this.config.trialSelection,
+                normalizeTrialBook(this.config.trialBook), { gateHp: this.gateHp, gateMaxHp: this.config.gateMaxHp, activatedSynergies: [...this.synergies.activated], terrainEvents: this.terrainEvents.summaries, firstAwakenedPath: this.firstAwakenedPath }),
+                trialWarning: this.config.trialSelection.trialWarning }),
             bastionStatus: this.bastionStatus === undefined ? undefined : { ...this.bastionStatus },
             terrainEvent: this.terrainEvents.snapshot(),
             runId: this.runId,
@@ -702,6 +713,7 @@ export class RunSession {
             stats,
             hp,
             corruption: this.corruption.getRunSummary(),
+            activatedSynergies: Object.freeze([...this.synergies.activated]),
             synergies: Object.freeze([...this.synergies.counters].map(([id, counter]) => Object.freeze({ id, ...counter }))),
         });
     }

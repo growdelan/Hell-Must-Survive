@@ -1,3 +1,5 @@
+import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
+import { authorizeTrial } from "../meta/TrialBook";
 import { authorizeDoctrine } from "../meta/DoctrineAccess";
 import type { MetaProfileController } from "../meta/MetaProfileController";
 import { DoctrinePresentation } from "../presentation/DoctrinePresentation";
@@ -1145,8 +1147,8 @@ export class RunScene extends Phaser.Scene {
         const profile = (this.registry.get(registryKeys.metaProfileController) as MetaProfileController).getState().profile;
         const initialization = createRunInitialization({
             runSeed: this.runSeed,
-            ...(this.requestedMetaSelection === undefined ? {} : { selection: authorizeDoctrine(this.requestedMetaSelection, profile) }),
-            ...(this.replayMetaConfig === undefined ? {} : { replayMetaConfig: authorizeDoctrine(this.replayMetaConfig, profile) }),
+            ...(this.requestedMetaSelection === undefined ? {} : { selection: authorizeTrial(authorizeDoctrine(this.requestedMetaSelection, profile), profile, getKnownSynergyRecipes()) }),
+            ...(this.replayMetaConfig === undefined ? {} : { replayMetaConfig: authorizeTrial(authorizeDoctrine(this.replayMetaConfig, profile), profile, getKnownSynergyRecipes()) }),
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
             gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
@@ -1159,6 +1161,8 @@ export class RunScene extends Phaser.Scene {
         const presetKey = developmentParams?.get("synergyPreset");
         const synergyPreset = presetKey && Object.hasOwn(synergyPresets, presetKey) ? synergyPresets[presetKey as keyof typeof synergyPresets] : undefined;
         this.session = new RunSession({
+            trialSelection: this.runMetaConfig,
+            trialBook: profile.trialBook,
             ...initialization.sessionConfig,
             ...(synergyPreset !== undefined ? { initialUpgradeRanks: synergyPreset.upgradeRanks } : this.getPresentationShowcaseRanks() !== undefined
                 ? { initialUpgradeRanks: this.getPresentationShowcaseRanks() }

@@ -1,3 +1,4 @@
+import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
 import { doctrines } from "../crusade/CrusadeDoctrines";
 import Phaser from "phaser";
 import { gameEvents, registryKeys } from "../gameEvents";
@@ -64,7 +65,7 @@ export class StartScene extends Phaser.Scene {
             this.handleSelectionChanged,
             this.handleSlide,
         );
-        const doctrine = doctrines[metaProfileController.getRunSelection().doctrine?.id ?? "baseline"];
+        const doctrine = doctrines[metaProfileController.getRunSelection(getKnownSynergyRecipes()).doctrine?.id ?? "baseline"];
         this.overlay.setDoctrineDescription(`${doctrine.name} · ${doctrine.description}`);
         this.overlay.render(this.state);
         window.addEventListener("keydown", this.handleKeyDown);
@@ -151,7 +152,7 @@ export class StartScene extends Phaser.Scene {
         // Odtwarzanie musi ruszyć w obsłudze START, zanim Phaser odroczy zmianę sceny.
         this.game.events.emit(gameEvents.runStartConfirmed);
         const metaProfileController = this.registry.get(registryKeys.metaProfileController) as MetaProfileController;
-        this.scene.start("RunScene", { metaSelection: metaProfileController.getRunSelection() });
+        this.scene.start("RunScene", { metaSelection: metaProfileController.getRunSelection(getKnownSynergyRecipes()) });
         this.scene.launch("HudScene");
     }
 

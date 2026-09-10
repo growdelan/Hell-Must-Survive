@@ -57,7 +57,17 @@ export function getSynergyDiscovery(): SynergyDiscovery {
     if (discovery === undefined) {
         let storage: Storage | undefined;
         try { storage = window.localStorage; } catch { /* Session-only discovery remains usable. */ }
-        discovery = new SynergyDiscovery(storage);
+        const smokeProfile = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("doctrineProfile") : null;
+        if (smokeProfile === "old" || smokeProfile === "fresh") {
+            let serialized: string | null = null;
+            try { serialized = smokeProfile === "old" ? storage?.getItem(synergyDiscoveryKey) ?? null : null; } catch { /* Smoke pozostaje w RAM. */ }
+            discovery = new SynergyDiscovery({ getItem: () => serialized, setItem: (_key, value) => { serialized = value; } });
+        } else discovery = new SynergyDiscovery(storage);
     }
     return discovery;
+}
+
+export function getKnownSynergyRecipes(): SynergyId[] {
+    const discoveries = getSynergyDiscovery();
+    return (Object.keys(synergyIngredientIds) as SynergyId[]).filter(id => discoveries.knowsRecipe(id));
 }

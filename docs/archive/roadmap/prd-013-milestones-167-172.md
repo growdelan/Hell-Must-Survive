@@ -1,6 +1,6 @@
 # PRD 013 — milestone’y M167–M172
 
-Źródło: [PRD 013](../../../prd/013-doktryny-krucjaty.md), [kontrakt doktryn](../../spec/crusade-doctrines.md). Przyrost zakończony technicznie; aktualny checkpoint, walidacja, ograniczenia i stan publikacji pozostają w [STATUS.md](../../../STATUS.md).
+Źródło: [PRD 013](../../../prd/013-doktryny-krucjaty.md), [kontrakt doktryn](../../spec/crusade-doctrines.md). Przyrost zakończony technicznie; wydany w v0.15.0 przez PR #22. [Pełny checkpoint i dowody odbioru w wydaniu](https://github.com/growdelan/Hell-Must-Survive/blob/bc078a0a5bd7bf728e9d7116f3a88f35bae37737/STATUS.md); bieżący stan projektu w [STATUS.md](../../../STATUS.md).
 
 Zakres obejmował konfigurację doktryny, dwa zapowiadane manewry, wybór przed runem, replay, rozliczenie wyników oraz integrację z wydarzeniami terenowymi i Paktami. Zależności zostały wykonane w kolejności M167 → M168 → M169 → M170 → M171 → M172.
 
@@ -67,4 +67,4 @@ Zakres obejmował konfigurację doktryny, dwa zapowiadane manewry, wybór przed 
 ## Wynik przyrostu
 
 - M167 potwierdził zgodność baseline i bezpieczny fallback; M168/M169 wspólny runtime manewrów, izolację RNG, limity, kolejkę, konflikt, pauzę i koniec; M170/M171 wybór, replay, rozliczenie, rekordy i trace; M172 integrację oraz techniczny odbiór D05.
-- Końcowa walidacja, smoke, fingerprinty review i ograniczenia są zachowane w [STATUS.md](../../../STATUS.md). Pełne playtesty, globalny balans, p50/p95 i sprzętowy smoke pozostają poza tym odbiorem.
+- Końcowa walidacja, smoke, fingerprinty review i ograniczenia są zachowane w [STATUS wydania](https://github.com/growdelan/Hell-Must-Survive/blob/bc078a0a5bd7bf728e9d7116f3a88f35bae37737/STATUS.md). Pełne playtesty, globalny balans, p50/p95 i sprzętowy smoke pozostają poza tym odbiorem.

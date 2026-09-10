@@ -8,9 +8,15 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
+## Księga Prób — przyrost PRD 014
+
+[PRD 014](prd/014-ksiega-prob.md) → [M173–M180](ROADMAP.md#aktualny-plan--ksiega-prób), status planowania `planned`; implementacja i odbiór w ROADMAP oraz STATUS. Osiem opcjonalnych prób wykorzystuje istniejące synergie, HP Wrót, wydarzenia, pierwsze Awakens i doktryny. Gracz wybiera jeden cel przed runem; zaliczenie wymaga formalnej wygranej z tym celem. Tytuły i odznaki są jednorazowe, bez premii siły/Żaru i bez zaliczania dawnych wyników.
+
+[Kontrakt Księgi](docs/spec/trial-book.md) określa dostęp w Kuźni, snapshot/replay, źródła dowodów, postęp T04 między runami i atomowy zapis razem z istniejącym settlementem. Próby obserwują grę bez zmian RNG, draftów i fal. Nie zastępują koron ani dotychczasowych odznak. Błędny lub niedostępny cel jest zdejmowany z komunikatem, bez blokowania normalnego runu; błąd zapisu nie ogłasza trwałej nagrody.
+
 ## Doktryny krucjaty — przyrost PRD 013
 
-[PRD 013](prd/013-doktryny-krucjaty.md) jest realizowany jako [M167–M172](ROADMAP.md#zakończony-plan--doktryny-krucjaty); kod jest zaimplementowany lokalnie, a stan odbioru i publikacji wskazuje STATUS. Użytkownik wybrał Żelazne Oblężenie i Świętą Procesję obok dotychczasowej krucjaty. Każda zmienia kompozycję/przestrzenny rozkład natarć i dodaje jeden typ zapowiadanego manewru przy istniejących rolach, fazach, Gate Draftach, Gabrielu i jawnych limitach doktryny.
+[PRD 013](prd/013-doktryny-krucjaty.md) został wdrożony jako [M167–M172](ROADMAP.md#zakończony-plan--doktryny-krucjaty) i wydany w v0.15.0 (PR #22); ograniczenia odbioru wskazuje STATUS. Użytkownik wybrał Żelazne Oblężenie i Świętą Procesję obok dotychczasowej krucjaty. Każda zmienia kompozycję/przestrzenny rozkład natarć i dodaje jeden typ zapowiadanego manewru przy istniejących rolach, fazach, Gate Draftach, Gabrielu i jawnych limitach doktryny.
 
 [Kontrakt doktryn](docs/spec/crusade-doctrines.md) określa konfigurację/replay, czysty dyrektor i adapter sceny, izolację RNG oraz integrację populacji i prezentacji. D01–D05 rozstrzygnięto: ręczny wybór obu doktryn po pierwszej wygranej, parametry wyzwań `doctrines-v3` po playteście: wcześniejsze rdzenie, regularne natarcia do finału i odkładanie konfliktów, wspólna progresja i osobne rekordy; odbiór techniczny wystarcza do zamknięcia milestone’ów, z bilansem zabawy i trudności odłożonym do playtestów użytkownika. Manewr zastępuje jedną zwykłą grupę doktryny; v3 zwiększa napływ od +40% do +140% ponad baseline z każdą fazą, dopuszcza wcześniejszy i liczniejszy rdzeń oraz pulę 144/90 według D03. Alternatywy są celowo trudniejsze dla gracza po pierwszej wygranej. Pętla poniżej zachowuje dotychczasowy baseline; warianty doktryn opisuje powyższy kontrakt.
 
@@ -124,6 +130,7 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - [Synergie PRD 012](docs/spec/prd-012-synergies.md)
 - [Wydarzenia terenowe](docs/spec/terrain-events.md)
 - [Doktryny krucjaty — PRD 013](docs/spec/crusade-doctrines.md)
+- [Księga Prób — PRD 014](docs/spec/trial-book.md)
 - [Oprawa synergii](docs/spec/prd-012-synergies-presentation.md)
 - [Kolekcja Build/Synergie](docs/spec/run-collection.md)
 - [Architektura systemu](docs/spec/system-architecture.md)
@@ -154,5 +161,5 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-10.
-- Bieżący plan: PRD 013 / M167–M172 zaimplementowane lokalnie (odbiór i publikacja w STATUS), mapowanie `planned`, brak otwartych decyzji D01–D05. Wdrożone wydarzenia terenowe M162–M166 `done` w v0.14.0; odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09 z ograniczeniami walidacji opisanymi w raporcie. M159–M161 pozostają `done` w `v0.13.0`.
-- Aktualna wersja pakietu: `v0.15.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Bieżący plan: PRD 014 / M173–M180 — implementacja i odbiór według ROADMAP/STATUS. PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Wydarzenia M162–M166 pozostają `done` w v0.14.0, a M159–M161 w v0.13.0.
+- Aktualna wersja pakietu: `v0.16.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

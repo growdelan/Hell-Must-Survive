@@ -1,70 +1,34 @@
 # Aktualny stan projektu
 
-- Stan na 2026-09-10: przygotowanie wydania v0.15.0 z gałęzi `codex/doktryny-krucjaty`. Doktryny zapisano w `718f0cf`, emblematy w `ea57a03`, kompas i kolekcję w `1e1cf52`, kompakcję w `8632f49`. Użytkownik zlecił PR, scalenie, usunięcie gałęzi oraz tag i release; wykonanie publikacji potwierdza Git/GitHub.
-- Ostatnia walidacja wydania 2026-09-10: `./scripts/verify.sh` PASS — 792 testy / 111 plików, oba typechecki, build i harness. Smoke wydania: wybór Oblężenia w profilu RAM, start, HUD, panel Build i numer v0.15.0 PASS; odczyt konsoli bez błędów. Wcześniejszy smoke 1280×720 oraz emulowane 844×390 potwierdził kompas pod zegarem, odstęp od HUD i sygnał ataku; Build/Synergie nie kolidują z panelem. Brak pełnych E2E, fizycznego mobile, rzeczywistych tłumaczeń i pomiarów wydajności.
-- Bieżący kontrakt: [PRD 013](prd/013-doktryny-krucjaty.md), [M167–M172](ROADMAP.md#zakończony-plan--doktryny-krucjaty), [doktryny krucjaty](docs/spec/crusade-doctrines.md). Doktryny v3 są trudniejszymi wariantami od pierwszych minut; wybór następuje po pierwszej wygranej, progresja jest wspólna, a rekordy osobne.
-- M167–M172 są zakończone technicznie; brak blokerów implementacji. Do późniejszej weryfikacji pozostają pełne playtesty, globalny balans, p50/p95 i fizyczny smoke iOS/fullscreen — ten ostatni jest bramką publicznego dema. Ostrzeżenie dużego chunka Vite pozostaje.
-- Ostatnie wydanie przed tą publikacją: `v0.14.1`, commit `8dfaa71`; przygotowany pakiet: `v0.15.0`. Środowisko: Phaser 3 / TypeScript / Vite / npm, Node 24.13.1; DEV działa na `127.0.0.1:5173`; nowych zależności brak. Najbliższy krok po publikacji: PRD 014 — Księga Prób i plan od M173 na nowej gałęzi; przed demem — próby na fizycznym sprzęcie. Małe poprawki nadal nie wymagają PRD.
+- Stan na 2026-09-10: wydano [v0.15.0](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.15.0), po scaleniu [PR #22](https://github.com/growdelan/Hell-Must-Survive/pull/22). `main`, `origin/main` i tag wskazują `bc078a0`; gałąź `codex/doktryny-krucjaty` usunięta lokalnie i zdalnie. Wersja pakietu: 0.15.0.
+- Bieżąca gałąź: `codex/prd-014-ksiega-prob`, od `bc078a0`. Użytkownik zlecił PRD 014 — Księgę Prób i rozpisanie milestone’ów; plan zapisany w [PRD 014](prd/014-ksiega-prob.md), [kontrakcie](docs/spec/trial-book.md) i [M173–M180](ROADMAP.md#aktualny-plan--ksiega-prób). M173–M180 zaimplementowane i zweryfikowane w bieżącym przebiegu; samoocena APPROVED po jednej rundzie poprawek; wynik przygotowany do publikacji v0.16.0.
+- M167–M172 zakończone i opublikowane: doktryny v3, wspólna progresja/osobne rekordy, replay; późniejsze emblematy, kompas i Build/Synergie także są w wydaniu. [Kontrakt](docs/spec/crusade-doctrines.md), [archiwum planu](docs/archive/roadmap/prd-013-milestones-167-172.md).
+- Historyczna walidacja wydania v0.15.0 2026-09-10: `./scripts/verify.sh` PASS — 792 testy / 111 plików, oba typechecki, build i harness. Krótki smoke wydania: wybór Oblężenia w profilu RAM, start, HUD, Build i numer wersji PASS; odczyt konsoli bez błędów. Wcześniejsze smoke objęły obie doktryny, konflikty i emulowane 844×390.
+- Samoocena wydania: APPROVED, bez problemów blokujących; baza `8dfaa71`, fingerprint przed/po `79216a9765d1b97adff3031f6c91bbd0fe6017b5340e90ee6e12beb042b8090c`. Zakres: wszystkie zmienione ścieżki od bazy do `198d2e7`, poza operacyjnym STATUS. Scalenie zachowało identyczne drzewo. Historyczny przebieg `prd013-20260909` jest `complete`, 2 rundy, bez otwartych uwag; [pełny checkpoint w wydaniu](https://github.com/growdelan/Hell-Must-Survive/blob/bc078a0a5bd7bf728e9d7116f3a88f35bae37737/STATUS.md).
+- Ograniczenia: brak ciężkich E2E, pełnych playtestów, globalnego balansu, p50/p95, fizycznego mobile i rzeczywistych tłumaczeń. Fizyczny smoke iOS/fullscreen nadal jest bramką publicznego dema. Pozostaje ostrzeżenie dużego chunka Vite. Techniczne zamknięcie PRD 013 nie oznacza potwierdzenia balansu.
+- Środowisko: TypeScript / Phaser 3 / Vite / npm; Node 24.13.1; DEV `127.0.0.1:5173`; bez nowych zależności.
+- Walidacja planu i kompakcji 2026-09-10: `./scripts/verify.sh` ponownie PASS — 792 testy / 111 plików, typechecki, build, linki/harness i diff-check. Główne dokumenty mieszczą się w limitach; bez nowego smoke dla zmian samej dokumentacji. Plan zapisano w bazie `1bc8a4c`; poniższy checkpoint dotyczy jego implementacji.
+- Publikacja v0.16.0 jawnie zlecona: commit/push, PR do main, kontrola i scalenie, usunięcie gałęzi roboczej, tag/release. Numer pakietu podniesiony do 0.16.0; publikacja zdalna jeszcze niewykonana.
 
-## Kontrola wydania v0.15.0
+## Checkpoint wykonania
 
-- Samoocena 2026-09-10: APPROVED, brak problemów blokujących; zakres to wszystkie ścieżki diffu wydania względem `8dfaa71`, poza operacyjnym STATUS. Obejmuje PRD 013, późniejsze emblematy/HUD, kompakcję i numer wersji.
-- Baza: `8dfaa710ef5f0b0b097b0772dbc9f6f8f50f3d72`; fingerprint przed/po: `79216a9765d1b97adff3031f6c91bbd0fe6017b5340e90ee6e12beb042b8090c`. Pełną listę ścieżek wyznacza diff tej bazy do commita przygotowania wydania, z wyłączeniem STATUS; nie zastępuje historycznej oceny checkpointu poniżej.
+- ID: `prd014-20260910`; workflow: `run-roadmap`; faza: `complete`; publication: `prepared`.
+- review_base / expected_head: `1bc8a4c8150d07b32bdc68e957570f90d2f9268f`; rundy poprawek: `1`.
+- Zakres: M173–M180, w kolejności zależności. Początkowy worktree i indeks czyste; brak cudzych zmian. Wszystkie zmiany poniżej należą do przebiegu; STATUS jest pamięcią operacyjną poza fingerprintem.
+- M173: `done` — katalog, lokalna normalizacja starego/uszkodzonego profilu, resolver dostępu, zamrożony snapshot; verify i regresje PASS.
+- M174: `done` — wybór T02, próg HP, HUD/pauza/wynik i atomowy settlement; verify, granice HP, porażka/DEV/duplikat/awaria i smoke desktop/landscape PASS.
+- M175: `done` — poznana receptura T01, typowane aktywacje, dostępność START/replay; verify/regresje i smoke selektora oraz aktywacji PASS.
+- M176: `done` — T03/T05/T06, outcome właściwego wydarzenia i III próg Ołtarza; verify/macierz sukcesów i odmów PASS. Smoke aktywnego Ołtarza: nadal w toku, bez zaliczenia przed wygraną.
+- M177: `done` — T04, różne pierwsze Awakens i trwały zbiór; verify/sekwencja powtórek, porażek, reload i awaria PASS; smoke kart 0/3, 2/3, 3/3 na RAM PASS.
+- M178: `done` — T07/T08, właściwa doktryna i zdjęcie konfliktu; verify/macierz trzech doktryn, fallback/replay PASS; smoke blokad i konfliktu PASS.
+- M179: `done` — tytuły, zdjęcie, snapshot i odznaki; verify/wyposażenie/reload/awaria/reset PASS; smoke najdłuższego tytułu, klawiatury/focus, przycisków i landscape PASS.
+- M180: `done` — verify integracji PASS 2026-09-10: 812 testów / 113 plików, oba projekty TypeScript, build, harness/linki i diff-check. Smoke desktop 1280×720 oraz emulowane 844×390: Księga → cel → HUD/modal → wynik DEV → replay, długi wynik ze wszystkimi synergiami i tytułem; konsola bez błędów. Test przepełnienia najdłuższego buildu poprawiony przez przeniesienie próby do prawej kolumny, bez przesunięcia przycisków.
+- Ograniczenia: bez ciężkich E2E, pełnych runów, oceny balansu/zabawy, p50/p95 i fizycznych urządzeń (także gamepada i dotyku). Gamepad korzysta z istniejącej testowanej polityki i nawigacji przycisków; nie deklarujemy fizycznego smoke. Księga nie dodaje animacji; reduced motion zachowuje istniejącą oprawę. Bramka fizycznego iOS/fullscreen przed publicznym demem pozostaje. Ostrzeżenie dużego chunka Vite pozostaje.
+- Review końcowe: `APPROVED` — samoocena całego zakresu od stałej bazy, bez problemów blokujących. Fingerprint przed/po ocenie: `a465c806ade19af82c3f9717f7da3bddd33eb1b36bc61d09dc2ad424c3f82ac6`. R1 (tytuł zachowywany przez replay po resecie) rozwiązane w rundzie 1 przez ponowną autoryzację zdobytej nagrody; regresja i verify PASS. Brak odrzuconych ani otwartych uwag.
+- review_fingerprint: `1fbc216d9729a3d00556b683d09c8aeb29e1d35367d958e6f2dcb37113380320`; przyczyna `status-only`: skontrolowane osiem zmian wyłącznie `in_progress` → `done` w ROADMAP, bez zmiany kryteriów, zakresu lub zależności. Blokery: brak; nowe odłożone decyzje: brak. Pozostałe ograniczenia powyżej.
 
-## Checkpoint run-roadmap
+- Oceniane ścieżki: `README.md`, `ROADMAP.md`, `docs/spec/trial-book.md`, `prd/014-ksiega-prob.md`, `spec.md`, `src/meta/MetaProfile.ts`, `src/meta/MetaProfileController.ts`, `src/meta/RunMetaConfig.ts`, `src/meta/Settlement.ts`, `src/meta/TrialBook.test.ts`, `src/meta/TrialBook.ts`, `src/meta/TrialProgress.ts`, `src/meta/TrialSettlement.test.ts`, `src/playtest/DoctrineSmoke.ts`, `src/presentation/MetaOverlay.ts`, `src/presentation/RunResultPresentation.test.ts`, `src/presentation/RunResultPresentation.ts`, `src/progression/Synergies.ts`, `src/progression/SynergyDiscovery.ts`, `src/run/RunSession.ts`, `src/scenes/HudScene.ts`, `src/scenes/MetaScene.ts`, `src/scenes/ResultScene.ts`, `src/scenes/RunScene.ts`, `src/scenes/StartScene.ts`, `src/style.css`.
 
-- ID: `prd013-20260909`; workflow: `run-roadmap`; faza: `complete`; rundy poprawek: `2`.
-- Zakres: M167 → M168 → M169 → M170 → M171 → M172; wszystkie `done` po przebudowie v2 i zleconym strojeniu v3 dla silniejszego profilu. Rozszerzenie v3 było jawnym zleceniem zwiększenia trudności od początku, także ponad dawne liczby przeciwników.
-- review_base / expected_head: `8dfaa710ef5f0b0b097b0772dbc9f6f8f50f3d72`; publication: `prepared`. Późniejsze małe zakresy (`ea57a03`, `1e1cf52`) są osobne i nie rozszerzają tego checkpointu.
-- Końcowa walidacja v3: `./scripts/verify.sh` PASS — 792 testy / 111 plików, typechecki, build i harness; regresje 24 seedów, limity rdzenia, pool, kolejka, zgodność baseline oraz integracja z bramką PASS. Przy wolnym polu wyemitowano >98% planowanej populacji przed finałem i zachowano późne natarcia.
-- Samoocena v3: `APPROVED`, fingerprint treści `ce2eb46c718418b1eed3c1c8b2a8f9c96a3da8d1c8da652306e6c5063982ba29`; końcowy `review_fingerprint` `caacd1c1153ca1dfafbae6309fb980aa041c5e95edc341bf33fed1c65d6ed9a1` (`status-only`, tylko sześć statusów ROADMAP). Wcześniejsze rundy v1/v2 i poprawka HUD były `APPROVED` (`beedaaeaf45d37cc974b998376f620a011857547ef7717765b748eb8b56041fb`, `f5527734920a4e48b1ad22f53cdd75e7015feafe1ff2ecd3ed18cdcea367d200`); brak nierozwiązanych uwag, licznik pozostaje `2`.
-- Smoke v3: Oblężenie desktop seed 6 — 4 jednostki w 70,04 s; Procesja mobile 844×390 seed 15 + spores — kapłan, egzorcysta i 2 eskorty w 77,16 s. HUD, pauza, konflikt, wynik, replay i wydarzenia zachowują kontrakty; konsola bez błędów w odczytanych próbach, karty zamknięte, viewport przywrócony.
-- Wyniki: M167 — baseline/fallback/replay; M168–M169 — wspólny runtime manewrów, osobny RNG, limity i lifecycle; M170–M171 — wybór, dostęp, rekordy, settlement i trace; M172 — integracja oraz techniczny odbiór D05. Stare dane wracają do baseline z ostrzeżeniem, a Żar i odblokowania pozostają.
-- Własność: wcześniejsza dokumentacja planu PRD 013 włączona do zleconej realizacji; indeks pusty. Początkowe SHA-256:
-  - `ROADMAP.md` (modified): `0ea53dabe26f5c70aa0d5e20915b8eb0647e5d9ceab76a10c7952717e6cbf7cb`.
-  - `STATUS.md` (modified): `2bc299aa46537b17d262a32503de444f3e54d3b127c22f4c9165aad6971158b7`.
-  - `docs/spec/prd-010-meta-progression.md` (modified): `81f2ef8e6f40fba3a7b6e0edbea6e8ff3b7295c179340c49597ac2e762288ee9`.
-  - `spec.md` (modified): `a3a3295593310d111779ee049300a1eb4161ff7472d4973642d2c4d4b58d2fa9`.
-  - `docs/spec/crusade-doctrines.md` (untracked): `ef9ad5063e0488b27e6944965df0f9abe080c50908a396c34b6c9bc1f2bccf1e`.
-  - `prd/013-doktryny-krucjaty.md` (untracked): `7ea11c39813e73d0b49cc35e4ec3369ecb8904bed5f6eeaefc28e3ce51a0ad28`.
+- Przygotowanie wydania: zakres rozszerzony wyłącznie o metadane wersji w `package.json` i `package-lock.json` oraz synchronizację spec/STATUS; logika produktu zgodna z zatwierdzonym fingerprintem. Kontrola metadanych oraz verify v0.16.0 PASS: 812 testów / 113 plików, oba typechecki, build i harness.
 
-- Ograniczenia i decyzje D05: ciężkie E2E, pełne runy, globalny balans, p50/p95 i fizyczne urządzenia nie były wykonywane; są ograniczeniem, nie blokerem technicznego `done`. Fizyczny smoke iOS/fullscreen pozostaje bramką publicznego dema.
-
-- Oceniane ścieżki (STATUS jako pamięć operacyjna poza fingerprintem):
-  - `README.md`
-  - `ROADMAP.md`
-  - `docs/spec/crusade-doctrines.md`
-  - `docs/spec/prd-010-meta-progression.md`
-  - `prd/013-doktryny-krucjaty.md`
-  - `spec.md`
-  - `src/crusade/CrusadeDirector.ts`
-  - `src/crusade/CrusadeDoctrines.test.ts`
-  - `src/crusade/CrusadeDoctrines.ts`
-  - `src/crusade/DoctrineManeuvers.test.ts`
-  - `src/crusade/DoctrineManeuvers.ts`
-  - `src/events/TerrainEvents.ts`
-  - `src/main.ts`
-  - `src/meta/DoctrineAccess.test.ts`
-  - `src/meta/DoctrineAccess.ts`
-  - `src/meta/MetaProfile.ts`
-  - `src/meta/MetaProfileController.ts`
-  - `src/meta/RunMetaConfig.ts`
-  - `src/meta/Settlement.test.ts`
-  - `src/meta/Settlement.ts`
-  - `src/playtest/DoctrineSmoke.ts`
-  - `src/presentation/DoctrinePresentation.ts`
-  - `src/presentation/MetaOverlay.ts`
-  - `src/presentation/RunRestartPolicy.test.ts`
-  - `src/presentation/RunRestartPolicy.ts`
-  - `src/presentation/RunResultPresentation.test.ts`
-  - `src/presentation/RunResultPresentation.ts`
-  - `src/presentation/StartScreenOverlay.ts`
-  - `src/run/RunSession.ts`
-  - `src/scenes/HudScene.ts`
-  - `src/scenes/MetaScene.ts`
-  - `src/scenes/ResultScene.ts`
-  - `src/scenes/RunScene.ts`
-  - `src/scenes/StartScene.ts`
-  - `src/style.css`
-  - `src/telemetry/BalanceRunTrace.ts`
-  - `tools/balance/BalanceCollectorPlugin.test.ts`
+- Fingerprint przygotowania v0.16.0: `3609093882d6224e61c90cee11efde76ebf4fdd4fab5435b06448124c002f9bb`; pełny zakres oceniany powyżej plus `package.json`, `package-lock.json`. Zmiana względem zatwierdzonego produktu to wyłącznie numer wydania i synchronizacja spec (`docs-sync`); kontrola publikacyjna bez blokerów.

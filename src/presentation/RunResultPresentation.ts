@@ -1,3 +1,4 @@
+import { decodeTrial, trialCatalog } from "../meta/TrialBook";
 import { doctrines, resolveDoctrine } from "../crusade/CrusadeDoctrines";
 import { synergyNames } from "../progression/Synergies";
 import type { RunResult } from "../run/RunSession";
@@ -65,6 +66,8 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         `Corruption: ${formatCoverage(result.corruption.finalCoverage)}   •   Maksimum: ${formatCoverage(result.corruption.maximumCoverage)}`,
         `Etap: ${formatCorruptionStage(result.corruption.highestStage)}   •   Specjalizacja: ${specialization}`,
         ...pactLine,
+        ...(result.metaConfig?.equippedTitle ? [`Tytuł runu: ${trialCatalog[result.metaConfig.equippedTitle].name}`] : []),
+        ...(result.gate === undefined ? getTrialResultLines(result) : []),
         formatSouls(result.souls),
         `HP Lewiatana: ${Math.ceil(result.hp.leviathan.current)}/${result.hp.leviathan.max}`,
         `HP Wrót: ${Math.ceil(result.hp.gate.current)}/${result.hp.gate.max}`,
@@ -126,6 +129,8 @@ export function getGateRunResultLines(result: RunResult): readonly string[] {
         ? "Gabriel nie wszedł"
         : `${formatGateMetric(result.gate.gateHpAtGabriel)}/${result.hp.gate.max} HP`;
     return [
+        ...getTrialResultLines(result).flatMap(line => wrapResultLine(line, runResultLayout.gateMaximumCharactersPerLine)),
+        ...(getTrialResultLines(result).length ? [""] : []),
         "FORTYFIKACJE WRÓT",
         ...formatWrappedGateMetric("Rangi", rankLabels.length === 0 ? ["brak"] : rankLabels),
         ...formatWrappedGateMetric("Obrażenia", damageLabels.length === 0 ? ["brak"] : damageLabels),
@@ -253,4 +258,19 @@ function formatGateMetric(value: number): string {
 
 function toRomanRank(rank: number): string {
     return (["", "I", "II", "III"] as const)[rank] ?? rank.toString();
+}
+
+export function getTrialResultLines(result: RunResult): string[] {
+    const trial = decodeTrial(result.metaConfig?.trial);
+    if (trial === undefined) return result.metaConfig?.trialWarning ? [result.metaConfig.trialWarning] : [];
+    const receipt = result.settlement?.receipt.trial;
+    const status = result.settlement?.status;
+    const detail = status === "save-failed" ? "Zapis nieudany — bez utrwalenia postępu i nagrody"
+        : status === "ineligible" ? "Wynik niekwalifikowany — brak nagrody"
+        : status === "duplicate" ? "Wynik już rozliczony — bez ponownej nagrody"
+        : receipt?.status === "reward" ? `Nowa odznaka i tytuł: ${trialCatalog[trial.id].name}`
+        : receipt?.status === "step" ? "Nowy krok zapisany"
+        : receipt?.status === "already-completed" ? "Ukończona wcześniej — bez ponownej nagrody" : "Brak zaliczenia";
+    return [`Próba: ${trialCatalog[trial.id].name}`, detail,
+        ...(trial.id === "T04" && receipt ? [`Zapisane ${receipt.paths.length}/3: ${receipt.paths.join(", ") || "brak"}`] : [])];
 }

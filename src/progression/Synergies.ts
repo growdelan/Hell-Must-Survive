@@ -10,11 +10,12 @@ export class SynergyState {
     public enabled = true;
     public readonly counters = new Map<SynergyId, SynergyCounter>();
     public readonly notifications: SynergyId[] = [];
+    public readonly activated = new Set<SynergyId>();
     public synchronize(build: SynergyIngredients, now = 0): void {
         for (const id of evaluateSynergies(build)) {
             if (this.counters.has(id)) continue;
             this.counters.set(id, { activatedAtMs: now, triggers: 0, rejected: 0, damage: 0, wardAdded: 0, hatched: 0 });
-            if (this.enabled) this.notifications.push(id);
+            if (this.enabled) { this.activated.add(id); this.notifications.push(id); }
         }
     }
     public has(id: SynergyId): boolean { return this.enabled && this.counters.has(id); }

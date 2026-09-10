@@ -1,3 +1,5 @@
+import { decodeTrial, normalizeTrialBook } from "./TrialBook";
+import { settleTrial, type TrialReceipt } from "./TrialProgress";
 import { resolveDoctrine } from "../crusade/CrusadeDoctrines";
 import { areDoctrinesUnlocked } from "./DoctrineAccess";
 import type { UpgradePath } from "../progression/Upgrades";
@@ -10,6 +12,7 @@ export type FirstTimeBonusId = "first-formal-result" | `first-awakens-${UpgradeP
     | `first-ascendant-${UpgradePath}` | "first-victory";
 
 export interface SettlementReceipt {
+    readonly trial?: TrialReceipt;
     readonly eligible: boolean;
     readonly alreadySettled: boolean;
     readonly baseCheckpoint: string;
@@ -37,15 +40,15 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
     const metaConfig = result.metaConfig;
     const audit = result.metaAudit;
     if (metaConfig === undefined || audit?.formal !== true) {
-        return { profile, receipt: emptyReceipt(profile, false, false) };
+        return { profile, receipt: emptyReceipt(profile, false, false, result) };
     }
     if (profile.recentSettlementIds.includes(metaConfig.settlementId)) {
-        return { profile, receipt: emptyReceipt(profile, true, true) };
+        return { profile, receipt: emptyReceipt(profile, true, true, result) };
     }
 
     const doctrine = resolveDoctrine(metaConfig.doctrine);
     if (doctrine.warning || (doctrine.config.id !== "baseline" && !areDoctrinesUnlocked(profile, metaConfig))) {
-        return { profile, receipt: emptyReceipt(profile, false, false) };
+        return { profile, receipt: emptyReceipt(profile, false, false, result) };
     }
     const isBaseline = doctrine.config.id === "baseline";
     const checkpoint = getBaseEmber(result.outcome, result.activeTimeMs, audit.reachedGabriel);
@@ -135,8 +138,10 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
             ? Math.max(demon.record.highestWinningCondemnation, activeCondemnation)
             : demon.record.highestWinningCondemnation,
     };
+    const trial = settleTrial(profile.trialBook, result);
     const nextProfile = freezeMetaProfile({
         ...profile,
+        trialBook: trial.book,
         ember: {
             ...profile.ember,
             balance: profile.ember.balance + totalAward,
@@ -166,6 +171,7 @@ export function settleRun(profile: MetaProfileV1, result: RunResult): Settlement
     return {
         profile: nextProfile,
         receipt: Object.freeze({
+            ...(trial.receipt === undefined ? {} : { trial: trial.receipt }),
             eligible: true,
             alreadySettled: false,
             baseCheckpoint: checkpoint.id,
@@ -198,8 +204,11 @@ export function createCircleRecordKey(demonId: string, circleId: string, arenaId
     return `${demonId}:${circleId}:${arenaId}`;
 }
 
-function emptyReceipt(profile: MetaProfileV1, eligible: boolean, alreadySettled: boolean): SettlementReceipt {
+function emptyReceipt(profile: MetaProfileV1, eligible: boolean, alreadySettled: boolean, result: RunResult): SettlementReceipt {
+    const trial = decodeTrial(result.metaConfig?.trial);
+    const book = normalizeTrialBook(profile.trialBook);
     return Object.freeze({
+        ...(trial === undefined ? {} : { trial: Object.freeze({ id: trial.id, status: "ineligible" as const, paths: book.paths }) }),
         eligible,
         alreadySettled,
         baseCheckpoint: "none",
