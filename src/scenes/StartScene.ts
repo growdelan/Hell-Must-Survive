@@ -1,3 +1,4 @@
+import { doctrines } from "../crusade/CrusadeDoctrines";
 import Phaser from "phaser";
 import { gameEvents, registryKeys } from "../gameEvents";
 import type { MetaProfileController } from "../meta/MetaProfileController";
@@ -63,6 +64,8 @@ export class StartScene extends Phaser.Scene {
             this.handleSelectionChanged,
             this.handleSlide,
         );
+        const doctrine = doctrines[metaProfileController.getRunSelection().doctrine?.id ?? "baseline"];
+        this.overlay.setDoctrineDescription(`${doctrine.name} · ${doctrine.description}`);
         this.overlay.render(this.state);
         window.addEventListener("keydown", this.handleKeyDown);
         window.addEventListener("keydown", this.handleFocusNavigation, true);

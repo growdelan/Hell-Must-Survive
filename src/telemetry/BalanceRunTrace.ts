@@ -92,7 +92,7 @@ export interface ObjectiveDamagePayloadV1 {
     readonly ready: boolean;
 }
 
-export type BalanceEventTypeV1 =
+export type BalanceEventTypeV1 = "doctrine-maneuvers"
     | "run-started" | "run-checkpoint" | "run-finished" | "snapshot"
     | "phase-prepared" | "phase-committed" | "pause-changed"
     | "enemy-spawned" | "enemy-removed" | "objective-damage" | "objective-healing" | "ward-absorbed"
@@ -185,6 +185,7 @@ function isFiniteNonNegative(value: unknown): value is number {
 }
 
 const balanceEventTypes = new Set<BalanceEventTypeV1>([
+    "doctrine-maneuvers",
     "enemy-damage", "awakens-variant-activated", "feeding-frenzy-consumed",
     "run-started", "run-checkpoint", "run-finished", "snapshot", "phase-prepared", "phase-committed",
     "pause-changed", "enemy-spawned", "enemy-removed", "objective-damage", "objective-healing", "ward-absorbed",

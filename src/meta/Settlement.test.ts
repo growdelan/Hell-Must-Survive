@@ -21,6 +21,36 @@ describe("bazowa nagroda Żaru", () => {
 });
 
 describe("settlement runu", () => {
+    it("ogłasza odblokowanie doktryn tylko po pierwszej formalnej wygranej baseline", () => {
+        const profile = createDefaultMetaProfile();
+        expect(settleRun(profile, createResult()).receipt.newUnlocks).not.toContain("crusade-doctrines");
+        const result = createResult({ outcome: "won", settlementId: "unlock" });
+        const first = settleRun(profile, result);
+        expect(first.receipt.newUnlocks).toContain("crusade-doctrines");
+        expect(settleRun(first.profile, result).receipt.newUnlocks).not.toContain("crusade-doctrines");
+        expect(settleRun(first.profile, createResult({ outcome: "won", settlementId: "next" })).receipt.newUnlocks)
+            .not.toContain("crusade-doctrines");
+    });
+
+    it.each(["iron-siege", "holy-procession"] as const)("rozdziela rekordy %s przy wspólnych nagrodach i mistrzostwie", id => {
+        const baseline = settleRun(createDefaultMetaProfile(), createResult({ outcome: "won", settlementId: "base" }));
+        const result = createResult({ outcome: "won", settlementId: id, ascendantPath: "abyss", reachedGabriel: true,
+            selection: { ...createDefaultRunMetaSelection(), doctrine: { id, revision: "doctrines-v3" },
+                pactRanks: { "broken-bastion": 3, "blood-price": 3, "unbroken-champion": 3 } } });
+        const alternative = settleRun(baseline.profile, result);
+        expect(alternative.profile.circleRecords).toEqual(baseline.profile.circleRecords);
+        expect(alternative.profile.doctrineRecords?.[`leviathan:hell-gate:hell-gate-arena:${id}`]).toMatchObject({ victories: 1, highestWinningCondemnation: 9 });
+        expect(alternative.receipt.firstTimeBonuses.map(bonus => bonus.id)).not.toContain("first-victory");
+        expect(alternative.profile.demons.leviathan?.record.victories).toBe(2);
+        expect(alternative.profile.demons.leviathan?.unlockedCosmetics).toContain("aura-abyss");
+        const baselineEquivalent = settleRun(baseline.profile, { ...result, metaConfig: { ...result.metaConfig!, doctrine: { id: "baseline", revision: "doctrines-v3" } } });
+        expect(alternative.receipt.totalAward).toBe(baselineEquivalent.receipt.totalAward);
+        const reloaded = decodeMetaProfile(encodeMetaProfile(alternative.profile)).profile;
+        expect(reloaded.doctrineRecords).toEqual(alternative.profile.doctrineRecords);
+        expect(settleRun(reloaded, result).receipt.alreadySettled).toBe(true);
+        expect(settleRun(createDefaultMetaProfile(), result).receipt.eligible).toBe(false);
+    });
+
     it("przyznaje wszystkie nowe bonusy profilu i prawo Drugiego Kręgu", () => {
         const result = createResult({
             outcome: "won",

@@ -1,3 +1,4 @@
+import type { ManeuverSummary } from "../crusade/DoctrineManeuvers";
 import { TerrainEventRuntime, type TerrainEventState, type TerrainEventSummary } from "../events/TerrainEvents";
 import { SynergyState, type SynergyCounter, type SynergyId } from "../progression/Synergies";
 import type { AwakensVariantId } from "../meta/MetaIdentifiers";
@@ -108,6 +109,7 @@ export interface CombatOutcomeResolution {
 }
 
 export interface RunResult {
+    readonly doctrineManeuvers?: readonly Readonly<ManeuverSummary>[];
     readonly terrainEvents?: readonly Readonly<TerrainEventSummary>[];
     readonly synergies?: readonly Readonly<SynergyCounter & { id: SynergyId }>[];
     readonly runId: number;

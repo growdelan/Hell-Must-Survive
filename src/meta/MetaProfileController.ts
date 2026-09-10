@@ -1,3 +1,5 @@
+import { areDoctrinesUnlocked, authorizeDoctrine } from "./DoctrineAccess";
+import { doctrineRevision, type DoctrineId } from "../crusade/CrusadeDoctrines";
 import { freezeMetaProfile, type MetaProfileV1 } from "./MetaProfile";
 import { MetaProfileStorage } from "./MetaProfileStorage";
 import type { RunMetaSelection } from "./RunMetaConfig";
@@ -35,7 +37,15 @@ export class MetaProfileController {
     }
 
     public getRunSelection(): RunMetaSelection {
-        return this.state.profile.lastRunSelection;
+        return authorizeDoctrine(this.state.profile.lastRunSelection, this.state.profile);
+    }
+
+    public setDoctrine(id: DoctrineId): "selected" | "locked" | "save-failed" {
+        if (id !== "baseline" && !areDoctrinesUnlocked(this.state.profile)) return "locked";
+        const { doctrineWarning: _warning, ...selection } = this.state.profile.lastRunSelection;
+        return this.replaceProfile({ ...this.state.profile, lastRunSelection: {
+            ...selection, doctrine: { id, revision: doctrineRevision },
+        } }) ? "selected" : "save-failed";
     }
 
     public replaceProfile(nextProfile: MetaProfileV1): boolean {
@@ -109,6 +119,7 @@ export class MetaProfileController {
         const selection = this.state.profile.lastRunSelection;
         const { equippedCosmeticId: _equippedCosmeticId, ...demonWithoutCosmetic } = demon;
         const nextSelection: RunMetaSelection = {
+            ...(selection.doctrine === undefined ? {} : { doctrine: selection.doctrine }),
             demonId: selection.demonId,
             circleId: selection.circleId,
             arenaId: selection.arenaId,

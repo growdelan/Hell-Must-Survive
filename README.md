@@ -88,6 +88,10 @@ Gotowe pliki statyczne powstają w `dist/`.
 
 Płatne ulepszenia Awakens (180/500 Żaru) od pierwszego przebudzenia wzmacniają Lewiatana do końca runu, również po Ascendant. Działają tylko dla pierwszej przebudzonej ścieżki. Dotychczasowe zakupy automatycznie otrzymują nowe efekty, opisane w Kuźni i [kontrakcie wariantów](docs/spec/prd-010-meta-progression.md#ulepszenia-m133).
 
+Po pierwszej zapisanej wygranej podstawowej krucjaty Kuźnia udostępnia Żelazne Oblężenie i Świętą Procesję. To trudniejsze wyzwania: zapowiedzi natarć od około 1:00, wcześniejsze machiny lub wsparcie i powracająca presja do finału. Konflikt opóźnia atak zamiast go kasować. Wybierz doktrynę przed START; Żar, Pakty i mistrzostwo pozostają wspólne, a rekordy doktryn są osobne. Nowy run zachowuje konfigurację z nowym seedem, a powtórka zachowuje również seed. Doktryny nie dają dodatkowego mnożnika nagród. [Zasady i presety krótkiego smoke DEV](docs/spec/crusade-doctrines.md).
+
+Wyzwania zwiększają napływ od około +40% w pierwszej fazie do +140% przed Gabrielem względem podstawowej krucjaty. Mają większą pulę wrogów (144 desktop / 90 mobile) i rosnące limity machin lub wsparcia. Po zmianie rewizji ponownie wybierz doktrynę w Kuźni; zapisany Żar i odblokowania pozostają.
+
 W dziale Mistrzostwo Kuźni zdobędziesz Koronę Zdobywcy za zwycięstwo z Ascendant. Odmiany Kość/Ametyst/Żar zastępują dawne aury; wcześniejsze odblokowania są zachowane. Możesz obejrzeć każdą koronę i porównać wygląd bez trofeum, a zdobyty wariant osobno wyposażyć. Korony zmieniają wyłącznie wygląd.
 
 ### Szybka próba Rozżarzonych Łańcuchów

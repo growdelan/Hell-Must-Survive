@@ -52,6 +52,7 @@ export class StartScreenOverlay {
                 <header class="start-screen__header">
                     <p class="start-screen__eyebrow">THE GATES AWAIT</p>
                     <h1 id="start-screen-title">HELL MUST SURVIVE</h1>
+                    <p class="start-screen__doctrine"></p>
                 </header>
                 <div class="start-screen__footer">
                     <section class="start-screen__controls" aria-labelledby="start-screen-controls-title">
@@ -223,6 +224,10 @@ export class StartScreenOverlay {
 
     public focusReturn(): void {
         this.returnButton.focus({ preventScroll: true });
+    }
+
+    public setDoctrineDescription(text: string): void {
+        this.root.querySelector<HTMLElement>(".start-screen__doctrine")!.textContent = text;
     }
 
     public movePanelSelection(direction: -1 | 1): void {

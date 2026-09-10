@@ -20,5 +20,5 @@ export function getRunStartData(
             ...(completedMetaConfig === undefined ? { metaSelection: freshSelection } : { replayMetaConfig: completedMetaConfig }),
         };
     }
-    return { metaSelection: freshSelection };
+    return { metaSelection: completedMetaConfig ?? freshSelection };
 }

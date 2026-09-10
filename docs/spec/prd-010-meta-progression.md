@@ -4,6 +4,10 @@
 
 Dokument uszczegóławia [PRD 010](../../prd/010-meta-progresja-lewiatana-i-fundament-wielu-kregow.md) na potrzeby implementacji M122–M130. Wprowadza lokalny profil, Żar, warianty pierwszego Awakens, Pakty i lekkie mistrzostwo, zachowując obecny run jako nienaruszalny baseline.
 
+## Rozszerzenie PRD 013
+
+[Doktryny krucjaty](crusade-doctrines.md#d04b--progresja-rekordy-i-powrót-do-gry), M167–M172, rozszerzają konfigurację/replay i lokalny zapis o doktrynę oraz osobne rekordy alternatywnych krucjat. Dotychczasowe rekordy pary pozostają baseline, a Żar, Pakty i mistrzostwo są wspólne. Obie doktryny odblokowują się po pierwszej zapisanej wygranej podstawowej krucjaty, również w starym profilu. Jest to następca zasad identyfikacji rekordów w tym dokumencie; nie zmienia dotychczasowej ekonomii ani kwalifikacji nagród; stan odbioru i publikacji wskazują ROADMAP i STATUS.
+
 ## Nienaruszalne granice
 
 - Świeży profil, `Infernal Rebirth` dla każdej ścieżki i Potępienie 0 zachowują mechanikę `v0.8.5`.

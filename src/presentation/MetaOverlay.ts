@@ -1,3 +1,6 @@
+import { doctrineEmblems } from "./DoctrineEmblems";
+import { doctrineIds, doctrines, type DoctrineId } from "../crusade/CrusadeDoctrines";
+import { areDoctrinesUnlocked } from "../meta/DoctrineAccess";
 import { pactIds, type AwakensVariantId, type PactId } from "../meta/MetaIdentifiers";
 import type { MetaProfileControllerState } from "../meta/MetaProfileController";
 import {
@@ -33,6 +36,7 @@ export interface MetaOverlayActions {
     readonly equip: (path: UpgradePath, id: AwakensVariantId) => void;
     readonly setPactRank: (id: PactId, rank: number) => void;
     readonly setCosmetic: (id?: AuraCosmeticId) => void;
+    readonly setDoctrine: (id: DoctrineId) => void;
     readonly start: () => void;
     readonly back: () => void;
     readonly requestReset: () => void;
@@ -93,6 +97,14 @@ export class MetaOverlay {
                         </div>
                     </aside>
                     <div class="meta-workbench">
+                        <section class="meta-doctrines" aria-label="Doktryna krucjaty">
+                            <h2>Doktryna krucjaty</h2>
+                            <p>${areDoctrinesUnlocked(profile) ? "Odblokowano doktryny. Żar i progresja są wspólne; rekordy osobne." : "Alternatywne doktryny odblokujesz po pierwszej wygranej podstawowej krucjaty."}</p>
+                            <div>${doctrineIds.map(id => `<button type="button" data-doctrine="${id}"
+                                aria-pressed="${(selection.doctrine?.id ?? "baseline") === id}"
+                                ${id !== "baseline" && !areDoctrinesUnlocked(profile) ? "disabled" : ""}>
+                                <img class="meta-doctrines__emblem" src="${doctrineEmblems[id]}" alt="" width="72" height="72"><strong>${doctrines[id].name}</strong><span>${doctrines[id].description}</span><span>${this.doctrineRecord(state, id)}</span></button>`).join("")}</div>
+                        </section>
                         <nav class="meta-tabs" aria-label="Działy Kuźni">
                             ${Object.entries(forgeViews).map(([id, label], index) => `<button type="button" data-view="${id}"
                                 aria-pressed="${this.view === id}" aria-controls="meta-content" class="${this.view === id ? "is-selected" : ""}"><small aria-hidden="true">0${index + 1}</small>${label}</button>`).join("")}
@@ -122,7 +134,7 @@ export class MetaOverlay {
                                 <div class="meta-pacts__cards">${pactIds.map((id) => this.pactMarkup(id, state)).join("")}</div>
                             </section>
                             <section class="meta-mastery" aria-labelledby="meta-mastery-title" ${this.view === "mastery" ? "" : "hidden"}>
-                                <header class="meta-section-heading"><p class="meta-eyebrow">ŚLAD TWOICH PODBOJÓW</p><h2 id="meta-mastery-title">Mistrzostwo Lewiatana</h2><p>Twoje osiągnięcia i trofea. Każdy run zostawia ślad.</p></header>
+                                <header class="meta-section-heading"><p class="meta-eyebrow">ŚLAD TWOICH PODBOJÓW</p><h2 id="meta-mastery-title">Mistrzostwo Lewiatana</h2><p>Łączne osiągnięcia ze wszystkich doktryn. Każdy run zostawia ślad.</p></header>
                                 <div class="meta-mastery__records"><div><strong>${demon.record.completions}</strong><span>Ukończone runy</span></div><div><strong>${demon.record.victories}</strong><span>Zwycięstwa</span></div><div><strong>${demon.record.highestWinningCondemnation}</strong><span>Rekord Potępienia</span></div></div>
                                 <div class="meta-mastery__paths">${paths.map((path) => `<div><img src="/assets/cards/${pathArt[path]}.png" alt=""><strong>${pathLabels[path]}</strong><span>Awakens ${demon.paths[path].awakensActivations} · Ascendant ${demon.paths[path].ascendantActivations}</span></div>`).join("")}</div>
                                 <h3>Trofea Potępienia</h3><div class="meta-mastery__badges" aria-label="Odznaki mistrzostwa">
@@ -157,7 +169,7 @@ export class MetaOverlay {
                     </div>
                 </div>
                 <footer class="meta-screen__footer">
-                    <p class="meta-screen__status" role="status" aria-live="polite">${message || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
+                    <p class="meta-screen__status" role="status" aria-live="polite">${message || selection.doctrineWarning || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
                     <nav class="meta-screen__actions" aria-label="Akcje Kuźni"><button type="button" data-meta-action="back">← POWRÓT</button>
                         <button type="button" data-meta-action="start" class="meta-screen__primary">ROZPOCZNIJ RUN →</button></nav>
                 </footer>
@@ -171,6 +183,9 @@ export class MetaOverlay {
                 </section>
             </div>
         `;
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-doctrine]")) {
+            button.addEventListener("click", () => this.actions.setDoctrine(button.dataset.doctrine as DoctrineId));
+        }
         const shell = this.root.querySelector<HTMLElement>(".meta-screen__shell")!;
         shell.inert = confirmingReset;
         this.bindActions();
@@ -216,6 +231,13 @@ export class MetaOverlay {
                 this.render(state, message, confirmingReset);
             });
         }
+    }
+
+    private doctrineRecord(state: MetaProfileControllerState, id: DoctrineId): string {
+        const selection = state.profile.lastRunSelection;
+        const key = `${selection.demonId}:${selection.circleId}:${selection.arenaId}`;
+        const record = id === "baseline" ? state.profile.circleRecords[key] : state.profile.doctrineRecords?.[`${key}:${id}`];
+        return `Runy ${record?.completions ?? 0} · Wygrane ${record?.victories ?? 0} · Potępienie ${record?.highestWinningCondemnation ?? 0}`;
     }
 
     public moveFocus(direction: -1 | 1): void {

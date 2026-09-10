@@ -8,6 +8,12 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
+## Doktryny krucjaty — przyrost PRD 013
+
+[PRD 013](prd/013-doktryny-krucjaty.md) jest realizowany jako [M167–M172](ROADMAP.md#zakończony-plan--doktryny-krucjaty); kod jest zaimplementowany lokalnie, a stan odbioru i publikacji wskazuje STATUS. Użytkownik wybrał Żelazne Oblężenie i Świętą Procesję obok dotychczasowej krucjaty. Każda zmienia kompozycję/przestrzenny rozkład natarć i dodaje jeden typ zapowiadanego manewru przy istniejących rolach, fazach, Gate Draftach, Gabrielu i jawnych limitach doktryny.
+
+[Kontrakt doktryn](docs/spec/crusade-doctrines.md) określa konfigurację/replay, czysty dyrektor i adapter sceny, izolację RNG oraz integrację populacji i prezentacji. D01–D05 rozstrzygnięto: ręczny wybór obu doktryn po pierwszej wygranej, parametry wyzwań `doctrines-v3` po playteście: wcześniejsze rdzenie, regularne natarcia do finału i odkładanie konfliktów, wspólna progresja i osobne rekordy; odbiór techniczny wystarcza do zamknięcia milestone’ów, z bilansem zabawy i trudności odłożonym do playtestów użytkownika. Manewr zastępuje jedną zwykłą grupę doktryny; v3 zwiększa napływ od +40% do +140% ponad baseline z każdą fazą, dopuszcza wcześniejszy i liczniejszy rdzeń oraz pulę 144/90 według D03. Alternatywy są celowo trudniejsze dla gracza po pierwszej wygranej. Pętla poniżej zachowuje dotychczasowy baseline; warianty doktryn opisuje powyższy kontrakt.
+
 ## Skróty kolekcji
 
 Przytrzymanie Tab pokazuje Build, lewego Shiftu — Synergie; puszczenie zamyka podgląd. Panel otwarty kliknięciem zachowuje nawigację Tab/Shift+Tab. Przyciski pozostają przełącznikami. Szczegóły: [kolekcja](docs/spec/run-collection.md).
@@ -22,7 +28,7 @@ Przytrzymanie Tab pokazuje Build, lewego Shiftu — Synergie; puszczenie zamyka 
 
 ## Wydarzenia terenowe — bieżący przyrost
 
-Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza i Ołtarz Nienasycenia. Użytkownik potwierdził odbiór wersji v2/v3 2026-09-09 i zamknął M163–M166 z obecnymi parametrami. Pełne runy, kwalifikacja wszystkich buildów, pomiary p50/p95 i sprzętowy smoke pozostają ograniczeniami walidacji, bez blokowania zamknięcia. Szczegółowe wymagania, architekturę, parametry oraz oprawę opisuje [kontrakt wydarzeń](docs/spec/terrain-events.md); plan i indeks milestone’ów są w [ROADMAP](ROADMAP.md#aktualny-plan--wydarzenia-terenowe), a dowody w [raporcie](docs/validation/terrain-events/README.md).
+Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza i Ołtarz Nienasycenia. Użytkownik potwierdził odbiór wersji v2/v3 2026-09-09 i zamknął M163–M166 z obecnymi parametrami. Pełne runy, kwalifikacja wszystkich buildów, pomiary p50/p95 i sprzętowy smoke pozostają ograniczeniami walidacji, bez blokowania zamknięcia. Szczegółowe wymagania, architekturę, parametry oraz oprawę opisuje [kontrakt wydarzeń](docs/spec/terrain-events.md); plan i indeks milestone’ów są w [ROADMAP](ROADMAP.md#ukończony-przyrost-v0140), a dowody w [raporcie](docs/validation/terrain-events/README.md).
 
 - Jedno wydarzenie działa naraz; okazje są opcjonalne, używają ruchu i istniejących automatycznych ataków oraz nie karzą za odejście lub timeout.
 - Nagrody dotyczą bieżącego runu, a pauza zamraża aktywny czas. Logika pozostaje w `RunSession`/`src/events/`, z osobnym seedem `terrain-events`, typowanymi poleceniami sceny i jednokrotnym rozstrzyganiem.
@@ -50,7 +56,7 @@ Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza
 - Plansza startowa wymaga świadomego `START`; obsługuje pointer, klawiaturę i gamepad. Mobile portrait wymaga obrotu do landscape.
 - Klawiatura, gamepad i wirtualny joystick korzystają ze wspólnej warstwy wejścia. Utrata fokusu, ręczna pauza, level-up, wybór Corruption i portrait są niezależnymi powodami zatrzymania gry.
 - Gate Draft jest interaktywnym modalem także w mobile portrait i obsługuje mysz, dotyk, klawiaturę oraz gamepad.
-- HUD pokazuje HP, Souls, poziom, timer, fazę, build, Corruption i zagrożenie Wrót. Build używa rasterowych assetów z `public/assets`, z proceduralnym fallbackiem wyłącznie w DEV.
+- HUD pokazuje HP, Souls, poziom, timer, fazę, build, Corruption i zagrożenie Wrót. Kierunek do Wrót wskazuje metalowa róża kompasowa dopasowana do infernalnej oprawy HUD: cztery kierunki ekranowe, przygaszona igła przy widocznych Wrotach, jasna poza ekranem i żar przez 1,4 s od sygnału zagrożenia. Kompas jest wyśrodkowany tuż pod panelem zegara/fazy/Souls, ma 80% pierwotnej średnicy i uproszczone ornamenty; skaluje się razem z panelem. Zastępuje tekstowe strzałki, zachowując osobne komunikaty progów HP; wskazuje Wrota względem gracza, nie pozycję napastnika. Build używa rasterowych assetów z `public/assets`, z proceduralnym fallbackiem wyłącznie w DEV.
 - Animacje, VFX i telegraphy nie sterują logiką ani momentem obrażeń; szczegóły oprawy są w [kontrakcie PRD 007](docs/spec/prd-007-animation-vfx-audio.md) i [PRD 011](docs/spec/prd-011-infernal-ui.md).
 - Fullscreen obejmuje canvas, nakładki DOM i audio; wyjście ustawia ręczną pauzę, a `P` działa także w fullscreen. Fizyczny odbiór iOS pozostaje bramką publicznego dema.
 
@@ -117,6 +123,7 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - [UI infernalne PRD 011](docs/spec/prd-011-infernal-ui.md)
 - [Synergie PRD 012](docs/spec/prd-012-synergies.md)
 - [Wydarzenia terenowe](docs/spec/terrain-events.md)
+- [Doktryny krucjaty — PRD 013](docs/spec/crusade-doctrines.md)
 - [Oprawa synergii](docs/spec/prd-012-synergies-presentation.md)
 - [Kolekcja Build/Synergie](docs/spec/run-collection.md)
 - [Architektura systemu](docs/spec/system-architecture.md)
@@ -146,6 +153,6 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-09.
-- Bieżący plan: wydarzenia terenowe M162–M166 `done` w v0.14.0; odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09 z ograniczeniami walidacji opisanymi w raporcie. M159–M161 pozostają `done` w `v0.13.0`.
-- Aktualna wersja pakietu: `v0.14.1`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Ostatnia aktualizacja: 2026-09-10.
+- Bieżący plan: PRD 013 / M167–M172 zaimplementowane lokalnie (odbiór i publikacja w STATUS), mapowanie `planned`, brak otwartych decyzji D01–D05. Wdrożone wydarzenia terenowe M162–M166 `done` w v0.14.0; odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09 z ograniczeniami walidacji opisanymi w raporcie. M159–M161 pozostają `done` w `v0.13.0`.
+- Aktualna wersja pakietu: `v0.15.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

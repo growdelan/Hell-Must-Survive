@@ -4,6 +4,10 @@ Uzgodnienie z użytkownikiem 2026-09-07: zamiast prawej listy tekstowej dwa przy
 
 Otwarcie dodaje osobny powód pauzy collection. Zamknięcie przyciskiem, Esc/P lub gamepad Menu usuwa wyłącznie ten powód. Zamknięcie nie wznawia wcześniejszej ręcznej pauzy. Wybory ulepszeń/fortyfikacji, ascension i portrait mają pierwszeństwo; kolekcja jest wtedy zamknięta i niedostępna. Panel obsługuje klawiaturę, focus, dotyk, przewijanie i reduced motion. Zastępuje też wcześniejszy katalog w ręcznej pauzie.
 
+## Oprawa przycisków
+
+Uzgodnienie 2026-09-10: ciemne metalowe przyciski z mosiężnym obramowaniem, szeryfowymi etykietami i istniejącymi ikonami fortyfikacji/łańcuchów. Etykiety pozostają tekstem DOM oddzielonym od grafiki, gotowym do podpięcia tłumaczeń. Szerokość dopasowuje się do tekstu do limitu ekranu, dłuższy tekst zawija się bez obcinania; pozycja panelu uwzględnia zmierzoną szerokość przycisków. Zachowane stany hover, focus i otwarcia oraz minimum 44 px wysokości celu dotykowego.
+
 ## Podgląd podczas trzymania klawisza
 
 Tab pokazuje Build, wyłącznie lewy Shift pokazuje Synergie. Puszczenie klawisza zamyka chwilowy podgląd; w panelu otwartym kliknięciem skróty podglądu ustępują nawigacji Tab/Shift+Tab. Przy obu klawiszach ostatnio naciśnięty ma pierwszeństwo, a jego zwolnienie odsłania nadal trzymany. Kliknięcie przejmuje zwykłe sterowanie panelem. Esc/P, utrata fokusu i ukrycie dokumentu czyszczą chwilowy podgląd. Skróty respektują blokady kolekcji i nie przechwytują edycji pól tekstowych ani kombinacji Ctrl/Alt/Meta. Przyciski działają jak wcześniej. Otwarty podgląd używa tej samej pauzy collection.

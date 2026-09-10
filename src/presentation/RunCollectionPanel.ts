@@ -36,6 +36,12 @@ export class RunCollectionPanel {
         this.buttons = { build: element("button", "Build"), synergies: element("button", "Synergie") };
         this.dock.setAttribute("aria-label", "Kolekcja rozgrywki");
         for (const [key, button] of Object.entries(this.buttons)) {
+            const label = element("span", button.textContent ?? "", "run-collection__label");
+            const ornament = element("img", undefined, "run-collection__sigil");
+            ornament.src = `${import.meta.env.BASE_URL}assets/ui/gate-upgrades/${key === "build" ? "icon_demonic_battlements" : "icon_chains_of_damnation"}.png`;
+            ornament.alt = "";
+            ornament.setAttribute("aria-hidden", "true");
+            button.replaceChildren(ornament, label);
             button.title = key === "build" ? "Przytrzymaj Tab" : "Przytrzymaj lewy Shift";
             button.type = "button";
             button.setAttribute("aria-controls", "run-collection-panel");
@@ -63,6 +69,7 @@ export class RunCollectionPanel {
         document.body.append(this.root);
         this.resizeObserver = new ResizeObserver(this.scheduleLayout);
         this.resizeObserver.observe(this.canvas);
+        this.resizeObserver.observe(this.dock);
         window.addEventListener("resize", this.scheduleLayout);
         this.updateLayout();
         document.addEventListener("keydown", this.handleKey, true);
@@ -73,6 +80,7 @@ export class RunCollectionPanel {
 
     private readonly updateLayout = (): void => {
         const bounds = this.canvas.getBoundingClientRect();
+        this.root.style.setProperty("--collection-dock-width", `${this.dock.getBoundingClientRect().width}px`);
         Object.assign(this.root.style, {
             left: `${bounds.left}px`, top: `${bounds.top}px`,
             width: `${bounds.width}px`, height: `${bounds.height}px`,

@@ -1,3 +1,5 @@
+import { DoctrineManeuvers } from "./DoctrineManeuvers";
+import { baselineDoctrine, doctrineGroupSize, doctrineIntervalScale, doctrinePressureMultiplier, doctrineRoleWeight, type DoctrineConfig, type DoctrineId } from "./CrusadeDoctrines";
 import type { EnemyRole } from "../combat/Combat";
 
 export interface CrusadeSpawnWeight {
@@ -60,6 +62,7 @@ interface PendingSpawnBatch {
 
 export type CrusadeSpawnBatchResolver = (
     spawns: readonly CrusadeSpawnRequest[],
+    immediate: boolean,
 ) => readonly CrusadeSpawnRequest[];
 
 export interface RandomSource {
@@ -244,7 +247,7 @@ export class CrusadePhasePopulationGate {
     private nextBacklogReleaseAtMs: number | undefined;
     private inquisitionRegularBlockedUntilMs = 0;
 
-    public constructor(private readonly profileId: CrusadeProfileId = "desktop") {}
+    public constructor(private readonly profileId: CrusadeProfileId = "desktop", private readonly doctrineId: DoctrineId = "baseline") {}
 
     public release(
         activeTimeMs: number,
@@ -300,8 +303,10 @@ export class CrusadePhasePopulationGate {
 
         const phase = getCrusadePhase(safeActiveTimeMs, this.profileId);
         const availableSlots = Math.max(0, safeEnemyLimit - safeActiveEnemyCount);
-        const releaseCount = Math.min(availableSlots, phase.regularGroupSize.maximum);
-        this.nextBacklogReleaseAtMs = safeActiveTimeMs + phase.spawnIntervalMs.minimum;
+        const releaseCount = Math.min(availableSlots, doctrineGroupSize(this.doctrineId, phase.regularGroupSize.maximum, phase.startTimeMs));
+        this.nextBacklogReleaseAtMs = safeActiveTimeMs + phase.spawnIntervalMs.minimum
+            * doctrineIntervalScale(this.doctrineId, phase.startTimeMs, phase.regularGroupSize.minimum, phase.regularGroupSize.maximum)
+            * (this.doctrineId === "baseline" ? 1 : 0.75);
         return this.releaseFromBatch(batch, releaseCount, safeActiveTimeMs);
     }
 
@@ -358,7 +363,7 @@ export class CrusadePhasePopulationGate {
             return;
         }
         batch.rolesResolved = true;
-        batch.spawns.splice(0, batch.spawns.length, ...resolveBatch(batch.spawns));
+        batch.spawns.splice(0, batch.spawns.length, ...resolveBatch(batch.spawns, !this.drainingBacklog));
     }
 
     private resetDrain(): void {
@@ -387,6 +392,7 @@ export function getCrusadePhase(
 }
 
 export class CrusadeDirector {
+    public readonly maneuvers: DoctrineManeuvers;
     private readonly phases: readonly CrusadePhaseDefinition[];
     private readonly peakRandom: RandomSource;
     private nextRegularGroupAtMs: number | undefined;
@@ -399,7 +405,10 @@ export class CrusadeDirector {
     public constructor(
         private readonly random: RandomSource,
         private readonly profileId: CrusadeProfileId = "desktop",
+        public readonly doctrine: DoctrineConfig = baselineDoctrine,
+        rootSeed = 1,
     ) {
+        this.maneuvers = new DoctrineManeuvers(doctrine.id, rootSeed);
         this.phases = crusadeProfiles[profileId];
         this.peakRandom = new DeterministicRandom(Math.floor(random.next() * 0x1_0000_0000));
     }
@@ -518,7 +527,7 @@ export class CrusadeDirector {
         const phase = this.phases[this.phases.length - 1]!;
         const size = this.profileId === "desktop" ? peak.desktopSize : peak.mobileSize;
         const firstEdgeIndex = this.selectEdgeIndex(this.peakRandom);
-        return Array.from({ length: size }, (_, index) => ({
+        return Array.from({ length: Math.ceil(size * doctrinePressureMultiplier(this.doctrine.id, peak.scheduledAtMs)) }, (_, index) => ({
             scheduledAtMs: peak.scheduledAtMs,
             phaseId: phase.id,
             role: this.selectRole(phase, this.peakRandom),
@@ -531,7 +540,7 @@ export class CrusadeDirector {
 
     private createOpeningWave(phase: CrusadePhaseDefinition, scheduledAtMs: number): CrusadeSpawnRequest[] {
         const firstEdgeIndex = this.selectEdgeIndex();
-        return Array.from({ length: phase.openingWaveSize }, (_, index) => ({
+        return Array.from({ length: Math.ceil(phase.openingWaveSize * doctrinePressureMultiplier(this.doctrine.id, phase.startTimeMs)) }, (_, index) => ({
             scheduledAtMs,
             phaseId: phase.id,
             role: this.selectRole(phase),
@@ -544,7 +553,8 @@ export class CrusadeDirector {
 
     private createRegularGroup(phase: CrusadePhaseDefinition, scheduledAtMs: number): CrusadeSpawnRequest[] {
         const groupRange = phase.regularGroupSize.maximum - phase.regularGroupSize.minimum;
-        const groupSize = phase.regularGroupSize.minimum + Math.floor(this.random.next() * (groupRange + 1));
+        const baseSize = phase.regularGroupSize.minimum + Math.floor(this.random.next() * (groupRange + 1));
+        const groupSize = doctrineGroupSize(this.doctrine.id, baseSize, phase.startTimeMs);
         const edge = this.selectEdge();
         const centerOffset = 0.12 + this.random.next() * 0.76;
         return Array.from({ length: groupSize }, (_, index) => ({
@@ -560,14 +570,15 @@ export class CrusadeDirector {
 
     private selectInterval(phase: CrusadePhaseDefinition): number {
         const intervalRange = phase.spawnIntervalMs.maximum - phase.spawnIntervalMs.minimum;
-        return phase.spawnIntervalMs.minimum + Math.floor(this.random.next() * (intervalRange + 1));
+        const interval = phase.spawnIntervalMs.minimum + Math.floor(this.random.next() * (intervalRange + 1));
+        return interval * doctrineIntervalScale(this.doctrine.id, phase.startTimeMs, phase.regularGroupSize.minimum, phase.regularGroupSize.maximum);
     }
 
     private selectRole(phase: CrusadePhaseDefinition, random: RandomSource = this.random): EnemyRole {
-        const totalWeight = phase.spawns.reduce((total, spawn) => total + spawn.weight, 0);
+        const totalWeight = phase.spawns.reduce((total, spawn) => total + spawn.weight * doctrineRoleWeight(this.doctrine.id, spawn.role, phase.startTimeMs), 0);
         let selection = random.next() * totalWeight;
         for (const spawn of phase.spawns) {
-            selection -= spawn.weight;
+            selection -= spawn.weight * doctrineRoleWeight(this.doctrine.id, spawn.role, phase.startTimeMs);
             if (selection < 0) {
                 return spawn.role;
             }

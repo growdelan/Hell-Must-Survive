@@ -4,15 +4,22 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Dla nowych prac 
 
 Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`), bez dublowania już uwzględnionych wymagań. Źródła ukończonych przyrostów są podane w sekcjach poniżej i istniejącym indeksie archiwum; nie rekonstruuj ich jako otwartej pracy. Import harnessu nie tworzy nowego milestone’u produktu ani Milestone 0.
 
-## Wydanie v0.14.0
+## Zakończony plan — doktryny krucjaty
+
+Źródło: [PRD 013](prd/013-doktryny-krucjaty.md), [kontrakt przyrostu](docs/spec/crusade-doctrines.md). Plan został wykonany na branchu `codex/doktryny-krucjaty` od `8dfaa71` / v0.14.1. Szczegóły kryteriów M167–M172 są w [archiwum](docs/archive/roadmap/prd-013-milestones-167-172.md), a checkpoint i dowody odbioru w STATUS.
+
+| PRD | Stan planowania | Milestone’y | Stan wykonania |
+| --- | --- | --- | --- |
+| 013 | `planned` | M167–M172 | Wszystkie `done`; D01–D05 rozstrzygnięte. Techniczny odbiór zakończony, a balans, pełne playtesty i sprzęt pozostają ograniczeniem do późniejszej weryfikacji. |
+
+Zależności wykonano w kolejności M167 → M168 → M169 → M170 → M171 → M172. Nie resetujemy ani nie otwieramy ponownie tego zakresu.
+
+## Ukończony przyrost v0.14.0
 
 - M162–M166 (`done`) — wydarzenia terenowe z nagrodami, animacjami i kolizjami; odbiór wersji v2/v3 potwierdzony 2026-09-09. [Archiwum szczegółów](docs/archive/roadmap/v0.14.0-milestones-162-166.md), [raport walidacji](docs/validation/terrain-events/README.md).
 - Verify po integracji harnessu: 770 testów / 108 plików, oba typechecki i build PASS. Pełne runy on/off, macierz urządzeń i pomiary p50/p95 pozostają ograniczeniem walidacji, nie wynikiem PASS.
 
-## Aktualny plan — wydarzenia terenowe
-
-- Brak aktywnych milestone’ów (`planned`, `in_progress`, `blocked`). Wdrożony kontrakt znajduje się w [specyfikacji wydarzeń](docs/spec/terrain-events.md), a bieżące ograniczenia w [raporcie](docs/validation/terrain-events/README.md).
-- Zakres pochodzi z zaakceptowanej koncepcji trzech opcjonalnych wydarzeń; kolejność M162 → M163 → M164 → M165 → M166 została zamknięta bez kolejnego uzgodnionego przyrostu.
+- Zakres wydarzeń jest zamknięty; kontrakt znajduje się w [specyfikacji wydarzeń](docs/spec/terrain-events.md), a ograniczenia w [raporcie](docs/validation/terrain-events/README.md). Kolejność M162 → M163 → M164 → M165 → M166 została wykonana.
 
 ## Wydanie v0.13.0
 

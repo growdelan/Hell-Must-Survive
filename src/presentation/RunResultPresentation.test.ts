@@ -7,6 +7,7 @@ import { createRunSeed } from "../progression/SeededRandom";
 import {
     getGateRunResultLines,
     getRunResultLines,
+    getRunResultDetailsFontSize,
     getRunResultTip,
     getSettlementLines,
     runResultLayout,
@@ -219,6 +220,9 @@ describe("prezentacja wyniku runu", () => {
 
     it("utrzymuje najdłuższy realny build w konserwatywnym budżecie wysokości wyniku", () => {
         const result = createResult({
+            metaConfig: createRunMetaConfig({ ...createDefaultRunMetaSelection(),
+                doctrine: { id: "holy-procession", revision: "doctrines-v3" },
+            }, createRunSeed(42, "replay")),
             build: {
                 level: 19,
                 pathPoints: { gluttony: 6, abyss: 6, hellspawn: 6 },
@@ -244,19 +248,22 @@ describe("prezentacja wyniku runu", () => {
                     ],
                     totalAward: 761,
                     balance: 9_999,
-                    newUnlocks: ["second-circle-entitlement"],
+                    newUnlocks: ["second-circle-entitlement", "crusade-doctrines"],
                 },
             },
         });
 
         const lines = ["WROTA PIEKŁA UPADŁY", "", ...getRunResultLines(result)];
-        const conservativeFontHeight = runResultLayout.compactDetailsFontSize + 4;
+        const conservativeFontHeight = getRunResultDetailsFontSize(result) + 4;
         const conservativeHeight = lines.length * conservativeFontHeight
             + (lines.length - 1) * runResultLayout.compactDetailsLineSpacing;
 
         expect(lines.every((line) => line.length <= runResultLayout.compactDetailsMaximumCharactersPerLine)).toBe(true);
         expect(conservativeHeight).toBeLessThanOrEqual(runResultLayout.detailsAvailableHeight);
         const settlementLines = getSettlementLines(result);
+        expect(settlementLines).toContain("Odblokowano doktryny krucjaty — sprawdź Kuźnię");
+        expect(getSettlementLines({ ...result, settlement: { ...result.settlement!, status: "save-failed" } }))
+            .toEqual(["Żar: zapis nieudany — saldo bez zmian"]);
         const settlementHeight = settlementLines.length * (runResultLayout.settlementFontSize + 4)
             + (settlementLines.length - 1) * runResultLayout.settlementLineSpacing;
         expect(settlementHeight).toBeLessThanOrEqual(runResultLayout.settlementAvailableHeight);

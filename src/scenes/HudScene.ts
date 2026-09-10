@@ -1,3 +1,4 @@
+import { GateCompass } from "../presentation/GateCompass";
 import { RunCollectionPanel } from "../presentation/RunCollectionPanel";
 import { getSynergyPreview } from "../presentation/SynergyUi";
 import Phaser from "phaser";
@@ -30,7 +31,6 @@ import {
     choiceExitAnimationMs,
     getChoiceExitPlan,
     getHudReactions,
-    shouldAnimateGateWarning,
 } from "../presentation/HudPresentation";
 
 import {
@@ -100,6 +100,7 @@ export class HudScene extends Phaser.Scene {
     private gateAscensionRune!: Phaser.GameObjects.Image;
     private gateAscensionText!: Phaser.GameObjects.Text;
     private gateAscensionRemainingMs = 0;
+    private gateCompass!: GateCompass;
     private gateWarningText!: Phaser.GameObjects.Text;
     private gateWarningRemainingMs = 0;
     private gateOffscreen = false;
@@ -165,22 +166,24 @@ export class HudScene extends Phaser.Scene {
             fontSize: "15px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
-        this.gateWarningText = this.add.text(1248, 108, "", {
+        this.gateOffscreen = false;
+        this.gateDirection = "góra";
+        this.gateCompass = new GateCompass(this, 640, 146).setScale(0.8);
+        this.gateWarningText = this.add.text(996, 128, "", {
             align: "center",
-            backgroundColor: "#36171b",
             color: "#ffe4a8",
             fontFamily: "system-ui, sans-serif",
             fontSize: "18px",
             fontStyle: "bold",
             padding: { x: 10, y: 7 },
-            wordWrap: { width: 350 },
-        }).setOrigin(1, 0).setScrollFactor(0).setDepth(8).setVisible(false);
+            wordWrap: { width: 230 },
+        }).setOrigin(0, 0).setScrollFactor(0).setDepth(8).setVisible(false);
         this.groupCompactHud(healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x < 640), 32, 14);
         this.groupCompactHud([
             ...healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x >= 640),
             this.gateWarningText,
         ], 1248, 14).setDepth(8);
-        this.groupCompactHud([...soulsObjects, this.timerText, this.phaseText], 640, 14);
+        this.groupCompactHud([...soulsObjects, this.timerText, this.phaseText, this.gateCompass], 640, 14).setDepth(8);
         this.groupCompactHud(corruptionObjects, 640, 706);
         this.resizeCompactHud();
         this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCompactHud, this);
@@ -320,14 +323,11 @@ export class HudScene extends Phaser.Scene {
     public update(_time: number, delta: number): void {
         this.gateWarningRemainingMs = Math.max(0, this.gateWarningRemainingMs - delta);
         const gateThreshold = this.gateThresholdWarnings.advance(delta);
+        this.gateWarningText.setVisible(gateThreshold !== undefined);
         if (gateThreshold !== undefined) {
-            this.gateWarningText.setText(`WROTA: POZOSTAŁO ${gateThreshold}% HP`).setVisible(true);
-            this.animateGateWarning();
-        } else if (this.gateWarningRemainingMs === 0 && !this.gateOffscreen) {
-            this.gateWarningText.setVisible(false);
-        } else if (this.gateWarningRemainingMs === 0) {
-            this.showGateDirection();
+            this.gateWarningText.setText(`WROTA: POZOSTAŁO ${gateThreshold}% HP`);
         }
+        this.gateCompass.updateWarning(this.gateDirection, this.gateWarningRemainingMs > 0, this.gateOffscreen);
         this.transformationRemainingMs = Math.max(0, this.transformationRemainingMs - delta);
         if (this.transformationRemainingMs === 0) {
             this.transformationText.setVisible(false);
@@ -405,6 +405,14 @@ export class HudScene extends Phaser.Scene {
     private resizeCompactHud(): void {
         const scale = this.scale.displaySize.width >= 1100 ? 0.78 : 1;
         for (const group of this.compactHudGroups) group.setScale(scale);
+        const parent = this.game.canvas.parentElement;
+        if (parent) {
+            const canvasBounds = this.game.canvas.getBoundingClientRect();
+            const parentBounds = parent.getBoundingClientRect();
+            const corruptionTop = canvasBounds.top - parentBounds.top
+                + (706 - 82 * scale) * canvasBounds.height / 720;
+            parent.style.setProperty("--corruption-hud-top", `${corruptionTop}px`);
+        }
     }
 
     private createSoulsBar(): void {
@@ -1027,43 +1035,11 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handleGateWarning(payload: GateWarningPayload): void {
-        const warningAlreadyActive = this.gateWarningRemainingMs > 0;
         this.gateDirection = payload.direction;
         this.gateOffscreen = payload.offscreen ?? true;
-        if (payload.thresholds !== undefined) {
-            this.gateThresholdWarnings.enqueue(payload.thresholds);
-            const threshold = this.gateThresholdWarnings.advance(0);
-            if (threshold !== undefined) {
-                this.gateWarningText.setText(`WROTA: POZOSTAŁO ${threshold}% HP`).setVisible(true);
-                this.animateGateWarning();
-            }
-        } else if (this.gateThresholdWarnings.advance(0) !== undefined) {
-            return;
-        } else if (payload.underAttack) {
-            this.gateWarningRemainingMs = 1_400;
-            const arrow = this.getGateArrow();
-            this.gateWarningText.setText(`${arrow}  WROTA SĄ ATAKOWANE  ${arrow}`).setVisible(true);
-        } else if (this.gateWarningRemainingMs === 0) {
-            this.showGateDirection();
-        }
-        if (shouldAnimateGateWarning(payload, warningAlreadyActive) && payload.thresholds === undefined) {
-            this.animateGateWarning();
-        }
-    }
-
-    private animateGateWarning(): void {
-        this.tweens.killTweensOf(this.gateWarningText);
-        this.gateWarningText.setAlpha(1).setScale(1);
-
-    }
-
-    private showGateDirection(): void {
-        const arrow = this.getGateArrow();
-        this.gateWarningText.setText(`${arrow}  WROTA  ${arrow}`).setVisible(this.gateOffscreen);
-    }
-
-    private getGateArrow(): string {
-        return ({ lewo: "←", prawo: "→", góra: "↑", dół: "↓" } as const)[this.gateDirection];
+        if (payload.underAttack) this.gateWarningRemainingMs = 1_400;
+        if (payload.thresholds !== undefined) this.gateThresholdWarnings.enqueue(payload.thresholds);
+        this.gateCompass.updateWarning(this.gateDirection, this.gateWarningRemainingMs > 0, this.gateOffscreen);
     }
 
     private cleanup(): void {

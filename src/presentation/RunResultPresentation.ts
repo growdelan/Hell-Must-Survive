@@ -1,3 +1,4 @@
+import { doctrines, resolveDoctrine } from "../crusade/CrusadeDoctrines";
 import { synergyNames } from "../progression/Synergies";
 import type { RunResult } from "../run/RunSession";
 import { getGateUpgradeDefinition, type GateUpgradeId } from "../progression/GateUpgrades";
@@ -51,6 +52,11 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         } as const)[result.corruption.specialization];
     const pactLine = result.metaConfig === undefined ? [] : [formatPactResult(result.metaConfig.pactRanks)];
     return [
+        ...(result.metaConfig?.doctrine === undefined ? [] : [
+            `${doctrines[resolveDoctrine(result.metaConfig.doctrine).config.id].name} · osobny rekord`,
+            `Manewry: ${result.doctrineManeuvers?.filter(item => item.state === "released").length ?? 0} wypuszczone / ${result.doctrineManeuvers?.filter(item => item.state === "skipped").length ?? 0} pominięte`,
+        ]),
+        ...(result.metaConfig?.doctrineWarning ? [result.metaConfig.doctrineWarning] : []),
         ...(result.terrainEvents?.length ? [`Wydarzenia: ${result.terrainEvents.filter(event => event.outcome === "success").length}/${result.terrainEvents.length} • leczenie Wrót: ${Math.round(result.terrainEvents.reduce((sum, event) => sum + event.healing, 0))}`] : []),
         `Czas: ${formatRunTime(result.activeTimeMs)}   •   Seed: ${result.seed}`,
         `Build: poziom ${result.build.level}   •   Ascendant: ${path}`,
@@ -63,6 +69,15 @@ export function getRunResultLines(result: RunResult): readonly string[] {
         `HP Lewiatana: ${Math.ceil(result.hp.leviathan.current)}/${result.hp.leviathan.max}`,
         `HP Wrót: ${Math.ceil(result.hp.gate.current)}/${result.hp.gate.max}`,
     ].flatMap((line) => wrapResultLine(line, maximumCharactersPerLine));
+}
+
+export function getRunResultDetailsFontSize(result: RunResult): number {
+    const compact = getGateRunResultLines(result).length > 0;
+    const lines = getRunResultLines(result).length + 2;
+    const spacing = compact ? runResultLayout.compactDetailsLineSpacing : runResultLayout.detailsLineSpacing;
+    const preferred = compact ? runResultLayout.compactDetailsFontSize : runResultLayout.detailsFontSize;
+    return Math.max(10, Math.min(preferred,
+        Math.floor((runResultLayout.detailsAvailableHeight - (lines - 1) * spacing) / lines) - 4));
 }
 
 function formatPactResult(ranks: NonNullable<RunResult["metaConfig"]>["pactRanks"]): string {
@@ -85,7 +100,9 @@ export function getSettlementLines(result: RunResult): readonly string[] {
         `Wypłata: +${receipt.totalAward}   •   Saldo: ${receipt.balance}`,
         ...(receipt.newUnlocks.length === 0
             ? []
-            : [`Nowe odblokowania: ${receipt.newUnlocks.length} — sprawdź Kuźnię`]),
+            : [receipt.newUnlocks.includes("crusade-doctrines")
+                ? "Odblokowano doktryny krucjaty — sprawdź Kuźnię"
+                : `Nowe odblokowania: ${receipt.newUnlocks.length} — sprawdź Kuźnię`]),
     ];
 }
 
