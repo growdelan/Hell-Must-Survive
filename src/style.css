@@ -3102,11 +3102,46 @@ body.gate-draft-active .music-control:has(.fullscreen-control) { display: none !
 }
 
 .run-collection { position: fixed; z-index: 35; pointer-events: none; }
-.run-collection__dock { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(70px, 19%); display: grid; gap: 8px; pointer-events: auto; }
+.run-collection__dock { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(208px, 29%); display: grid; gap: 10px; width: max-content; max-width: min(220px, 24%); pointer-events: auto; }
 .run-collection button { min-height: 44px; border: 1px solid #95734c; border-radius: 4px; background: #21151af5; color: #f4dfbd; padding: 8px 12px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
 .run-collection button:hover, .run-collection button[aria-expanded="true"] { background: #54232b; border-color: #e1b876; }
 .run-collection button:focus-visible, .run-collection__content:focus-visible { outline: 2px solid #ffda96; outline-offset: 3px; }
-.run-collection__panel { pointer-events: auto; position: absolute; top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); right: max(120px, calc(env(safe-area-inset-right) + 108px)); width: min(560px, calc(100% - 140px)); display: flex; flex-direction: column; border: 1px solid #b58a5c; border-radius: 8px; background: linear-gradient(130deg,#29191dfc,#100d11fc); color: #f2dfc4; box-shadow: -12px 0 48px #0009; animation: collection-reveal 180ms ease-out; }
+.run-collection__dock button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 116px;
+    min-height: 48px;
+    padding: 7px 14px 7px 7px;
+    border: 1px solid #897052;
+    border-radius: 0;
+    background: linear-gradient(135deg, #39302a, #171518 42%, #100e11 70%, #30221c);
+    box-shadow: inset 0 0 0 3px #100e11, inset 0 0 0 4px #514234, 0 3px 8px #0008;
+    color: #deccaa;
+    font: 600 15px/1.2 Georgia, 'Times New Roman', serif;
+    text-shadow: 0 2px 2px #000;
+}
+.run-collection__dock button::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: calc(50% - 3px);
+    width: 5px;
+    height: 5px;
+    background: #a08257;
+    border: 1px solid #201815;
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+.run-collection__dock button:hover, .run-collection__dock button[aria-expanded="true"] {
+    background: linear-gradient(135deg, #55412c, #2d1b19 45%, #171114);
+    border-color: #d0ab70;
+    color: #ffe2ab;
+}
+.run-collection__sigil { width: 30px; height: 30px; flex: 0 0 30px; object-fit: contain; }
+.run-collection__label { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+.run-collection__panel { pointer-events: auto; position: absolute; top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); right: calc(var(--collection-dock-width, 116px) + max(16px, env(safe-area-inset-right)) + 12px); width: min(560px, calc(100% - var(--collection-dock-width, 116px) - max(16px, env(safe-area-inset-right)) - 24px)); display: flex; flex-direction: column; border: 1px solid #b58a5c; border-radius: 8px; background: linear-gradient(130deg,#29191dfc,#100d11fc); color: #f2dfc4; box-shadow: -12px 0 48px #0009; animation: collection-reveal 180ms ease-out; }
 .run-collection [hidden] { display: none !important; }
 .run-collection__panel header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #69503f; }
 .run-collection h2 { font: bold 24px Georgia, serif; margin: 0; }
@@ -3122,8 +3157,10 @@ body.gate-draft-active .music-control:has(.fullscreen-control) { display: none !
 .run-collection__recipe { padding: 18px 0; border-bottom: 1px solid #5b4238; }
 @keyframes collection-reveal { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
 @media (max-height: 500px), (max-width: 700px) {
-    .run-collection__dock { top: max(70px, 19%); right: max(8px, env(safe-area-inset-right)); }
-    .run-collection__panel { right: 100px; width: calc(100% - 112px); top: 8px; bottom: 8px; }
+    .run-collection__dock { top: 29%; right: max(8px, env(safe-area-inset-right)); }
+    .run-collection__dock button { min-width: 96px; padding: 6px 10px 6px 6px; font-size: 13px; }
+    .run-collection__sigil { width: 24px; height: 24px; flex-basis: 24px; }
+    .run-collection__panel { right: calc(var(--collection-dock-width, 96px) + max(8px, env(safe-area-inset-right)) + 8px); width: calc(100% - var(--collection-dock-width, 96px) - max(8px, env(safe-area-inset-right)) - 16px); top: 8px; bottom: 8px; }
     .run-collection__panel header { padding: 8px 12px; }
     .run-collection h2 { font-size: 20px; }
     .run-collection__content { padding: 12px; }
