@@ -153,6 +153,6 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-09.
+- Ostatnia aktualizacja: 2026-09-10.
 - Bieżący plan: PRD 013 / M167–M172 zaimplementowane lokalnie (odbiór i publikacja w STATUS), mapowanie `planned`, brak otwartych decyzji D01–D05. Wdrożone wydarzenia terenowe M162–M166 `done` w v0.14.0; odbiór v2/v3 potwierdzony przez użytkownika 2026-09-09 z ograniczeniami walidacji opisanymi w raporcie. M159–M161 pozostają `done` w `v0.13.0`.
-- Aktualna wersja pakietu: `v0.14.1`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Aktualna wersja pakietu: `v0.15.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

@@ -1,10 +1,15 @@
 # Aktualny stan projektu
 
-- Stan na 2026-09-10: branch `codex/doktryny-krucjaty` i `origin/codex/doktryny-krucjaty` wskazują `1e1cf52` (`Polish gate compass and collection HUD controls`); indeks jest pusty. Niecommitowany diff obejmuje wyłącznie tę kompakcję, archiwum oraz synchronizację odnośników w `spec.md`, PRD 013 i kontrakcie doktryn. Ostatni opublikowany mały zakres obejmował kompas Wrót oraz oprawę przycisków Build/Synergie; wcześniejsze emblematy doktryn opublikowano w `ea57a03`.
-- Ostatnia walidacja: `./scripts/verify.sh` PASS — 792 testy / 111 plików, oba typechecki, build i harness. Smoke 1280×720 oraz emulowane 844×390 potwierdził kompas pod zegarem, odstęp od HUD i sygnał ataku; Build/Synergie nie kolidują z panelem. Brak pełnych E2E, fizycznego mobile, rzeczywistych tłumaczeń i pomiarów wydajności.
+- Stan na 2026-09-10: przygotowanie wydania v0.15.0 z gałęzi `codex/doktryny-krucjaty`. Doktryny zapisano w `718f0cf`, emblematy w `ea57a03`, kompas i kolekcję w `1e1cf52`, kompakcję w `8632f49`. Użytkownik zlecił PR, scalenie, usunięcie gałęzi oraz tag i release; wykonanie publikacji potwierdza Git/GitHub.
+- Ostatnia walidacja wydania 2026-09-10: `./scripts/verify.sh` PASS — 792 testy / 111 plików, oba typechecki, build i harness. Smoke wydania: wybór Oblężenia w profilu RAM, start, HUD, panel Build i numer v0.15.0 PASS; odczyt konsoli bez błędów. Wcześniejszy smoke 1280×720 oraz emulowane 844×390 potwierdził kompas pod zegarem, odstęp od HUD i sygnał ataku; Build/Synergie nie kolidują z panelem. Brak pełnych E2E, fizycznego mobile, rzeczywistych tłumaczeń i pomiarów wydajności.
 - Bieżący kontrakt: [PRD 013](prd/013-doktryny-krucjaty.md), [M167–M172](ROADMAP.md#zakończony-plan--doktryny-krucjaty), [doktryny krucjaty](docs/spec/crusade-doctrines.md). Doktryny v3 są trudniejszymi wariantami od pierwszych minut; wybór następuje po pierwszej wygranej, progresja jest wspólna, a rekordy osobne.
 - M167–M172 są zakończone technicznie; brak blokerów implementacji. Do późniejszej weryfikacji pozostają pełne playtesty, globalny balans, p50/p95 i fizyczny smoke iOS/fullscreen — ten ostatni jest bramką publicznego dema. Ostrzeżenie dużego chunka Vite pozostaje.
-- Ostatnie wydanie: `v0.14.1`, commit `8dfaa71`. Środowisko: Phaser 3 / TypeScript / Vite / npm, Node 24.13.1; DEV działa na `127.0.0.1:5173`; nowych zależności brak. Najbliższy krok: nowy zakres wymaga osobnego PRD/milestone’u, a przed demem — próby na fizycznym sprzęcie.
+- Ostatnie wydanie przed tą publikacją: `v0.14.1`, commit `8dfaa71`; przygotowany pakiet: `v0.15.0`. Środowisko: Phaser 3 / TypeScript / Vite / npm, Node 24.13.1; DEV działa na `127.0.0.1:5173`; nowych zależności brak. Najbliższy krok po publikacji: PRD 014 — Księga Prób i plan od M173 na nowej gałęzi; przed demem — próby na fizycznym sprzęcie. Małe poprawki nadal nie wymagają PRD.
+
+## Kontrola wydania v0.15.0
+
+- Samoocena 2026-09-10: APPROVED, brak problemów blokujących; zakres to wszystkie ścieżki diffu wydania względem `8dfaa71`, poza operacyjnym STATUS. Obejmuje PRD 013, późniejsze emblematy/HUD, kompakcję i numer wersji.
+- Baza: `8dfaa710ef5f0b0b097b0772dbc9f6f8f50f3d72`; fingerprint przed/po: `79216a9765d1b97adff3031f6c91bbd0fe6017b5340e90ee6e12beb042b8090c`. Pełną listę ścieżek wyznacza diff tej bazy do commita przygotowania wydania, z wyłączeniem STATUS; nie zastępuje historycznej oceny checkpointu poniżej.
 
 ## Checkpoint run-roadmap
 
