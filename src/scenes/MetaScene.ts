@@ -1,3 +1,4 @@
+import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
 import Phaser from "phaser";
 
 import { gameEvents, registryKeys } from "../gameEvents";
@@ -40,13 +41,23 @@ export class MetaScene extends Phaser.Scene {
         const gameElement = document.getElementById("game");
         if (gameElement === null) throw new Error("Brak kontenera #game dla Kuźni.");
         this.overlay = new MetaOverlay(gameElement, {
+            setTrialTitle: id => {
+                const status = this.controller.setTrialTitle(id);
+                this.overlay?.render(this.controller.getState(), status === "selected" ? "Tytuł zapisany."
+                    : status === "locked" ? "Najpierw zdobądź ten tytuł." : "Nie udało się zapisać tytułu — wyposażenie bez zmian.");
+            },
+            setTrial: trial => {
+                const status = this.controller.setTrial(trial, getKnownSynergyRecipes());
+                this.overlay?.render(this.controller.getState(), status === "selected" ? "Wybór próby zapisany."
+                    : status === "locked" ? "Próba niedostępna." : "Nie udało się zapisać wyboru próby.");
+            },
             purchase: this.purchase,
             equip: this.equip,
             setPactRank: this.setPactRank,
             setCosmetic: this.setCosmetic,
             setDoctrine: id => {
-                const status = this.controller.setDoctrine(id);
-                this.overlay?.render(this.controller.getState(), status === "selected" ? "Doktryna zapisana. START rozpocznie nowy run."
+                const status = this.controller.setDoctrine(id, getKnownSynergyRecipes());
+                this.overlay?.render(this.controller.getState(), status === "selected" ? this.controller.getState().profile.lastRunSelection.trialWarning ?? "Doktryna zapisana. START rozpocznie nowy run."
                     : status === "locked" ? "Najpierw wygraj podstawową krucjatę." : "Nie udało się zapisać doktryny.");
             },
             start: this.startRun,
@@ -150,7 +161,7 @@ export class MetaScene extends Phaser.Scene {
         this.registry.remove(registryKeys.upgradeOffer);
         this.registry.remove(registryKeys.corruptionChoice);
         this.game.events.emit(gameEvents.runStartConfirmed);
-        this.scene.start("RunScene", { metaSelection: this.controller.getRunSelection() });
+        this.scene.start("RunScene", { metaSelection: this.controller.getRunSelection(getKnownSynergyRecipes()) });
         this.scene.launch("HudScene");
     };
 

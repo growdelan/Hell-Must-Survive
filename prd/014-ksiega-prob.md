@@ -1,6 +1,6 @@
 # PRD 014 — Księga Prób
 
-Data: 2026-09-10. Status: zakres produktowy uzgodniony; plan zapisany jako [M173–M180](../ROADMAP.md#aktualny-plan--ksiega-prób) i [kontrakt](../docs/spec/trial-book.md), kod nie jest wdrożony.
+Data: 2026-09-10. Status: zakres produktowy uzgodniony; plan zapisany jako [M173–M180](../ROADMAP.md#aktualny-plan--ksiega-prób) i [kontrakt](../docs/spec/trial-book.md), stan implementacji i odbioru określają ROADMAP i STATUS.
 
 ## Kontekst, odbiorcy i problem
 

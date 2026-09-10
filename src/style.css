@@ -3215,3 +3215,11 @@ body.gate-draft-active .music-control:has(.fullscreen-control) { display: none !
     margin: 0 auto 8px;
     filter: drop-shadow(0 3px 4px #000);
 }
+
+.meta-trials__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 16px; }
+.meta-trials article { border: 1px solid #705238; background: #191315; padding: 16px; }
+.meta-trials button { min-height: 44px; padding: 8px 16px; color: #f3c77d; background: #2b1c20; border: 1px solid #916b42; cursor: pointer; }
+.meta-trials button[aria-pressed="true"] { outline: 2px solid #f3c77d; }
+.meta-trials button:disabled { opacity: .55; cursor: default; }
+.meta-trials p { color: #dbc9b8; line-height: 1.5; }
+.meta-tabs { flex-wrap: wrap; }

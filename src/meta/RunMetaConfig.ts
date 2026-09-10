@@ -1,3 +1,4 @@
+import { decodeTrial, type TrialSelection, type TrialId } from "./TrialBook";
 import { resolveDoctrine, type DoctrineConfig } from "../crusade/CrusadeDoctrines";
 import type { RunSeed, RunSeedSource } from "../progression/SeededRandom";
 import { balanceRevision } from "../telemetry/BalanceRunTrace";
@@ -18,6 +19,9 @@ import type { AuraCosmeticId } from "./Mastery";
 export const metaContentRevision = "prd-010-m133-v1";
 
 export interface RunMetaSelection {
+    readonly trial?: TrialSelection;
+    readonly trialWarning?: string;
+    readonly equippedTitle?: TrialId;
     readonly doctrine?: DoctrineConfig;
     readonly doctrineWarning?: string;
     readonly demonId: DemonId;
@@ -108,9 +112,14 @@ export function generateSettlementId(): string {
 function freezeSelection(selection: RunMetaSelection): RunMetaSelection {
     const doctrine = resolveDoctrine(selection.doctrine);
     const warning = doctrine.warning ?? selection.doctrineWarning;
+    const trial = decodeTrial(selection.trial);
     return Object.freeze({
         ...(selection.doctrine === undefined ? {} : { doctrine: doctrine.config }),
         ...(warning === undefined ? {} : { doctrineWarning: warning }),
+        ...(trial === undefined ? {} : { trial }),
+        ...(selection.trial !== undefined && trial === undefined ? { trialWarning: "Zdjęto nieobsługiwaną próbę." }
+            : selection.trialWarning === undefined ? {} : { trialWarning: selection.trialWarning }),
+        ...(selection.equippedTitle === undefined ? {} : { equippedTitle: selection.equippedTitle }),
         demonId: selection.demonId,
         circleId: selection.circleId,
         arenaId: selection.arenaId,

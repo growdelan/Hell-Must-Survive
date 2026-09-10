@@ -1,6 +1,6 @@
 # Księga Prób — kontrakt PRD 014
 
-Status: planowane, niezaimplementowane. Źródło: [PRD 014](../../prd/014-ksiega-prob.md), plan: [M173–M180](../../ROADMAP.md#aktualny-plan--ksiega-prób). Przyrost wychodzi z v0.15.0 (`bc078a0`). Obowiązuje wyłącznie dla Lewiatana / Hell Gate / Hell Gate Arena; nie implementuje Drugiego Kręgu.
+Status: implementacja M173–M180, odbiór i walidacja w STATUS. Źródło: [PRD 014](../../prd/014-ksiega-prob.md), plan: [M173–M180](../../ROADMAP.md#aktualny-plan--ksiega-prób). Przyrost wychodzi z v0.15.0 (`bc078a0`). Obowiązuje wyłącznie dla Lewiatana / Hell Gate / Hell Gate Arena; nie implementuje Drugiego Kręgu.
 
 ## Granice i reguły wspólne
 
@@ -10,7 +10,7 @@ Księga jest nowym działem Kuźni. Zachowuje bramkę Kuźni `first-formal-resul
 
 ## Konfiguracja i dostępność
 
-- Planowane `TrialSelection`: stabilne ID próby, rewizja katalogu `trials-v1`, a wyłącznie dla T01 wybrane `SynergyId`. Dane katalogowe są niemutowalne. Brak selekcji oznacza zwykły run.
+- `TrialSelection`: stabilne ID próby, rewizja katalogu `trials-v1`, a wyłącznie dla T01 wybrane `SynergyId`. Dane katalogowe są niemutowalne. Brak selekcji oznacza zwykły run.
 - `RunMetaSelection` pamięta ostatni wybór. START tworzy zamrożony snapshot celu i wyposażonego tytułu w `RunMetaConfig`; przeglądanie/wybór Księgi nie losuje seeda i nie tworzy RunSession.
 - T01 udostępnia wyłącznie receptury znane przez `SynergyDiscovery.knowsRecipe`. Pełna receptura znana oznacza posiadanie wszystkich wymaganych odkryć, niekoniecznie wcześniejszą aktywację synergii. Wybór receptury jest ręczny. Nie ujawniamy składników zablokowanej receptury.
 - T07/T08 wymagają uprawnienia do doktryny oraz odpowiedniej faktycznej doktryny w konfiguracji. UI wyjaśnia konflikt i umożliwia zmianę, ale samo nie przestawia doktryny. Zmiana doktryny zdejmuje niezgodną próbę z czytelnym komunikatem. T01–T06 dopuszczają wszystkie dostępne doktryny i rangi Paktów.
@@ -20,7 +20,7 @@ Księga jest nowym działem Kuźni. Zachowuje bramkę Kuźni `first-formal-resul
 
 ## Dowody i ocena
 
-Planowany czysty `TrialProgress`/resolver przetwarza snapshoty stanu. `RunSession` posiada postęp; adapter sceny przekazuje fakty, HUD je pokazuje. Jeden współdzielony zestaw reguł służy podglądowi i ostatecznej ocenie. Nie odtwarzamy wydarzeń ze stringów HUD ani logów telemetrii.
+Czysty `TrialProgress`/resolver przetwarza snapshoty stanu. `RunSession` posiada postęp; adapter sceny przekazuje fakty, HUD je pokazuje. Jeden współdzielony zestaw reguł służy podglądowi i ostatecznej ocenie. Nie odtwarzamy wydarzeń ze stringów HUD ani logów telemetrii.
 
 | Cel | Wiarygodne źródło danych i reguła |
 | --- | --- |
@@ -65,3 +65,5 @@ Regresje chronią legalność wyboru/replay, zgodność gry bez celu i brak zuż
 Krótki smoke łączy Księgę → wybór → HUD/pauzę → wynik → nowy run/replay oraz wyposażenie tytułu; desktop i emulowany mobile landscape, profil RAM i kontrolowane okna. Rzeczywiste przyznanie na formalnym wyniku pokrywają testy domeny/kontrolera; UI DEV nie jest dowodem trwałego rozliczenia. Nie uruchamiamy ciężkich E2E ani pełnych runów bez nowego zlecenia.
 
 Pełne playtesty, balans zabawy i szansa skompletowania draftu, p50/p95 oraz fizyczne urządzenia pozostają jawnymi ograniczeniami technicznego odbioru. Bramka fizycznego iOS/fullscreen przed publicznym demem obowiązuje. Nie tworzymy nowego katalogu raportów; wynik i ograniczenia zapisujemy w STATUS.
+
+Kontrolowane profile RAM: w DEV `?metaSmoke=1&doctrineProfile=old&trialBook=two` daje zapisane 2/3 T04, a `trialBook=complete` komplet odznak do smoke wyposażenia. Są to jawne fixture UI; nie zapisują trwałego profilu ani nie dowodzą formalnego zaliczenia.

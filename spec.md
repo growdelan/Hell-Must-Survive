@@ -8,9 +8,9 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
-## Księga Prób — planowany przyrost PRD 014
+## Księga Prób — przyrost PRD 014
 
-[PRD 014](prd/014-ksiega-prob.md) → [M173–M180](ROADMAP.md#aktualny-plan--ksiega-prób), status planowania `planned`, implementacja nie rozpoczęta. Osiem opcjonalnych prób wykorzystuje istniejące synergie, HP Wrót, wydarzenia, pierwsze Awakens i doktryny. Gracz wybiera jeden cel przed runem; zaliczenie wymaga formalnej wygranej z tym celem. Tytuły i odznaki są jednorazowe, bez premii siły/Żaru i bez zaliczania dawnych wyników.
+[PRD 014](prd/014-ksiega-prob.md) → [M173–M180](ROADMAP.md#aktualny-plan--ksiega-prób), status planowania `planned`; implementacja i odbiór w ROADMAP oraz STATUS. Osiem opcjonalnych prób wykorzystuje istniejące synergie, HP Wrót, wydarzenia, pierwsze Awakens i doktryny. Gracz wybiera jeden cel przed runem; zaliczenie wymaga formalnej wygranej z tym celem. Tytuły i odznaki są jednorazowe, bez premii siły/Żaru i bez zaliczania dawnych wyników.
 
 [Kontrakt Księgi](docs/spec/trial-book.md) określa dostęp w Kuźni, snapshot/replay, źródła dowodów, postęp T04 między runami i atomowy zapis razem z istniejącym settlementem. Próby obserwują grę bez zmian RNG, draftów i fal. Nie zastępują koron ani dotychczasowych odznak. Błędny lub niedostępny cel jest zdejmowany z komunikatem, bez blokowania normalnego runu; błąd zapisu nie ogłasza trwałej nagrody.
 
@@ -130,7 +130,7 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - [Synergie PRD 012](docs/spec/prd-012-synergies.md)
 - [Wydarzenia terenowe](docs/spec/terrain-events.md)
 - [Doktryny krucjaty — PRD 013](docs/spec/crusade-doctrines.md)
-- [Księga Prób — PRD 014 (planowane)](docs/spec/trial-book.md)
+- [Księga Prób — PRD 014](docs/spec/trial-book.md)
 - [Oprawa synergii](docs/spec/prd-012-synergies-presentation.md)
 - [Kolekcja Build/Synergie](docs/spec/run-collection.md)
 - [Architektura systemu](docs/spec/system-architecture.md)
@@ -161,5 +161,5 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-10.
-- Bieżący plan: PRD 014 / M173–M180 `planned`, niezaimplementowane. PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Wydarzenia M162–M166 pozostają `done` w v0.14.0, a M159–M161 w v0.13.0.
-- Aktualna wersja pakietu: `v0.15.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Bieżący plan: PRD 014 / M173–M180 — implementacja i odbiór według ROADMAP/STATUS. PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Wydarzenia M162–M166 pozostają `done` w v0.14.0, a M159–M161 w v0.13.0.
+- Aktualna wersja pakietu: `v0.16.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

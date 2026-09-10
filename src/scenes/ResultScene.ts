@@ -1,3 +1,4 @@
+import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
 import Phaser from "phaser";
 import { createInfernalFrame, infernalUi } from "../presentation/InfernalUi";
 
@@ -113,7 +114,7 @@ export class ResultScene extends Phaser.Scene {
                 },
             ).setOrigin(0.5);
             let gateFontSize = runResultLayout.detailsFontSize;
-            while (gateDetails.height > 342 && gateFontSize > 12) gateDetails.setFontSize(--gateFontSize);
+            while (gateDetails.height > 342 && gateFontSize > 10) gateDetails.setFontSize(--gateFontSize);
             this.resultObjects.push(gateDetails);
         }
         const settlementLines = getSettlementLines(this.result);
@@ -278,7 +279,7 @@ export class ResultScene extends Phaser.Scene {
         this.scene.start("RunScene", getRunStartData(
             action,
             this.result.seed,
-            metaProfileController.getRunSelection(),
+            metaProfileController.getRunSelection(getKnownSynergyRecipes()),
             this.result.metaConfig,
         ));
         this.scene.launch("HudScene");

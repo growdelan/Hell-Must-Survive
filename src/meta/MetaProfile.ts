@@ -1,3 +1,4 @@
+import { decodeTrial, normalizeTrialBook, type TrialBook } from "./TrialBook";
 import { authorizeDoctrine } from "./DoctrineAccess";
 import { resolveDoctrine } from "../crusade/CrusadeDoctrines";
 import {
@@ -53,6 +54,7 @@ export interface CircleMetaRecord {
 }
 
 export interface MetaProfileV1 {
+    readonly trialBook?: TrialBook;
     readonly schemaVersion: 1;
     readonly ember: Readonly<{ balance: number; totalEarned: number; totalSpent: number }>;
     readonly unlockedPactRanks: Readonly<Record<PactId, number>>;
@@ -77,6 +79,7 @@ export function createDefaultMetaProfile(registry: ContentRegistry = productionC
     if (!registeredDemons.includes(defaultDemonId)) registeredDemons.unshift(defaultDemonId);
     return freezeMetaProfile({
         schemaVersion: metaProfileSchemaVersion,
+        trialBook: normalizeTrialBook(),
         ember: { balance: 0, totalEarned: 0, totalSpent: 0 },
         unlockedPactRanks: Object.fromEntries(pactIds.map((id) => [id, 0])) as Record<PactId, number>,
         circleEntitlements: [],
@@ -145,6 +148,7 @@ export function decodeMetaProfile(
     };
     const profile = freezeMetaProfile({
         schemaVersion: metaProfileSchemaVersion,
+        trialBook: normalizeTrialBook(value.trialBook),
         ember,
         unlockedPactRanks,
         circleEntitlements,
@@ -244,6 +248,7 @@ function decodeSelection(
     const variants = isRecord(value.awakensVariants) ? value.awakensVariants : {};
     const ranks = isRecord(value.pactRanks) ? value.pactRanks : {};
     return Object.freeze({
+        ...(decodeTrial(value.trial) === undefined ? (value.trial === undefined ? {} : { trialWarning: "Zdjęto nieobsługiwaną próbę." }) : { trial: decodeTrial(value.trial)! }),
         demonId: content.demonId,
         circleId: content.circleId,
         arenaId: content.arenaId,
@@ -301,6 +306,7 @@ export function freezeMetaProfile(profile: MetaProfileV1): MetaProfileV1 {
     })]));
     return Object.freeze({
         ...profile,
+        ...(profile.trialBook === undefined ? {} : { trialBook: normalizeTrialBook(profile.trialBook) }),
         ember: Object.freeze({ ...profile.ember }),
         unlockedPactRanks: Object.freeze({ ...profile.unlockedPactRanks }),
         circleEntitlements: Object.freeze([...profile.circleEntitlements]),
@@ -317,6 +323,7 @@ export function freezeMetaProfile(profile: MetaProfileV1): MetaProfileV1 {
         recentSettlementIds: Object.freeze([...profile.recentSettlementIds]),
         lastRunSelection: Object.freeze({
             ...profile.lastRunSelection,
+            ...(profile.lastRunSelection.trial === undefined ? {} : { trial: decodeTrial(profile.lastRunSelection.trial) }),
             ...(profile.lastRunSelection.doctrine === undefined ? {} : { doctrine: Object.freeze({ ...profile.lastRunSelection.doctrine }) }),
             awakensVariants: Object.freeze({ ...profile.lastRunSelection.awakensVariants }),
             pactRanks: Object.freeze({ ...profile.lastRunSelection.pactRanks }),

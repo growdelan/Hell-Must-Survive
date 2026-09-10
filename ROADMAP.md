@@ -6,17 +6,17 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Aktualny plan — Księga Prób
 
-Źródło: [PRD 014](prd/014-ksiega-prob.md), [kontrakt](docs/spec/trial-book.md). Planowanie od wydania v0.15.0 / `bc078a0`, gałąź `codex/prd-014-ksiega-prob`. Osiem prób i nagrody (tytuły/odznaki) zaakceptowane 2026-09-10. Implementacja nie rozpoczęta.
+Źródło: [PRD 014](prd/014-ksiega-prob.md), [kontrakt](docs/spec/trial-book.md). Planowanie od wydania v0.15.0 / `bc078a0`, gałąź `codex/prd-014-ksiega-prob`. Osiem prób i nagrody (tytuły/odznaki) zaakceptowane 2026-09-10. Rozpoczęto przebieg M173–M180.
 
 | PRD | Stan planowania | Milestone’y | Nierozstrzygnięty zakres |
 | --- | --- | --- | --- |
 | 014 | `planned` | M173–M180 | Brak blokujących TODO; nazwy robocze i układ dopracować bez zmiany kryteriów. Pełne playtesty i sprzęt pozostają ograniczeniem walidacji. |
 
-Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180. Każdy etap pozostaje `planned`; nowy checkpoint dopiero po jawnym rozpoczęciu implementacji, z bieżącym HEAD jako bazą i licznikiem 0. Publikacja PRD 013 jest zamknięta.
+Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180. Checkpoint wykonawczy znajduje się w STATUS. Publikacja PRD 013 jest zamknięta.
 
 ### M173 — Zgodny zapis wyboru i osiągnięć Księgi
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: stary i nowy profil mogą bezpiecznie przechować Księgę, bez utraty istniejącej progresji.
 - Zakres: niemutowalny katalog T01–T08 i nagród, typ selekcji/rewizji/parametru T01, opcjonalny blok profilu, walidacja, reset i zamrożony snapshot konfiguracji. Zidentyfikowane reguły dostępu jako czysty resolver z przekazanymi odkryciami.
 - Kryteria: stary profil daje pustą Księgę; round-trip zachowuje wybór, ukończenia i zbiór ścieżek T04; nieznane/nielegalne dane nie resetują Żaru, rekordów ani kosmetyki; brak celu nie zmienia seeda/strumieni; wyposażenie dopuszcza tylko zdobyty tytuł; reset profilu obejmuje Księgę.
@@ -26,7 +26,7 @@ Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180.
 
 ### M174 — Grywalny Strażnik Wrót
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: gracz wybiera T02, śledzi HP i otrzymuje jednorazowe zaliczenie po zwycięstwie.
 - Zakres: wejście do Księgi w Kuźni, wybór/zdjęcie T02, snapshot przy START, wspólny model podglądu i rozliczenia, kompaktowy HUD/pauza/wynik, atomowy zapis odznaki/tytułu razem z settlementem. Pozostałe cele nie są jeszcze aktywowane. Zapis nagrody jest gotowy; wyposażanie tytułów w M179.
 - Kryteria: jedno śledzone zadanie; T02 zaliczane dla HP >=50% końcowego max (bez Ward), tylko po formalnej wygranej; wcześniejszy spadek i leczenie nie blokują; przegrana/brak wyboru/DEV nie zaliczają; duplikat i save-failed nie dają fałszywej nagrody; zwykły Żar pozostaje zgodny; nowy run/replay zachowują legalny cel i zerują postęp live.
@@ -36,7 +36,7 @@ Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180.
 
 ### M175 — Architekt Zagłady z odkrytą recepturą
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: gracz świadomie wybiera znaną synergię jako cel T01 i zalicza jej aktywację w wygranym runie.
 - Zakres: selektor odkrytych receptur w Księdze, dostęp przy wyborze/START/replay, typowany dowód aktywacji synergii, podgląd i rozliczenie T01.
 - Kryteria: brak poznanej receptury blokuje wybór z opisem; nieodkryte składniki nie są ujawniane; po wyborze inna synergia nie zalicza; rzeczywista aktywacja wybranej + wygrana zalicza niezależnie od pierwszego trafienia; brak dowodu/nieznana rewizja zdejmuje cel lub odmawia zaliczenia bez blokowania zwykłego runu/nagród; brak zmian draftu i RNG; nagroda T01 tylko raz niezależnie od wybranej receptury.
@@ -46,7 +46,7 @@ Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180.
 
 ### M176 — Próby wydarzeń terenowych
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: T03, T05 i T06 nagradzają poprawnie ukończone wydarzenie w wygranym runie.
 - Zakres: podłączenie istniejących podsumowań Ołtarza, Grzesznika i Relikwiarza do wspólnej oceny i prezentacji prób.
 - Kryteria: T03 wymaga success i tier 3; T05/T06 wymagają success właściwego rodzaju; expired/skipped/cancelled/active i sama zapowiedź nie zaliczają; sukces innego wydarzenia nie zalicza; porażka po wydarzeniu nie zapisuje próby; tylko wybrany cel otrzymuje nagrodę; pauza i zamknięcie runu nie dublują zdarzeń.
@@ -56,7 +56,7 @@ Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180.
 
 ### M177 — Trzy Oblicza między runami
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: T04 zachowuje trzy różne zwycięskie pierwsze Awakens i daje nagrodę dopiero po komplecie.
 - Zakres: zbiór zaliczonych ścieżek, pokazanie zapisanych i bieżącej, integracja z pierwszym Awakens w audycie, końcowe rozliczenie.
 - Kryteria: trzy różne pierwsze Awakens dają 3/3; powtórzona ścieżka nie zwiększa zbioru; Ascendant i kolejne Awakens nie zastępują pierwszego; porażka/brak audytu/brak T04 nie dopisują; zmiana celu i reload zachowują zapisane kroki; duplikat i save-failed nie dają kroku/nagrody; dawna historia profilu nie jest zaliczana.
@@ -66,7 +66,7 @@ Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180.
 
 ### M178 — Próby obu doktryn
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: T07/T08 stawiają jawny cel zwycięstwa w odpowiedniej doktrynie bez mieszania ich rekordów.
 - Zakres: dostępność i konflikt celu z konfiguracją, zdejmowanie niezgodnego celu, wynik dla Oblężenia i Procesji.
 - Kryteria: świeży profil nie może obejść blokady przez wybór/replay; T07 liczy tylko iron-siege, T08 tylko holy-procession; fallback doktryny nie zalicza alternatywy; zmiana na niewłaściwą doktrynę zdejmuje próbę z komunikatem; pozostałe cele działają we wszystkich legalnych doktrynach; rekordy baseline/alternatyw i ekonomia zachowują zasady PRD 013.
@@ -76,7 +76,7 @@ Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180.
 
 ### M179 — Wyposażanie zdobytych tytułów
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: ukończenia mają trwałą prezentację, a gracz może wyposażyć jeden zdobyty tytuł i go zdjąć.
 - Zakres: wybór tytułu w Księdze, prezentacja w Kuźni i wyniku, odznaki wszystkich ośmiu prób, snapshot tytułu runu, oznaczenie ukończonej próby bez ponownej nagrody.
 - Kryteria: tylko zdobyty tytuł daje się wyposażyć; nowa nagroda nie zmienia wyposażenia automatycznie; reload zachowuje wybór; błąd zapisu nie przedstawia nowego wyposażenia jako utrwalonego; zdjęcie działa; korona Lewiatana i odznaki Potępienia pozostają; wynik rozróżnia wyposażony tytuł runu i nowo zdobytą nagrodę; najdłuższy tekst nie zasłania przycisków.
@@ -86,7 +86,7 @@ Realizacja: M173 → M174 → M175 → M176 → M177 → M178 → M179 → M180.
 
 ### M180 — Odbiór integracji Księgi Prób
 
-- Status: `planned`.
+- Status: `done`.
 - Cel: cały przyrost daje spójny wybór, podgląd, wynik i zapis bez regresji gry.
 - Zakres: integracja ośmiu celów z istniejącą kolekcją, doktrynami, modalami, replay i profilem; samoocena pełnego diffu PRD 014 i usunięcie blokerów; aktualna dokumentacja i ograniczenia w STATUS.
 - Kryteria: AC-01–AC-07 PRD spełnione; verify i krótki smoke PASS, aktualna samoocena bez blokerów; gra bez celu zachowuje seedy i zwykłą progresję; stary profil, brak storage, DEV i uszkodzony cel nie dają fałszywych nagród; nowy run/replay nie przenoszą live progress; brak nierozstrzygniętych TODO wpływających na zachowanie.

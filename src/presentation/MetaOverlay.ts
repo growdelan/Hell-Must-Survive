@@ -1,6 +1,9 @@
+import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
+import { synergyNames, type SynergyId } from "../progression/SynergyCatalog";
+import { authorizeTrial, trialCatalog, trialIds, trialRevision, trialLockReason, normalizeTrialBook, type TrialSelection, type TrialId } from "../meta/TrialBook";
 import { doctrineEmblems } from "./DoctrineEmblems";
 import { doctrineIds, doctrines, type DoctrineId } from "../crusade/CrusadeDoctrines";
-import { areDoctrinesUnlocked } from "../meta/DoctrineAccess";
+import { authorizeDoctrine, areDoctrinesUnlocked } from "../meta/DoctrineAccess";
 import { pactIds, type AwakensVariantId, type PactId } from "../meta/MetaIdentifiers";
 import type { MetaProfileControllerState } from "../meta/MetaProfileController";
 import {
@@ -16,7 +19,7 @@ import { leviathanTrophies } from "./LeviathanTrophy";
 import { animateTrophyPreviews } from "./LeviathanTrophyPreview";
 
 const paths = ["gluttony", "abyss", "hellspawn"] as const;
-const forgeViews = { awakens: "Przebudzenia", pacts: "Pakty", mastery: "Mistrzostwo" } as const;
+const forgeViews = { awakens: "Przebudzenia", pacts: "Pakty", mastery: "Mistrzostwo", trials: "Księga Prób" } as const;
 type ForgeView = keyof typeof forgeViews;
 const pathArt = { gluttony: "devouring-maw", abyss: "grasp-of-the-abyss", hellspawn: "broodmother" } as const;
 const variantArt: Record<string, string> = {
@@ -32,6 +35,8 @@ const pathLabels: Readonly<Record<UpgradePath, string>> = {
 };
 
 export interface MetaOverlayActions {
+    readonly setTrialTitle: (id?: TrialId) => void;
+    readonly setTrial: (trial?: TrialSelection) => void;
     readonly purchase: (id: AwakensVariantId) => void;
     readonly equip: (path: UpgradePath, id: AwakensVariantId) => void;
     readonly setPactRank: (id: PactId, rank: number) => void;
@@ -66,7 +71,7 @@ export class MetaOverlay {
         const purchasedId = focused instanceof HTMLButtonElement ? focused.dataset.purchaseId : undefined;
         const scrollTop = this.root.scrollTop;
         const profile = state.profile;
-        const selection = profile.lastRunSelection;
+        const selection = authorizeTrial(authorizeDoctrine(profile.lastRunSelection, profile), profile, getKnownSynergyRecipes());
         const demon = profile.demons[selection.demonId]!;
         this.previewTrophy ??= demon.equippedCosmeticId ?? "aura-gluttony";
         const previewTrophy = this.previewTrophy;
@@ -86,7 +91,7 @@ export class MetaOverlay {
                         <div class="meta-demon__portrait">
                             <canvas width="320" height="440" data-trophy="${demon.equippedCosmeticId ?? "none"}" role="img" aria-label="Lewiatan · ${demon.equippedCosmeticId ? this.cosmeticLabel(demon.equippedCosmeticId) : "bez trofeum"}"></canvas>
                         </div>
-                        <h2>Lewiatan</h2><p class="meta-demon__subtitle">Głód, którego nie ugasi piekło.</p>
+                        <h2>Lewiatan</h2>${profile.trialBook?.equippedTitle ? `<p class="meta-demon__title">${trialCatalog[profile.trialBook.equippedTitle].name}</p>` : ""}<p class="meta-demon__subtitle">Głód, którego nie ugasi piekło.</p>
                         <div class="meta-demon__loadout" aria-label="Wyposażenie następnego runu">
                             ${paths.map((path) => `<div><img src="/assets/cards/${pathArt[path]}.png" alt="">
                                 <span><small>${pathLabels[path]}</small><strong>${awakensVariantCatalog.find((variant) => variant.id === demon.loadout[path])?.name ?? "Infernal Rebirth"}</strong></span></div>`).join("")}
@@ -110,6 +115,7 @@ export class MetaOverlay {
                                 aria-pressed="${this.view === id}" aria-controls="meta-content" class="${this.view === id ? "is-selected" : ""}"><small aria-hidden="true">0${index + 1}</small>${label}</button>`).join("")}
                         </nav>
                         <div id="meta-content" class="meta-content" data-view="${this.view}">
+                            <section class="meta-trials" ${this.view === "trials" ? "" : "hidden"}>${this.renderTrials({ ...state, profile: { ...profile, lastRunSelection: selection } })}</section>
                             <section class="meta-awakens" aria-labelledby="meta-awakens-title" ${this.view === "awakens" ? "" : "hidden"}>
                                 <header class="meta-section-heading"><p class="meta-eyebrow">UKSZTAŁTUJ SWÓJ GŁÓD</p><h2 id="meta-awakens-title">Jedna ścieżka. Trzy oblicza.</h2>
                                     <p>Wybierz ulepszenie dla każdej ścieżki. Bonus aktywuje pierwsze Awakens i działa do końca runu.</p></header>
@@ -169,7 +175,7 @@ export class MetaOverlay {
                     </div>
                 </div>
                 <footer class="meta-screen__footer">
-                    <p class="meta-screen__status" role="status" aria-live="polite">${message || selection.doctrineWarning || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
+                    <p class="meta-screen__status" role="status" aria-live="polite">${message || selection.trialWarning || selection.doctrineWarning || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
                     <nav class="meta-screen__actions" aria-label="Akcje Kuźni"><button type="button" data-meta-action="back">← POWRÓT</button>
                         <button type="button" data-meta-action="start" class="meta-screen__primary">ROZPOCZNIJ RUN →</button></nav>
                 </footer>
@@ -185,6 +191,14 @@ export class MetaOverlay {
         `;
         for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-doctrine]")) {
             button.addEventListener("click", () => this.actions.setDoctrine(button.dataset.doctrine as DoctrineId));
+        }
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-trial]")) {
+            button.addEventListener("click", () => this.actions.setTrial(button.dataset.trial === "none" ? undefined
+                : button.dataset.trial === "T01" ? { id: "T01", revision: trialRevision, synergyId: button.dataset.recipe as SynergyId }
+                    : { id: button.dataset.trial as Exclude<TrialId, "T01">, revision: trialRevision }));
+        }
+        for (const button of this.root.querySelectorAll<HTMLButtonElement>("[data-trial-title]")) {
+            button.addEventListener("click", () => this.actions.setTrialTitle(button.dataset.trialTitle === "none" ? undefined : button.dataset.trialTitle as TrialId));
         }
         const shell = this.root.querySelector<HTMLElement>(".meta-screen__shell")!;
         shell.inert = confirmingReset;
@@ -231,6 +245,22 @@ export class MetaOverlay {
                 this.render(state, message, confirmingReset);
             });
         }
+    }
+
+    private renderTrials(state: MetaProfileControllerState): string {
+        const book = normalizeTrialBook(state.profile.trialBook);
+        return `<header class="meta-section-heading"><h2>Księga Prób</h2><p>Jeden cel na run. Odznaka i tytuł po formalnym zwycięstwie.</p></header>
+            <button type="button" data-trial="none" aria-pressed="${state.profile.lastRunSelection.trial === undefined}">Bez próby</button>
+            <div class="meta-trials__titles"><h3>Zdobyte tytuły</h3><button type="button" data-trial-title="none" aria-pressed="${book.equippedTitle === undefined}">Bez tytułu</button>
+                ${book.completed.map(id => `<button type="button" data-trial-title="${id}" aria-pressed="${book.equippedTitle === id}">${trialCatalog[id].name}</button>`).join(" ")}</div>
+            <div class="meta-trials__grid">${trialIds.map(id => {
+                const reason = id === "T01" ? (getKnownSynergyRecipes().length === 0 ? "Najpierw poznaj pełną recepturę synergii." : undefined)
+                    : trialLockReason({ id, revision: trialRevision }, state.profile.lastRunSelection, state.profile, []);
+                return `<article><h3>${trialCatalog[id].name}</h3><p>${trialCatalog[id].condition}</p>${id === "T04" ? `<p>Zapisane ${book.paths.length}/3: ${book.paths.map(path => pathLabels[path]).join(", ") || "brak"}</p>` : ""}<p>Nagroda: tytuł i odznaka „${trialCatalog[id].name}”</p>
+                    <p>${book.completed.includes(id) ? "✓ Odznaka zdobyta — ukończona, bez ponownej nagrody" : "Nieukończona"}</p>
+                    ${id === "T01" ? getKnownSynergyRecipes().map(recipe => `<button type="button" data-trial="T01" data-recipe="${recipe}" aria-pressed="${state.profile.lastRunSelection.trial?.id === "T01" && state.profile.lastRunSelection.trial.synergyId === recipe}">${synergyNames[recipe]}</button>`).join(" ") : `<button type="button" data-trial="${id}" aria-pressed="${state.profile.lastRunSelection.trial?.id === id}" ${reason ? "disabled" : ""}>${state.profile.lastRunSelection.trial?.id === id ? "Wybrana" : "Wybierz"}</button>`}
+                    ${reason ? `<p>${reason}</p>` : ""}</article>`;
+            }).join("")}</div>`;
     }
 
     private doctrineRecord(state: MetaProfileControllerState, id: DoctrineId): string {

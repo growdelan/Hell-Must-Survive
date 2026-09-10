@@ -92,6 +92,8 @@ Po pierwszej zapisanej wygranej podstawowej krucjaty Kuźnia udostępnia Żelazn
 
 Wyzwania zwiększają napływ od około +40% w pierwszej fazie do +140% przed Gabrielem względem podstawowej krucjaty. Mają większą pulę wrogów (144 desktop / 90 mobile) i rosnące limity machin lub wsparcia. Po zmianie rewizji ponownie wybierz doktrynę w Kuźni; zapisany Żar i odblokowania pozostają.
 
+Księga Prób w Kuźni pozwala śledzić jeden opcjonalny cel. Wybierz próbę przed START; T01 wymaga wskazania poznanej receptury, T07/T08 — odpowiedniej doktryny. Formalna wygrana zapisuje odznakę i tytuł bez dodatkowego Żaru. Trzy Oblicza zbierają trzy różne pierwsze Awakens między zwycięstwami. Zdobyty tytuł wyposażysz osobno w Księdze; nowy run i replay zachowują legalny cel. DEV nie przyznaje trwałych nagród. [Pełne zasady Księgi](docs/spec/trial-book.md).
+
 W dziale Mistrzostwo Kuźni zdobędziesz Koronę Zdobywcy za zwycięstwo z Ascendant. Odmiany Kość/Ametyst/Żar zastępują dawne aury; wcześniejsze odblokowania są zachowane. Możesz obejrzeć każdą koronę i porównać wygląd bez trofeum, a zdobyty wariant osobno wyposażyć. Korony zmieniają wyłącznie wygląd.
 
 ### Szybka próba Rozżarzonych Łańcuchów

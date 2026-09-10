@@ -1,3 +1,4 @@
+import { trialProgressText } from "../meta/TrialProgress";
 import { GateCompass } from "../presentation/GateCompass";
 import { RunCollectionPanel } from "../presentation/RunCollectionPanel";
 import { getSynergyPreview } from "../presentation/SynergyUi";
@@ -83,6 +84,7 @@ export class HudScene extends Phaser.Scene {
     private pauseBackdrop!: Phaser.GameObjects.Rectangle;
     private pauseFrame!: Phaser.GameObjects.Graphics;
     private collectionPanel!: RunCollectionPanel;
+    private trialText!: Phaser.GameObjects.Text;
     private pauseText!: Phaser.GameObjects.Text;
     private joystickKnob: Phaser.GameObjects.Arc | undefined;
     private joystickPointerId: number | undefined;
@@ -166,6 +168,9 @@ export class HudScene extends Phaser.Scene {
             fontSize: "15px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
+        this.trialText = this.add.text(640, 187, "", { fontFamily: "system-ui, sans-serif", fontSize: "13px",
+            color: "#f3c77d", backgroundColor: "#161016", padding: { x: 8, y: 4 }, align: "center", wordWrap: { width: 570 } })
+            .setOrigin(0.5, 0).setScrollFactor(0).setDepth(8);
         this.gateOffscreen = false;
         this.gateDirection = "góra";
         this.gateCompass = new GateCompass(this, 640, 146).setScale(0.8);
@@ -403,6 +408,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private resizeCompactHud(): void {
+        this.trialText?.setFontSize(Math.max(13, Math.ceil(11 * 720 / Math.max(1, this.scale.displaySize.height))));
         const scale = this.scale.displaySize.width >= 1100 ? 0.78 : 1;
         for (const group of this.compactHudGroups) group.setScale(scale);
         const parent = this.game.canvas.parentElement;
@@ -539,12 +545,14 @@ export class HudScene extends Phaser.Scene {
 
     private handlePauseChanged(payload: PauseChangedPayload): void {
         this.activePauseReasons = payload.reasons;
+        this.trialText.setVisible(!payload.paused && this.trialText.text.length > 0);
         this.tweens.killTweensOf([this.pauseBackdrop, this.pauseText]);
         this.pauseBackdrop.setVisible(payload.paused).setAlpha(0.88);
         this.collectionPanel.setPauseReasons(payload.reasons);
         this.pauseText.setVisible(payload.paused).setAlpha(1).setScale(1)
             .setPosition(640, 360).setFontSize(22).setLineSpacing(4)
-            .setText(payload.reasons.map(reason => pauseLabels[reason]).join("\n"));
+            .setText([...payload.reasons.map(reason => pauseLabels[reason]),
+                ...(this.previousSnapshot?.trialProgress ? [this.previousSnapshot.trialProgress.condition, trialProgressText(this.previousSnapshot.trialProgress)] : [])].join("\n"));
         const height = Math.max(210, this.pauseText.height + 72);
         this.pauseFrame.destroy();
         this.pauseFrame = createInfernalFrame(this, 190, 360 - height / 2, 900, height)
@@ -553,6 +561,9 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handleRunSnapshotChanged(snapshot: RunSnapshotPayload): void {
+        const trialText = trialProgressText(snapshot.trialProgress) || snapshot.trialWarning || "";
+        if (this.trialText.text !== trialText) this.trialText.setText(trialText);
+        this.trialText.setVisible(trialText.length > 0 && this.activePauseReasons.length === 0);
         const reactions = getHudReactions(this.previousSnapshot, snapshot);
         this.leviathanHpBar.setScale(Math.max(0, snapshot.leviathanHp / snapshot.leviathanMaxHp), 1);
         this.gateHpBar.setScale(Math.max(0, snapshot.gateHp / snapshot.gateMaxHp), 1);

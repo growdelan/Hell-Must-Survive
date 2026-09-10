@@ -222,6 +222,7 @@ describe("prezentacja wyniku runu", () => {
         const result = createResult({
             metaConfig: createRunMetaConfig({ ...createDefaultRunMetaSelection(),
                 doctrine: { id: "holy-procession", revision: "doctrines-v3" },
+                trial: { id: "T04", revision: "trials-v1" }, equippedTitle: "T05",
             }, createRunSeed(42, "replay")),
             build: {
                 level: 19,
@@ -249,6 +250,7 @@ describe("prezentacja wyniku runu", () => {
                     totalAward: 761,
                     balance: 9_999,
                     newUnlocks: ["second-circle-entitlement", "crusade-doctrines"],
+                    trial: { id: "T04", status: "reward", paths: ["gluttony", "abyss", "hellspawn"] },
                 },
             },
         });
