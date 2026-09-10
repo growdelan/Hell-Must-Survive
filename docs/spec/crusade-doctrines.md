@@ -1,6 +1,6 @@
 # Doktryny krucjaty — PRD 013
 
-Źródło: [PRD 013](../../prd/013-doktryny-krucjaty.md), [M167–M172](../../ROADMAP.md#aktualny-plan--doktryny-krucjaty). Stan implementacji, odbioru i publikacji: STATUS.
+Źródło: [PRD 013](../../prd/013-doktryny-krucjaty.md), [M167–M172](../../ROADMAP.md#zakończony-plan--doktryny-krucjaty). Stan implementacji, odbioru i publikacji: STATUS.
 
 ## Decyzja po playteście — wyzwania v3
 

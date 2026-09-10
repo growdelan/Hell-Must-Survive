@@ -1,6 +1,6 @@
 # PRD 013 — Doktryny krucjaty
 
-Data: 2026-09-09. Status: wymagania i plan domknięte; implementacja lokalna, odbiór i publikacja w STATUS. Źródło: rozmowa produktowa i jawne zlecenie zaplanowania propozycji „Doktryny krucjaty — przeciwnik zmienia sposób prowadzenia oblężenia”. Plan: [M167–M172](../ROADMAP.md#aktualny-plan--doktryny-krucjaty). Kontrakt: [doktryny](../docs/spec/crusade-doctrines.md).
+Data: 2026-09-09. Status: wymagania i plan domknięte; implementacja lokalna, odbiór i publikacja w STATUS. Źródło: rozmowa produktowa i jawne zlecenie zaplanowania propozycji „Doktryny krucjaty — przeciwnik zmienia sposób prowadzenia oblężenia”. Plan: [M167–M172](../ROADMAP.md#zakończony-plan--doktryny-krucjaty). Kontrakt: [doktryny](../docs/spec/crusade-doctrines.md).
 
 ## Problem i cel
 
