@@ -6,6 +6,7 @@
 <div id="game"></div>
 <script type="module">
     import "../../src/style.css";
+    import "../../src/abyss-ui.css";
     import { GateDraftOverlay } from "../../src/presentation/GateDraftOverlay.ts";
     import { createGateDraftOffer } from "../../src/progression/GateDraft.ts";
     import { SeededRandom } from "../../src/progression/SeededRandom.ts";
@@ -33,7 +34,7 @@
         await document.fonts.ready;
         await new Promise((resolve) => setTimeout(resolve, 400));
         const panel = document.querySelector(".gate-draft__cards");
-        assert(panel.scrollHeight > panel.clientHeight, "Uruchom test w viewportcie 320×740");
+        assert(panel.scrollHeight > panel.clientHeight, "Użyj niskiego viewportu (np. 320×600), aby wymusić przewijanie");
         overlay.setSelected(2, true);
         assertSelectedVisible(2);
         assert(panel.scrollTop > 0, "Lista nie przewinęła się do trzeciej karty");

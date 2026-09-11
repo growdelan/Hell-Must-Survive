@@ -7,12 +7,12 @@ import { attachRunSettlement, type LossReason, type RunResult } from "../run/Run
 import {
     getGateRunResultLines,
     getRunResultLines,
-    getRunResultDetailsFontSize,
+    formatRunTime,
+    getTrialResultLines,
     getRunResultTip,
     getSettlementLines,
-    runResultLayout,
 } from "../presentation/RunResultPresentation";
-import { getGateResultBackgroundTextureKey } from "../presentation/GatePresentation";
+import { gateDraftTextureKeys, leviathanAnimationTextureKey } from "../presentation/GameArt";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
 import type { MetaProfileController } from "../meta/MetaProfileController";
 
@@ -30,6 +30,14 @@ export class ResultScene extends Phaser.Scene {
     private forgeAvailable = false;
     private resultObjects: Phaser.GameObjects.GameObject[] = [];
     private exiting = false;
+    private reportTab = 0;
+    private reportPage = 0;
+    private reportText!: Phaser.GameObjects.Text;
+    private pageLabel!: Phaser.GameObjects.Text;
+    private reportTabs: Phaser.GameObjects.Text[] = [];
+    private reportSections: readonly (readonly string[])[] = [];
+    private reportPages: string[] = [];
+    private navigationWasDown = false;
 
     public constructor() {
         super("ResultScene");
@@ -51,171 +59,140 @@ export class ResultScene extends Phaser.Scene {
         this.gamepadForgeWasDown = false;
         this.exiting = false;
         this.resultObjects = [];
-        this.cameras.main.setBackgroundColor("#100f12");
-        const gateBackgroundTextureKey = getGateResultBackgroundTextureKey(this.result.reason);
-        if (gateBackgroundTextureKey !== undefined) {
-            this.add.image(640, 330, gateBackgroundTextureKey)
-                .setDisplaySize(520, 520)
-                .setAlpha(0.18);
+        this.reportTab = 0;
+        this.reportPage = 0;
+        this.reportTabs = [];
+        this.navigationWasDown = false;
+        document.body.classList.add("result-screen-active");
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.body.classList.remove("result-screen-active"));
+        this.cameras.main.setBackgroundColor("#0c090e");
+        if (this.textures.exists(gateDraftTextureKeys.background)) {
+            this.add.image(640, 360, gateDraftTextureKeys.background).setDisplaySize(1280, 720).setAlpha(0.22);
         }
         const won = this.result.outcome === "won";
-        const hasFortifications = getGateRunResultLines(this.result).length > 0;
-        if (hasFortifications) {
-            this.resultObjects.push(createInfernalFrame(this, 70, 90, 560, 366));
-            this.resultObjects.push(createInfernalFrame(this, 650, 90, 560, 366));
-        } else {
-            this.resultObjects.push(createInfernalFrame(this, 70, 90, 1140, 366));
+        this.label(640, 28, "SANKTUARIUM · KONIEC KRUCJATY", 12, infernalUi.muted).setOrigin(0.5);
+        this.label(640, 68, won ? "Piekło ocalało" : "Piekło pogrążone", 44, infernalUi.text, true).setOrigin(0.5);
+        this.label(640, 106, won ? "Sir Gabriel został pokonany. Wrota wciąż stoją." : lossLabels[this.result.reason as LossReason], 16, infernalUi.muted).setOrigin(0.5);
+
+        const portraitFrame = createInfernalFrame(this, 48, 144, 246, 428);
+        this.resultObjects.push(portraitFrame);
+        const ring = this.add.graphics().lineStyle(1, infernalUi.iron).strokeEllipse(171, 268, 178, 208);
+        this.resultObjects.push(ring);
+        if (this.textures.exists(leviathanAnimationTextureKey)) {
+            const portrait = this.add.image(171, 266, leviathanAnimationTextureKey, 0).setDisplaySize(154, 192);
+            this.resultObjects.push(portrait);
         }
-        this.resultObjects.push(createInfernalFrame(this, 70, 464, 1140, 66));
-        const ornament = this.add.graphics().lineStyle(2, infernalUi.bone);
-        ornament.lineBetween(190, 60, 365, 60).lineBetween(915, 60, 1090, 60);
-        this.resultObjects.push(ornament);
-        const title = this.add.text(640, runResultLayout.titleY, won ? "PIEKŁO OCALAŁO" : "PIEKŁO POGRĄŻONE", {
-            color: won ? "#f4c780" : "#ff9b88",
-            fontFamily: infernalUi.titleFont,
-            fontSize: `${runResultLayout.titleFontSize}px`,
-            fontStyle: "bold",
-        }).setOrigin(0.5);
-        this.resultObjects.push(title);
-        const gateLines = getGateRunResultLines(this.result);
-        const hasGateSummary = gateLines.length > 0;
-        const details = this.add.text(
-            hasGateSummary ? runResultLayout.mainColumnX : 640,
-            runResultLayout.detailsCenterY,
-            `${won ? "SIR GABRIEL ZOSTAŁ POKONANY" : lossLabels[this.result.reason as LossReason]}\n\n${getRunResultLines(this.result).join("\n")}`,
-            {
-                align: hasGateSummary ? "left" : "center",
-                color: infernalUi.text,
-                fontFamily: infernalUi.bodyFont,
-                fontSize: `${getRunResultDetailsFontSize(this.result)}px`,
-                lineSpacing: hasGateSummary
-                    ? runResultLayout.compactDetailsLineSpacing
-                    : runResultLayout.detailsLineSpacing,
-                wordWrap: { width: hasGateSummary ? runResultLayout.columnWidth : 1080 },
-            },
-        ).setOrigin(0.5);
-        let detailsFontSize = getRunResultDetailsFontSize(this.result);
-        while (details.height > runResultLayout.detailsAvailableHeight && detailsFontSize > 10) {
-            details.setFontSize(--detailsFontSize);
-        }
-        this.resultObjects.push(details);
-        if (hasGateSummary) {
-            const gateDetails = this.add.text(
-                runResultLayout.gateColumnX,
-                273,
-                gateLines.join("\n"),
-                {
-                    align: "left",
-                    color: "#f3c77d",
-                    fontFamily: infernalUi.bodyFont,
-                    fontSize: `${runResultLayout.detailsFontSize}px`,
-                    lineSpacing: runResultLayout.detailsLineSpacing,
-                    wordWrap: { width: runResultLayout.columnWidth },
-                },
-            ).setOrigin(0.5);
-            let gateFontSize = runResultLayout.detailsFontSize;
-            while (gateDetails.height > 342 && gateFontSize > 10) gateDetails.setFontSize(--gateFontSize);
-            this.resultObjects.push(gateDetails);
-        }
-        const settlementLines = getSettlementLines(this.result);
-        settlementLines.forEach((line, index) => {
-            const settlementDetails = this.add.text(
-                640,
-                runResultLayout.settlementY + (index - (settlementLines.length - 1) / 2) * 20,
-                line,
-                {
-                    align: "center",
-                    color: index === 1 ? infernalUi.text : "#f3c77d",
-                    fontFamily: infernalUi.bodyFont,
-                    fontSize: `${index === 1 ? 18 : runResultLayout.settlementFontSize}px`,
-                    fontStyle: "bold",
-                    wordWrap: { width: 1080 },
-                },
-            ).setOrigin(0.5);
-            this.resultObjects.push(settlementDetails);
+        this.label(171, 387, "LEWIATAN", 25, infernalUi.text, true).setOrigin(0.5);
+        this.label(171, 427, this.result.build.ascendantPath?.toUpperCase() ?? "Obrońca Wrót Piekła", 16, infernalUi.muted).setOrigin(0.5);
+        this.label(171, 477, `POZIOM ${this.result.build.level}`, 23, infernalUi.text, true).setOrigin(0.5);
+        this.label(171, 522, `Seed: ${this.result.seed}`, 14, infernalUi.muted).setOrigin(0.5);
+
+        const metrics = [
+            ["CZAS OBRONY", formatRunTime(this.result.activeTimeMs)],
+            ["POKONANI", String(this.result.stats.enemiesDefeated)],
+            ["CORRUPTION", `${(this.result.corruption.finalCoverage * 100).toFixed(1)}%`],
+            ["HP WRÓT", `${Math.ceil(this.result.hp.gate.current)} / ${this.result.hp.gate.max}`],
+        ];
+        metrics.forEach(([name, value], index) => {
+            const x = 322 + index * 226;
+            this.resultObjects.push(createInfernalFrame(this, x, 144, 214, 86));
+            this.label(x + 107, 167, name!, 12, infernalUi.muted).setOrigin(0.5);
+            this.label(x + 107, 200, value!, 29, infernalUi.text, true).setOrigin(0.5);
         });
-        const tip = this.add.text(640, runResultLayout.tipY, `WSKAZÓWKA: ${getRunResultTip(this.result).text}`, {
-            align: "center",
-            color: "#f0b95d",
-            fontFamily: infernalUi.bodyFont,
-            fontSize: "18px",
-            fontStyle: "bold",
-            wordWrap: { width: 980 },
-        }).setOrigin(0.5);
-        this.resultObjects.push(tip);
+        this.resultObjects.push(createInfernalFrame(this, 322, 244, 892, 328));
+        this.reportSections = [
+            [...getSettlementLines(this.result), "", getRunResultTip(this.result).text, "", ...getTrialResultLines(this.result)],
+            getRunResultLines(this.result),
+            getGateRunResultLines(this.result).length ? getGateRunResultLines(this.result) : ["Nie zebrano fortyfikacji w tym runie."],
+        ];
+        ["Podsumowanie", "Przebieg i build", "Wrota i próby"].forEach((name, index) => {
+            const x = 340 + index * 278;
+            this.button(x, 260, 266, 82, `${index + 1} · ${name}`, () => this.selectReport(index), false);
+            const marker = this.label(x + 133, 331, "━━━━", 12, index === 0 ? "#ffe3aa" : infernalUi.muted).setOrigin(0.5);
+            this.reportTabs.push(marker);
+            this.input.keyboard?.on(`keydown-${["ONE", "TWO", "THREE"][index]}`, () => this.selectReport(index));
+        });
+        this.reportText = this.label(354, 366, "", 20, infernalUi.text).setWordWrapWidth(680).setLineSpacing(8);
+        const divider = this.add.graphics().lineStyle(1, infernalUi.iron, 0.35)
+            .lineBetween(1062, 366, 1062, 546);
+        this.resultObjects.push(divider);
+        this.pageLabel = this.label(1138, 448, "", 14, infernalUi.muted).setOrigin(0.5);
+        this.button(1088, 352, 100, 82, "←", () => this.turnReportPage(-1), false);
+        this.button(1088, 468, 100, 82, "→", () => this.turnReportPage(1), false);
+        this.input.keyboard?.on("keydown-LEFT", () => this.turnReportPage(-1));
+        this.input.keyboard?.on("keydown-RIGHT", () => this.turnReportPage(1));
+        this.selectReport(0);
 
-        const freshX = this.forgeAvailable ? 250 : 450;
-        const replayX = this.forgeAvailable ? 640 : 830;
-        const buttonWidth = this.forgeAvailable ? 300 : 330;
-        const freshButton = this.add.rectangle(freshX, 608, buttonWidth, 84, 0x742d23, 1)
-            .setStrokeStyle(2, infernalUi.iron)
-            .setInteractive({ useHandCursor: true });
-        const freshLabel = this.add.text(freshX, 608, "NOWY RUN", {
-            color: "#ffffff",
-            fontFamily: infernalUi.bodyFont,
-            fontSize: "26px",
-            fontStyle: "bold",
-        }).setOrigin(0.5);
-        const replayButton = this.add.rectangle(replayX, 608, buttonWidth, 84, infernalUi.panel, 1)
-            .setStrokeStyle(2, infernalUi.iron)
-            .setInteractive({ useHandCursor: true });
-        const replayLabel = this.add.text(replayX, 608, "POWTÓRZ TEN SEED", {
-            color: "#ffffff",
-            fontFamily: infernalUi.bodyFont,
-            fontSize: "22px",
-            fontStyle: "bold",
-        }).setOrigin(0.5);
-
-        freshButton.on(Phaser.Input.Events.POINTER_DOWN, this.startFreshRun, this);
-        replayButton.on(Phaser.Input.Events.POINTER_DOWN, this.replayRun, this);
+        this.button(this.forgeAvailable ? 170 : 330, 598, 300, 82, "Broń Wrót", () => this.startFreshRun(), true);
+        this.button(this.forgeAvailable ? 490 : 650, 598, 300, 82, "Powtórz seed", () => this.replayRun(), false);
+        if (this.forgeAvailable) this.button(810, 598, 300, 82, "Kuźnia Lewiatana", () => this.openForge(), false);
         this.input.keyboard?.once("keydown-ENTER", this.startFreshRun, this);
         this.input.keyboard?.once("keydown-SPACE", this.startFreshRun, this);
         this.input.keyboard?.once("keydown-R", this.replayRun, this);
-        this.resultObjects.push(freshButton, freshLabel, replayButton, replayLabel);
-        if (this.forgeAvailable) {
-            const forgeButton = this.add.rectangle(1030, 608, 300, 84, infernalUi.panel, 1)
-                .setStrokeStyle(2, infernalUi.iron)
-                .setInteractive({ useHandCursor: true });
-            const forgeLabel = this.add.text(1030, 608, "KUŹNIA", {
-                color: "#ffffff",
-                fontFamily: infernalUi.bodyFont,
-                fontSize: "24px",
-                fontStyle: "bold",
-            }).setOrigin(0.5);
-            forgeButton.on(Phaser.Input.Events.POINTER_DOWN, this.openForge, this);
-            this.input.keyboard?.once("keydown-F", this.openForge, this);
-            this.resultObjects.push(forgeButton, forgeLabel);
+        if (this.forgeAvailable) this.input.keyboard?.once("keydown-F", this.openForge, this);
+        this.label(640, 700, `ENTER / A · NOWY RUN     R / X · REPLAY${this.forgeAvailable ? "     F / Y · KUŹNIA" : ""}     1–3 · ZAKŁADKA     ← → · STRONA`, 12, infernalUi.muted).setOrigin(0.5);
+    }
+
+    private label(x: number, y: number, text: string, size: number, color: string, title = false): Phaser.GameObjects.Text {
+        const label = this.add.text(x, y, text, { fontFamily: title ? infernalUi.titleFont : infernalUi.bodyFont,
+            fontSize: `${size}px`, color, fontStyle: "normal" });
+        this.resultObjects.push(label);
+        return label;
+    }
+
+    private button(x: number, y: number, width: number, height: number, text: string, action: () => void, primary: boolean): void {
+        const frame = this.add.graphics();
+        const draw = (focus: boolean): void => {
+            frame.clear().fillStyle(primary ? 0x65263d : 0x241620, 0.95).fillRoundedRect(x, y, width, height, 18)
+                .lineStyle(focus ? 2 : 1, focus ? infernalUi.focus : infernalUi.iron).strokeRoundedRect(x, y, width, height, 18);
+        };
+        draw(false);
+        const hit = this.add.rectangle(x + width / 2, y + height / 2, width, height, 0, 0).setInteractive({ useHandCursor: true });
+        hit.on("pointerover", () => draw(true));
+        hit.on("pointerout", () => draw(false));
+        hit.on("pointerdown", () => { if (!this.exiting) action(); });
+        this.resultObjects.push(frame, hit);
+        this.label(x + width / 2, y + height / 2, text, 22, infernalUi.text, true).setOrigin(0.5);
+    }
+
+    private selectReport(index: number): void {
+        if (this.exiting) return;
+        this.reportTab = index;
+        this.reportPage = 0;
+        const lines = this.reportText.getWrappedText(this.reportSections[index]!.join("\n"));
+        this.reportPages = [];
+        let page: string[] = [];
+        for (const line of lines) {
+            const candidate = [...page, line];
+            this.reportText.setText(candidate.join("\n"));
+            if (page.length > 0 && this.reportText.height > 182) {
+                this.reportPages.push(page.join("\n"));
+                page = [line];
+            } else {
+                page = candidate;
+            }
         }
-        for (const object of this.resultObjects) {
-            if (!(object instanceof Phaser.GameObjects.Rectangle)) continue;
-            object.on(Phaser.Input.Events.POINTER_OVER, () => object.setStrokeStyle(3, infernalUi.focus));
-            object.on(Phaser.Input.Events.POINTER_OUT, () => object.setStrokeStyle(2, infernalUi.iron));
-        }
-        const shortcuts = this.add.text(640, 665,
-            this.forgeAvailable ? "ENTER / A · NOWY RUN     R / X · REPLAY     F / Y · KUŹNIA"
-                : "ENTER / A · NOWY RUN     R / X · REPLAY", {
-                color: infernalUi.muted, fontFamily: infernalUi.bodyFont, fontSize: "16px",
-            }).setOrigin(0.5);
-        this.resultObjects.push(shortcuts);
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        this.resultObjects.forEach((object, index) => {
-            const target = object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform
-                & Phaser.GameObjects.Components.Alpha;
-            const targetY = target.y;
-            target.setAlpha(0).setY(targetY + 18);
-            this.tweens.add({
-                targets: target,
-                y: targetY,
-                alpha: 1,
-                duration: 260,
-                delay: Math.min(index * 25, 150),
-                ease: "Cubic.Out",
-            });
-        });
+        if (page.length) this.reportPages.push(page.join("\n"));
+        if (!this.reportPages.length) this.reportPages.push("Brak danych.");
+        this.reportTabs.forEach((marker, i) => marker.setColor(i === index ? "#ffe3aa" : "#504033"));
+        this.turnReportPage(0);
+    }
+
+    private turnReportPage(direction: number): void {
+        if (this.exiting) return;
+        this.reportPage = Math.max(0, Math.min(this.reportPages.length - 1, this.reportPage + direction));
+        this.reportText.setText(this.reportPages[this.reportPage]!);
+        this.pageLabel.setText(`${this.reportPage + 1} / ${this.reportPages.length}`);
     }
 
     public update(): void {
         const gamepad = this.input.gamepad?.getPad(0);
+        const navigationDown = Boolean(gamepad?.left || gamepad?.right || gamepad?.up || gamepad?.down);
+        if (navigationDown && !this.navigationWasDown) {
+            if (gamepad?.up || gamepad?.down) this.selectReport((this.reportTab + (gamepad.down ? 1 : 2)) % 3);
+            else this.turnReportPage(gamepad?.right ? 1 : -1);
+        }
+        this.navigationWasDown = navigationDown;
         const confirmDown = gamepad?.A ?? false;
         if (confirmDown && !this.gamepadConfirmWasDown) {
             this.startFreshRun();

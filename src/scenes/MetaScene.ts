@@ -11,12 +11,14 @@ import type { RunResult } from "../run/RunSession";
 import type { AuraCosmeticId } from "../meta/Mastery";
 
 interface MetaSceneData {
+    readonly initialView?: "awakens" | "trials";
     readonly returnTo?: "start" | "result";
     readonly result?: RunResult;
 }
 
 export class MetaScene extends Phaser.Scene {
     private overlay: MetaOverlay | undefined;
+    private initialView: "awakens" | "trials" = "awakens";
     private controller!: MetaProfileController;
     private returnTo: "start" | "result" = "start";
     private result: RunResult | undefined;
@@ -29,6 +31,7 @@ export class MetaScene extends Phaser.Scene {
     }
 
     public init(data: MetaSceneData): void {
+        this.initialView = data.initialView ?? "awakens";
         this.returnTo = data.returnTo ?? "start";
         this.result = data.result;
     }
@@ -65,7 +68,7 @@ export class MetaScene extends Phaser.Scene {
             requestReset: this.requestReset,
             cancelReset: this.cancelReset,
             confirmReset: this.confirmReset,
-        });
+        }, this.initialView);
         this.overlay.render(this.controller.getState());
         window.addEventListener("keydown", this.handleKeyDown);
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);

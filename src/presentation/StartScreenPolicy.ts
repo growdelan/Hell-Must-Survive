@@ -1,9 +1,9 @@
 import { howToPlaySlides } from "./StartScreenContent";
 
-export const startScreenActions = ["start", "forge", "how-to", "about", "credits"] as const;
+export const startScreenActions = ["start", "forge", "trials", "how-to", "about", "credits"] as const;
 
 export type StartScreenAction = typeof startScreenActions[number];
-export type StartScreenPanel = Exclude<StartScreenAction, "start" | "forge">;
+export type StartScreenPanel = Exclude<StartScreenAction, "start" | "forge" | "trials">;
 export type StartScreenView = "main" | StartScreenPanel | "exiting";
 
 export interface StartScreenState {
@@ -61,7 +61,7 @@ export function moveStartScreenSelection(state: StartScreenState, direction: -1 
     if (state.view !== "main") {
         return state;
     }
-    const availableActions = startScreenActions.filter((action) => action !== "forge" || state.forgeAvailable);
+    const availableActions = startScreenActions.filter((action) => (action !== "forge" && action !== "trials") || state.forgeAvailable);
     const currentIndex = availableActions.indexOf(state.selectedAction);
     const nextIndex = (currentIndex + direction + availableActions.length) % availableActions.length;
     return { ...state, selectedAction: availableActions[nextIndex]! };

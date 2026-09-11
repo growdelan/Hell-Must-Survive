@@ -3,6 +3,7 @@ import { FullscreenControl } from "./presentation/FullscreenControl";
 import Phaser from "phaser";
 
 import "./style.css";
+import "./abyss-ui.css";
 import { BootScene } from "./scenes/BootScene";
 import { HudScene } from "./scenes/HudScene";
 import { ResultScene } from "./scenes/ResultScene";

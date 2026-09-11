@@ -56,7 +56,8 @@ export class MetaOverlay {
     private previewTrophy: AuraCosmeticId | undefined;
     private stopPreviews: (() => void) | undefined;
 
-    public constructor(parent: HTMLElement, private readonly actions: MetaOverlayActions) {
+    public constructor(parent: HTMLElement, private readonly actions: MetaOverlayActions, initialView: ForgeView = "awakens") {
+        this.view = initialView;
         this.root = document.createElement("div");
         this.root.className = "meta-screen";
         parent.append(this.root);
@@ -70,6 +71,7 @@ export class MetaOverlay {
             ? focused.dataset.focusKey : undefined;
         const purchasedId = focused instanceof HTMLButtonElement ? focused.dataset.purchaseId : undefined;
         const scrollTop = this.root.scrollTop;
+        const doctrinesOpen = this.root.querySelector<HTMLDetailsElement>(".meta-doctrines")?.open ?? false;
         const profile = state.profile;
         const selection = authorizeTrial(authorizeDoctrine(profile.lastRunSelection, profile), profile, getKnownSynergyRecipes());
         const demon = profile.demons[selection.demonId]!;
@@ -102,14 +104,15 @@ export class MetaOverlay {
                         </div>
                     </aside>
                     <div class="meta-workbench">
-                        <section class="meta-doctrines" aria-label="Doktryna krucjaty">
+                        <details class="meta-doctrines" ${doctrinesOpen ? "open" : ""}>
+                            <summary>Doktryna · ${doctrines[selection.doctrine?.id ?? "baseline"].name}<span>Zmień krucjatę</span></summary>
                             <h2>Doktryna krucjaty</h2>
                             <p>${areDoctrinesUnlocked(profile) ? "Odblokowano doktryny. Żar i progresja są wspólne; rekordy osobne." : "Alternatywne doktryny odblokujesz po pierwszej wygranej podstawowej krucjaty."}</p>
                             <div>${doctrineIds.map(id => `<button type="button" data-doctrine="${id}"
                                 aria-pressed="${(selection.doctrine?.id ?? "baseline") === id}"
                                 ${id !== "baseline" && !areDoctrinesUnlocked(profile) ? "disabled" : ""}>
                                 <img class="meta-doctrines__emblem" src="${doctrineEmblems[id]}" alt="" width="72" height="72"><strong>${doctrines[id].name}</strong><span>${doctrines[id].description}</span><span>${this.doctrineRecord(state, id)}</span></button>`).join("")}</div>
-                        </section>
+                        </details>
                         <nav class="meta-tabs" aria-label="Działy Kuźni">
                             ${Object.entries(forgeViews).map(([id, label], index) => `<button type="button" data-view="${id}"
                                 aria-pressed="${this.view === id}" aria-controls="meta-content" class="${this.view === id ? "is-selected" : ""}"><small aria-hidden="true">0${index + 1}</small>${label}</button>`).join("")}
@@ -177,7 +180,7 @@ export class MetaOverlay {
                 <footer class="meta-screen__footer">
                     <p class="meta-screen__status" role="status" aria-live="polite">${message || selection.trialWarning || selection.doctrineWarning || (!state.persistent ? "Profil działa tymczasowo — zapis jest niedostępny." : "Wybór zostanie użyty w następnym nowym runie.")}</p>
                     <nav class="meta-screen__actions" aria-label="Akcje Kuźni"><button type="button" data-meta-action="back">← POWRÓT</button>
-                        <button type="button" data-meta-action="start" class="meta-screen__primary">ROZPOCZNIJ RUN →</button></nav>
+                        <button type="button" data-meta-action="start" class="meta-screen__primary">BROŃ WRÓT</button></nav>
                 </footer>
             </main>
             <div class="meta-reset" role="dialog" aria-modal="true" aria-labelledby="meta-reset-title" ${confirmingReset ? "" : "hidden"}>
@@ -256,10 +259,11 @@ export class MetaOverlay {
             <div class="meta-trials__grid">${trialIds.map(id => {
                 const reason = id === "T01" ? (getKnownSynergyRecipes().length === 0 ? "Najpierw poznaj pełną recepturę synergii." : undefined)
                     : trialLockReason({ id, revision: trialRevision }, state.profile.lastRunSelection, state.profile, []);
-                return `<article><h3>${trialCatalog[id].name}</h3><p>${trialCatalog[id].condition}</p>${id === "T04" ? `<p>Zapisane ${book.paths.length}/3: ${book.paths.map(path => pathLabels[path]).join(", ") || "brak"}</p>` : ""}<p>Nagroda: tytuł i odznaka „${trialCatalog[id].name}”</p>
+                return `<article><div class="meta-trials__description"><h3>${trialCatalog[id].name}</h3><p>${trialCatalog[id].condition}</p>${id === "T04" ? `<p>Zapisane ${book.paths.length}/3: ${book.paths.map(path => pathLabels[path]).join(", ") || "brak"}</p>` : ""}<p>Nagroda: tytuł i odznaka „${trialCatalog[id].name}”</p>
                     <p>${book.completed.includes(id) ? "✓ Odznaka zdobyta — ukończona, bez ponownej nagrody" : "Nieukończona"}</p>
-                    ${id === "T01" ? getKnownSynergyRecipes().map(recipe => `<button type="button" data-trial="T01" data-recipe="${recipe}" aria-pressed="${state.profile.lastRunSelection.trial?.id === "T01" && state.profile.lastRunSelection.trial.synergyId === recipe}">${synergyNames[recipe]}</button>`).join(" ") : `<button type="button" data-trial="${id}" aria-pressed="${state.profile.lastRunSelection.trial?.id === id}" ${reason ? "disabled" : ""}>${state.profile.lastRunSelection.trial?.id === id ? "Wybrana" : "Wybierz"}</button>`}
-                    ${reason ? `<p>${reason}</p>` : ""}</article>`;
+                    ${reason ? `<p>${reason}</p>` : ""}</div>
+                    <div class="meta-trials__actions">${id === "T01" ? getKnownSynergyRecipes().map(recipe => `<button type="button" data-trial="T01" data-recipe="${recipe}" aria-pressed="${state.profile.lastRunSelection.trial?.id === "T01" && state.profile.lastRunSelection.trial.synergyId === recipe}">${synergyNames[recipe]}</button>`).join(" ") : `<button type="button" data-trial="${id}" aria-pressed="${state.profile.lastRunSelection.trial?.id === id}" ${reason ? "disabled" : ""}>${state.profile.lastRunSelection.trial?.id === id ? "Wybrana" : "Wybierz"}</button>`}
+                    </div></article>`;
             }).join("")}</div>`;
     }
 
@@ -271,9 +275,9 @@ export class MetaOverlay {
     }
 
     public moveFocus(direction: -1 | 1): void {
-        const buttons = [...this.root.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")]
+        const buttons = [...this.root.querySelectorAll<HTMLElement>("button:not(:disabled), summary")]
             .filter((button) => !button.hidden && button.closest("[inert]") === null && button.getClientRects().length > 0);
-        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const index = buttons.indexOf(document.activeElement as HTMLElement);
         const next = index < 0 ? (direction > 0 ? 0 : buttons.length - 1)
             : (index + direction + buttons.length) % buttons.length;
         buttons[next]?.focus({ preventScroll: false });
@@ -281,7 +285,7 @@ export class MetaOverlay {
 
     public activateFocused(): void {
         const focused = document.activeElement;
-        if (focused instanceof HTMLButtonElement && this.root.contains(focused)) focused.click();
+        if (focused instanceof HTMLElement && focused.matches("button, summary") && this.root.contains(focused)) focused.click();
         else this.moveFocus(1);
     }
 

@@ -39,7 +39,7 @@ export class GateDraftOverlay {
             <div class="gate-draft__shade"></div>
             <header class="gate-draft__header">
                 <p class="gate-draft__eyebrow">FORTYFIKACJA WRÓT</p>
-                <h1 id="gate-draft-title">WZMOCNIJ WROTA</h1>
+                <h1 id="gate-draft-title">Wzmocnij Wrota</h1>
                 <p class="gate-draft__phase"></p>
             </header>
             <div class="gate-draft__cards" role="group" aria-label="Wybór fortyfikacji"></div>
@@ -83,6 +83,10 @@ export class GateDraftOverlay {
                 preview.textContent = line;
                 button.querySelector(".gate-draft-card__copy")!.append(preview);
             }
+            const action = document.createElement("span");
+            action.className = "gate-draft-card__action";
+            action.textContent = `${index + 1} · WYBIERZ`;
+            button.querySelector(".gate-draft-card__copy")!.append(action);
             button.addEventListener("pointerenter", () => this.setSelected(index, false));
             button.addEventListener("focus", () => this.setSelected(index, false));
             button.addEventListener("click", () => this.choose(index));

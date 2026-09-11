@@ -1,3 +1,4 @@
+import { createGateShieldDome, type GateShieldDome } from "./GateShieldDome";
 import { getTerrainAnimationFrame, terrainAnimationTextures } from "./TerrainEventAnimation";
 import type Phaser from "phaser";
 import { terrainEventBalance, terrainEventCatalog, type TerrainEventState, type TerrainPoint } from "../events/TerrainEvents";
@@ -21,6 +22,7 @@ export class TerrainEventPresentation {
     private previous?: TerrainEventState;
     private fade?: { state: TerrainEventState; at: number };
     private readonly images: Phaser.GameObjects.Image[];
+    private readonly shieldDome: GateShieldDome;
     private readonly ground: Phaser.GameObjects.Graphics;
     private readonly graphics: Phaser.GameObjects.Graphics;
     private readonly text: Phaser.GameObjects.Text;
@@ -28,6 +30,7 @@ export class TerrainEventPresentation {
     private readonly reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     public constructor(private readonly scene: Phaser.Scene) {
         this.images = Array.from({ length: 5 }, () => scene.add.image(0, 0, "art-world-soul").setDepth(3).setVisible(false));
+        this.shieldDome = createGateShieldDome(scene);
         this.ground = scene.add.graphics().setDepth(0.85);
         this.graphics = scene.add.graphics().setDepth(4);
         const style = { fontFamily: "Georgia, serif", fontSize: "20px", color: "#ffe4ac", stroke: "#180e0a", strokeThickness: 5, align: "center" };
@@ -45,6 +48,7 @@ export class TerrainEventPresentation {
         return this.images[index]!.setTexture(texture).setPosition(x, y).setDisplaySize(width, height).setRotation(0).setAlpha(1).clearTint().setVisible(true);
     }
     public update(state: TerrainEventState | undefined, now: number, gate: TerrainPoint, reward?: TerrainBuffPresentation): void {
+        this.shieldDome.setVisible(false);
         this.ground.clear(); this.graphics.clear(); this.images.forEach(image => image.setVisible(false));
         const camera = this.scene.cameras.main;
         this.text.setPosition(camera.width / 2, 158).setWordWrapWidth(660);
@@ -53,10 +57,9 @@ export class TerrainEventPresentation {
         if (reward) {
             if (reward.shield > 0 && reward.shieldMs > 0) {
                 active.push(`OSŁONA WRÓT ${Math.ceil(reward.shield)} • ${Math.ceil(reward.shieldMs / 1000)}s`);
-                for (let i = 0; i < 12; i++) {
-                    const a = i * Math.PI / 6;
-                    this.ground.lineStyle(4, 0x65bbce, 0.65).lineBetween(gate.x + Math.cos(a) * 160, gate.y + Math.sin(a) * 135, gate.x + Math.cos(a + 0.2) * 160, gate.y + Math.sin(a + 0.2) * 135);
-                }
+                const fade = Math.min(1, reward.shieldMs / 1000);
+                const breath = this.reduced.matches ? 1 : 0.94 + Math.sin(now / 1100) * 0.06;
+                this.shieldDome.setPosition(gate.x, gate.y + 110).setAlpha(fade * breath).setVisible(true);
             }
             if (reward.magnetMs > 0) active.push(`ŻNIWA DUSZ • ${Math.ceil(reward.magnetMs / 1000)}s`);
             if (reward.frenzyMs > 0) {
@@ -157,5 +160,5 @@ export class TerrainEventPresentation {
                 .fillStyle(particle.color, 0.85).fillCircle(x, y, 4);
         }
     }
-    public destroy(): void { this.images.forEach(image => image.destroy()); this.ground.destroy(); this.graphics.destroy(); this.text.destroy(); this.buffs.destroy(); }
+    public destroy(): void { this.images.forEach(image => image.destroy()); this.shieldDome.destroy(); this.ground.destroy(); this.graphics.destroy(); this.text.destroy(); this.buffs.destroy(); }
 }
