@@ -1,6 +1,6 @@
 # Księga Prób — kontrakt PRD 014
 
-Status: implementacja M173–M180, odbiór i walidacja w STATUS. Źródło: [PRD 014](../../prd/014-ksiega-prob.md), plan: [M173–M180](../../ROADMAP.md#aktualny-plan--ksiega-prób). Przyrost wychodzi z v0.15.0 (`bc078a0`). Obowiązuje wyłącznie dla Lewiatana / Hell Gate / Hell Gate Arena; nie implementuje Drugiego Kręgu.
+Status: M173–M180 zakończone technicznie i wydane w v0.16.0; odbiór i ograniczenia są w [STATUS.md](../../STATUS.md). Źródło: [PRD 014](../../prd/014-ksiega-prob.md), plan: [M173–M180](../../ROADMAP.md#zakończony-plan--księga-prób). Przyrost wychodzi z v0.15.0 (`bc078a0`). Obowiązuje wyłącznie dla Lewiatana / Hell Gate / Hell Gate Arena; nie implementuje Drugiego Kręgu.
 
 ## Granice i reguły wspólne
 

@@ -8,9 +8,9 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
-## Księga Prób — przyrost PRD 014
+## Zakończony przyrost PRD 014 — Księga Prób
 
-[PRD 014](prd/014-ksiega-prob.md) → [M173–M180](ROADMAP.md#aktualny-plan--ksiega-prób), status planowania `planned`; implementacja i odbiór w ROADMAP oraz STATUS. Osiem opcjonalnych prób wykorzystuje istniejące synergie, HP Wrót, wydarzenia, pierwsze Awakens i doktryny. Gracz wybiera jeden cel przed runem; zaliczenie wymaga formalnej wygranej z tym celem. Tytuły i odznaki są jednorazowe, bez premii siły/Żaru i bez zaliczania dawnych wyników.
+[PRD 014](prd/014-ksiega-prob.md) → [M173–M180](ROADMAP.md#zakończony-plan--księga-prób). Przyrost wdrożono i wydano w v0.16.0; szczegółowe kryteria i walidacja są w ROADMAP oraz [archiwum](docs/archive/roadmap/prd-014-milestones-173-180.md). Osiem opcjonalnych prób wykorzystuje istniejące synergie, HP Wrót, wydarzenia, pierwsze Awakens i doktryny. Gracz wybiera jeden cel przed runem; zaliczenie wymaga formalnej wygranej z tym celem. Tytuły i odznaki są jednorazowe, bez premii siły/Żaru i bez zaliczania dawnych wyników.
 
 [Kontrakt Księgi](docs/spec/trial-book.md) określa dostęp w Kuźni, snapshot/replay, źródła dowodów, postęp T04 między runami i atomowy zapis razem z istniejącym settlementem. Próby obserwują grę bez zmian RNG, draftów i fal. Nie zastępują koron ani dotychczasowych odznak. Błędny lub niedostępny cel jest zdejmowany z komunikatem, bez blokowania normalnego runu; błąd zapisu nie ogłasza trwałej nagrody.
 
@@ -63,6 +63,7 @@ Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza
 - Klawiatura, gamepad i wirtualny joystick korzystają ze wspólnej warstwy wejścia. Utrata fokusu, ręczna pauza, level-up, wybór Corruption i portrait są niezależnymi powodami zatrzymania gry.
 - Gate Draft jest interaktywnym modalem także w mobile portrait i obsługuje mysz, dotyk, klawiaturę oraz gamepad.
 - HUD pokazuje HP, Souls, poziom, timer, fazę, build, Corruption i zagrożenie Wrót. Kierunek do Wrót wskazuje metalowa róża kompasowa dopasowana do infernalnej oprawy HUD: cztery kierunki ekranowe, przygaszona igła przy widocznych Wrotach, jasna poza ekranem i żar przez 1,4 s od sygnału zagrożenia. Kompas znajduje się pod portretem w lewym panelu Lewiatana, poza środkowym pasem komunikatów wydarzeń terenowych; ma 80% pierwotnej średnicy i skaluje się razem z lewym panelem. Zastępuje tekstowe strzałki, zachowując osobne komunikaty progów HP; wskazuje Wrota względem gracza, nie pozycję napastnika. Build używa rasterowych assetów z `public/assets`, z proceduralnym fallbackiem wyłącznie w DEV.
+- Oprawa interfejsu „Serce Otchłani” obejmuje menu, poradnik, Kuźnię, HUD, wybory kart, pauzę, wynik, audio/fullscreen oraz panele Build/Synergie; kontrakt i mapę implementacji opisuje [PRD 011](docs/spec/prd-011-infernal-ui.md#aktualizacja-serce-otchłani--2026-09-11). Zmiana v0.17.0 nie modyfikuje reguł gry, RNG, profilu ani balansu.
 - Animacje, VFX i telegraphy nie sterują logiką ani momentem obrażeń; szczegóły oprawy są w [kontrakcie PRD 007](docs/spec/prd-007-animation-vfx-audio.md) i [PRD 011](docs/spec/prd-011-infernal-ui.md).
 - Fullscreen obejmuje canvas, nakładki DOM i audio; wyjście ustawia ręczną pauzę, a `P` działa także w fullscreen. Fizyczny odbiór iOS pozostaje bramką publicznego dema.
 
@@ -160,6 +161,6 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-10.
-- Bieżący plan: PRD 014 / M173–M180 — implementacja i odbiór według ROADMAP/STATUS. PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Wydarzenia M162–M166 pozostają `done` w v0.14.0, a M159–M161 w v0.13.0.
-- Aktualna wersja pakietu: `v0.16.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Ostatnia aktualizacja: 2026-09-11.
+- Bieżący plan: brak aktywnego milestone’u. PRD 014 / M173–M180 zakończone i wydane w v0.16.0; PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Oprawa „Serce Otchłani” została wydana w v0.17.0 zgodnie z PRD 011.
+- Aktualna wersja pakietu: `v0.17.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
