@@ -4,6 +4,20 @@
 
 Plan na podstawie [PRD 011](../../prd/011-piekielna-oprawa-ui.md) i przeglądu z 2026-09-05. M136/M137/M144 są wdrożone; pozostała część dokumentu opisuje także zaplanowane ekrany. Baza v0.9.0; realizacja M135–M146 w ROADMAP.md. Przegląd wizualny objął menu, poradnik, początkowy HUD oraz Kuźnię; pozostałe ekrany wymagają własnego stanu bazowego przed zmianą.
 
+## Aktualizacja „Serce Otchłani” — 2026-09-11
+
+Makieta użytkownika „Serce Otchłani” zastępuje wcześniejszy kierunek ramek i akcentów opisany poniżej. Zakres obejmuje wszystkie istniejące powierzchnie UI: menu i poradnik, Kuźnię (Przebudzenia, Pakty, Mistrzostwo, Księga Prób, doktryny i reset), HUD, wybory ulepszeń/Corruption/fortyfikacji, pauzę, wynik, audio/fullscreen oraz przyciski i zawartość Build/Synergii.
+
+- Czarne tła sanktuarium, burgundowe powierzchnie, cienkie ramki w kościanym złocie, owalne medaliony i łukowe karty. Georgia dla nazw, system-ui dla danych; istniejące rastry i pełna klatka idle Lewiatana. Bez nowych fontów, zależności lub zmian świata/rozgrywki.
+- Menu: centralny portret, „Broń Wrót”, boczne wejścia do Kuźni i Księgi, pomoc pod główną akcją. Księga otwiera właściwą zakładkę, oba boczne wejścia respektują dotychczasowe odblokowanie Kuźni. Główna akcja zachowuje dotychczasową ścieżkę przygotowania runu.
+- Kuźnia pokazuje wybraną doktrynę w rozwijanej sekcji; wybór zachowuje stan rozwinięcia i fokus. Sekcja jest dostępna z klawiatury oraz przez istniejącą nawigację gamepada.
+- Karty Księgi mają wspólny poziom sekcji akcji w każdym rzędzie oraz pełną szerokość przycisków; opisy blokad znajdują się nad akcjami.
+- HUD ma owalne portrety i cienkie paski HP z osobnymi liczbami. Kompas pod lewym portretem pozostawia środkowy pas dla komunikatów wydarzeń terenowych. Karty Phasera zachowują trzy obiekty na wybór, prostokątny obszar interakcji i dotychczasową politykę animacji; zaokrąglona powierzchnia jest częścią kontenera prezentacji. Kontrolki audio/fullscreen ukrywają się podczas wyboru, aby nie zasłaniać trzeciej karty na landscape.
+- Wynik: portret, cztery główne statystyki oraz zakładki podsumowania, przebiegu/builda i Wrót/prób. Pełny raport jest stronicowany według zmierzonej wysokości tekstu, bez zmniejszania fontu; nawigacja ma osobną prawą kolumnę oddzieloną od tekstu; 1–3 wybiera zakładkę, strzałki zmieniają stronę, D-pad góra/dół zmienia zakładkę. Akcje nowego runu, replay i Kuźni zachowują reguły odblokowania.
+- Osłona z wydarzenia terenowego: półprzezroczysta kopuła ze złoto-bordowym połyskiem obejmuje wizualnie Wrota i przechodzącego Lewiatana; mechanicznie nadal chroni wyłącznie Wrota. Tylny łuk podstawy jest osobną warstwą za Wrotami i Lewiatanem; przednia powłoka pozostaje przezroczysta. Tekstury powstają raz, delikatne pulsowanie respektuje reduced motion, końcowa sekunda wygasza powłokę.
+- Fokus pozostaje osobnym jasnym obrysem. Blokady, wymagania, opisy, ceny, stan wyposażenia i nieodkryte składniki nadal są jawne. Małe ekrany korzystają z przewijania bez usuwania treści. Reduced motion obowiązuje dla animacji.
+- Wspólna nakładka CSS: `src/abyss-ui.css`; tokeny Phasera: `InfernalUi.ts`. Test przewijania Gate Draft używa obu arkuszy. Przy nowej wysokości kart wymuszenie overflow wymaga np. 320×600 (320×740 może już pomieścić całą ofertę).
+
 ## Kierunek i bramka projektu
 
 - Obsydian i nadpalone żelazo jako powierzchnie; kość jako jasny detal, żar jako akcent akcji. Corruption pozostaje organiczne. Bogatsze narożniki i emblematy zamiast ornamentu pod tekstem.

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Podsumowanie zwycięstwa — podgląd dev</title>
+    <style>
+        body { margin: 0; background: #0c090e; color: #e8dcc8; font: 14px system-ui, sans-serif; }
+        header { padding: 12px; text-align: center; }
+        #preview { height: calc(100dvh - 44px); }
+    </style>
+</head>
+<body>
+    <header>Podgląd dev · przykładowe zwycięstwo, bez zapisu nagród. Dolne akcje prowadzą do gry.</header>
+    <div id="preview"></div>
+    <script type="module">
+        import Phaser from 'phaser';
+        import { ResultScene } from '/src/scenes/ResultScene.ts';
+        import { registryKeys } from '/src/gameEvents.ts';
+        import { gateDraftTextureKeys, leviathanAnimationTextureKey } from '/src/presentation/GameArt.ts';
+
+        const result = {
+            runId: 1, outcome: 'won', reason: 'gabriel-defeated', seed: 1071866231, activeTimeMs: 872000,
+            leviathanHp: 408, gateHp: 158, enemiesDefeated: 2212,
+            build: {
+                level: 33, ascendantPath: 'abyss', pathPoints: { gluttony: 8, abyss: 16, hellspawn: 8 },
+                upgrades: [
+                    { name: 'Grasp of the Abyss', rank: 3 }, { name: 'Eyes of the Deep', rank: 2 },
+                    { name: 'Abyssal Reach', rank: 3 }, { name: 'Second Mouth', rank: 3 },
+                    { name: 'Drag Them Below', rank: 3 }, { name: 'Brood Within', rank: 3 },
+                    { name: 'Many-Armed Horror', rank: 2 }, { name: 'Devouring Maw', rank: 3 },
+                    { name: 'Feast of Flesh', rank: 3 }, { name: 'Feeding Tentacles', rank: 1 },
+                    { name: 'Broodmother', rank: 1 }, { name: 'Infernal Spines', rank: 2 },
+                ],
+            },
+            stats: { enemiesDefeated: 2212, devouredEnemies: 118 },
+            hp: { leviathan: { current: 408, max: 420 }, gate: { current: 158, max: 650 } },
+            corruption: { finalCoverage: 0.879, maximumCoverage: 0.919, highestStage: 'hell-claims-all' },
+            gate: {
+                upgrades: { hellfire_moat: 1, soul_furnace: 3 },
+                damageBySource: { hellfire_moat: 31610, soul_furnace: 0 },
+                soulFurnaceHealing: 861.9, soulWardAbsorbed: 18.4,
+                enemiesPulled: 0, enemiesKnockedBack: 0, enemiesDevoured: 0,
+                ascendedAtMs: 487000, gateHpAtGabriel: 118.7,
+            },
+            synergies: [{ id: 'bastion-feast', triggers: 3, rejected: 0, damage: 202.7, wardAdded: 39, hatched: 0 }],
+            settlement: { status: 'settled', receipt: {
+                eligible: true, alreadySettled: false, baseCheckpoint: 'victory', baseEmber: 100,
+                activeCondemnation: 0, rewardedCondemnation: 0, pactBonus: 0, firstTimeBonuses: [],
+                totalAward: 100, balance: 261, newUnlocks: [],
+            } },
+        };
+        class PreviewResult extends ResultScene {
+            startRun() { window.location.assign('/'); }
+            openForge() { window.location.assign('/'); }
+        }
+        class PreviewBoot extends Phaser.Scene {
+            constructor() { super('PreviewBoot'); }
+            preload() {
+                this.load.image(gateDraftTextureKeys.background, '/assets/ui/gate-draft/gate_draft_background.webp');
+                this.load.spritesheet(leviathanAnimationTextureKey, '/assets/characters/animated/leviathan-sheet-v1.png', {
+                    frameWidth: 256, frameHeight: 320,
+                });
+            }
+            create() {
+                this.registry.set(registryKeys.metaProfileController, {
+                    getState: () => ({ profile: { completedChallenges: ['first-formal-result'] } }),
+                });
+                this.scene.start('ResultScene', { result });
+            }
+        }
+        if (import.meta.env.DEV) new Phaser.Game({
+            type: Phaser.AUTO, parent: 'preview', width: 1280, height: 720,
+            scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+            input: { gamepad: true }, scene: [PreviewBoot, PreviewResult],
+        });
+    </script>
+</body>
+</html>

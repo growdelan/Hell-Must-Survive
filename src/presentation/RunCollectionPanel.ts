@@ -38,7 +38,7 @@ export class RunCollectionPanel {
         for (const [key, button] of Object.entries(this.buttons)) {
             const label = element("span", button.textContent ?? "", "run-collection__label");
             const ornament = element("img", undefined, "run-collection__sigil");
-            ornament.src = `${import.meta.env.BASE_URL}assets/ui/gate-upgrades/${key === "build" ? "icon_demonic_battlements" : "icon_chains_of_damnation"}.png`;
+            ornament.src = `${import.meta.env.BASE_URL}assets/ui/gate-upgrades/pixel-v1/${key === "build" ? "icon_demonic_battlements" : "icon_chains_of_damnation"}.png`;
             ornament.alt = "";
             ornament.setAttribute("aria-hidden", "true");
             button.replaceChildren(ornament, label);

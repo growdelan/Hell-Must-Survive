@@ -33,6 +33,9 @@ describe("polityka planszy startowej", () => {
     it("ujawnia Kuźnię w nawigacji dopiero po odblokowaniu", () => {
         expect(moveStartScreenSelection(createStartScreenState(), 1).selectedAction).toBe("how-to");
         expect(moveStartScreenSelection(createStartScreenState(true), 1).selectedAction).toBe("forge");
+        const forge = moveStartScreenSelection(createStartScreenState(true), 1);
+        expect(moveStartScreenSelection(forge, 1).selectedAction).toBe("trials");
+        expect(moveStartScreenSelection(moveStartScreenSelection(forge, 1), 1).selectedAction).toBe("how-to");
         expect(resolvePrimaryStartAction(false)).toBe("run");
         expect(resolvePrimaryStartAction(true)).toBe("forge");
     });

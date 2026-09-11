@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Osłona Wrót — podgląd dev</title>
+    <style>
+        body { margin: 0; background: #0c090e; color: #e8dcc8; font: 15px system-ui, sans-serif; }
+        header { padding: 12px 20px; text-align: center; }
+        header p { margin: 4px; }
+        #preview { height: calc(100dvh - 82px); }
+        a { color: #e6bf8d; }
+    </style>
+</head>
+<body>
+    <header>
+        <p>Osłona Wrót · podgląd dev — kopuła aktywna od razu</p>
+        <p>Lewiatan przechodzi przez kopułę automatycznie. Strzałki pozwalają sterować. <a href="/">Wróć do gry</a></p>
+    </header>
+    <div id="preview"></div>
+    <script type="module">
+        import Phaser from 'phaser';
+        import { TerrainEventPresentation } from '/src/presentation/TerrainEventPresentation.ts';
+
+        if (import.meta.env.DEV) {
+            new Phaser.Game({
+                type: Phaser.AUTO,
+                parent: 'preview',
+                width: 1280,
+                height: 720,
+                scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+                scene: {
+                    preload() {
+                        this.load.image('arena', '/assets/world/arena.png');
+                        this.load.image('gate', '/assets/world/gate.png');
+                        this.load.image('art-world-soul', '/assets/world/soul.png');
+                        this.load.spritesheet('leviathan', '/assets/characters/animated/leviathan-sheet-v1.png', {
+                            frameWidth: 256, frameHeight: 320,
+                        });
+                    },
+                    create() {
+                        this.add.image(640, 360, 'arena').setDisplaySize(1280, 720);
+                        this.add.image(640, 360, 'gate').setDisplaySize(300, 300).setDepth(1);
+                        this.player = this.add.image(640, 420, 'leviathan', 0).setDisplaySize(110, 138).setDepth(2.6);
+                        this.presentation = new TerrainEventPresentation(this);
+                        this.keys = this.input.keyboard.createCursorKeys();
+                        this.manual = false;
+                    },
+                    update(time, delta) {
+                        const dx = Number(this.keys.right.isDown) - Number(this.keys.left.isDown);
+                        const dy = Number(this.keys.down.isDown) - Number(this.keys.up.isDown);
+                        if (dx || dy) this.manual = true;
+                        if (this.manual) {
+                            this.player.x = Phaser.Math.Clamp(this.player.x + dx * Math.min(delta, 50) * 0.22, 80, 1200);
+                            this.player.y = Phaser.Math.Clamp(this.player.y + dy * Math.min(delta, 50) * 0.22, 240, 640);
+                        } else {
+                            this.player.x = 640 + Math.sin(time / 2000) * 260;
+                        }
+                        this.player.setDepth(this.player.y < 360 ? 0.6 : 2.6);
+                        this.presentation.update(undefined, time, { x: 640, y: 360 }, {
+                            shield: 80, shieldMs: 20000, magnetMs: 0, frenzyMs: 0, frenzy: 1, player: this.player,
+                        });
+                    },
+                },
+            });
+        }
+    </script>
+</body>
+</html>

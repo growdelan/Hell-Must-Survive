@@ -25,7 +25,7 @@ npm run dev
 
 Gra działa na desktopie i mobile web w orientacji landscape.
 
-Ekran startowy ma pionowe menu: `START`, `JAK GRAĆ`, `O GRZE`, `TWÓRCY`. Poradnik obejmuje cztery slajdy o przeciwnikach i rozwoju; można zmieniać je przyciskami, strzałkami lewo/prawo, gamepadem lub poziomym gestem na telefonie. Oba panele informacyjne są dostępne także w portrait. `POWRÓT`, Esc lub B gamepada wracają do menu.
+Ekran startowy „Serce Otchłani” ma centralny portret Lewiatana i przycisk `BROŃ WRÓT`, a pod nim `JAK GRAĆ`, `O GRZE`, `TWÓRCY`. Po odblokowaniu Kuźni pojawiają się boczne wejścia `Kuźnia Lewiatana` i `Księga Prób`; główna akcja prowadzi wtedy przez przygotowanie runu w Kuźni. Wybraną doktrynę zmienisz w rozwijanej sekcji `Doktryna` u góry Kuźni. Poradnik obejmuje cztery slajdy o przeciwnikach i rozwoju; można zmieniać je przyciskami, strzałkami lewo/prawo, gamepadem lub poziomym gestem na telefonie. Oba panele informacyjne są dostępne także w portrait. `POWRÓT`, Esc lub B gamepada wracają do menu.
 
 Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje ignorowany przez Git artefakt w `.playtest/balance-runs/`. Scenariusze automatyczne i build produkcyjny nie zapisują telemetrii.
 
@@ -100,7 +100,7 @@ W dziale Mistrzostwo Kuźni zdobędziesz Koronę Zdobywcy za zwycięstwo z Ascen
 
 Uruchom `npm run dev` i dopisz `?synergyPreset=chains` do adresu gry, następnie rozpocznij nowy run. Od startu otrzymasz Łańcuchy Potępienia I i Piekielną Fosę I. Pozwól przeciwnikom podejść do Wrót, żeby zobaczyć synergię. Usuń parametr, aby wrócić do zwykłego startu. Skrót działa tylko w trybie deweloperskim; `preview` i publiczny build ignorują go.
 
-Dostępne są też presety `?synergyPreset=maw` (Paszcza Otchłani), `artillery` (Żywa Artyleria), `hunger` (Głód Ruiny), `feast` (Uczta Bastionu), `spores` (Zarodniki Zagłady) oraz `all` (wszystkie sześć). Każdy daje składniki od startu po kliknięciu GRAJ; Artyleria i Zarodniki otrzymują również specjalizację i skażony teren. Pełna szóstka jest presetem testowym — zwykły run zachowuje cztery Gate Drafty.
+Dostępne są też presety `?synergyPreset=maw` (Paszcza Otchłani), `artillery` (Żywa Artyleria), `hunger` (Głód Ruiny), `feast` (Uczta Bastionu), `spores` (Zarodniki Zagłady) oraz `all` (wszystkie sześć). Każdy daje składniki od startu po kliknięciu BROŃ WRÓT; Artyleria i Zarodniki otrzymują również specjalizację i skażony teren. Pełna szóstka jest presetem testowym — zwykły run zachowuje cztery Gate Drafty.
 
 Paszcza Otchłani przekierowuje istniejący pull tylko podczas 650 ms przygotowania paszczy; na randze I macka atakuje co 1,85 s, a paszcza przygotowuje się co 18 s przy dostępnym celu. Żywa Artyleria zostawia jaja po impactach na skażeniu. Głód Ruiny po bezpośrednim pożarciu oznaczonego wroga przenosi na pobliskich przeciwników piętno na 3 s; poza aurą daje premię Brand do otrzymywanych obrażeń, bez kumulacji z aurą.
 
@@ -120,7 +120,7 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 - [Ołtarz Nienasycenia](http://127.0.0.1:5173/?terrainEvent=altar&seed=165) — progi 4/9/15 zabójstw dają +15/25/40% szybkości ataków Lewiatana na 30/40/50 s. Po progu wyjdź na 2 s, aby odebrać nagrodę, albo zostań po wyższy próg. Trzeci próg odbiera się automatycznie; timeout zachowuje zdobyty próg.
 - [Zwykły run z wydarzeniami](http://127.0.0.1:5173/?seed=166) / [ten sam seed bez wydarzeń](http://127.0.0.1:5173/?seed=166&terrainEvents=off).
 
-Po otwarciu kliknij **GRAJ**. Preset po 1 s przenosi Lewiatana blisko wydarzenia; po 5 s zapowiedzi rozpoczyna się próba trwająca maksymalnie 45 s (65 s przy ołtarzu). Ruch WASD/strzałkami, ataki automatyczne, `P` pauzuje. Odświeżenie strony pozwala powtórzyć próbę. Bieżąca meta-konfiguracja pozostaje aktywna; link nie resetuje profilu. Zwykłe fale nadal atakują Wrota. Pieczęcie i relikwiarz przyjmują bazowy autoatak, pozostałe moce służą walce z eskortą.
+Po otwarciu kliknij **BROŃ WRÓT**. Preset po 1 s przenosi Lewiatana blisko wydarzenia; po 5 s zapowiedzi rozpoczyna się próba trwająca maksymalnie 45 s (65 s przy ołtarzu). Ruch WASD/strzałkami, ataki automatyczne, `P` pauzuje. Odświeżenie strony pozwala powtórzyć próbę. Bieżąca meta-konfiguracja pozostaje aktywna; link nie resetuje profilu. Zwykłe fale nadal atakują Wrota. Pieczęcie i relikwiarz przyjmują bazowy autoatak, pozostałe moce służą walce z eskortą.
 
 Oprawa wydarzeń używa czteroklatkowych animacji póz (więzień, tragarze, paszcza), zatrzymywanych przez pauzę; reduced motion zwalnia je do 2 FPS.
 

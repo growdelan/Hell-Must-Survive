@@ -3,8 +3,9 @@ import { aboutGameParagraphs, helpIllustrations, howToPlaySlides } from "./Start
 import { startScreenActions, type StartScreenAction, type StartScreenState } from "./StartScreenPolicy";
 
 const actionLabels: Record<StartScreenAction, string> = {
-    start: "GRAJ",
-    forge: "KUŹNIA",
+    start: "BROŃ WRÓT",
+    forge: "Kuźnia Lewiatana",
+    trials: "Księga Prób",
     "how-to": "JAK GRAĆ",
     about: "O GRZE",
     credits: "TWÓRCY",
@@ -50,13 +51,19 @@ export class StartScreenOverlay {
             <div class="start-screen__shade" aria-hidden="true"></div>
             <main class="start-screen__main" aria-labelledby="start-screen-title">
                 <header class="start-screen__header">
-                    <p class="start-screen__eyebrow">THE GATES AWAIT</p>
+                    <p class="start-screen__eyebrow">LUDZKOŚĆ NAJECHAŁA PIEKŁO.</p>
                     <h1 id="start-screen-title">HELL MUST SURVIVE</h1>
-                    <p class="start-screen__doctrine"></p>
+                    <p class="start-screen__tagline">Tym razem to ty jesteś potworem.</p>
                 </header>
+                <figure class="start-screen__leviathan">
+                    <div class="start-screen__medallion"><div class="start-screen__leviathan-art" role="img" aria-label="Lewiatan"></div></div>
+                    <figcaption>LEWIATAN<small>Obrońca Wrót Piekła</small></figcaption>
+                </figure>
                 <div class="start-screen__footer">
                     <section class="start-screen__controls" aria-labelledby="start-screen-controls-title">
-                        <h2 id="start-screen-controls-title">STEROWANIE</h2>
+                        <h2 id="start-screen-controls-title">WYBRANA KRUCJATA</h2>
+                        <p class="start-screen__doctrine"></p>
+                        <p class="start-screen__controls-label">STEROWANIE</p>
                         <p><strong>WASD / STRZAŁKI</strong><span>RUCH</span></p>
                         <p><strong>LEWY DRĄŻEK / D-PAD</strong><span>RUCH</span></p>
                         <p><strong>JOYSTICK DOTYKOWY</strong><span>MOBILE</span></p>
@@ -161,8 +168,8 @@ export class StartScreenOverlay {
         this.previousButton.disabled = state.view !== "how-to" || state.helpSlide === 0;
         this.nextButton.disabled = state.view !== "how-to" || state.helpSlide === howToPlaySlides.length - 1;
         for (const [action, button] of this.actionButtons) {
-            button.hidden = action === "forge" && !state.forgeAvailable;
-            button.disabled = !mainActive || (action === "forge" && !state.forgeAvailable);
+            button.hidden = (action === "forge" || action === "trials") && !state.forgeAvailable;
+            button.disabled = !mainActive || ((action === "forge" || action === "trials") && !state.forgeAvailable);
             button.classList.toggle("is-selected", mainActive && state.selectedAction === action);
         }
         if (state.view !== "main" && state.view !== "exiting") this.panelTitle.textContent = actionLabels[state.view];

@@ -164,6 +164,7 @@ export class StartScene extends Phaser.Scene {
         if (action === "start" && resolvePrimaryStartAction(this.state.forgeAvailable) === "run") this.startRun();
         else if (action === "start") this.scene.start("MetaScene", { returnTo: "start" });
         else if (action === "forge") this.scene.start("MetaScene", { returnTo: "start" });
+        else if (action === "trials") this.scene.start("MetaScene", { returnTo: "start", initialView: "trials" });
         else this.openPanel(action);
     };
     private readonly handleReturn = (): void => this.closePanel();
