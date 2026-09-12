@@ -15,7 +15,7 @@ describe("polityka nakładających się pauz modala wyboru", () => {
         expect(isChoiceModalBlocked(["gateDraft", "levelUp", "manual"], "levelUp")).toBe(true);
     });
 
-    it.each(["manual", "blur", "portrait"] as const)(
+    it.each(["manual", "blur", "portrait", "settings"] as const)(
         "ukrywa i blokuje wybór Corruption przy nadrzędnej pauzie %s",
         (reason) => {
             expect(isChoiceModalBlocked(["corruptionChoice", reason], "corruptionChoice")).toBe(true);

@@ -11,6 +11,8 @@ import {
     getTrialResultLines,
     getRunResultTip,
     getSettlementLines,
+    getRunReportRows,
+    type RunReportRow,
 } from "../presentation/RunResultPresentation";
 import { gateDraftTextureKeys, leviathanAnimationTextureKey } from "../presentation/GameArt";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
@@ -21,6 +23,15 @@ const lossLabels: Record<LossReason, string> = {
     "gate-destroyed": "WROTA PIEKŁA UPADŁY",
 };
 const resultExitAnimationMs = 180;
+const reportHeight = 182;
+const reportRowGap = 12;
+const reportLabelWidth = 156;
+const reportValueX = 180;
+const reportWidth = 680;
+
+interface ReportPageRow extends RunReportRow {
+    readonly height: number;
+}
 
 export class ResultScene extends Phaser.Scene {
     private result!: RunResult;
@@ -32,11 +43,13 @@ export class ResultScene extends Phaser.Scene {
     private exiting = false;
     private reportTab = 0;
     private reportPage = 0;
-    private reportText!: Phaser.GameObjects.Text;
+    private reportContent!: Phaser.GameObjects.Container;
+    private reportMeasure!: Phaser.GameObjects.Text;
+    private reportLabelMeasure!: Phaser.GameObjects.Text;
     private pageLabel!: Phaser.GameObjects.Text;
     private reportTabs: Phaser.GameObjects.Text[] = [];
     private reportSections: readonly (readonly string[])[] = [];
-    private reportPages: string[] = [];
+    private reportPages: ReportPageRow[][] = [];
     private navigationWasDown = false;
 
     public constructor() {
@@ -65,19 +78,21 @@ export class ResultScene extends Phaser.Scene {
         this.navigationWasDown = false;
         document.body.classList.add("result-screen-active");
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => document.body.classList.remove("result-screen-active"));
-        this.cameras.main.setBackgroundColor("#0c090e");
+        this.cameras.main.setBackgroundColor("#090807");
         if (this.textures.exists(gateDraftTextureKeys.background)) {
-            this.add.image(640, 360, gateDraftTextureKeys.background).setDisplaySize(1280, 720).setAlpha(0.22);
+            const backdrop = this.add.image(640, 360, gateDraftTextureKeys.background).setAlpha(0.16);
+            backdrop.setScale(Math.max(1280 / backdrop.width, 720 / backdrop.height));
         }
         const won = this.result.outcome === "won";
-        this.label(640, 28, "SANKTUARIUM · KONIEC KRUCJATY", 12, infernalUi.muted).setOrigin(0.5);
+        this.label(640, 28, "HELL MUST SURVIVE · KONIEC KRUCJATY", 12, infernalUi.muted).setOrigin(0.5);
         this.label(640, 68, won ? "Piekło ocalało" : "Piekło pogrążone", 44, infernalUi.text, true).setOrigin(0.5);
         this.label(640, 106, won ? "Sir Gabriel został pokonany. Wrota wciąż stoją." : lossLabels[this.result.reason as LossReason], 16, infernalUi.muted).setOrigin(0.5);
 
         const portraitFrame = createInfernalFrame(this, 48, 144, 246, 428);
         this.resultObjects.push(portraitFrame);
-        const ring = this.add.graphics().lineStyle(1, infernalUi.iron).strokeEllipse(171, 268, 178, 208);
-        this.resultObjects.push(ring);
+        const portraitDivider = this.add.graphics().lineStyle(1, infernalUi.iron, 0.45)
+            .lineBetween(72, 366, 270, 366);
+        this.resultObjects.push(portraitDivider);
         if (this.textures.exists(leviathanAnimationTextureKey)) {
             const portrait = this.add.image(171, 266, leviathanAnimationTextureKey, 0).setDisplaySize(154, 192);
             this.resultObjects.push(portrait);
@@ -101,7 +116,7 @@ export class ResultScene extends Phaser.Scene {
         });
         this.resultObjects.push(createInfernalFrame(this, 322, 244, 892, 328));
         this.reportSections = [
-            [...getSettlementLines(this.result), "", getRunResultTip(this.result).text, "", ...getTrialResultLines(this.result)],
+            [...getSettlementLines(this.result), `Wskazówka: ${getRunResultTip(this.result).text}`, ...getTrialResultLines(this.result)],
             getRunResultLines(this.result),
             getGateRunResultLines(this.result).length ? getGateRunResultLines(this.result) : ["Nie zebrano fortyfikacji w tym runie."],
         ];
@@ -112,7 +127,15 @@ export class ResultScene extends Phaser.Scene {
             this.reportTabs.push(marker);
             this.input.keyboard?.on(`keydown-${["ONE", "TWO", "THREE"][index]}`, () => this.selectReport(index));
         });
-        this.reportText = this.label(354, 366, "", 20, infernalUi.text).setWordWrapWidth(680).setLineSpacing(8);
+        this.reportContent = this.add.container(354, 366);
+        this.resultObjects.push(this.reportContent);
+        this.reportMeasure = this.add.text(0, 0, "", {
+            fontFamily: infernalUi.bodyFont, fontSize: "20px", lineSpacing: 4,
+        }).setVisible(false);
+        this.reportLabelMeasure = this.add.text(0, 0, "", {
+            fontFamily: infernalUi.bodyFont, fontSize: "14px", fontStyle: "bold", lineSpacing: 3,
+            wordWrap: { width: reportLabelWidth },
+        }).setVisible(false);
         const divider = this.add.graphics().lineStyle(1, infernalUi.iron, 0.35)
             .lineBetween(1062, 366, 1062, 546);
         this.resultObjects.push(divider);
@@ -143,8 +166,9 @@ export class ResultScene extends Phaser.Scene {
     private button(x: number, y: number, width: number, height: number, text: string, action: () => void, primary: boolean): void {
         const frame = this.add.graphics();
         const draw = (focus: boolean): void => {
-            frame.clear().fillStyle(primary ? 0x65263d : 0x241620, 0.95).fillRoundedRect(x, y, width, height, 18)
-                .lineStyle(focus ? 2 : 1, focus ? infernalUi.focus : infernalUi.iron).strokeRoundedRect(x, y, width, height, 18);
+            frame.clear().fillStyle(primary ? infernalUi.action : infernalUi.raised, 0.95).fillRect(x, y, width, height)
+                .lineStyle(focus ? 2 : 1, focus ? infernalUi.focus : infernalUi.iron).strokeRect(x, y, width, height);
+            if (primary) frame.lineStyle(1, infernalUi.iron, 0.3).strokeRect(x + 4, y + 4, width - 8, height - 8);
         };
         draw(false);
         const hit = this.add.rectangle(x + width / 2, y + height / 2, width, height, 0, 0).setInteractive({ useHandCursor: true });
@@ -159,21 +183,39 @@ export class ResultScene extends Phaser.Scene {
         if (this.exiting) return;
         this.reportTab = index;
         this.reportPage = 0;
-        const lines = this.reportText.getWrappedText(this.reportSections[index]!.join("\n"));
         this.reportPages = [];
-        let page: string[] = [];
-        for (const line of lines) {
-            const candidate = [...page, line];
-            this.reportText.setText(candidate.join("\n"));
-            if (page.length > 0 && this.reportText.height > 182) {
-                this.reportPages.push(page.join("\n"));
-                page = [line];
-            } else {
-                page = candidate;
+        let page: ReportPageRow[] = [];
+        let usedHeight = 0;
+        const nextPage = (): void => {
+            if (page.length) this.reportPages.push(page);
+            page = [];
+            usedHeight = 0;
+        };
+        for (const row of getRunReportRows(this.reportSections[index]!)) {
+            this.reportMeasure.setWordWrapWidth(row.label ? reportWidth - reportValueX : reportWidth);
+            const lines = this.reportMeasure.getWrappedText(row.value);
+            const heightFor = (value: string, label = row.label): number => Math.max(
+                this.reportMeasure.setText(value).height,
+                label ? this.reportLabelMeasure.setText(label.toUpperCase()).height + 3 : 0,
+            );
+            const fullHeight = heightFor(lines.join("\n"));
+            if (page.length && fullHeight <= reportHeight && usedHeight + fullHeight > reportHeight) nextPage();
+            let cursor = 0;
+            while (cursor < lines.length) {
+                const label = row.label && cursor > 0 ? `${row.label} · cd.` : row.label;
+                if (page.length && usedHeight + heightFor(lines[cursor]!, label) > reportHeight) nextPage();
+                let end = cursor + 1;
+                while (end < lines.length && usedHeight + heightFor(lines.slice(cursor, end + 1).join("\n"), label) <= reportHeight) end++;
+                const value = lines.slice(cursor, end).join("\n");
+                const height = heightFor(value, label);
+                page.push({ ...(label ? { label } : {}), value, height });
+                usedHeight += height + reportRowGap;
+                cursor = end;
+                if (cursor < lines.length) nextPage();
             }
         }
-        if (page.length) this.reportPages.push(page.join("\n"));
-        if (!this.reportPages.length) this.reportPages.push("Brak danych.");
+        nextPage();
+        if (!this.reportPages.length) this.reportPages.push([{ value: "Brak danych.", height: 24 }]);
         this.reportTabs.forEach((marker, i) => marker.setColor(i === index ? "#ffe3aa" : "#504033"));
         this.turnReportPage(0);
     }
@@ -181,13 +223,37 @@ export class ResultScene extends Phaser.Scene {
     private turnReportPage(direction: number): void {
         if (this.exiting) return;
         this.reportPage = Math.max(0, Math.min(this.reportPages.length - 1, this.reportPage + direction));
-        this.reportText.setText(this.reportPages[this.reportPage]!);
+        this.reportContent.removeAll(true);
+        let y = 0;
+        for (const row of this.reportPages[this.reportPage]!) {
+            if (row.label) {
+                this.reportContent.add(this.add.text(0, y + 3, row.label.toUpperCase(), {
+                    color: infernalUi.muted, fontFamily: infernalUi.bodyFont,
+                    fontSize: "14px", fontStyle: "bold", lineSpacing: 3,
+                    wordWrap: { width: reportLabelWidth },
+                }));
+            }
+            this.reportContent.add(this.add.text(row.label ? reportValueX : 0, y, row.value, {
+                color: infernalUi.text, fontFamily: infernalUi.bodyFont, fontSize: "20px", lineSpacing: 4,
+                wordWrap: { width: row.label ? reportWidth - reportValueX : reportWidth },
+            }));
+            y += row.height + reportRowGap;
+            if (y < reportHeight) this.reportContent.add(this.add.graphics()
+                .lineStyle(1, infernalUi.iron, 0.18).lineBetween(0, y - 6, reportWidth, y - 6));
+        }
         this.pageLabel.setText(`${this.reportPage + 1} / ${this.reportPages.length}`);
     }
 
     public update(): void {
         const gamepad = this.input.gamepad?.getPad(0);
         const navigationDown = Boolean(gamepad?.left || gamepad?.right || gamepad?.up || gamepad?.down);
+        if (this.registry.get(registryKeys.settingsOpen)) {
+            this.navigationWasDown = navigationDown;
+            this.gamepadConfirmWasDown = gamepad?.A ?? false;
+            this.gamepadReplayWasDown = gamepad?.X ?? false;
+            this.gamepadForgeWasDown = gamepad?.Y ?? false;
+            return;
+        }
         if (navigationDown && !this.navigationWasDown) {
             if (gamepad?.up || gamepad?.down) this.selectReport((this.reportTab + (gamepad.down ? 1 : 2)) % 3);
             else this.turnReportPage(gamepad?.right ? 1 : -1);

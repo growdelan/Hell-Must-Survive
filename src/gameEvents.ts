@@ -10,6 +10,8 @@ export const gameEvents = {
     runStartConfirmed: "run-start-confirmed",
     inputSourceChanged: "input-source-changed",
     pauseChanged: "pause-changed",
+    settingsToggle: "settings-toggle",
+    settingsClose: "settings-close",
     collectionToggle: "collection-toggle",
     collectionClose: "collection-close",
     touchVectorChanged: "touch-vector-changed",
@@ -32,6 +34,7 @@ export const gameEvents = {
 export const registryKeys = {
     metaProfileController: "meta-profile-controller",
     pauseState: "pause-state",
+    settingsOpen: "settings-open",
     runSnapshot: "run-snapshot",
     upgradeOffer: "upgrade-offer",
     corruptionChoice: "corruption-choice",

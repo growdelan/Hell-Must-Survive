@@ -4,6 +4,15 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Dla nowych prac 
 
 Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`), bez dublowania już uwzględnionych wymagań. Źródła ukończonych przyrostów są podane w sekcjach poniżej i istniejącym indeksie archiwum; nie rekonstruuj ich jako otwartej pracy. Import harnessu nie tworzy nowego milestone’u produktu ani Milestone 0.
 
+## M181 — Przed oblężeniem: oprawa całej gry
+
+- Status: `done`. Źródło: zaakceptowany przez użytkownika kierunek [Przed oblężeniem](docs/design/start-menu-concepts-2026-09-11/README.md#01--przed-oblężeniem) i jawne zlecenie dopasowania całego UI.
+- Zakres: produkcyjna ilustracja menu bez tekstu; zwarty układ menu po lewej; wspólne materiały, typografia i stany menu/poradnika, Kuźni, HUD-u, kart ulepszeń/Corruption/fortyfikacji, pauzy, wyniku, Build/Synergii i audio/fullscreen.
+- Kryteria: zgodność kompozycji z makietą, nieruchoma architektura, czytelne akcje i dane, margines pod stopką „Wybierz”, rozróżnienie etykiet i wartości raportu z pełną treścią na kolejnych stronach, zachowane blokady oraz nawigacja, dostępność na desktopie, wysokim oknie i małym landscape, reduced motion.
+- Poza zakresem: reguły gry, balans, progresja, zmiana świata podczas runu, nowy stos/zależności, commit i push.
+- Walidacja: `./scripts/verify.sh`, krótki smoke przeglądarki istniejących powierzchni, samoocena całego diffu. Ciężkie E2E, pełne runy i fizyczny sprzęt pozostają po stronie użytkownika.
+- Kontrakt: [PRD 011 — Przed oblężeniem](docs/spec/prd-011-infernal-ui.md#aktualizacja-przed-oblężeniem--2026-09-11). Baza nowego przebiegu: `553458c`.
+
 ## Zakończony plan — Księga Prób
 
 Źródło: [PRD 014](prd/014-ksiega-prob.md), [kontrakt](docs/spec/trial-book.md). Plan zaakceptowano 2026-09-10, a M173–M180 wykonano w kolejności zależności i wydano w v0.16.0 przez PR #23.

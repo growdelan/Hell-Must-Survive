@@ -66,13 +66,19 @@ document.addEventListener("webkitfullscreenchange", refreshFullscreenSize);
 const audio = new ProceduralAudioController(game.events, window);
 const music = new MusicController(window);
 game.events.on(gameEvents.runStartConfirmed, () => music.startFromUserGesture());
-const destroyAudioControls = mountAudioControls(music, audio);
-const fullscreenControl = new FullscreenControl(document.querySelector<HTMLElement>(".music-control")!);
+const settingsControl = mountAudioControls(music, audio, document, window, (open) => {
+    game.registry.set(registryKeys.settingsOpen, open);
+    for (const scene of game.scene.getScenes(true)) scene.input.keyboard?.resetKeys();
+    game.events.emit(gameEvents.settingsToggle, open);
+});
+game.events.on(gameEvents.settingsClose, settingsControl.close);
+const fullscreenControl = new FullscreenControl(document.querySelector<HTMLElement>(".settings-menu__fullscreen")!);
 window.addEventListener("beforeunload", () => {
     document.removeEventListener("fullscreenchange", refreshFullscreenSize);
     document.removeEventListener("webkitfullscreenchange", refreshFullscreenSize);
     fullscreenControl.destroy();
-    destroyAudioControls();
+    game.events.off(gameEvents.settingsClose, settingsControl.close);
+    settingsControl.destroy();
     music.destroy();
     audio.destroy();
 }, { once: true });

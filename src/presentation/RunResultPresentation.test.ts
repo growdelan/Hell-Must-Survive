@@ -10,10 +10,35 @@ import {
     getRunResultDetailsFontSize,
     getRunResultTip,
     getSettlementLines,
+    getRunReportRows,
     runResultLayout,
 } from "./RunResultPresentation";
 
 describe("prezentacja wyniku runu", () => {
+    it("oddziela etykiety od wartości bez rozbijania czasu ani gubienia bonusów", () => {
+        expect(getRunReportRows([
+            "Czas: 08:53   •   Seed: 2255969178",
+            "Żar: baza 30   •   Pakty +4   •   Bonusy jednorazowe +50",
+            "Wypłata: +84   •   Saldo: 120",
+        ])).toEqual([
+            { label: "Czas", value: "08:53" }, { label: "Seed", value: "2255969178" },
+            { label: "Żar", value: "baza 30 • Pakty +4 • Bonusy jednorazowe +50" },
+            { label: "Wypłata", value: "+84" }, { label: "Saldo", value: "120" },
+        ]);
+    });
+
+    it("zachowuje ciąg dalszy długiego buildu i komunikaty bez etykiet", () => {
+        expect(getRunReportRows([
+            "Upgrade'y: Devouring Maw 3, Second Mouth 3",
+            "  Feast of Flesh 3, Feeding Tentacles 2",
+            "", "FORTYFIKACJE WRÓT", "Rangi: Soul Furnace III", "  Hellfire Moat I",
+        ])).toEqual([
+            { label: "Upgrade'y", value: "Devouring Maw 3, Second Mouth 3\nFeast of Flesh 3, Feeding Tentacles 2" },
+            { value: "FORTYFIKACJE WRÓT" },
+            { label: "Rangi", value: "Soul Furnace III\nHellfire Moat I" },
+        ]);
+    });
+
     it("oddziela dodaną osłonę synergii od absorpcji i bazowych obrażeń", () => {
         const gate = createEmptyGateSummary();
         const result = createResult({ gate, synergies: [{ id: "bastion-feast", triggers: 2, rejected: 0, damage: 36.5, wardAdded: 13, hatched: 0 }] });

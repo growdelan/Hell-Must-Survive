@@ -10,6 +10,34 @@ export interface RunResultTip {
     readonly text: string;
 }
 
+export interface RunReportRow {
+    readonly label?: string;
+    readonly value: string;
+}
+
+export function getRunReportRows(lines: readonly string[]): RunReportRow[] {
+    const paragraphs: string[] = [];
+    for (const line of lines) {
+        if (line.startsWith("  ") && paragraphs.length > 0) {
+            paragraphs[paragraphs.length - 1] += `\n${line.trim()}`;
+        } else if (line.trim()) {
+            paragraphs.push(line.trim());
+        }
+    }
+    return paragraphs.flatMap((paragraph) => {
+        const rows: RunReportRow[] = [];
+        for (const part of paragraph.split(/\s+•\s+/)) {
+            const metric = part.match(/^([^:\n]+):\s+([\s\S]*)$/);
+            if (metric !== null) rows.push({ label: metric[1]!.trim(), value: metric[2]! });
+            else if (rows.length > 0) {
+                const previous = rows[rows.length - 1]!;
+                rows[rows.length - 1] = { ...previous, value: `${previous.value} • ${part}` };
+            } else rows.push({ value: part });
+        }
+        return rows;
+    });
+}
+
 export const runResultLayout = Object.freeze({
     titleY: 60,
     titleFontSize: 46,

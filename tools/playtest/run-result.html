@@ -17,13 +17,14 @@
         import Phaser from 'phaser';
         import { ResultScene } from '/src/scenes/ResultScene.ts';
         import { registryKeys } from '/src/gameEvents.ts';
-        import { gateDraftTextureKeys, leviathanAnimationTextureKey } from '/src/presentation/GameArt.ts';
+        import { gateDraftArtPaths, gateDraftTextureKeys, leviathanAnimationTextureKey } from '/src/presentation/GameArt.ts';
+        import { getRunReportRows } from '/src/presentation/RunResultPresentation.ts';
 
         const result = {
             runId: 1, outcome: 'won', reason: 'gabriel-defeated', seed: 1071866231, activeTimeMs: 872000,
             leviathanHp: 408, gateHp: 158, enemiesDefeated: 2212,
             build: {
-                level: 33, ascendantPath: 'abyss', pathPoints: { gluttony: 8, abyss: 16, hellspawn: 8 },
+                level: 45, ascendantPath: 'abyss', pathPoints: { gluttony: 14, abyss: 16, hellspawn: 14 },
                 upgrades: [
                     { name: 'Grasp of the Abyss', rank: 3 }, { name: 'Eyes of the Deep', rank: 2 },
                     { name: 'Abyssal Reach', rank: 3 }, { name: 'Second Mouth', rank: 3 },
@@ -31,6 +32,8 @@
                     { name: 'Many-Armed Horror', rank: 2 }, { name: 'Devouring Maw', rank: 3 },
                     { name: 'Feast of Flesh', rank: 3 }, { name: 'Feeding Tentacles', rank: 1 },
                     { name: 'Broodmother', rank: 1 }, { name: 'Infernal Spines', rank: 2 },
+                    { name: 'Bottomless Stomach', rank: 3 }, { name: 'Ruptured Belly', rank: 3 },
+                    { name: 'Parasitic Birth', rank: 3 }, { name: 'Living Carcass', rank: 3 },
                 ],
             },
             stats: { enemiesDefeated: 2212, devouredEnemies: 118 },
@@ -51,13 +54,33 @@
             } },
         };
         class PreviewResult extends ResultScene {
+            create() {
+                super.create();
+                const normalize = value => value.replace(/\s+/g, '');
+                for (let tab = 0; tab < this.reportSections.length; tab++) {
+                    this.selectReport(tab);
+                    const expected = getRunReportRows(this.reportSections[tab]).map(row => row.value).join('');
+                    const actual = this.reportPages.flat().map(row => row.value).join('');
+                    if (normalize(actual) !== normalize(expected)) throw new Error('Stronicowanie zgubiło treść raportu');
+                    for (let page = 0; page < this.reportPages.length; page++) {
+                        this.turnReportPage(page - this.reportPage);
+                        for (const child of this.reportContent.list) {
+                            if (!(child instanceof Phaser.GameObjects.Text)) continue;
+                            const bounds = child.getBounds();
+                            if (bounds.bottom > 548.1 || bounds.right > 1034.1) throw new Error('Tekst raportu poza panelem');
+                        }
+                    }
+                }
+                this.selectReport(0);
+                document.documentElement.dataset.reportCheck = 'pass';
+            }
             startRun() { window.location.assign('/'); }
             openForge() { window.location.assign('/'); }
         }
         class PreviewBoot extends Phaser.Scene {
             constructor() { super('PreviewBoot'); }
             preload() {
-                this.load.image(gateDraftTextureKeys.background, '/assets/ui/gate-draft/gate_draft_background.webp');
+                this.load.image(gateDraftTextureKeys.background, `/${gateDraftArtPaths.background}`);
                 this.load.spritesheet(leviathanAnimationTextureKey, '/assets/characters/animated/leviathan-sheet-v1.png', {
                     frameWidth: 256, frameHeight: 320,
                 });

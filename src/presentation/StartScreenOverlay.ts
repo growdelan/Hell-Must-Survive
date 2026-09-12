@@ -15,6 +15,11 @@ function getPublicAssetUrl(path: string): string {
     return `/${path}`;
 }
 
+function actionMarkup(action: StartScreenAction): string {
+    return `<button class="start-screen__button ${action === "start" ? "start-screen__button--primary" : ""}"
+        type="button" data-start-action="${action}" aria-label="${actionLabels[action]}"><span>${actionLabels[action]}</span></button>`;
+}
+
 export class StartScreenOverlay {
     private readonly root: HTMLDivElement;
     private readonly main: HTMLElement;
@@ -50,33 +55,23 @@ export class StartScreenOverlay {
             <div class="start-screen__background" aria-hidden="true"></div>
             <div class="start-screen__shade" aria-hidden="true"></div>
             <main class="start-screen__main" aria-labelledby="start-screen-title">
-                <header class="start-screen__header">
-                    <p class="start-screen__eyebrow">LUDZKOŚĆ NAJECHAŁA PIEKŁO.</p>
-                    <h1 id="start-screen-title">HELL MUST SURVIVE</h1>
-                    <p class="start-screen__tagline">Tym razem to ty jesteś potworem.</p>
-                </header>
-                <figure class="start-screen__leviathan">
-                    <div class="start-screen__medallion"><div class="start-screen__leviathan-art" role="img" aria-label="Lewiatan"></div></div>
-                    <figcaption>LEWIATAN<small>Obrońca Wrót Piekła</small></figcaption>
-                </figure>
-                <div class="start-screen__footer">
+                <div class="start-screen__menu">
+                    <header class="start-screen__header">
+                        <p class="start-screen__eyebrow">LUDZKOŚĆ NAJECHAŁA PIEKŁO.</p>
+                        <h1 id="start-screen-title"><span>HELL MUST</span> <span>SURVIVE</span></h1>
+                        <p class="start-screen__tagline">Tym razem to ty jesteś potworem.</p>
+                    </header>
+                    <nav class="start-screen__actions" aria-label="Menu główne">
+                        ${startScreenActions.filter((action) => action === "start" || action === "forge" || action === "trials").map(actionMarkup).join("")}
+                    </nav>
                     <section class="start-screen__controls" aria-labelledby="start-screen-controls-title">
                         <h2 id="start-screen-controls-title">WYBRANA KRUCJATA</h2>
                         <p class="start-screen__doctrine"></p>
-                        <p class="start-screen__controls-label">STEROWANIE</p>
-                        <p><strong>WASD / STRZAŁKI</strong><span>RUCH</span></p>
-                        <p><strong>LEWY DRĄŻEK / D-PAD</strong><span>RUCH</span></p>
-                        <p><strong>JOYSTICK DOTYKOWY</strong><span>MOBILE</span></p>
-                        <p><strong>ESC / MENU</strong><span>PAUZA</span></p>
-                        <p class="start-screen__automatic">ATAKI WYKONYWANE SĄ AUTOMATYCZNIE</p>
                     </section>
-                    <nav class="start-screen__actions" aria-label="Menu główne">
-                        ${startScreenActions.map((action) => `
-                            <button class="start-screen__button ${action === "start" ? "start-screen__button--primary" : ""}"
-                                type="button" data-start-action="${action}">${actionLabels[action]}</button>
-                        `).join("")}
-                        <p class="start-screen__portrait-notice" role="status" aria-live="polite" hidden>OBRÓĆ URZĄDZENIE DO LANDSCAPE</p>
+                    <nav class="start-screen__links" aria-label="Informacje o grze">
+                        ${startScreenActions.filter((action) => action !== "start" && action !== "forge" && action !== "trials").map(actionMarkup).join("")}
                     </nav>
+                    <p class="start-screen__portrait-notice" role="status" aria-live="polite" hidden>OBRÓĆ URZĄDZENIE DO LANDSCAPE</p>
                 </div>
             </main>
             <div class="start-screen__credits" role="dialog" aria-labelledby="start-screen-panel-title" hidden>
@@ -226,7 +221,9 @@ export class StartScreenOverlay {
     }
 
     public focusSelected(action: StartScreenAction): void {
-        this.actionButtons.get(action)!.focus({ preventScroll: true });
+        const button = this.actionButtons.get(action)!;
+        button.focus({ preventScroll: true });
+        button.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
 
     public focusReturn(): void {
@@ -257,7 +254,7 @@ export class StartScreenOverlay {
 
     public cyclePanelFocus(event: KeyboardEvent): void {
         const controls = [...document.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), [tabindex='0']")]
-            .filter((element) => (this.panel.contains(element) || element.closest(".music-control") !== null)
+            .filter((element) => (this.panel.contains(element) || element.closest(".settings-control") !== null)
                 && element.getClientRects().length > 0 && element.closest("[hidden], [inert]") === null);
         const index = controls.indexOf(document.activeElement as HTMLElement);
         const direction = event.shiftKey ? -1 : 1;
