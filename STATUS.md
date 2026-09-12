@@ -1,6 +1,13 @@
 # Aktualny stan projektu
 
-## Stan bieżący — M181 „Przed oblężeniem”, dopracowanie kart i raportu
+## Muzyka — poprawka pętli, 2026-09-12
+
+- Nowe małe zadanie na `codex/przed-oblezeniem-ui`, baza `aa534a0b2a82fc61702b580fe6941fce83a9f94d`. Na starcie worktree i indeks czyste; commit `aa534a0` zawiera wcześniejsze M181 wraz z kartami i raportem. Historyczny checkpoint poniżej nie jest bazą tej poprawki.
+- Przyczyna: oryginalny MP3 zawiera 4,303 s ciszy na końcu, którą odtwarzacz powtarza razem z utworem. Przygotowano osobny montaż do pętli: 222 s, 8 s crossfade, bez cichego intro i końcowej ciszy. Kontrakt: [audio](docs/spec/prd-009-start-screen.md#audio-i-warstwy-globalne).
+- Zakres: `src/audio/MusicController.ts`, zastąpienie zasobu `public/assets/audio/music/ash-crown-march.mp3` przez `ash-crown-march-loop.mp3`, wskazany kontrakt i STATUS. Reguły START, mute, głośność i ciągłość między scenami pozostają dotychczasowe. Poprawka zakończona; publikacja: `prepared`. Użytkownik zlecił commit i push bez review; bez nowego milestone’u.
+- Walidacja: `./scripts/verify.sh` PASS — 814 testów / 113 plików, TypeScript, build, harness i diff-check; znane ostrzeżenie rozmiaru chunka Vite. FFmpeg: 222 s po dekodowaniu, brak ciszy poniżej −40 dB trwającej co najmniej 0,2 s, szczyt −1,23 dBFS. Zasób 5 297 036 B, mniejszy od oryginału 5 795 300 B. Chromium + rzeczywisty `MusicController`: przejście końca pliku bez zatrzymania/`ended`, 102 pomiary granicy bez zerowego sygnału; mute i wznowienie zachowują pozycję. Tymczasowy podgląd usunięto. Samoocena diffu bez uwag; ocena muzyczna ze słuchu i fizyczne Safari/iOS pozostają po stronie użytkownika.
+
+## Poprzednia praca — M181 „Przed oblężeniem”, dopracowanie kart i raportu
 
 - Wydanie v0.17.0 opublikowano jako `1e413f4` po scaleniu [PR #24](https://github.com/growdelan/Hell-Must-Survive/pull/24); wersja pakietu to `0.17.0`. Bieżąca praca wychodzi z `553458c` (późniejsze zmiany dokumentacji i skilli).
 - M181 wdrożone na `codex/przed-oblezeniem-ui`: produkcyjna ilustracja WebP bez tekstu, zwarty lewy blok menu, nieruchome Wrota i lokalny żar. Menu/poradnik, Kuźnia, Księga/doktryny, HUD, wybory, pauza, wynik, audio/fullscreen i Build/Synergie korzystają z sadzy, kości, karminu i miedzi oraz prostych ram. Kontrakt: [PRD 011](docs/spec/prd-011-infernal-ui.md#aktualizacja-przed-oblężeniem--2026-09-11).
@@ -14,7 +21,7 @@
 - Ostatnia walidacja doprecyzowania kart/raportu, 2026-09-12: `./scripts/verify.sh` PASS — 814 testów / 113 plików, oba projekty TypeScript, build, diff-check i harness. Smoke kart i wyniku 1280×720 oraz 844×390 PASS. Izolowany HUD: 48 wariantów ulepszeń i 3 Corruption mieści opisy przed stopką (bez dodatkowych podpowiedzi synergii); wybór klawiszem 2 emituje właściwą kartę. Tymczasowy fixture usunięty. Istniejący podgląd wyniku sprawdza wszystkie strony trzech zakładek na długim przykładowym buildzie: bez utraty treści i wyjścia tekstu poza panel. Samoocena zmienionego zakresu bez nowych uwag; formalny review nowego wyniku pozostaje otwarty.
 - Ograniczenia: brak ciężkich E2E, pełnych runów, fizycznych urządzeń, Safari, gamepada i p50/p95. Krótkie zdarzenia klawiszy narzędzia nie potwierdziły ręcznej pauzy Esc/P; jej wygląd sprawdzono osobno w DEV. Ostrzeżenie dużego chunka Vite i bramka fizycznego iOS/fullscreen przed publicznym demem pozostają. Ilustracja nie ma osobno animowanych macek ani płomieni; animacja obejmuje lokalny żar.
 
-## Nieopublikowany checkpoint — M181
+## Checkpoint M181 — stan sprzed commita `aa534a0`
 
 - Przebieg: `przed-oblezeniem-ui-2026-09-11`; workflow: `single-milestone`; faza: `review`; wynik: `implemented_pending_review`; rundy poprawek review: `2`; publikacja: `not_requested`. Bez stagingu, commita i pusha.
 - Branch: `codex/przed-oblezeniem-ui`; `review_base` i `expected_head`: `553458c921b0b3078a1c3c2ed8b152818ce21cce`.

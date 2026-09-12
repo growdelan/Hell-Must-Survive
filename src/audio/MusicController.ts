@@ -1,7 +1,7 @@
 import type { ProceduralAudioController } from "./ProceduralAudio";
 
 export const musicVolume = 0.05;
-export const musicTrackPath = "/assets/audio/music/ash-crown-march.mp3";
+export const musicTrackPath = "/assets/audio/music/ash-crown-march-loop.mp3";
 
 const musicEnabledStorageKey = "hell-must-survive:music-enabled";
 const musicVolumeStorageKey = "hell-must-survive:music-volume";

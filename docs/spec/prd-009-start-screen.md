@@ -68,6 +68,8 @@ Credits pokazują dokładnie:
 
 Globalny `MusicController`, `ProceduralAudioController` i panel audio pozostają montowane poza cyklem scen. Muzyka rozpoczyna się dopiero po zaakceptowaniu `START` uruchamiającego pierwszy run, z uwzględnieniem zapisanego wyciszenia. Pozostałe gesty na planszy, panele i ustawienia audio oraz zablokowany start w portrait nie uruchamiają muzyki. Po rozpoczęciu gry utwór zachowuje ciągłość między scenami i kolejnymi runami. Odblokowanie proceduralnych SFX pozostaje niezależne.
 
+Doprecyzowanie pętli, 2026-09-12: odtwarzacz używa przygotowanego `ash-crown-march-loop.mp3`, bez ciszy końcowej i powtarzania cichego intro. Plik 222 s powstaje z oryginału zachowanego w Git (`aa534a0:public/assets/audio/music/ash-crown-march.mp3`): fragment 16–230 s, a następnie 8-sekundowy crossfade equal-power (`qsin`) fragmentów 230–238 s i 8–16 s. Koniec łączy się z dalszym ciągiem tej samej frazy na początku pętli. Miks ściszono o 1,5 dB dla zapasu przed przesterowaniem; eksport MP3 VBR q2 / 48 kHz stereo z metadanymi gapless Xing/LAME. Miks jest przygotowany w zasobie; runtime nadal używa jednej instancji audio i dotychczasowej regulacji głośności. Zmiana nazwy zasobu omija cache poprzedniej wersji.
+
 Plansza nie kopiuje ani nie przejmuje ustawień audio. Jej warstwa musi pozostawić panel muzyki/SFX widoczny i interaktywny, także w portrait, bez kolizji z głównymi przyciskami oraz modalem credits.
 
 ## Uproszczenie HUD-u
