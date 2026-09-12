@@ -311,6 +311,14 @@ export function mountAudioControls(
         close();
     };
     const handleDialogClose = (): void => { if (!panel.open) close(); };
+    const handleFullscreenChange = (): void => {
+        if (!panelOpen || !panel.open) return;
+        const focused = documentTarget.activeElement as HTMLElement | null;
+        // Fullscreen zmienia kolejność top layer. Ponownie wynosimy dialog bez zdejmowania pauzy.
+        panel.close();
+        panel.showModal();
+        (focused && panel.contains(focused) ? focused : closeButton).focus({ preventScroll: true });
+    };
     const toggleFromGesture = (): void => {
         musicController.toggleFromUserGesture();
         refresh();
@@ -376,6 +384,8 @@ export function mountAudioControls(
     closeButton.addEventListener("click", close);
     panel.addEventListener("cancel", handleCancel);
     panel.addEventListener("close", handleDialogClose);
+    documentTarget.addEventListener("fullscreenchange", handleFullscreenChange);
+    documentTarget.addEventListener("webkitfullscreenchange", handleFullscreenChange);
     musicMuteButton.addEventListener("click", handleMusicMuteClick);
     musicRange.addEventListener("input", handleMusicVolumeInput);
     sfxMuteButton.addEventListener("click", handleSfxMuteClick);
@@ -397,6 +407,8 @@ export function mountAudioControls(
             closeButton.removeEventListener("click", close);
             panel.removeEventListener("cancel", handleCancel);
             panel.removeEventListener("close", handleDialogClose);
+            documentTarget.removeEventListener("fullscreenchange", handleFullscreenChange);
+            documentTarget.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
             button.removeEventListener("click", handleButtonClick);
             musicMuteButton.removeEventListener("click", handleMusicMuteClick);
             musicRange.removeEventListener("input", handleMusicVolumeInput);

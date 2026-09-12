@@ -6,6 +6,34 @@ Dokument opisuje realizowany przyrost PRD 007 dla istniejącego buildu `v0.6.1`.
 
 Przyrost zastępuje statyczną prezentację i abstrakcyjne rysunki akcji prostą oprawą hybrydową. Nie zmienia statystyk, hitboxów, cooldownów, harmonogramu fal, ekonomii ani reguł progresji. Jedyną zamierzoną zmianą wpływającą na odbiór trudności jest usunięcie czytelnych geometrycznych telegraphów po dostarczeniu zastępującego je VFX.
 
+## Projekt przemian Awakens / Ascendant — 2026-09-12
+
+Status: wdrożone w zakresie v0.20.0 (stan publikacji w [STATUS](../../STATUS.md)); historyczny branch `codex/awakens-ascension-vfx`, baza `2e367a1d36190e17c0b0755f8cbcb4d17de62c23`. Dotyczy transformacji Lewiatana; użytkownik potwierdził, że użyte w zleceniu „ascension” oznacza drugi etap postaci, czyli Ascendant. Osobne Gate Ascension nie należy do tego projektu. Adapter `TransformationPresentation` zastępuje bursztynowe wypełnienie i obwód usuniętego `RunScene.renderTransformationRecovery`.
+
+Cel: przemiana pokazuje nową formę oraz rzeczywiste recovery. Obecny krąg jest nieruchomy względem postaci i nie odróżnia leczenia, ochrony ani jednorazowego przemieszczenia wrogów. Projekt nie zmienia progów 4/10, statystyk, obrażeń, hitboxów, RNG, audio ani momentu wykonania mechaniki.
+
+| Etap | Choreografia od pierwszej aktywnej klatki | Znaczenie |
+| --- | --- | --- |
+| Awakens — Pęknięcie powłoki | 0–180 ms: lokalne pęknięcie powłoki przy ciele i ujawnienie warstwy ścieżki. 0–350 ms: krótkie, nieregularne smugi odrzutu z punktu transformacji. 180–550 ms: odłamki rozchodzą się, strugi regeneracji zbierają się w ciele. Do końca ochrony: cienka, fragmentaryczna osłona sylwetki wygasa. | Pierwsza moc przebija się na zewnątrz; postać odzyskuje siły i dostaje chwilę bezpieczeństwa. |
+| Ascendant — Koronacja bestii | 0–200 ms: pionowe rozwarcie płatów mocy, krótki ruch prezentacji ku górze. 0–350 ms: mocniejszy wyrzut smug odrzutu. 200–600 ms: płaty otwierają się w większą, rogatą sylwetkę wokół istniejącej formy Ascendant. 600–1200 ms: płaszcz unosi się i rozprasza, osłona wygasa, docelowa forma pozostaje. | Kulminacja wybranej ścieżki, wyraźnie większa od pierwszego przebudzenia. |
+
+Materiały ścieżek: Gluttony — ciemna tkanka, karminowe pęknięcia i kościane płaty; Abyss — czarne szczeliny, ametystowe krawędzie i rozciągnięte pasma pustki; Hellspawn — zwęglona skorupa, żar w pęknięciach i rozchylające się kolce. Różnić także kontur i ruch, nie tylko kolor. Po uwagach użytkownika oprawę przebudowano: nowy atlas `public/assets/fx/leviathan/transformation-shells-v2.png` zawiera sześć malowanych form (3 × 2, komórki 512 px), animowanych jako niezależne połówki. Awakens rozrywa skorupę na boki, Ascendant rozwija większy płaszcz rogów ku górze. Pełne 16-klatkowe sekwencje kolców, szczeliny i ognia tworzą erupcję pod postacią. Bez geometrycznych trójkątów. Atlas powstał przez wbudowane imagegen, na podstawie istniejących VFX; skrót promptu: sześć pustych w środku osłon z mięsa/kości, ametystowych macek i lawowego pancerza, dwie fazy przemiany, malarskie dark fantasy. Tło czarne jest składane przez SCREEN (także Canvas); plik nie deklaruje kanału alfa. Bez nowych zależności. Koronacja nie przyznaje kosmetycznej Korony Zdobywcy i nie przykrywa wyposażonej korony.
+
+Czytelność skutków:
+
+- Odrzut: jeden krótki wyrzut smug z zapamiętanego punktu zdarzenia, bez pełnego okręgu i wypełnienia strefy. Rozliczenie przemieszczenia pozostaje natychmiastowe; smugi są śladem rezultatu, nie nadchodzącym trafieniem. Nie dodawać reakcji odrzutu Gabriela ani udawać obrażeń.
+- Leczenie: strugi do ciała i pojedynczy komunikat rzeczywiście odzyskanego HP; przy pełnym HP brak liczby leczenia. Uwzględnić także rzeczywiste leczenie przy aktywacji wariantu, bez podwójnego raportowania. Nie kodować wartości procentowej na sztywno w animacji.
+- Ochrona: lekka, otwarta osłona przy postaci, która podąża za ruchem i znika dokładnie z `transformationProtectionUntilMs`. Bazowo Awakens 900 ms, Ascendant 1200 ms; Void Shelter przedłuża ochronę do 2000 ms, bez przedłużania wybuchu. Second Heart zmienia leczenie, nie czas ochrony.
+- Usunięcie slow: zerwanie krótkich pasm przy stopach tylko gdy faktycznie usunięto spowolnienie.
+- Krótka lokalizowana etykieta etapu i ścieżki; dla pierwszego Awakens również nazwa aktywowanego wariantu. Nazwa pochodzi z istniejącego katalogu Kuźni (bazowo Infernal Rebirth); szczegółowy opis trwałego bonusu pozostaje w Kuźni. Krótka etykieta świata pokazuje etap, ścieżkę, wariant i rzeczywiste leczenie, bez nowych obietnic efektów. Komunikat nie blokuje sterowania ani nie wymaga potwierdzenia.
+- Kolejne Awakens ścieżek dostają krótkie ujawnienie odpowiedniej warstwy bez powtórnego leczenia, osłony i odrzutu. Nie podłączać ich do kolejki mechanicznego recovery.
+
+Integracja: osobny adapter prezentacji przyjmuje etap, ścieżkę, origin, aktywny czas, rzeczywiste leczenie, koniec ochrony i informację o usuniętym slow. `RunScene` przekazuje wynik po istniejącym rozliczeniu recovery i opróżnieniu modali. Wspólny batch Awakens + Ascendant prezentuje dominujący Ascendant oraz obie nazwy etapów, jedno łączne rzeczywiste leczenie i osłonę do rzeczywistego końca ochrony. Nie dublować rozliczeń. Przejścia czysto wizualne wykrywać osobno z flag ścieżek.
+
+Warstwy i ograniczenia: ślady odrzutu na ziemi, odłamki i osłona przy aktorze zgodnie z zasłanianiem przez Wrota; tekst nad postacią bez zasłaniania HUD. Bez pełnoekranowego błysku, shake i blokady ruchu. Maksymalnie jeden aktywny zespół przemiany postaci; ponowne zdarzenie scala/przełącza prezentację. Czas oparty na `activeTimeMs`; pauza zatrzymuje całość. Śmierć, restart i shutdown usuwają prezentację oraz nasłuchy. Nie losować z domenowych strumieni RNG.
+
+Kryteria odbioru wdrożenia: oba etapy rozpoznawalne po ruchu i sylwetce w trzech ścieżkach; brak starego kręgu recovery; komunikaty EN/PL odpowiadają realnym skutkom; osłona dokładnie pokrywa czas ochrony, także Void Shelter; brak fikcyjnego leczenia przy pełnym HP i recovery przy drugim Awakens. Krótki smoke obejmuje desktop/landscape, pauzę, ruch, Wrota, restart, oba progi razem i warianty. Minimalne testy chronią synchronizację ochrony, scalenie zdarzeń i brak podwójnego recovery; istniejące testy domeny pozostają. Pełne `./scripts/verify.sh` po implementacji. Ciężkie E2E, pełne runy i fizyczne urządzenia pozostają po stronie użytkownika.
+
 ## Model prezentacji
 
 - Rasterowe sprite sheety są używane tam, gdzie akcja zmienia sylwetkę: bezczynność, ruch, atak, trafienie i śmierć.

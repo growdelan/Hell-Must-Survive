@@ -1,3 +1,6 @@
+import type { UpgradePath } from "../progression/Upgrades";
+import { TransformationPresentation } from "../presentation/TransformationPresentation";
+import { getVariantDefinition } from "../meta/VariantCatalog";
 import { addLocalizedText } from "../i18n/LocalizedText";
 import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
 import { authorizeTrial } from "../meta/TrialBook";
@@ -609,8 +612,8 @@ export class RunScene extends Phaser.Scene {
     private attackCooldownMs = 0;
     private leviathanProtectionMs = 0;
     private transformationProtectionUntilMs = 0;
-    private transformationRecoveryVfxUntilMs = 0;
-    private transformationRecoveryVfxRadius = 0;
+    private transformationPresentation?: TransformationPresentation;
+    private pendingTransformationPaths: UpgradePath[] = [];
     private transformationRecoveryQueue = new TransformationRecoveryQueue();
     private ended = false;
     private devourCooldownMs = 0;
@@ -877,6 +880,7 @@ export class RunScene extends Phaser.Scene {
         this.leviathanAnimator?.update(0, false);
         this.leviathanActionVfx = this.proceduralArt ? undefined : new LeviathanActionVfx(this);
         this.leviathanPresentation = new LeviathanPresentation(this, this.leviathan, !this.proceduralArt);
+        this.transformationPresentation = new TransformationPresentation(this);
         registerGateBodyColliders(
             (body, gate) => this.physics.add.collider(body, gate),
             this.gate,
@@ -1365,8 +1369,7 @@ export class RunScene extends Phaser.Scene {
         this.attackCooldownMs = 0;
         this.leviathanProtectionMs = 0;
         this.transformationProtectionUntilMs = 0;
-        this.transformationRecoveryVfxUntilMs = 0;
-        this.transformationRecoveryVfxRadius = 0;
+        this.pendingTransformationPaths = [];
         this.transformationRecoveryQueue = new TransformationRecoveryQueue();
         this.ended = false;
         this.finishingRun = false;
@@ -1602,7 +1605,6 @@ export class RunScene extends Phaser.Scene {
         this.infernalSpinesVfxMs = Math.max(0, this.infernalSpinesVfxMs - delta);
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
-        this.renderTransformationRecovery(activeTimeMs);
         const corruptionGrew = this.advanceCorruptionGrowth(delta, activeTimeMs);
         const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
         enemyAttacks.push(...this.updateEnemyProjectiles(delta, activeTimeMs));
@@ -5701,6 +5703,9 @@ export class RunScene extends Phaser.Scene {
             after: this.toProgressionTelemetry(after),
         });
         this.recordProgressionThresholds(before, after);
+        for (const path of ["gluttony", "abyss", "hellspawn"] as const) {
+            if (!before[`${path}Awakened`] && after[`${path}Awakened`]) this.pendingTransformationPaths.push(path);
+        }
         this.transformationRecoveryQueue.observe({
             gluttonyAwakened: before.gluttonyAwakened,
             abyssAwakened: before.abyssAwakened,
@@ -5801,17 +5806,29 @@ export class RunScene extends Phaser.Scene {
     private applyPendingTransformationRecovery(): void {
         const recoveries = this.transformationRecoveryQueue.consume(!this.pauseReasons.isPaused);
         if (recoveries.length === 0) {
+            if (this.pendingTransformationPaths.length > 0 && !this.pauseReasons.isPaused) {
+                const paths = this.pendingTransformationPaths.splice(0);
+                this.transformationPresentation?.play({
+                    kind: "awakens", path: paths[0]!, paths,
+                    startedAtMs: this.session.getSnapshot().activeTimeMs,
+                    protectionUntilMs: this.transformationProtectionUntilMs, healed: 0, radius: 0,
+                    clearedSlow: false, recovery: false, origin: { x: this.leviathan.x, y: this.leviathan.y },
+                });
+            }
             return;
         }
 
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         let snapshot = this.session.getSnapshot();
         const firstAwakenedPath = snapshot.firstAwakenedPath;
+        let variantHealing = 0;
+        const clearedSlow = this.leviathanSlows.some(slow => slow.endsAtMs > activeTimeMs);
         const plan = recoveries.includes("awakens") && firstAwakenedPath !== undefined
             ? resolveAwakensVariantPlan(firstAwakenedPath, this.runMetaConfig.awakensVariants[firstAwakenedPath])
             : undefined;
         if (plan !== undefined) {
             trackLeviathanHealing(this.session, () => this.session.activateAwakensVariant(plan.variantId), (healed) => {
+                variantHealing += healed;
                 this.recordObjectiveHealing("leviathan", plan.variantId, healed, activeTimeMs);
             });
         }
@@ -5874,26 +5891,22 @@ export class RunScene extends Phaser.Scene {
             this.transformationProtectionUntilMs,
             batch.protectionUntilMs,
         );
-        this.transformationRecoveryVfxUntilMs = Math.max(
-            this.transformationRecoveryVfxUntilMs,
-            batch.vfxUntilMs,
-        );
-        this.transformationRecoveryVfxRadius = Math.max(this.transformationRecoveryVfxRadius, batch.vfxRadius);
+        const paths = this.pendingTransformationPaths.splice(0);
+        const ascendant = recoveries.includes("ascendant");
+        const path = (ascendant ? snapshot.ascendantPath : firstAwakenedPath) ?? paths[0] ?? "gluttony";
+        this.transformationPresentation?.play({
+            kind: ascendant ? "ascendant" : "awakens", path,
+            paths: [...new Set([...paths, path])], startedAtMs: activeTimeMs,
+            protectionUntilMs: this.transformationProtectionUntilMs,
+            healed: healed + variantHealing, radius: batch.vfxRadius,
+            clearedSlow, recovery: true, combined: recoveries.length > 1,
+            variantName: plan === undefined ? undefined : (getVariantDefinition(plan.variantId)?.name ?? "Infernal Rebirth"),
+            origin: { x: this.leviathan.x, y: this.leviathan.y },
+        });
         const enemiesById = new Map(this.enemies.map((enemy) => [enemy.id, enemy]));
         for (const position of batch.enemyPositions) {
             enemiesById.get(position.id)?.image.setPosition(position.x, position.y);
         }
-    }
-
-    private renderTransformationRecovery(activeTimeMs: number): void {
-        if (activeTimeMs >= this.transformationRecoveryVfxUntilMs) {
-            return;
-        }
-        const remaining = Math.min(1, (this.transformationRecoveryVfxUntilMs - activeTimeMs) / 900);
-        this.attackGraphics.fillStyle(0xff6b42, 0.05 + remaining * 0.08)
-            .fillCircle(this.leviathan.x, this.leviathan.y, this.transformationRecoveryVfxRadius);
-        this.attackGraphics.lineStyle(5, 0xffc36b, 0.3 + remaining * 0.45)
-            .strokeCircle(this.leviathan.x, this.leviathan.y, this.transformationRecoveryVfxRadius);
     }
 
     private isTransformationProtected(activeTimeMs: number): boolean {
@@ -5917,6 +5930,7 @@ export class RunScene extends Phaser.Scene {
         if (sessionResult === undefined) {
             return false;
         }
+        this.transformationPresentation?.reset();
         this.crusadeDirector.maneuvers.cancel();
         this.syncGateDamagePresentation(this.session.getSnapshot());
         const ledger = this.soulLedger.getSnapshot();
@@ -6089,6 +6103,7 @@ export class RunScene extends Phaser.Scene {
         if (this.leviathan.depth !== depth) this.leviathan.setDepth(depth);
         this.leviathanTrophy?.update(this.leviathan, behindGate, this.proceduralArt);
         this.leviathanPresentation.setBehindGate(behindGate);
+        this.transformationPresentation?.update(this.session.getSnapshot().activeTimeMs, this.leviathan, behindGate);
     }
 
     private syncGateDamagePresentation(snapshot: RunSnapshot): void {
@@ -7116,6 +7131,8 @@ export class RunScene extends Phaser.Scene {
         this.terrainPresentation?.destroy();
         this.terrainPresentation = undefined;
         this.terrainEscort.clear();
+        this.transformationPresentation?.destroy();
+        this.transformationPresentation = undefined;
         this.leviathanActionVfx?.destroy();
         this.leviathanActionVfx = undefined;
         this.enemyActionVfx?.destroy();

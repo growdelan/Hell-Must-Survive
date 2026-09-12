@@ -141,8 +141,9 @@ describe("muzyka tła", () => {
         const panel = {
             ...createElement(),
             open: false,
-            showModal: () => { panel.open = true; },
-            close: () => { panel.open = false; },
+            showModal: vi.fn(() => { panel.open = true; }),
+            close: vi.fn(() => { panel.open = false; }),
+            contains: (element: unknown) => [musicRange, sfxRange, closeButton].includes(element as typeof closeButton),
             querySelectorAll: () => [musicRange, musicMuteButton, sfxRange, sfxMuteButton, closeButton],
         };
         const musicPanelValue = createElement();
@@ -174,7 +175,10 @@ describe("muzyka tła", () => {
             querySelector: (selector: string) => elements.get(selector),
             contains: () => true,
         };
+        const fullscreenListeners = new Map<string, EventListener>();
         const documentTarget = {
+            addEventListener: (type: string, listener: EventListener) => fullscreenListeners.set(type, listener),
+            removeEventListener: (type: string) => fullscreenListeners.delete(type),
             activeElement: closeButton,
             body: { append: vi.fn() },
             createElement: () => root,
@@ -213,6 +217,21 @@ describe("muzyka tła", () => {
         expect(closeButton.focus).toHaveBeenCalled();
         expect(harness.controller.isEnabled()).toBe(true);
         expect(harness.audio.play).not.toHaveBeenCalled();
+
+        documentTarget.activeElement = musicRange;
+        pauses.set("manual", true);
+        for (const type of ["fullscreenchange", "webkitfullscreenchange"]) {
+            const shows = panel.showModal.mock.calls.length;
+            fullscreenListeners.get(type)?.(new Event(type));
+            expect(panel.open).toBe(true);
+            expect(panel.showModal).toHaveBeenCalledTimes(shows + 1);
+            expect(musicRange.focus).toHaveBeenLastCalledWith({ preventScroll: true });
+            // Asynchroniczne close technicznego ponownego otwarcia nie wznawia runu.
+            panel.listeners.get("close")?.(new Event("close"));
+            expect(pauses.reasons).toEqual(["settings", "manual"]);
+            expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true]);
+        }
+        pauses.set("manual", false);
 
         elements.get("#settings-language-tab")!.listeners.get("click")?.(new Event("click"));
         expect(elements.get("#settings-audio-panel")!.hidden).toBe(true);
@@ -291,6 +310,10 @@ describe("muzyka tła", () => {
         button.listeners.get("click")?.(new Event("click"));
         panel.listeners.get("cancel")?.(new Event("cancel", { cancelable: true }));
         expect(pauses.isPaused).toBe(false);
+        const showsAfterClose = panel.showModal.mock.calls.length;
+        fullscreenListeners.get("fullscreenchange")?.(new Event("fullscreenchange"));
+        expect(panel.showModal).toHaveBeenCalledTimes(showsAfterClose);
+        expect(panel.open).toBe(false);
         controls.close();
         expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false, true, false]);
         button.listeners.get("click")?.(new Event("click"));
@@ -298,6 +321,7 @@ describe("muzyka tła", () => {
         panel.listeners.get("close")?.(new Event("close"));
         expect(pauses.has("settings")).toBe(true);
         controls.destroy();
+        expect(fullscreenListeners.size).toBe(0);
         expect(pauses.isPaused).toBe(false);
         harness.controller.destroy();
     });
