@@ -58,6 +58,10 @@ Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza
 
 ### Sterowanie i prezentacja
 
+- Język domyślny to angielski (`en`), także dla dotychczasowych profili bez zapisanego wyboru. Ustawienia mają zakładki „Dźwięk i ekran” oraz „Języki” z wyborem English / Polski (`pl`). Zmiana obejmuje wszystkie teksty gracza w DOM i Phaser, etykiety dostępności, poradnik, karty, Kuźnię, próby, wydarzenia, kolekcję oraz wyniki; działa od razu bez restartu runu.
+- Dialog ustawień ma zwartą wysokość wynikającą z treści, małe zakładki i maksymalnie 440 px szerokości. Na niskim ekranie landscape nagłówek i zakładki tworzą jeden wiersz, a panel może mieć do 580 px szerokości; na małych ekranach zachowuje dostęp do wszystkich kontrolek.
+- Wybór języka zapisuje się osobno od profilu i audio w `localStorage` pod `hell-must-survive.language.v1`. Nieznany zapis oznacza angielski; niedostępny odczyt/zapis nie blokuje gry, a błąd zapisu pokazuje informację o wyborze tylko na bieżącą sesję. Reset profilu nie usuwa języka. Przełączanie zachowuje powody pauzy i stan runu.
+- Lokalizacja działa na granicy prezentacji: polskie zdania/fragmenty mają angielski katalog w `src/i18n/`, DOM zachowuje oryginały w WeakMap, a teksty Phasera przez jawny adapter z odpinanym nasłuchem. Raport wyniku mierzy przetłumaczone teksty i ponawia paginację po zmianie języka. Identyfikatory, RNG, balans, dane profilu i replaya nie zależą od języka; istniejące angielskie nazwy własne pozostają wspólne.
 - Lewy dolny róg ekranu stale pokazuje wersję gry w formacie `vX.Y.Z`, również w fullscreen. Numer pochodzi z `package.json`, aktualizowanego zgodnie z tagiem wydania.
 - Plansza startowa wymaga świadomego `START`; obsługuje pointer, klawiaturę i gamepad. Mobile portrait wymaga obrotu do landscape.
 - Klawiatura, gamepad i wirtualny joystick korzystają ze wspólnej warstwy wejścia. Utrata fokusu, ręczna pauza, level-up, wybór Corruption i portrait są niezależnymi powodami zatrzymania gry.

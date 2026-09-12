@@ -1,3 +1,5 @@
+import { languagePreference, translateText } from "../i18n/Language";
+import { addLocalizedText } from "../i18n/LocalizedText";
 import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
 import Phaser from "phaser";
 import { createInfernalFrame, infernalUi } from "../presentation/InfernalUi";
@@ -129,10 +131,10 @@ export class ResultScene extends Phaser.Scene {
         });
         this.reportContent = this.add.container(354, 366);
         this.resultObjects.push(this.reportContent);
-        this.reportMeasure = this.add.text(0, 0, "", {
+        this.reportMeasure = addLocalizedText(this, 0, 0, "", {
             fontFamily: infernalUi.bodyFont, fontSize: "20px", lineSpacing: 4,
         }).setVisible(false);
-        this.reportLabelMeasure = this.add.text(0, 0, "", {
+        this.reportLabelMeasure = addLocalizedText(this, 0, 0, "", {
             fontFamily: infernalUi.bodyFont, fontSize: "14px", fontStyle: "bold", lineSpacing: 3,
             wordWrap: { width: reportLabelWidth },
         }).setVisible(false);
@@ -145,6 +147,12 @@ export class ResultScene extends Phaser.Scene {
         this.input.keyboard?.on("keydown-LEFT", () => this.turnReportPage(-1));
         this.input.keyboard?.on("keydown-RIGHT", () => this.turnReportPage(1));
         this.selectReport(0);
+        const stopLanguage = languagePreference.subscribe(() => {
+            const page = this.reportPage;
+            this.selectReport(this.reportTab);
+            this.turnReportPage(page);
+        });
+        this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopLanguage);
 
         this.button(this.forgeAvailable ? 170 : 330, 598, 300, 82, "Broń Wrót", () => this.startFreshRun(), true);
         this.button(this.forgeAvailable ? 490 : 650, 598, 300, 82, "Powtórz seed", () => this.replayRun(), false);
@@ -157,7 +165,7 @@ export class ResultScene extends Phaser.Scene {
     }
 
     private label(x: number, y: number, text: string, size: number, color: string, title = false): Phaser.GameObjects.Text {
-        const label = this.add.text(x, y, text, { fontFamily: title ? infernalUi.titleFont : infernalUi.bodyFont,
+        const label = addLocalizedText(this, x, y, text, { fontFamily: title ? infernalUi.titleFont : infernalUi.bodyFont,
             fontSize: `${size}px`, color, fontStyle: "normal" });
         this.resultObjects.push(label);
         return label;
@@ -193,7 +201,7 @@ export class ResultScene extends Phaser.Scene {
         };
         for (const row of getRunReportRows(this.reportSections[index]!)) {
             this.reportMeasure.setWordWrapWidth(row.label ? reportWidth - reportValueX : reportWidth);
-            const lines = this.reportMeasure.getWrappedText(row.value);
+            const lines = this.reportMeasure.getWrappedText(translateText(row.value));
             const heightFor = (value: string, label = row.label): number => Math.max(
                 this.reportMeasure.setText(value).height,
                 label ? this.reportLabelMeasure.setText(label.toUpperCase()).height + 3 : 0,
@@ -227,13 +235,13 @@ export class ResultScene extends Phaser.Scene {
         let y = 0;
         for (const row of this.reportPages[this.reportPage]!) {
             if (row.label) {
-                this.reportContent.add(this.add.text(0, y + 3, row.label.toUpperCase(), {
+                this.reportContent.add(addLocalizedText(this, 0, y + 3, row.label.toUpperCase(), {
                     color: infernalUi.muted, fontFamily: infernalUi.bodyFont,
                     fontSize: "14px", fontStyle: "bold", lineSpacing: 3,
                     wordWrap: { width: reportLabelWidth },
                 }));
             }
-            this.reportContent.add(this.add.text(row.label ? reportValueX : 0, y, row.value, {
+            this.reportContent.add(addLocalizedText(this, row.label ? reportValueX : 0, y, row.value, {
                 color: infernalUi.text, fontFamily: infernalUi.bodyFont, fontSize: "20px", lineSpacing: 4,
                 wordWrap: { width: row.label ? reportWidth - reportValueX : reportWidth },
             }));

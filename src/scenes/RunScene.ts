@@ -1,3 +1,4 @@
+import { addLocalizedText } from "../i18n/LocalizedText";
 import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
 import { authorizeTrial } from "../meta/TrialBook";
 import { authorizeDoctrine } from "../meta/DoctrineAccess";
@@ -4724,7 +4725,7 @@ export class RunScene extends Phaser.Scene {
         animator?.reset();
         animator?.trigger("entry", this.session.getSnapshot().activeTimeMs, 650);
         animator?.update(this.session.getSnapshot().activeTimeMs, false);
-        const healthText = this.add.text(image.x, image.y - 78, "", {
+        const healthText = addLocalizedText(this, image.x, image.y - 78, "", {
             align: "center",
             color: "#fff0bd",
             fontFamily: "system-ui, sans-serif",

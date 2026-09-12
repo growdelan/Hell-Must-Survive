@@ -1,3 +1,4 @@
+import { languagePreference } from "../i18n/Language";
 import type { ProceduralAudioController } from "./ProceduralAudio";
 
 export const musicVolume = 0.05;
@@ -186,6 +187,11 @@ export function mountAudioControls(
                 <span>HELL MUST SURVIVE</span>
                 <h2 id="settings-title">Ustawienia</h2>
             </header>
+            <div class="settings-menu__tabs" role="tablist" aria-label="Ustawienia">
+                <button id="settings-audio-tab" type="button" role="tab" aria-selected="true" aria-controls="settings-audio-panel">Dźwięk i ekran</button>
+                <button id="settings-language-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-language-panel" tabindex="-1">Języki</button>
+            </div>
+            <section id="settings-audio-panel" role="tabpanel" aria-labelledby="settings-audio-tab">
             <div class="settings-menu__audio">
                 <div class="music-control__group">
                     <div class="music-control__panel-heading">
@@ -205,6 +211,16 @@ export function mountAudioControls(
                 </div>
             </div>
             <div class="settings-menu__fullscreen"></div>
+            </section>
+            <section id="settings-language-panel" class="settings-menu__languages" role="tabpanel" aria-labelledby="settings-language-tab" hidden>
+                <h3>Język gry</h3>
+                <div class="settings-menu__language-options" role="group" aria-label="Język gry">
+                    <button class="settings-language--en" type="button" lang="en" data-no-localize aria-pressed="false">English</button>
+                    <button class="settings-language--pl" type="button" lang="pl" data-no-localize aria-pressed="false">Polski</button>
+                </div>
+                <p>Zmiana działa od razu. Wybór zapisuje się na tym urządzeniu.</p>
+                <p class="settings-menu__language-status" role="status" hidden></p>
+            </section>
             <footer class="settings-menu__footer">
                 <span>M · muzyka &nbsp; ESC · zamknij</span>
                 <button class="settings-menu__close" type="button">Zamknij ustawienia</button>
@@ -220,7 +236,41 @@ export function mountAudioControls(
     const sfxPanelValue = root.querySelector<HTMLOutputElement>(".music-control__panel-value--sfx")!;
     const sfxRange = root.querySelector<HTMLInputElement>(".music-control__range--sfx")!;
     const sfxMuteButton = root.querySelector<HTMLButtonElement>(".music-control__mute--sfx")!;
+    const audioTab = root.querySelector<HTMLButtonElement>("#settings-audio-tab")!;
+    const languageTab = root.querySelector<HTMLButtonElement>("#settings-language-tab")!;
+    const audioPanel = root.querySelector<HTMLElement>("#settings-audio-panel")!;
+    const languagePanel = root.querySelector<HTMLElement>("#settings-language-panel")!;
+    const englishButton = root.querySelector<HTMLButtonElement>(".settings-language--en")!;
+    const polishButton = root.querySelector<HTMLButtonElement>(".settings-language--pl")!;
+    const languageStatus = root.querySelector<HTMLElement>(".settings-menu__language-status")!;
     let panelOpen = false;
+    const selectTab = (languages: boolean): void => {
+        audioPanel.hidden = languages;
+        languagePanel.hidden = !languages;
+        audioTab.setAttribute("aria-selected", String(!languages));
+        languageTab.setAttribute("aria-selected", String(languages));
+        audioTab.tabIndex = languages ? -1 : 0;
+        languageTab.tabIndex = languages ? 0 : -1;
+    };
+    const showAudio = (): void => selectTab(false);
+    const showLanguages = (): void => selectTab(true);
+    const refreshLanguage = (): void => {
+        englishButton.setAttribute("aria-pressed", String(languagePreference.get() === "en"));
+        polishButton.setAttribute("aria-pressed", String(languagePreference.get() === "pl"));
+    };
+    const selectLanguage = (language: "en" | "pl"): void => {
+        const saved = languagePreference.set(language);
+        languageStatus.hidden = saved;
+        languageStatus.textContent = saved ? "" : "Nie udało się zapisać języka. Wybór działa do zamknięcia strony.";
+    };
+    const selectEnglish = (): void => selectLanguage("en");
+    const selectPolish = (): void => selectLanguage("pl");
+    audioTab.addEventListener("click", showAudio);
+    languageTab.addEventListener("click", showLanguages);
+    englishButton.addEventListener("click", selectEnglish);
+    polishButton.addEventListener("click", selectPolish);
+    const unsubscribeLanguage = languagePreference.subscribe(refreshLanguage);
+    refreshLanguage();
 
     const refresh = (): void => {
         const musicEnabled = musicController.isEnabled();
@@ -301,11 +351,18 @@ export function mountAudioControls(
         }
         event.stopPropagation();
         if (panelOpen && event.key === "Tab") {
-            const controls = [...panel.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")];
+            const controls = [...panel.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")]
+                .filter(control => control.tabIndex !== -1 && !control.closest("[hidden]"));
             const index = controls.indexOf(documentTarget.activeElement as HTMLElement);
             const next = (index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
             event.preventDefault();
             controls[next]?.focus();
+        } else if ((event.target === audioTab || event.target === languageTab)
+            && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+            event.preventDefault();
+            const languages = event.key === "End" || (event.key !== "Home" && event.target === audioTab);
+            selectTab(languages);
+            (languages ? languageTab : audioTab).focus();
         } else if (!event.repeat && key === "m") {
             event.preventDefault();
             toggleFromGesture();
@@ -332,6 +389,11 @@ export function mountAudioControls(
         close,
         destroy: () => {
             close();
+            unsubscribeLanguage();
+            audioTab.removeEventListener("click", showAudio);
+            languageTab.removeEventListener("click", showLanguages);
+            englishButton.removeEventListener("click", selectEnglish);
+            polishButton.removeEventListener("click", selectPolish);
             closeButton.removeEventListener("click", close);
             panel.removeEventListener("cancel", handleCancel);
             panel.removeEventListener("close", handleDialogClose);
