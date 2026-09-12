@@ -4,7 +4,22 @@
 
 Plan na podstawie [PRD 011](../../prd/011-piekielna-oprawa-ui.md) i przeglądu z 2026-09-05. M136/M137/M144 są wdrożone; pozostała część dokumentu opisuje także zaplanowane ekrany. Baza v0.9.0; realizacja M135–M146 w ROADMAP.md. Przegląd wizualny objął menu, poradnik, początkowy HUD oraz Kuźnię; pozostałe ekrany wymagają własnego stanu bazowego przed zmianą.
 
+## Aktualizacja „Przed oblężeniem” — 2026-09-11
+
+Użytkownik zaakceptował [pierwszą makietę](../design/start-menu-concepts-2026-09-11/01-przed-oblezeniem.png) i zlecił dostosowanie całego istniejącego UI. Nowy kierunek zastępuje materiały, medaliony, łukowe karty i centralne menu „Serca Otchłani”; zachowuje poniższe wymagania funkcjonalne i obecne granice techniczne. Wdrożenie śledzi M181 w ROADMAP.
+
+- Menu: jedna spójna malowana scena oblężenia z Lewiatanem i Wrotami osadzonymi we wspólnym świecie, osobny produkcyjny raster bez tekstu. Po lewej zwarty blok tytułu, głównej akcji, Kuźni, Księgi i krucjaty; linki informacyjne pod nim. Tytuł i przyciski są prawdziwym DOM-em. Szczegółowe sterowanie pozostaje w „Jak grać”.
+- Materiały: niemal czarna sadza/żelazo (`#14110f`), kość (`#eee1c6`), przygaszona miedź (`#9d7251`) i karmin głównej akcji (`#65241f`). Georgia dla tytułów, system-ui dla danych. Cienkie proste ramy, oszczędne nacięcia narożników, prostokątne karty i jednoznaczny fokus. Żadnych nowych fontów ani zależności.
+- Menu i ilustracja nie kołyszą się ani nie skalują w pętli. Subtelny lokalny żar może zmieniać jasność, z wyłączeniem przy reduced motion. Wysokie okno otrzymuje osobny kadr i zwarty blok akcji; mały landscape i mobile portrait zachowują dostępne treści oraz dotychczasową politykę obrotu przed runem.
+- Kuźnia, doktryny, Księga, poradnik, audio/fullscreen i Build/Synergie używają tych samych materiałów, kontrastów, nagłówków i stanów. Wyposażenie, cena, blokada oraz warunki pozostają jawne. Zachować poprawki wyrównania akcji Księgi i dostęp do długiej treści.
+- HUD i wynik korzystają z kanciastych opraw zamiast owalnych medalionów. HP, Souls, Corruption, ostrzeżenia i role ścieżek zachowują odrębne znaczenia kolorów. Kompas nadal pod lewym panelem; środek pozostaje dla komunikatów. Pauza i wszystkie wybory korzystają ze wspólnego modułu oprawy Phasera.
+- Doprecyzowanie ze screenów użytkownika, 2026-09-12: stopka „Wybierz” pozostaje wewnątrz karty z wyraźnym dolnym marginesem, a opis kończy się przed stopką. Raport końcowy odróżnia mniejsze, pogrubione etykiety od jasnych wartości w wyrównanych kolumnach; stronicowanie zachowuje pełne długie wpisy i podpisuje ich ciąg dalszy.
+- Nowy raster kontekstowy może służyć jako mocno przyciemnione tło kart fortyfikacji i wyniku. Nie zastępuje zasobów areny ani stworzeń podczas runu.
+- Zachowujemy nawigację, blokady świeżego profilu, przygotowanie runu przez Kuźnię, replay, settlement, statystyki i obecne akcje. Odbiór: verify, krótki smoke istotnych ekranów oraz samoocena; bez ciężkich E2E i pełnych playtestów.
+
 ## Aktualizacja „Serce Otchłani” — 2026-09-11
+
+Materiały i kompozycja opisane w tej sekcji zostały zastąpione przez [Przed oblężeniem](#aktualizacja-przed-oblężeniem--2026-09-11). Pozostałe reguły zachowania nadal obowiązują.
 
 Makieta użytkownika „Serce Otchłani” zastępuje wcześniejszy kierunek ramek i akcentów opisany poniżej. Zakres obejmuje wszystkie istniejące powierzchnie UI: menu i poradnik, Kuźnię (Przebudzenia, Pakty, Mistrzostwo, Księga Prób, doktryny i reset), HUD, wybory ulepszeń/Corruption/fortyfikacji, pauzę, wynik, audio/fullscreen oraz przyciski i zawartość Build/Synergii.
 

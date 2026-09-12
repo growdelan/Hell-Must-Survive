@@ -179,7 +179,7 @@ describe("katalog rasterowej oprawy", () => {
         ]);
         expect(Object.keys(gateUpgradeTextureKeys)).toEqual(gateUpgradeIds);
         expect(Object.keys(gateDraftArtPaths.upgradeIcons)).toEqual(gateUpgradeIds);
-        expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-draft/"))).toHaveLength(2);
+        expect(gameArtAssets.filter((asset) => asset.path === startScreenArtPaths.background)).toHaveLength(1);
         expect(gameArtAssets.filter((asset) => asset.path.startsWith("assets/ui/gate-upgrades/"))).toHaveLength(9);
         expect(gameArtAssets).toContainEqual({
             key: gateDraftTextureKeys.runeFlash,

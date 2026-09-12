@@ -127,7 +127,7 @@ export const gateUpgradeTextureKeys = Object.freeze(Object.fromEntries(gateUpgra
 ])) as Readonly<Record<GateUpgradeId, string>>);
 
 export const startScreenArtPaths = Object.freeze({
-    background: `${assetRoot}/ui/gate-draft/gate_draft_background.webp`,
+    background: `${assetRoot}/ui/start/before-the-siege.webp`,
 });
 
 export const gateDraftArtPaths = Object.freeze({
