@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { addLocalizedText } from "../i18n/LocalizedText";
 import { translateText } from "../i18n/Language";
-import { corruptionAnimationTextureKeys, leviathanVfxTextureKeys, transformationTextureKey } from "./GameArt";
+import { corruptionAnimationTextureKeys, leviathanVfxTextureKeys } from "./GameArt";
+import { anatomyPartTextureKeys } from "./LeviathanAnatomy";
 import { getLeviathanBehindGateDepth, groundAuraDepth } from "./PresentationDepth";
 import { mergeTransformationCue, transformationFrame, type TransformationCue } from "./TransformationTimeline";
 
@@ -15,8 +16,6 @@ const easeOut = (value: number) => 1 - Math.pow(1 - clamp(value), 3);
 
 export class TransformationPresentation {
     private readonly body: Phaser.GameObjects.Image;
-    private readonly shells: Phaser.GameObjects.Image[];
-    private readonly bloom: Phaser.GameObjects.Image;
     private readonly fragments: Phaser.GameObjects.Image[];
     private readonly bindings: Phaser.GameObjects.Image[];
     private readonly motes: Phaser.GameObjects.Image[];
@@ -26,12 +25,10 @@ export class TransformationPresentation {
 
     public constructor(private readonly scene: Phaser.Scene) {
         this.body = this.makeImage(3.65);
-        this.shells = [this.makeImage(3.5), this.makeImage(3.5)];
-        this.bloom = this.makeImage(groundAuraDepth);
         this.fragments = Array.from({ length: 8 }, () => this.makeImage(groundAuraDepth));
         this.bindings = [this.makeImage(groundAuraDepth), this.makeImage(groundAuraDepth)];
         this.motes = Array.from({ length: 6 }, () => this.makeImage(3.7));
-        this.images = [this.body, ...this.shells, this.bloom, ...this.fragments, ...this.motes, ...this.bindings];
+        this.images = [this.body, ...this.fragments, ...this.motes, ...this.bindings];
         this.label = addLocalizedText(scene, 0, 0, "", {
             fontFamily: "Georgia, serif", fontSize: "18px", color: "#f4dfc0",
             stroke: "#17101b", strokeThickness: 5, align: "center",
@@ -51,34 +48,10 @@ export class TransformationPresentation {
         if (!frame.visible) { this.cue = undefined; return; }
         const style = paths[cue.path];
         const ascendant = cue.kind === "ascendant";
-        const { elapsed, progress } = frame;
+        const { elapsed } = frame;
         const depth = (value: number) => behindGate ? getLeviathanBehindGateDepth(value) : value;
 
-        // Części powłoki są animowane osobno; środek pozostaje otwarty na właściwą postać.
-        if (progress < 1 && this.scene.textures.exists(transformationTextureKey)) {
-            const opening = easeOut((elapsed - (ascendant ? 120 : 70)) / (ascendant ? 480 : 240));
-            const dissolve = clamp((progress - 0.58) / 0.42);
-            const size = ascendant ? 154 + opening * 94 : 140 + opening * 36;
-            this.shells.forEach((shell, index) => {
-                const side = index === 0 ? -1 : 1;
-                shell.setTexture(transformationTextureKey, style.frame + (ascendant ? 3 : 0))
-                    .setCrop(index * 256, 0, 256, 512)
-                    .setBlendMode(Phaser.BlendModes.SCREEN)
-                    .setDisplaySize(size, size * (ascendant ? 1.12 : 1))
-                    .setPosition(anchor.x + side * opening * (ascendant ? 12 : 34),
-                        anchor.y - (ascendant ? opening * 25 : 0) + dissolve * (ascendant ? -24 : 28))
-                    .setRotation(side * (ascendant ? -0.10 * opening : 0.32 * opening))
-                    .setAlpha(clamp(elapsed / 65) * (1 - dissolve)).setDepth(depth(3.5)).setVisible(true);
-            });
-        }
-
-        // Pełna sekwencja malowanych klatek: otwarcie, kulminacja i zanik, bez zapętlonego błysku.
-        const eruption = clamp((elapsed - 80) / (ascendant ? 1050 : 680));
-        if (elapsed >= 80 && eruption < 1 && this.scene.textures.exists(style.texture)) {
-            this.bloom.setTexture(style.texture, Math.min(15, Math.floor(eruption * 16)))
-                .setPosition(anchor.x, anchor.y + 18).setDisplaySize(ascendant ? 290 : 210, ascendant ? 200 : 150)
-                .setAlpha(Math.min(1, (1 - eruption) * 4) * 0.85).setVisible(true);
-        }
+        // Trwałą przemianę animuje ciało; tu zostają wyłącznie sygnały rzeczywistego recovery.
         if (cue.recovery && frame.burst > 0 && this.scene.textures.exists(style.texture)) {
             const travel = easeOut(1 - frame.burst);
             this.fragments.forEach((fragment, index) => {
@@ -108,11 +81,11 @@ export class TransformationPresentation {
                     .setAlpha(1 - elapsed / 260).setVisible(true);
             });
         }
-        if (frame.protected && this.scene.textures.exists(transformationTextureKey)) {
+        if (frame.protected) {
             const fade = Math.min(1, (cue.protectionUntilMs - activeTimeMs) / 180);
-            this.body.setTexture(transformationTextureKey, style.frame).setBlendMode(Phaser.BlendModes.SCREEN)
-                .setPosition(anchor.x, anchor.y).setDisplaySize(124, 140)
-                .setAlpha(fade * (0.25 + 0.07 * Math.sin(elapsed / 90))).setDepth(depth(3.65)).setVisible(true);
+            this.body.setTexture(anatomyPartTextureKeys.hellspawn, 11).setBlendMode(Phaser.BlendModes.NORMAL)
+                .setPosition(anchor.x, anchor.y - 5).setDisplaySize(83, 72)
+                .setAlpha(fade * 0.28).setDepth(depth(3.65)).setVisible(true);
         }
         const title = cue.combined ? "AWAKENS + ASCENDANT" : cue.kind.toUpperCase();
         const pathNames = cue.paths.map(path => path[0]!.toUpperCase() + path.slice(1)).join(" / ");

@@ -3138,6 +3138,7 @@ export class RunScene extends Phaser.Scene {
         }
 
         this.leviathanAnimator?.trigger("attack", this.session.getSnapshot().activeTimeMs);
+        this.leviathanPresentation.react("devour", this.session.getSnapshot().activeTimeMs);
         this.leviathanActionVfx?.playGluttony(
             "devour",
             this.leviathan,
@@ -3218,6 +3219,7 @@ export class RunScene extends Phaser.Scene {
             return;
         }
         const damage = getRuptureBatchDamage(profile.damage, batch.victims.length);
+        this.leviathanPresentation.react("rupture", this.session.getSnapshot().activeTimeMs);
         this.leviathanActionVfx?.playGluttony("rupture", this.leviathan, 0, profile.radius * 2);
         this.emitAudioCue("gluttony-impact");
         const hits = resolveRadialDamage(this.leviathan, this.getDevourTargets(), profile.radius, damage);
@@ -3285,6 +3287,7 @@ export class RunScene extends Phaser.Scene {
         const targetX = target.x ?? this.leviathan.x;
         const targetY = target.y ?? this.leviathan.y;
         const angle = Phaser.Math.Angle.Between(this.leviathan.x, this.leviathan.y, targetX, targetY);
+        this.leviathanPresentation.react("second-mouth", this.session.getSnapshot().activeTimeMs);
         this.leviathanActionVfx?.playGluttony("second-mouth", target, angle, 135);
         if (this.leviathanActionVfx === undefined) {
             this.attackGraphics.lineStyle(7, 0xc83648, 0.86).lineBetween(
@@ -3416,6 +3419,11 @@ export class RunScene extends Phaser.Scene {
                 (point) => this.corruptionGrid.isCorrupted(point) && !this.isCorruptionSuppressedAt(point, activeTimeMs), sporeCounter);
         }
         const afterById = new Map(this.broodSystem.getActive().map((entity) => [entity.id, entity]));
+        if ([...afterById.values()].some(entity => entity.kind === "hellspawn"
+            && (!beforeById.has(entity.id) || result.recycledIds.includes(entity.id))
+            && !result.transformedIds.includes(entity.id))) {
+            this.leviathanPresentation.react("birth", activeTimeMs);
+        }
         for (const hit of result.hits) {
             const source = afterById.get(hit.sourceId) ?? beforeById.get(hit.sourceId);
             this.broodAnimators[hit.sourceId - 1]?.trigger("attack", activeTimeMs);
@@ -6095,13 +6103,13 @@ export class RunScene extends Phaser.Scene {
     private syncLeviathanGateOcclusion(): void {
         const center = this.leviathan.body!.center;
         const overlapsGate = Phaser.Geom.Intersects.RectangleToRectangle(
-            this.leviathan.getBounds(), this.gate.getBounds(),
+            this.leviathanPresentation.getVisualBounds() ?? this.leviathan.getBounds(), this.gate.getBounds(),
         );
         const behindGate = center.y < playerGateBounds.y
             && overlapsGate;
         const depth = behindGate ? getLeviathanBehindGateDepth(3) : 3;
         if (this.leviathan.depth !== depth) this.leviathan.setDepth(depth);
-        this.leviathanTrophy?.update(this.leviathan, behindGate, this.proceduralArt);
+        this.leviathanTrophy?.update(this.leviathan, behindGate, this.proceduralArt, this.leviathanPresentation.anatomyScale);
         this.leviathanPresentation.setBehindGate(behindGate);
         this.transformationPresentation?.update(this.session.getSnapshot().activeTimeMs, this.leviathan, behindGate);
     }

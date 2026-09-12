@@ -8,6 +8,10 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
+## Anatomia Lewiatana — v0.21.0
+
+Na zlecenie użytkownika wdrożono [przebudowę ciała](docs/spec/leviathan-body-redesign.md): 15 kart w trzech rangach, trzy hybrydy oraz trwałe rdzenie Awakens/Ascendant, z regułami mieszania buildów i animacją przemiany na ciele. M182–M185 są `done`; samoocena i odbiór użytkownika zakończone. Kod używa nowych atlasów i mocowań; zastąpiono promieniste mutacje oraz tylne formy progowe. Mechanika i kontrakt recovery są zachowane.
+
 ## Zakończony przyrost PRD 014 — Księga Prób
 
 [PRD 014](prd/014-ksiega-prob.md) → [M173–M180](ROADMAP.md#zakończony-plan--księga-prób). Przyrost wdrożono i wydano w v0.16.0; szczegółowe kryteria i walidacja są w ROADMAP oraz [archiwum](docs/archive/roadmap/prd-014-milestones-173-180.md). Osiem opcjonalnych prób wykorzystuje istniejące synergie, HP Wrót, wydarzenia, pierwsze Awakens i doktryny. Gracz wybiera jeden cel przed runem; zaliczenie wymaga formalnej wygranej z tym celem. Tytuły i odznaki są jednorazowe, bez premii siły/Żaru i bez zaliczania dawnych wyników.
@@ -166,5 +170,5 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-12.
-- Bieżący plan: M181 „Przed oblężeniem” zakończone; stan i walidacja w ROADMAP/STATUS. PRD 014 / M173–M180 zakończone i wydane w v0.16.0; PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Poprzednią oprawę „Serce Otchłani” wydano w v0.17.0.
-- Aktualna wersja pakietu: `v0.20.0` — malowane animacje Awakens/Ascendant i poprawka fullscreen w Safari; scalone przez PR #27, [stan wydania](STATUS.md#wydanie-v0200); PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Bieżący plan: M182–M185 anatomia Lewiatana zakończone; M181 „Przed oblężeniem” zakończone; stan i walidacja w ROADMAP/STATUS. PRD 014 / M173–M180 zakończone i wydane w v0.16.0; PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Poprzednią oprawę „Serce Otchłani” wydano w v0.17.0.
+- Aktualna wersja pakietu: `v0.21.0` — trwała, animowana anatomia Lewiatana i mutacje kart; [stan wydania](STATUS.md#wydanie-v0210). Starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

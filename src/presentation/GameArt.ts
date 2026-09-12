@@ -339,8 +339,18 @@ export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze
 ]);
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
+    ...(["gluttony", "abyss", "hellspawn"] as const).map(path => ({
+        key: `leviathan-organs-${path}-v1`,
+        path: `${assetRoot}/characters/animated/anatomy/${path}-organs-v1.png`,
+        frameConfig: { frameWidth: 128, frameHeight: 128 },
+    })),
     { key: transformationTextureKey, path: `${assetRoot}/fx/leviathan/transformation-shells-v2.png`,
         frameConfig: { frameWidth: 512, frameHeight: 512 } },
+    ...(["gluttony", "abyss", "hellspawn"] as const).map(path => ({
+        key: `leviathan-anatomy-${path}-v1`,
+        path: `${assetRoot}/characters/animated/anatomy/${path}-body-v1.png`,
+        frameConfig: { frameWidth: 256, frameHeight: 320 },
+    })),
     ...synergyArtAssets,
     ...terrainArtAssets,
     ...characterAssets,
