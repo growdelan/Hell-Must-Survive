@@ -3,7 +3,7 @@
 ## Wydanie v0.21.1 — Czyste animacje
 
 - Zakres v0.21.1: oczyszczenie atlasów Lewiatana i przeciwników oraz usunięcie stałej szczęki Devouring Maw. Duża paszcza ataku i mechanika zachowane. Wersja aplikacji i lockfile: `0.21.1`.
-- Tag: `v0.21.1`; [release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.21.1). Wydanie z brancha `codex/fix-abyss-atlas-artifacts`; zakres publikacji nie obejmuje PR ani scalenia do `main`.
+- Tag: `v0.21.1`; [release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.21.1). Tag zachowuje commit wydania `99e3b9b`. Integracja wydania do `main`: [PR #29](https://github.com/growdelan/Hell-Must-Survive/pull/29); stan scalenia potwierdza GitHub. Branch źródłowy: `codex/fix-abyss-atlas-artifacts`.
 - Walidacja końcowa v0.21.1: `./scripts/verify.sh` PASS — 830 testów / 117 plików, oba projekty TypeScript, build, harness i diff-check. Kontrola rozmiarów dokumentacji PASS.
 - Fingerprint publikowanej treści poza STATUS: `4be5d8595453e8693fe95c63fd565ddbca80fcc026bbf1fb7fb32ada3b1d9ebd`; baza `bf742f31a4b62a39a3f10f474588e3e19ad3c867`, zakres zmienionych plików tego wydania. Synchronizacja po review: `docs-sync` i metadane wersji, bez zmian kodu gry lub atlasów.
 - Review całego zakresu na zlecenie użytkownika: `No findings.`; samoocena w tym samym wątku. Po ocenie wyłącznie synchronizacja metadanych wydania i dokumentacji, bez zmian zachowania.
