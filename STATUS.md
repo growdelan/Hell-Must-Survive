@@ -8,7 +8,9 @@
 - Smoke Chromium objął menu i poradnik, Kuźnię, rzeczywisty run, wybory, pauzę, wynik, ustawienia, fullscreen oraz układy 1280×720, 844×390 i 320×600. Dialog ustawień zatrzymuje run, izoluje wejście i zachowuje inne powody pauzy; zamknięcie przywraca właściwy fokus.
 - Ograniczenia walidacji: brak ciężkich E2E, pełnych runów, fizycznego dotyku, gamepada, Safari/iOS i pomiarów p50/p95. Fizyczny smoke iOS/fullscreen pozostaje bramką przed publicznym demem; znane ostrzeżenie dużego chunka Vite pozostaje.
 
-## Wydanie v0.19.0 — przygotowane do publikacji
+## Wydanie v0.19.0 — opublikowane 2026-09-12
+
+- Publikacja zakończona: [PR #26](https://github.com/growdelan/Hell-Must-Survive/pull/26) scalony do `main`, commit `2e367a1d36190e17c0b0755f8cbcb4d17de62c23`, tag i [GitHub Release v0.19.0](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.19.0). Branch `codex/english-polish-localization` usunięty lokalnie i zdalnie. Podczas rozpoznania po publikacji `main` był zgodny ze zdalnym `main`, a worktree i indeks czyste; fingerprint opublikowanego zakresu zgadzał się z kontrolą publikacyjną poniżej.
 
 - Zakres zlecony bezpośrednio przez użytkownika: branch `codex/english-polish-localization`, zakładka Języki, pełny angielski jako domyślny język i dotychczasowy polski, zapis wyboru. Baza: `353b89def200b5a6e905907e461767a42993f1be`; repo i indeks były czyste przed pracą. Bez nowego milestone'u. Użytkownik zlecił commit, push, PR ze scaleniem, usunięcie brancha oraz tag i GitHub Release v0.19.0.
 - Implementacja: katalog EN oraz adaptery DOM/Phaser, natychmiastowe przełączanie bez restartu runu, etykiety dostępności i `html.lang`, przeliczanie raportu wyniku oraz dopasowanie kart. Język zapisuje się osobno od profilu i audio; awaria storage zachowuje wybór w sesji i wyświetla komunikat.
@@ -22,10 +24,12 @@
 
 - Poprawiono rozciąganie dialogu przez `inset: 0`: wysokość dopasowana do treści i wyrównanie siatki do początku. Zmniejszono szerokość, nagłówek, odstępy i przycisk zamknięcia; zakładki mają postać zwartego przełącznika. Landscape układa nagłówek i zakładki w jednym wierszu.
 - Walidacja po korekcie: `./scripts/verify.sh` PASS — 821 testów / 115 plików, TypeScript, build, harness i diff-check. Smoke Chromium: EN/PL, obie zakładki, 1280×720, 844×390 i 320×600; wszystkie kontrolki mieszczą się bez przewijania. Na 1526×2868 pomiar DOM potwierdził panel 440×437 px wyśrodkowany pionowo. Przełącznik fullscreen potwierdzony w DOM; screenshot top layer w fullscreen nie był miarodajny. Brak błędów konsoli; bez fizycznych urządzeń i ciężkich E2E.
-- Samoocena korekty CSS i zgodności specyfikacji: brak dalszych usterek. Aktualny fingerprint zakresu EN/PL z korektą: `0d2fe3760a6828957308fa87b3b7b9466c5f242d3806edda05da4eb3753ebda7`; poprzednia ocena dotyczyła starszej treści.
+- Samoocena korekty CSS i zgodności specyfikacji: brak dalszych usterek. Fingerprint zakresu EN/PL z korektą przed publikacją: `0d2fe3760a6828957308fa87b3b7b9466c5f242d3806edda05da4eb3753ebda7`; poprzednia ocena dotyczyła starszej treści.
 
 - Kontrola publikacyjna: treść gry zgodna z ocenionym fingerprintem `0d2fe3760a6828957308fa87b3b7b9466c5f242d3806edda05da4eb3753ebda7`; dodatkowo sprawdzono wyłącznie zmianę numeru wydania w `package.json` i `package-lock.json` oraz synchronizację STATUS. Pełne verify dla 0.19.0: PASS (821 testów / 115 plików). Fingerprint rozszerzonego zakresu publikacji: `e17804af063a0454441b36f90c1277a48925173c9331740fe553fb3eb9be43b4`. To kontrola przygotowania wydania, nie nowe niezależne review.
 
 ## Następny krok
 
-- Publikacja v0.19.0 przygotowana na branchu `codex/english-polish-localization`; brak blokerów implementacyjnych. Numer w package.json i package-lock.json: 0.19.0. Po commicie: push i PR do main, kontrola PR, merge, usunięcie brancha, tag oraz Release. Wykonanie publikacji potwierdzają Git i GitHub; ten zapis nie deklaruje jej zakończenia.
+- Ustalić kolejny zakres pracy; ROADMAP nie zawiera otwartych milestone'ów, a v0.19.0 nie wymaga dalszej publikacji. Brak blokerów implementacyjnych. Przed publicznym demem nadal wymagane są ustalenie macierzy fizycznych urządzeń i sprzętowy smoke zgodnie ze specyfikacją.
+- Po publikacji zsynchronizowano wyłącznie STATUS i numer bieżącej wersji w spec.md; zapisane fingerprinty pozostają dowodami zakresu wydania sprzed tej synchronizacji.
+- Walidacja synchronizacji dokumentacji: `./scripts/verify-harness.sh` i `git diff --check` PASS; bez ponownego uruchamiania testów gry i smoke dla zmian wyłącznie dokumentacyjnych.
