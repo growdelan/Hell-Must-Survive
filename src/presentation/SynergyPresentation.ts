@@ -1,3 +1,4 @@
+import { addLocalizedText } from "../i18n/LocalizedText";
 import type { HungerOfRuinRuntime } from "../progression/HungerOfRuin";
 import type { LivingArtilleryRuntime } from "../progression/LivingArtillery";
 import type Phaser from "phaser";
@@ -63,7 +64,7 @@ export class SynergyPresentation {
         this.pulse = pool("feast-pulse", 1, 0.57)[0]!;
         this.preparationOutline = scene.add.graphics().setDepth(0.57).setVisible(false);
         this.preparationOutline.lineStyle(1.5, 0xdf756b, 0.3).strokeCircle(gate.x, gate.y, 180);
-        this.notification = scene.add.text(0, 0, "", { fontFamily: "Georgia, serif", fontSize: "18px", color: "#ffe3b0", stroke: "#160707", strokeThickness: 5 })
+        this.notification = addLocalizedText(scene, 0, 0, "", { fontFamily: "Georgia, serif", fontSize: "18px", color: "#ffe3b0", stroke: "#160707", strokeThickness: 5 })
             .setOrigin(0.5).setScrollFactor(0).setDepth(40).setVisible(false);
         this.icon = scene.add.image(0, 0, "synergy-icons").setDisplaySize(28, 28).setScrollFactor(0).setDepth(40).setVisible(false);
     }

@@ -1,3 +1,4 @@
+import { addLocalizedText } from "../i18n/LocalizedText";
 import { createGateShieldDome, type GateShieldDome } from "./GateShieldDome";
 import { getTerrainAnimationFrame, terrainAnimationTextures } from "./TerrainEventAnimation";
 import type Phaser from "phaser";
@@ -34,8 +35,8 @@ export class TerrainEventPresentation {
         this.ground = scene.add.graphics().setDepth(0.85);
         this.graphics = scene.add.graphics().setDepth(4);
         const style = { fontFamily: "Georgia, serif", fontSize: "20px", color: "#ffe4ac", stroke: "#180e0a", strokeThickness: 5, align: "center" };
-        this.text = scene.add.text(640, 158, "", style).setOrigin(0.5, 1).setDepth(50).setScrollFactor(0);
-        this.buffs = scene.add.text(640, 190, "", { ...style, fontSize: "17px", color: "#eab77d" }).setOrigin(0.5, 1).setDepth(50).setScrollFactor(0);
+        this.text = addLocalizedText(scene, 640, 158, "", style).setOrigin(0.5, 1).setDepth(50).setScrollFactor(0);
+        this.buffs = addLocalizedText(scene, 640, 190, "", { ...style, fontSize: "17px", color: "#eab77d" }).setOrigin(0.5, 1).setDepth(50).setScrollFactor(0);
     }
     public feed(from: TerrainPoint, to: TerrainPoint, now: number): void {
         if (this.particles.length < 24) this.particles.push({ from: { ...from }, to: { ...to }, born: now, duration: 650, color: 0xc52a21 });

@@ -1,3 +1,5 @@
+import { languagePreference, translateText } from "../i18n/Language";
+import { addLocalizedText } from "../i18n/LocalizedText";
 import { trialProgressText } from "../meta/TrialProgress";
 import { GateCompass } from "../presentation/GateCompass";
 import { RunCollectionPanel } from "../presentation/RunCollectionPanel";
@@ -157,25 +159,25 @@ export class HudScene extends Phaser.Scene {
         hudStart = this.children.list.length;
         this.createCorruptionBar();
         const corruptionObjects = this.children.list.slice(hudStart);
-        this.timerText = this.add.text(640, 20, "00:00", {
+        this.timerText = addLocalizedText(this, 640, 20, "00:00", {
             color: infernalUi.text,
             fontFamily: infernalUi.titleFont,
             fontSize: "32px",
             fontStyle: "normal",
         }).setOrigin(0.5, 0).setScrollFactor(0);
-        this.phaseText = this.add.text(640, 58, "", {
+        this.phaseText = addLocalizedText(this, 640, 58, "", {
             color: "#d3ad82",
             fontFamily: "system-ui, sans-serif",
             fontSize: "15px",
             fontStyle: "bold",
         }).setOrigin(0.5, 0).setScrollFactor(0);
-        this.trialText = this.add.text(640, 187, "", { fontFamily: "system-ui, sans-serif", fontSize: "13px",
+        this.trialText = addLocalizedText(this, 640, 187, "", { fontFamily: "system-ui, sans-serif", fontSize: "13px",
             color: "#dfba8b", backgroundColor: "#19120e", padding: { x: 8, y: 4 }, align: "center", wordWrap: { width: 570 } })
             .setOrigin(0.5, 0).setScrollFactor(0).setDepth(8);
         this.gateOffscreen = false;
         this.gateDirection = "góra";
         this.gateCompass = new GateCompass(this, 66, 146).setScale(0.8);
-        this.gateWarningText = this.add.text(996, 128, "", {
+        this.gateWarningText = addLocalizedText(this, 996, 128, "", {
             align: "center",
             color: "#ffe4a8",
             fontFamily: "system-ui, sans-serif",
@@ -196,7 +198,7 @@ export class HudScene extends Phaser.Scene {
         this.groupCompactHud(corruptionObjects, 640, 706);
         this.resizeCompactHud();
         this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCompactHud, this);
-        this.transformationText = this.add.text(640, 205, "", {
+        this.transformationText = addLocalizedText(this, 640, 205, "", {
             align: "center",
             backgroundColor: "#5d101c",
             color: "#ffd479",
@@ -205,7 +207,7 @@ export class HudScene extends Phaser.Scene {
             fontStyle: "bold",
             padding: { x: 28, y: 16 },
         }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(12).setVisible(false);
-        this.upgradeUnlockText = this.add.text(640, 178, "", {
+        this.upgradeUnlockText = addLocalizedText(this, 640, 178, "", {
             align: "center",
             backgroundColor: "#261a15",
             color: infernalUi.text,
@@ -215,7 +217,7 @@ export class HudScene extends Phaser.Scene {
             padding: { x: 18, y: 10 },
             wordWrap: { width: 900 },
         }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(14).setVisible(false);
-        this.phaseAnnouncementText = this.add.text(640, 285, "", {
+        this.phaseAnnouncementText = addLocalizedText(this, 640, 285, "", {
             align: "center",
             color: "#fff0bd",
             fontFamily: "system-ui, sans-serif",
@@ -230,7 +232,7 @@ export class HudScene extends Phaser.Scene {
             .setDisplaySize(520, 520).setScrollFactor(0).setDepth(51).setVisible(false);
         this.gateAscensionFrame = this.add.image(640, 360, gateAscensionTextureKeys.overlay)
             .setDisplaySize(1280, 720).setScrollFactor(0).setDepth(52).setVisible(false);
-        this.gateAscensionText = this.add.text(640, 360, "HELL REIGNS SUPREME", {
+        this.gateAscensionText = addLocalizedText(this, 640, 360, "HELL REIGNS SUPREME", {
             align: "center",
             color: "#ffe6a3",
             fontFamily: "Georgia, 'Times New Roman', serif",
@@ -252,8 +254,7 @@ export class HudScene extends Phaser.Scene {
             .setDepth(20)
             .setVisible(false);
         this.pauseFrame = createInfernalFrame(this, 190, 235, 900, 250).setDepth(21).setVisible(false);
-        this.pauseText = this.add
-            .text(640, 360, "", {
+        this.pauseText = addLocalizedText(this, 640, 360, "", {
                 align: "center",
                 color: infernalUi.text,
                 fontFamily: infernalUi.titleFont,
@@ -367,7 +368,7 @@ export class HudScene extends Phaser.Scene {
         this.add.rectangle(640, 360, 1280, 720, 0x09060d, 0.97).setScrollFactor(0).setDepth(80);
         this.add.image(58, 52, characterTextureKeys.leviathan)
             .setDisplaySize(70, 78).setScrollFactor(0).setDepth(81);
-        this.add.text(106, 24, "M12 — 18 MUTACJI / AWAKENS / ASCENDANT", {
+        addLocalizedText(this, 106, 24, "M12 — 18 MUTACJI / AWAKENS / ASCENDANT", {
             color: "#ffe098", fontFamily: "system-ui, sans-serif", fontSize: "25px", fontStyle: "bold",
         }).setScrollFactor(0).setDepth(81);
 
@@ -380,7 +381,7 @@ export class HudScene extends Phaser.Scene {
                 .setDisplaySize(88, 88).setScrollFactor(0).setDepth(81);
             this.add.image(x + 49, y, upgradeArt[upgrade.id]!.cardKey)
                 .setDisplaySize(58, 58).setScrollFactor(0).setDepth(82);
-            this.add.text(x, y + 59, upgrade.name, {
+            addLocalizedText(this, x, y + 59, upgrade.name, {
                 align: "center", color: "#f5dfcf", fontFamily: "system-ui, sans-serif", fontSize: "12px",
                 wordWrap: { width: 186 },
             }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(82);
@@ -395,7 +396,7 @@ export class HudScene extends Phaser.Scene {
         transformations.forEach((transformation, index) => {
             const x = 820 + index * 120;
             this.add.image(x, 650, transformation.key).setDisplaySize(86, 86).setScrollFactor(0).setDepth(81);
-            this.add.text(x, 696, transformation.label, {
+            addLocalizedText(this, x, 696, transformation.label, {
                 align: "center", color: "#ffbd69", fontFamily: "system-ui, sans-serif", fontSize: "10px",
             }).setOrigin(0.5, 1).setScrollFactor(0).setDepth(82);
         });
@@ -429,7 +430,7 @@ export class HudScene extends Phaser.Scene {
         createInfernalFrame(this, 470, 14, 340, 91);
         this.add.rectangle(492, 94, 296, 5, 0x101012).setOrigin(0, 0).setScrollFactor(0);
         this.soulsBar = this.add.rectangle(492, 94, 296, 5, 0x9bc2c0).setOrigin(0, 0).setScrollFactor(0);
-        this.soulsText = this.add.text(640, 84, "", {
+        this.soulsText = addLocalizedText(this, 640, 84, "", {
             color: infernalUi.text, fontFamily: infernalUi.bodyFont, fontSize: "15px",
         }).setOrigin(0.5).setScrollFactor(0);
     }
@@ -450,10 +451,10 @@ export class HudScene extends Phaser.Scene {
         this.corruptionThresholdMarkers = [0.05, 0.2, 0.4, 0.7].map((threshold) => this.add
             .rectangle(x + width * threshold, y - 3, 2, 18, 0xeee1c6)
             .setOrigin(0.5, 0).setScrollFactor(0));
-        this.corruptionText = this.add.text(640, y - 19, "CORRUPTION 0.0%", {
+        this.corruptionText = addLocalizedText(this, 640, y - 19, "CORRUPTION 0.0%", {
             color: infernalUi.text, fontFamily: infernalUi.titleFont, fontSize: "20px",
         }).setOrigin(0.5).setScrollFactor(0);
-        this.corruptionBonusText = this.add.text(640, y + 21, "BONUS ×1,2: NIEAKTYWNY", {
+        this.corruptionBonusText = addLocalizedText(this, 640, y + 21, "BONUS ×1,2: NIEAKTYWNY", {
             color: infernalUi.muted, fontFamily: infernalUi.bodyFont, fontSize: "15px",
         }).setOrigin(0.5, 0).setScrollFactor(0);
     }
@@ -468,7 +469,7 @@ export class HudScene extends Phaser.Scene {
                 const portrait = this.add.image(x + 34, 59, key, index === 0 ? 0 : undefined);
                 portrait.setScale(Math.min(52 / portrait.width, 60 / portrait.height)).setScrollFactor(0);
             }
-            this.add.text(x + 78, 31, index === 0 ? "LEWIATAN" : "WROTA PIEKŁA", {
+            addLocalizedText(this, x + 78, 31, index === 0 ? "LEWIATAN" : "WROTA PIEKŁA", {
                 color: "#eee1c6", fontFamily: infernalUi.titleFont, fontSize: "21px",
             }).setScrollFactor(0);
             this.add.rectangle(x + 78, 62, 276, 8, 0x101012).setOrigin(0, 0)
@@ -480,8 +481,8 @@ export class HudScene extends Phaser.Scene {
             color: "#fff7ed", fontFamily: infernalUi.bodyFont, fontSize: "17px",
             stroke: "#101012", strokeThickness: 3,
         };
-        this.leviathanHpText = this.add.text(248, 85, "", hpStyle).setOrigin(0.5).setScrollFactor(0);
-        this.gateHpText = this.add.text(1094, 85, "", hpStyle).setOrigin(0.5).setScrollFactor(0);
+        this.leviathanHpText = addLocalizedText(this, 248, 85, "", hpStyle).setOrigin(0.5).setScrollFactor(0);
+        this.gateHpText = addLocalizedText(this, 1094, 85, "", hpStyle).setOrigin(0.5).setScrollFactor(0);
     }
 
     private createJoystick(): void {
@@ -567,7 +568,7 @@ export class HudScene extends Phaser.Scene {
 
     private handleRunSnapshotChanged(snapshot: RunSnapshotPayload): void {
         const trialText = trialProgressText(snapshot.trialProgress) || snapshot.trialWarning || "";
-        if (this.trialText.text !== trialText) this.trialText.setText(trialText);
+        if (this.trialText.text !== translateText(trialText)) this.trialText.setText(trialText);
         this.trialText.setVisible(trialText.length > 0 && this.activePauseReasons.length === 0);
         const reactions = getHudReactions(this.previousSnapshot, snapshot);
         this.leviathanHpBar.setScale(Math.max(0, snapshot.leviathanHp / snapshot.leviathanMaxHp), 1);
@@ -689,7 +690,7 @@ export class HudScene extends Phaser.Scene {
             return;
         }
 
-        const heading = this.add.text(640, 112, "WYBIERZ ULEPSZENIE", {
+        const heading = addLocalizedText(this, 640, 112, "WYBIERZ ULEPSZENIE", {
             color: infernalUi.text,
             fontFamily: infernalUi.titleFont,
             fontSize: "34px",
@@ -713,11 +714,16 @@ export class HudScene extends Phaser.Scene {
             const cardTextureKey = getUpgradeCardTextureKey(card.id, import.meta.env.DEV, window.location.search);
             const icon = this.createChoiceHeader(x, card.name, index, cardTextureKey);
             const requirementLabel = getUpgradeRequirementLabel(card);
-            const text = this.add.text(x, 363, `${pathLabel}\n${requirementLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}${getSynergyPreview(this.previousSnapshot, { kind: "upgrade", id: card.id, rank: card.nextRank }).map((line) => `\n${line}`).join("")}`, {
+            const text = addLocalizedText(this, x, 363, `${pathLabel}\n${requirementLabel}\nRANGA ${card.currentRank} → ${card.nextRank}\n\n${card.description}${getSynergyPreview(this.previousSnapshot, { kind: "upgrade", id: card.id, rank: card.nextRank }).map((line) => `\n${line}`).join("")}`, {
                 align: "center", color: infernalUi.text, fontFamily: infernalUi.bodyFont,
                 fontSize: "21px", lineSpacing: 5, wordWrap: { width: 310 },
             }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
             this.fitChoiceText(text, 576);
+            const stopLanguage = languagePreference.subscribe(() => {
+                text.setScale(1).setFontSize(21);
+                this.fitChoiceText(text, 576);
+            });
+            text.once("destroy", stopLanguage);
             this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
@@ -775,7 +781,7 @@ export class HudScene extends Phaser.Scene {
             return;
         }
 
-        const heading = this.add.text(640, corruptionChoiceLayout.headingY, "WYBIERZ DOMINIUM CORRUPTION", {
+        const heading = addLocalizedText(this, 640, corruptionChoiceLayout.headingY, "WYBIERZ DOMINIUM CORRUPTION", {
             color: "#ffbd69",
             fontFamily: infernalUi.titleFont,
             fontSize: "34px",
@@ -804,13 +810,18 @@ export class HudScene extends Phaser.Scene {
             background.on(Phaser.Input.Events.POINTER_DOWN, () => this.chooseCard(index, "pointer"));
             const textureKey = getCorruptionChoiceTextureKey(option.id, import.meta.env.DEV, window.location.search);
             const icon = this.createChoiceHeader(x, option.name, index, textureKey);
-            const text = this.add.text(x, corruptionChoiceLayout.textY - 12,
+            const text = addLocalizedText(this, x, corruptionChoiceLayout.textY - 12,
                 getCorruptionChoiceText(index, option).split("\n").slice(1).join("\n")
                     + getSynergyPreview(this.previousSnapshot, { kind: "specialization", id: option.id }).map((line) => `\n${line}`).join(""), {
                     align: "center", color: infernalUi.text, fontFamily: infernalUi.bodyFont,
                     fontSize: `${corruptionChoiceLayout.choiceFontSize}px`, lineSpacing: 1, wordWrap: { width: 310 },
                 }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(31);
             this.fitChoiceText(text, 576);
+            const stopLanguage = languagePreference.subscribe(() => {
+                text.setScale(1).setFontSize(corruptionChoiceLayout.choiceFontSize);
+                this.fitChoiceText(text, 576);
+            });
+            text.once("destroy", stopLanguage);
             this.upgradeObjects.push(background, icon, text);
         });
         this.refreshChoiceModalAvailability();
@@ -827,7 +838,7 @@ export class HudScene extends Phaser.Scene {
         ornament.fillStyle(infernalUi.action).fillRect(-148, 194, 296, 36);
         ornament.lineStyle(1, infernalUi.iron).strokeRect(-148, 194, 296, 36);
         header.add(ornament);
-        header.add(this.add.text(0, 212, `${index + 1}  ·  WYBIERZ`, {
+        header.add(addLocalizedText(this, 0, 212, `${index + 1}  ·  WYBIERZ`, {
             color: infernalUi.text, fontFamily: infernalUi.titleFont, fontSize: "17px",
         }).setOrigin(0.5));
         if (textureKey !== undefined) {
@@ -835,7 +846,7 @@ export class HudScene extends Phaser.Scene {
             image.setScale(Math.min(corruptionChoiceLayout.illustrationSize / image.width, corruptionChoiceLayout.illustrationSize / image.height));
             header.add(image);
         }
-        header.add(this.add.text(0, -73, name, {
+        header.add(addLocalizedText(this, 0, -73, name, {
             color: "#eee1c6", fontFamily: infernalUi.titleFont, fontSize: "25px",
             align: "center", wordWrap: { width: 308 },
         }).setOrigin(0.5));

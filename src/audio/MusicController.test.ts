@@ -122,6 +122,7 @@ describe("muzyka tła", () => {
                 className: "",
                 dataset: {} as Record<string, string>,
                 hidden: false,
+                closest: (_selector: string): unknown => null,
                 innerHTML: "",
                 style: { left: "", top: "", setProperty: vi.fn() },
                 textContent: "",
@@ -164,6 +165,10 @@ describe("muzyka tła", () => {
             [".music-control__range--sfx", sfxRange],
             [".music-control__mute--sfx", sfxMuteButton],
         ]);
+        for (const selector of ["#settings-audio-tab", "#settings-language-tab", "#settings-audio-panel",
+            "#settings-language-panel", ".settings-language--en", ".settings-language--pl", ".settings-menu__language-status"]) {
+            elements.set(selector, createElement());
+        }
         const root = {
             ...createElement(),
             querySelector: (selector: string) => elements.get(selector),
@@ -208,6 +213,21 @@ describe("muzyka tła", () => {
         expect(closeButton.focus).toHaveBeenCalled();
         expect(harness.controller.isEnabled()).toBe(true);
         expect(harness.audio.play).not.toHaveBeenCalled();
+
+        elements.get("#settings-language-tab")!.listeners.get("click")?.(new Event("click"));
+        expect(elements.get("#settings-audio-panel")!.hidden).toBe(true);
+        expect(elements.get("#settings-language-panel")!.hidden).toBe(false);
+        elements.get(".settings-language--pl")!.listeners.get("click")?.(new Event("click"));
+        expect(elements.get(".settings-language--pl")!.setAttribute).toHaveBeenLastCalledWith("aria-pressed", "true");
+        expect(pauses.reasons).toEqual(["settings"]);
+        elements.get(".settings-language--en")!.listeners.get("click")?.(new Event("click"));
+        root.listeners.get("keydown")?.({
+            key: "ArrowLeft", preventDefault: vi.fn(), stopPropagation: vi.fn(),
+            target: elements.get("#settings-language-tab"),
+        } as unknown as KeyboardEvent);
+        expect(elements.get("#settings-audio-panel")!.hidden).toBe(false);
+        expect(elements.get("#settings-language-panel")!.hidden).toBe(true);
+        expect(elements.get("#settings-audio-tab")!.focus).toHaveBeenCalled();
 
         const stopArrowPropagation = vi.fn();
         root.listeners.get("keydown")?.({

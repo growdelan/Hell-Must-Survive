@@ -1,3 +1,4 @@
+import { translateText } from "../i18n/Language";
 import { doctrineEmblems } from "./DoctrineEmblems";
 import { doctrines, type DoctrineConfig } from "../crusade/CrusadeDoctrines";
 import type { ManeuverSummary } from "../crusade/DoctrineManeuvers";
@@ -31,7 +32,7 @@ export class DoctrinePresentation {
         this.root.dataset.state = active?.state ?? "idle";
         const text = [detail, this.warning].filter(Boolean).join("\n");
         this.detail.hidden = text.length === 0;
-        if (this.detail.textContent !== text) this.detail.textContent = text;
+        if (this.detail.textContent !== translateText(text)) this.detail.textContent = text;
     }
     public setHidden(hidden: boolean): void { this.root.hidden = hidden; }
     public destroy(): void { this.root.remove(); }

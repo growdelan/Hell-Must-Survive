@@ -1,3 +1,4 @@
+import { localizeDom } from "./i18n/LocalizedDom";
 import { createDoctrineSmokeStorage } from "./playtest/DoctrineSmoke";
 import { FullscreenControl } from "./presentation/FullscreenControl";
 import Phaser from "phaser";
@@ -52,6 +53,7 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
     scene: [BootScene, StartScene, MetaScene, RunScene, HudScene, ResultScene],
 };
 
+const stopLocalization = localizeDom(document.body);
 const game = new Phaser.Game(gameConfig);
 const versionLabel = document.createElement("span");
 versionLabel.className = "game-version";
@@ -76,6 +78,7 @@ const fullscreenControl = new FullscreenControl(document.querySelector<HTMLEleme
 window.addEventListener("beforeunload", () => {
     document.removeEventListener("fullscreenchange", refreshFullscreenSize);
     document.removeEventListener("webkitfullscreenchange", refreshFullscreenSize);
+    stopLocalization();
     fullscreenControl.destroy();
     game.events.off(gameEvents.settingsClose, settingsControl.close);
     settingsControl.destroy();

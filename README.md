@@ -36,6 +36,7 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 - Mobile: wirtualny joystick w lewym dolnym rogu.
 - Muzyka zaczyna grać dopiero po `START` i rozpoczęciu gry; menu oraz panele informacyjne pozostają ciche. Zębatka otwiera centralne ustawienia muzyki/SFX i pełnego ekranu, wstrzymując rozgrywkę; Escape lub przycisk zamykają menu i przywracają fokus zębatce. Zamknięcie ustawień zachowuje inne aktywne powody pauzy; klawisz `M` przełącza wyciszenie, a ustawienia są zapamiętywane w przeglądarce.
 - Karty wybiera się myszą, dotykiem, klawiszami `1`–`3`, strzałkami i `Enter` albo gamepadem.
+- Gra domyślnie uruchamia się po angielsku. Zębatka → **Languages / Języki** pozwala wybrać **English** lub **Polski**; wybór działa natychmiast, również w trakcie runu, i zapisuje się na tym urządzeniu. Przy niedostępnym zapisie język działa w bieżącej sesji, a ustawienia wyświetlają komunikat.
 - Przełącznik „PEŁNY EKRAN · ON/OFF” znajduje się w ustawieniach i obejmuje grę oraz wszystkie panele. Przy braku obsługi przez przeglądarkę jest nieaktywny. Podczas zmiany trybu w ustawieniach run pozostaje wstrzymany do ich zamknięcia; wyjście z fullscreen poza ustawieniami nadal ustawia ręczną pauzę.
 - Portrait zatrzymuje run do czasu powrotu do landscape.
 
