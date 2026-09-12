@@ -6,7 +6,7 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Ostatnio ukończony przyrost
 
-- Zakres bez nowego milestone’u, `v0.20.0`: animacje Awakens/Ascendant i poprawka fullscreen Safari. Implementacja oraz review zakończone; [stan publikacji i walidacja](STATUS.md#wydanie-v0200).
+- Zakres bez nowego milestone’u, `v0.20.0`: animacje Awakens/Ascendant i poprawka fullscreen Safari. Scalone przez PR #27; [stan wydania i walidacja](STATUS.md#wydanie-v0200).
 
 - M181 (`done`) — oprawa „Przed oblężeniem” całej gry, dopracowanie kart i raportu, płynna pętla muzyki oraz centralne ustawienia; wydane w `v0.18.0` przez PR #25. [Szczegóły i walidacja](docs/archive/roadmap/v0.18.0-milestone-181.md), [kontrakt PRD 011](docs/spec/prd-011-infernal-ui.md#aktualizacja-przed-oblężeniem--2026-09-11).
 
