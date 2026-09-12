@@ -254,7 +254,7 @@ export class StartScreenOverlay {
 
     public cyclePanelFocus(event: KeyboardEvent): void {
         const controls = [...document.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), [tabindex='0']")]
-            .filter((element) => (this.panel.contains(element) || element.closest(".music-control") !== null)
+            .filter((element) => (this.panel.contains(element) || element.closest(".settings-control") !== null)
                 && element.getClientRects().length > 0 && element.closest("[hidden], [inert]") === null);
         const index = controls.indexOf(document.activeElement as HTMLElement);
         const direction = event.shiftKey ? -1 : 1;

@@ -34,9 +34,9 @@ Zwykły interaktywny run uruchomiony przez lokalny serwer deweloperski zapisuje 
 - Klawiatura: `WASD` albo strzałki; `P` przełącza pauzę również na pełnym ekranie, a `Escape` w widoku okienkowym.
 - Gamepad: lewy analog albo D-pad; przycisk menu przełącza pauzę.
 - Mobile: wirtualny joystick w lewym dolnym rogu.
-- Muzyka zaczyna grać dopiero po `START` i rozpoczęciu gry; menu oraz panele informacyjne pozostają ciche. Ikona głośnika rozwija panel z osobną regulacją i wyciszeniem muzyki oraz efektów; Escape zamyka panel i przywraca fokus ikonie; klawisz `M` przełącza wyciszenie, a ustawienia są zapamiętywane w przeglądarce.
+- Muzyka zaczyna grać dopiero po `START` i rozpoczęciu gry; menu oraz panele informacyjne pozostają ciche. Zębatka otwiera centralne ustawienia muzyki/SFX i pełnego ekranu, wstrzymując rozgrywkę; Escape lub przycisk zamykają menu i przywracają fokus zębatce. Zamknięcie ustawień zachowuje inne aktywne powody pauzy; klawisz `M` przełącza wyciszenie, a ustawienia są zapamiętywane w przeglądarce.
 - Karty wybiera się myszą, dotykiem, klawiszami `1`–`3`, strzałkami i `Enter` albo gamepadem.
-- Stała ikona pełnego ekranu ⛶ po lewej stronie głośnika, dostępna także podczas gry, pauzy i w panelach, obejmuje grę oraz wszystkie panele. Kliknij ponownie, aby wyjść; na komputerze można też wyjść klawiszem Esc obsługiwanym przez przeglądarkę. Funkcja wymaga obsługi przez przeglądarkę (na iOS zależy od urządzenia i wersji); przy braku obsługi przycisk jest nieaktywny. Wyjście z pełnego ekranu pauzuje run; wejście nie zmienia stanu pauzy.
+- Przełącznik „PEŁNY EKRAN · ON/OFF” znajduje się w ustawieniach i obejmuje grę oraz wszystkie panele. Przy braku obsługi przez przeglądarkę jest nieaktywny. Podczas zmiany trybu w ustawieniach run pozostaje wstrzymany do ich zamknięcia; wyjście z fullscreen poza ustawieniami nadal ustawia ręczną pauzę.
 - Portrait zatrzymuje run do czasu powrotu do landscape.
 
 ## Walidacja

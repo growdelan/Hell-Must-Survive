@@ -413,3 +413,96 @@ body.result-screen-active .music-control__panel { top: calc(100% + 8px); bottom:
     .start-screen, .start-screen__shade::after, .start-screen__header, .start-screen__credits-panel { animation: none; }
     .start-screen__button { transition: none; }
 }
+
+/* Globalny dialog pozostaje w top layer także po wejściu w fullscreen. */
+.settings-control {
+    position: fixed;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 120;
+    color: var(--siege-bone);
+}
+.settings-control__button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    border: 1px solid var(--siege-line);
+    border-radius: 0;
+    color: inherit;
+    background: #15110eef;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.settings-control__button svg { width: 24px; height: 24px; }
+.settings-control__button:hover { border-color: var(--siege-copper); background: var(--siege-raised, #281c15); }
+.settings-control button:focus-visible, .settings-menu input:focus-visible {
+    outline: 2px solid var(--siege-focus);
+    outline-offset: 3px;
+}
+.settings-menu {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    width: min(580px, calc(100vw - 32px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    padding: 28px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--siege-copper);
+    border-radius: 0;
+    background: #15110e;
+    box-shadow: inset 0 0 0 5px #15110e, inset 0 0 0 6px #493424, 0 24px 90px #000b;
+    color: var(--siege-bone);
+    font: 15px/1.4 system-ui, sans-serif;
+}
+.settings-menu[open] { display: grid; gap: 22px; }
+.settings-menu::backdrop { background: #050403c9; }
+.settings-menu__header { text-align: center; }
+.settings-menu__header span { color: var(--siege-muted); font-size: 10px; letter-spacing: .2em; }
+.settings-menu__header h2 { margin: 4px 0 0; font: 36px/1.2 Georgia, serif; font-weight: 400; }
+.settings-menu__audio { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+body .settings-menu .music-control__group { min-width: 0; padding: 0; margin: 0; border: 0; }
+.settings-menu .music-control__panel-heading { font-size: 11px; letter-spacing: .05em; }
+.settings-menu .music-control__panel-value { font-size: 15px; }
+.settings-menu .music-control__range { display: block; width: 100%; min-height: 44px; margin: 6px 0; }
+.settings-menu .music-control__mute {
+    width: 100%; min-height: 44px; margin: 0; padding: 10px;
+    font: 11px/1.3 system-ui, sans-serif;
+}
+.settings-menu__fullscreen { padding-top: 20px; border-top: 1px solid var(--siege-line); }
+.settings-menu .fullscreen-control { position: static; width: 100%; margin: 0; transform: none; }
+.settings-menu .fullscreen-control button {
+    width: 100%; height: auto; min-height: 44px; padding: 12px;
+    font: 12px/1.4 system-ui, sans-serif;
+    border-radius: 0;
+}
+.settings-menu .fullscreen-control button::before { content: none; }
+.settings-menu .fullscreen-control button[aria-pressed='true'] { border-color: var(--siege-copper); background: #39241a; }
+.settings-menu .fullscreen-control p { position: static; box-sizing: border-box; width: 100%; margin-top: 8px; padding: 8px; }
+.settings-menu__footer { display: grid; gap: 12px; text-align: center; }
+.settings-menu__footer span { color: var(--siege-muted); font-size: 11px; }
+.settings-menu__close {
+    min-height: 48px; padding: 10px 20px; cursor: pointer;
+    border: 1px solid var(--siege-copper); border-radius: 0;
+    color: var(--siege-bone); background: var(--siege-action);
+    font: 20px/1.2 Georgia, serif;
+}
+body.meta-screen-active:has(.meta-reset:not([hidden])) .settings-control { visibility: hidden; }
+@media (max-width: 420px) {
+    .settings-menu { padding: 20px; }
+    .settings-menu[open] { gap: 16px; }
+    .settings-menu__header h2 { font-size: 32px; }
+    .settings-menu__audio { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (max-height: 500px) and (min-width: 421px) {
+    .settings-menu { padding: 18px 24px; }
+    .settings-menu[open] { gap: 12px; }
+    .settings-menu__header h2 { font-size: 28px; }
+    .settings-menu__fullscreen { padding-top: 12px; }
+    .settings-menu__footer { grid-template-columns: 1fr 1fr; align-items: center; gap: 12px; }
+    .settings-menu__close { font-size: 17px; }
+}

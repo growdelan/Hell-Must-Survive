@@ -5,9 +5,6 @@ export const musicTrackPath = "/assets/audio/music/ash-crown-march-loop.mp3";
 
 const musicEnabledStorageKey = "hell-must-survive:music-enabled";
 const musicVolumeStorageKey = "hell-must-survive:music-volume";
-const musicControlAnchor = { x: 1260, y: 704 } as const;
-const gameWidth = 1280;
-const gameHeight = 720;
 const minimumMusicVolume = 0.01;
 
 interface MusicAudio {
@@ -173,48 +170,50 @@ export function mountAudioControls(
     sfxController: ProceduralAudioController,
     documentTarget: Document = document,
     shortcutTarget: Window = window,
-): () => void {
+    onOpenChange: (open: boolean) => void = () => undefined,
+): { close(): void; destroy(): void } {
     const root = documentTarget.createElement("div");
-    const canvas = documentTarget.querySelector("#game canvas");
-    root.className = "music-control";
+    root.className = "settings-control";
     root.innerHTML = `
-        <button class="music-control__button" type="button" aria-controls="music-control-panel">
-            <svg class="music-control__icon" viewBox="0 0 32 32" aria-hidden="true">
-                <path class="music-control__speaker" d="M5 13h5l7-6v18l-7-6H5z" />
-                <path class="music-control__wave music-control__wave--inner" d="M21 12c2 2 2 6 0 8" />
-                <path class="music-control__wave music-control__wave--outer" d="M24 9c4 4 4 10 0 14" />
-                <path class="music-control__slash" d="M7 6l19 20" />
+        <button class="settings-control__button" type="button" aria-label="Otwórz ustawienia" aria-controls="settings-menu" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+                <path d="m9 3-.6 2.2-1.5.9-2.2-.6-3 5.2L3.3 12l-1.6 1.3 3 5.2 2.2-.6 1.5.9L9 21h6l.6-2.2 1.5-.9 2.2.6 3-5.2-1.6-1.3 1.6-1.3-3-5.2-2.2.6-1.5-.9L15 3z" />
+                <circle cx="12" cy="12" r="3.5" />
             </svg>
-            <span class="music-control__copy">
-                <span class="music-control__label">AUDIO</span>
-                <span class="music-control__state"></span>
-            </span>
-            <span class="music-control__value"></span>
         </button>
-        <section class="music-control__panel" id="music-control-panel" aria-label="Ustawienia audio" hidden>
-            <div class="music-control__group">
-                <div class="music-control__panel-heading">
-                    <span>GŁOŚNOŚĆ MUZYKI</span>
-                    <output class="music-control__panel-value music-control__panel-value--music" for="music-volume"></output>
+        <dialog class="settings-menu" id="settings-menu" aria-labelledby="settings-title">
+            <header class="settings-menu__header">
+                <span>HELL MUST SURVIVE</span>
+                <h2 id="settings-title">Ustawienia</h2>
+            </header>
+            <div class="settings-menu__audio">
+                <div class="music-control__group">
+                    <div class="music-control__panel-heading">
+                        <span>GŁOŚNOŚĆ MUZYKI</span>
+                        <output class="music-control__panel-value music-control__panel-value--music" for="music-volume"></output>
+                    </div>
+                    <input class="music-control__range music-control__range--music" id="music-volume" type="range" min="1" max="100" step="1" aria-label="Głośność muzyki">
+                    <button class="music-control__mute music-control__mute--music" type="button" data-music-toggle></button>
                 </div>
-                <input class="music-control__range music-control__range--music" id="music-volume" type="range" min="1" max="100" step="1" aria-label="Głośność muzyki">
-                <button class="music-control__mute music-control__mute--music" type="button" data-music-toggle></button>
-            </div>
-            <div class="music-control__group music-control__group--sfx">
-                <div class="music-control__panel-heading">
-                    <span>GŁOŚNOŚĆ EFEKTÓW</span>
-                    <output class="music-control__panel-value music-control__panel-value--sfx" for="sfx-volume"></output>
+                <div class="music-control__group music-control__group--sfx">
+                    <div class="music-control__panel-heading">
+                        <span>GŁOŚNOŚĆ EFEKTÓW</span>
+                        <output class="music-control__panel-value music-control__panel-value--sfx" for="sfx-volume"></output>
+                    </div>
+                    <input class="music-control__range music-control__range--sfx" id="sfx-volume" type="range" min="1" max="100" step="1" aria-label="Głośność efektów">
+                    <button class="music-control__mute music-control__mute--sfx" type="button" data-sfx-toggle></button>
                 </div>
-                <input class="music-control__range music-control__range--sfx" id="sfx-volume" type="range" min="1" max="100" step="1" aria-label="Głośność efektów">
-                <button class="music-control__mute music-control__mute--sfx" type="button" data-sfx-toggle></button>
             </div>
-            <span class="music-control__hint">Skrót: M</span>
-        </section>
+            <div class="settings-menu__fullscreen"></div>
+            <footer class="settings-menu__footer">
+                <span>M · muzyka &nbsp; ESC · zamknij</span>
+                <button class="settings-menu__close" type="button">Zamknij ustawienia</button>
+            </footer>
+        </dialog>
     `;
-    const button = root.querySelector<HTMLButtonElement>(".music-control__button")!;
-    const panel = root.querySelector<HTMLElement>(".music-control__panel")!;
-    const stateText = root.querySelector<HTMLElement>(".music-control__state")!;
-    const valueText = root.querySelector<HTMLElement>(".music-control__value")!;
+    const button = root.querySelector<HTMLButtonElement>(".settings-control__button")!;
+    const panel = root.querySelector<HTMLDialogElement>(".settings-menu")!;
+    const closeButton = root.querySelector<HTMLButtonElement>(".settings-menu__close")!;
     const musicPanelValue = root.querySelector<HTMLOutputElement>(".music-control__panel-value--music")!;
     const musicRange = root.querySelector<HTMLInputElement>(".music-control__range--music")!;
     const musicMuteButton = root.querySelector<HTMLButtonElement>(".music-control__mute--music")!;
@@ -231,8 +230,6 @@ export function mountAudioControls(
         root.dataset.musicState = musicEnabled ? "playing" : "muted";
         root.dataset.sfxState = sfxEnabled ? "playing" : "muted";
         root.dataset.audioState = musicEnabled || sfxEnabled ? "playing" : "muted";
-        stateText.textContent = `MUZYKA ${musicEnabled ? "WŁ." : "WYŁ."} · SFX ${sfxEnabled ? "WŁ." : "WYŁ."}`;
-        valueText.textContent = `${musicPercent}% / ${sfxPercent}%`;
         musicPanelValue.textContent = `${musicPercent}%`;
         musicRange.value = String(musicPercent);
         musicMuteButton.textContent = musicEnabled ? "WYŁĄCZ MUZYKĘ" : "WŁĄCZ MUZYKĘ";
@@ -241,31 +238,29 @@ export function mountAudioControls(
         sfxRange.value = String(sfxPercent);
         sfxMuteButton.textContent = sfxEnabled ? "WYŁĄCZ EFEKTY" : "WŁĄCZ EFEKTY";
         sfxMuteButton.setAttribute("aria-pressed", String(!sfxEnabled));
-        button.setAttribute("aria-label", `${panelOpen ? "Zamknij" : "Otwórz"} ustawienia audio. Muzyka ${musicEnabled ? "włączona" : "wyłączona"}, ${musicPercent}%. Efekty ${sfxEnabled ? "włączone" : "wyłączone"}, ${sfxPercent}%.`);
-        button.title = "Ustawienia audio";
+        button.setAttribute("aria-expanded", String(panelOpen));
+        button.title = "Ustawienia";
     };
     const setPanelOpen = (open: boolean): void => {
+        if (panelOpen === open) return;
         panelOpen = open;
-        panel.hidden = !open;
-        button.setAttribute("aria-expanded", String(open));
-        refresh();
-        if (!open && root.contains(documentTarget.activeElement)) button.focus();
-    };
-    const updatePosition = (): void => {
-        if (canvas === null) {
-            return;
+        if (open) {
+            panel.showModal();
+            onOpenChange(true);
+            closeButton.focus();
+        } else {
+            panel.close();
+            onOpenChange(false);
+            button.focus({ preventScroll: true });
         }
-        const bounds = canvas.getBoundingClientRect();
-        const scaleX = bounds.width / gameWidth;
-        const scaleY = bounds.height / gameHeight;
-        const scale = Math.max(0.72, Math.min(1.2, Math.min(scaleX, scaleY)));
-        root.style.left = `${bounds.left + musicControlAnchor.x * scaleX}px`;
-        root.style.top = `${bounds.top + musicControlAnchor.y * scaleY}px`;
-        root.style.setProperty("--music-control-scale", String(scale));
+        refresh();
     };
-    const canvasResizeObserver = canvas !== null && typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(updatePosition)
-        : undefined;
+    const close = (): void => setPanelOpen(false);
+    const handleCancel = (event: Event): void => {
+        event.preventDefault();
+        close();
+    };
+    const handleDialogClose = (): void => { if (!panel.open) close(); };
     const toggleFromGesture = (): void => {
         musicController.toggleFromUserGesture();
         refresh();
@@ -294,8 +289,8 @@ export function mountAudioControls(
             event.preventDefault();
             toggleFromGesture();
         } else if (event.key === "Escape" && panelOpen) {
-            setPanelOpen(false);
-            button.focus();
+            event.preventDefault();
+            close();
         }
     };
     const handleControlKeyDown = (event: KeyboardEvent): void => {
@@ -305,41 +300,50 @@ export function mountAudioControls(
             return;
         }
         event.stopPropagation();
-        if (!event.repeat && key === "m") {
+        if (panelOpen && event.key === "Tab") {
+            const controls = [...panel.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)")];
+            const index = controls.indexOf(documentTarget.activeElement as HTMLElement);
+            const next = (index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+            event.preventDefault();
+            controls[next]?.focus();
+        } else if (!event.repeat && key === "m") {
             event.preventDefault();
             toggleFromGesture();
         } else if (event.key === "Escape" && panelOpen) {
             event.preventDefault();
-            setPanelOpen(false);
-            button.focus();
+            close();
         }
     };
 
     button.addEventListener("click", handleButtonClick);
+    closeButton.addEventListener("click", close);
+    panel.addEventListener("cancel", handleCancel);
+    panel.addEventListener("close", handleDialogClose);
     musicMuteButton.addEventListener("click", handleMusicMuteClick);
     musicRange.addEventListener("input", handleMusicVolumeInput);
     sfxMuteButton.addEventListener("click", handleSfxMuteClick);
     sfxRange.addEventListener("input", handleSfxVolumeInput);
     root.addEventListener("keydown", handleControlKeyDown);
     shortcutTarget.addEventListener("keydown", handleShortcut);
-    shortcutTarget.addEventListener("resize", updatePosition);
-    if (canvas !== null) canvasResizeObserver?.observe(canvas);
-    setPanelOpen(false);
     refresh();
     documentTarget.body.append(root);
-    updatePosition();
 
-    return () => {
-        button.removeEventListener("click", handleButtonClick);
-        musicMuteButton.removeEventListener("click", handleMusicMuteClick);
-        musicRange.removeEventListener("input", handleMusicVolumeInput);
-        sfxMuteButton.removeEventListener("click", handleSfxMuteClick);
-        sfxRange.removeEventListener("input", handleSfxVolumeInput);
-        root.removeEventListener("keydown", handleControlKeyDown);
-        shortcutTarget.removeEventListener("keydown", handleShortcut);
-        shortcutTarget.removeEventListener("resize", updatePosition);
-        canvasResizeObserver?.disconnect();
-        root.remove();
+    return {
+        close,
+        destroy: () => {
+            close();
+            closeButton.removeEventListener("click", close);
+            panel.removeEventListener("cancel", handleCancel);
+            panel.removeEventListener("close", handleDialogClose);
+            button.removeEventListener("click", handleButtonClick);
+            musicMuteButton.removeEventListener("click", handleMusicMuteClick);
+            musicRange.removeEventListener("input", handleMusicVolumeInput);
+            sfxMuteButton.removeEventListener("click", handleSfxMuteClick);
+            sfxRange.removeEventListener("input", handleSfxVolumeInput);
+            root.removeEventListener("keydown", handleControlKeyDown);
+            shortcutTarget.removeEventListener("keydown", handleShortcut);
+            root.remove();
+        },
     };
 }
 

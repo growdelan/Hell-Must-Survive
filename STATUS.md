@@ -1,5 +1,19 @@
 # Aktualny stan projektu
 
+## Publikacja v0.18.0 — 2026-09-12
+
+- Autoryzacja: commit, push, PR z przejściem do merge, usunięcie brancha roboczego, tag i GitHub Release. Zakres: M181, karty/raport, pętla muzyki, centralne ustawienia i numer wersji 0.18.0. Publikacja: `prepared`; wynik Git/PR potwierdza wykonanie.
+- Samoocena pełnego zakresu względem `553458c921b0b3078a1c3c2ed8b152818ce21cce`: APPROVED, bez nowych usterek. Zamyka oczekujące review kart/raportu i M181; poniższy checkpoint sprzed aa534a0 pozostaje historyczny. Fingerprint przed synchronizacją dokumentacji: `0d6aef130b7c6724b1100417b0079bfc1077bbe05705ddcbf3684bb1ad1f610f`.
+- Fingerprint końcowy: `27fad062293920680b3290dea09b907ff36a2262c01d5b9d95fc2892a9f8541b`; zmiana wyłącznie `docs-sync` / `status-only` (wersja i zgodność specyfikacji z ocenionym zachowaniem, M181 done). Zakres: wszystkie ścieżki diffu PR poza operacyjnym STATUS.
+- Końcowe verify dla 0.18.0: PASS, 815 testów / 113 plików, TypeScript, build, harness i diff-check. Wcześniejsze smoke i ograniczenia sprzętowe opisane niżej pozostają aktualne. Brak ciężkich E2E i pełnych runów.
+
+## Ustawienia — centralne menu, 2026-09-12
+
+- Nowe zadanie na `codex/przed-oblezeniem-ui`, baza `92f988baae724d2211b5c68b97dcabfa4aa1427b`; worktree i indeks na starcie czyste. Muzyka jest już w commicie `92f988b` i na origin.
+- Cel: jedna zębatka zamiast dwóch dolnych kontrolek; centralny dialog z muzyką, SFX i fullscreen ON/OFF, zatrzymujący run. Własny powód pauzy `settings` zachowuje inne pauzy; dialog izoluje wejście i przywraca fokus. Wyjście z fullscreen wewnątrz ustawień pozostaje chronione pauzą dialogu.
+- Wdrożone: zębatka 44×44, dialog w top layer z dwoma suwakami/mute i fullscreen ON/OFF, Tab/Escape oraz powrót fokusu. Pauza resetuje klawisze i joystick; zachowane wybory kart wracają po zamknięciu. Zakres: `MusicController` i test, `FullscreenControl`, `main.ts`, `gameEvents`, `PauseReasons`, adaptery Run/HUD/Start/Meta/Result, `StartScreenOverlay`, test polityki wyboru, `abyss-ui.css`, README i kontrakty PRD 009/011. Bez nowych zależności, zmian reguł gry, stagingu, commita i pusha.
+- Walidacja 2026-09-12: `./scripts/verify.sh` PASS — 815 testów / 113 plików, oba projekty TypeScript, build, diff-check i harness. Samoocena diffu bez uwag. IAB: menu/poradnik, Kuźnia, rzeczywisty run, wybór DEV ulepszenia i wynik DEV; pauza zatrzymuje czas, a zamknięcie przywraca ruch lub pozostawia `levelUp`. Klawisze 2/R/1 nie obsługują ekranów pod dialogiem; Tab, Escape, zmiana suwaka i powrót fokusu PASS. Fullscreen ON/OFF pod dialogiem zachowuje pauzę do zamknięcia. Layout 1280×720, 844×390 i 320×600 bez poziomego overflow i obciętych akcji; instrumentację testową usunięto. Zachowanie ręcznej pauzy/native cancel/cleanup chroni rozszerzony test kontrolki. Fizyczny dotyk, gamepad, pełne E2E i sprzęt Safari/iOS nie były testowane; znane ostrzeżenie dużego chunka Vite pozostaje.
+
 ## Muzyka — poprawka pętli, 2026-09-12
 
 - Nowe małe zadanie na `codex/przed-oblezeniem-ui`, baza `aa534a0b2a82fc61702b580fe6941fce83a9f94d`. Na starcie worktree i indeks czyste; commit `aa534a0` zawiera wcześniejsze M181 wraz z kartami i raportem. Historyczny checkpoint poniżej nie jest bazą tej poprawki.

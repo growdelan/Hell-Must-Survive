@@ -57,8 +57,8 @@ export class FullscreenControl {
         const supported = this.isSupported();
         this.button.disabled = !active && !supported;
         this.button.setAttribute("aria-disabled", String(this.pending || this.button.disabled));
-        this.button.textContent = active ? "⛶ WYJDŹ Z PEŁNEGO EKRANU"
-            : supported ? "⛶ PEŁNY EKRAN" : "PEŁNY EKRAN NIEDOSTĘPNY";
+        this.button.textContent = active ? "PEŁNY EKRAN · ON"
+            : supported ? "PEŁNY EKRAN · OFF" : "PEŁNY EKRAN NIEDOSTĘPNY";
         this.button.setAttribute("aria-pressed", String(active));
         this.button.title = supported ? this.button.textContent
             : "Ta przeglądarka nie udostępnia pełnego ekranu dla gry.";

@@ -928,6 +928,7 @@ export class RunScene extends Phaser.Scene {
         this.ignoreEscapeUntil = 0;
         this.bindLifecycleEvents();
         this.game.events.on(gameEvents.collectionToggle, this.handleCollectionToggle, this);
+        this.game.events.on(gameEvents.settingsToggle, this.handleSettingsToggle, this);
         this.game.events.on(gameEvents.upgradeChosen, this.handleUpgradeChosen, this);
         this.game.events.on(gameEvents.corruptionSpecializationChosen, this.handleCorruptionSpecializationChosen, this);
         this.game.events.on(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
@@ -954,6 +955,7 @@ export class RunScene extends Phaser.Scene {
             this.session.chooseCorruptionSpecialization(preset.specialization);
         }
 
+        if (this.registry.get(registryKeys.settingsOpen)) this.pauseReasons.set("settings", true);
         this.handleOrientationChange();
         this.startBalanceTelemetry();
         this.emitPauseState();
@@ -987,7 +989,9 @@ export class RunScene extends Phaser.Scene {
         const menuPressed = this.inputController.consumeGamepadMenuPress();
         if ((escapePressed && !this.isDocumentFullscreen() && performance.now() >= this.ignoreEscapeUntil)
             || alternatePausePressed || menuPressed) {
-            if (this.pauseReasons.has("collection")) {
+            if (this.pauseReasons.has("settings")) {
+                this.game.events.emit(gameEvents.settingsClose);
+            } else if (this.pauseReasons.has("collection")) {
                 this.game.events.emit(gameEvents.collectionClose);
             } else {
                 this.pauseReasons.toggle("manual");
@@ -6591,6 +6595,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     private readonly handleCollectionToggle = (open: boolean): void => this.setPauseReason("collection", open);
+    private readonly handleSettingsToggle = (open: boolean): void => this.setPauseReason("settings", open);
 
     private setPauseReason(reason: PauseReason, active: boolean): void {
         this.pauseReasons.set(reason, active);
@@ -6665,7 +6670,7 @@ export class RunScene extends Phaser.Scene {
             // Browser Escape may also reach Phaser around fullscreenchange; do not let it undo this pause.
             this.ignoreEscapeUntil = performance.now() + 250;
             this.pauseKey.reset();
-            this.setPauseReason("manual", true);
+            if (!this.pauseReasons.has("settings")) this.setPauseReason("manual", true);
         }
     };
 
@@ -7076,6 +7081,8 @@ export class RunScene extends Phaser.Scene {
         this.doctrinePresentation = undefined;
         this.crusadeDirector.maneuvers.cancel();
         this.game.events.off(gameEvents.collectionToggle, this.handleCollectionToggle, this);
+        this.game.events.off(gameEvents.settingsToggle, this.handleSettingsToggle, this);
+        this.game.events.emit(gameEvents.settingsClose);
         this.chainsPresentation?.destroy();
         this.chainsPresentation = undefined;
         this.synergyPresentation?.destroy();

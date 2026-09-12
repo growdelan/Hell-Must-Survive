@@ -84,6 +84,7 @@ export class MetaScene extends Phaser.Scene {
         };
         const action = resolveMetaGamepadAction(this.previousPad, current);
         this.previousPad = current;
+        if (this.registry.get(registryKeys.settingsOpen)) return;
         if (action === "back") {
             if (this.confirmingReset) this.cancelReset();
             else this.goBack();

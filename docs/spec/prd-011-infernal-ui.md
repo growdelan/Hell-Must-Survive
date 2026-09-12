@@ -4,6 +4,8 @@
 
 Plan na podstawie [PRD 011](../../prd/011-piekielna-oprawa-ui.md) i przeglądu z 2026-09-05. M136/M137/M144 są wdrożone; pozostała część dokumentu opisuje także zaplanowane ekrany. Baza v0.9.0; realizacja M135–M146 w ROADMAP.md. Przegląd wizualny objął menu, poradnik, początkowy HUD oraz Kuźnię; pozostałe ekrany wymagają własnego stanu bazowego przed zmianą.
 
+Doprecyzowanie ustawień, 2026-09-12: zębatka otwiera centralny dialog w tej samej oprawie sadzy, kości i miedzi. Zastępuje osobne dolne przyciski audio i fullscreen; zachowanie pauzy i wejścia opisuje [kontrakt ustawień](prd-009-start-screen.md#audio-i-warstwy-globalne).
+
 ## Aktualizacja „Przed oblężeniem” — 2026-09-11
 
 Użytkownik zaakceptował [pierwszą makietę](../design/start-menu-concepts-2026-09-11/01-przed-oblezeniem.png) i zlecił dostosowanie całego istniejącego UI. Nowy kierunek zastępuje materiały, medaliony, łukowe karty i centralne menu „Serca Otchłani”; zachowuje poniższe wymagania funkcjonalne i obecne granice techniczne. Wdrożenie śledzi M181 w ROADMAP.

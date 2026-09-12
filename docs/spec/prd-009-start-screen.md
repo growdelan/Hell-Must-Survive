@@ -70,7 +70,7 @@ Globalny `MusicController`, `ProceduralAudioController` i panel audio pozostają
 
 Doprecyzowanie pętli, 2026-09-12: odtwarzacz używa przygotowanego `ash-crown-march-loop.mp3`, bez ciszy końcowej i powtarzania cichego intro. Plik 222 s powstaje z oryginału zachowanego w Git (`aa534a0:public/assets/audio/music/ash-crown-march.mp3`): fragment 16–230 s, a następnie 8-sekundowy crossfade equal-power (`qsin`) fragmentów 230–238 s i 8–16 s. Koniec łączy się z dalszym ciągiem tej samej frazy na początku pętli. Miks ściszono o 1,5 dB dla zapasu przed przesterowaniem; eksport MP3 VBR q2 / 48 kHz stereo z metadanymi gapless Xing/LAME. Miks jest przygotowany w zasobie; runtime nadal używa jednej instancji audio i dotychczasowej regulacji głośności. Zmiana nazwy zasobu omija cache poprzedniej wersji.
 
-Plansza nie kopiuje ani nie przejmuje ustawień audio. Jej warstwa musi pozostawić panel muzyki/SFX widoczny i interaktywny, także w portrait, bez kolizji z głównymi przyciskami oraz modalem credits.
+Od 2026-09-12 dolne kontrolki audio/fullscreen zastępuje pojedyncza zębatka. Otwiera centralny modal „Ustawienia” z regulacją i wyciszeniem muzyki/SFX oraz stanem fullscreen ON/OFF. Dialog blokuje interakcje w tle, zatrzymuje run powodem `settings`, zamyka się przyciskiem lub Escape i oddaje fokus zębatce. Usunięcie tego powodu nie usuwa ręcznej pauzy, utraty fokusu, portrait ani wyborów. Zmiana fullscreen wewnątrz ustawień pozostaje pod pauzą dialogu; wyjście poza nim nadal wymusza ręczną pauzę. Menu/Kuźnia/wynik nie reagują na wejście gamepada przeznaczone dla otwartych ustawień. Małe okna zachowują dostęp do całego dialogu przez przewijanie. Plansza nie kopiuje ustawień audio; start muzyki i zapis preferencji pozostają dotychczasowe.
 
 ## Uproszczenie HUD-u
 

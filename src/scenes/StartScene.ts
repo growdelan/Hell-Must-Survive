@@ -93,6 +93,7 @@ export class StartScene extends Phaser.Scene {
             };
         const edges = resolveStartScreenGamepadEdges(this.gamepadState, current, this.state.view);
         this.gamepadState = edges.state;
+        if (this.registry.get(registryKeys.settingsOpen)) return;
         if (edges.back) {
             this.closePanel();
             return;
@@ -177,7 +178,7 @@ export class StartScene extends Phaser.Scene {
         this.overlay?.render(this.state);
     };
     private readonly handleFocusNavigation = (event: KeyboardEvent): void => {
-        // Panel audio zatrzymuje propagację klawiszy; Tab musi obejmować oba panele.
+        if (this.registry.get(registryKeys.settingsOpen)) return;
         if (event.key === "Tab" && this.state.view !== "main" && this.state.view !== "exiting") {
             this.overlay?.cyclePanelFocus(event);
         }
@@ -195,7 +196,7 @@ export class StartScene extends Phaser.Scene {
             }
             return;
         }
-        if (target instanceof Element && target.closest(".music-control") !== null) return;
+        if (target instanceof Element && target.closest(".settings-control") !== null) return;
         const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
         const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
         if (horizontal && this.state.view === "how-to") {

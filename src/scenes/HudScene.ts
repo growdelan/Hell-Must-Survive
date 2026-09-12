@@ -60,6 +60,7 @@ const joystickRadius = 72;
 const joystickCenter = new Phaser.Math.Vector2(120, 600);
 
 const pauseLabels: Record<PauseReason, string> = {
+    settings: "USTAWIENIA",
     manual: "PAUZA",
     collection: "KOLEKCJA",
     blur: "BRAK FOKUSU",
@@ -548,9 +549,10 @@ export class HudScene extends Phaser.Scene {
 
     private handlePauseChanged(payload: PauseChangedPayload): void {
         this.activePauseReasons = payload.reasons;
+        if (payload.reasons.includes("settings")) this.resetJoystick();
         this.trialText.setVisible(!payload.paused && this.trialText.text.length > 0);
         this.tweens.killTweensOf([this.pauseBackdrop, this.pauseText]);
-        this.pauseBackdrop.setVisible(payload.paused).setAlpha(0.88);
+        this.pauseBackdrop.setVisible(payload.paused && !payload.reasons.includes("settings")).setAlpha(0.88);
         this.collectionPanel.setPauseReasons(payload.reasons);
         this.pauseText.setVisible(payload.paused).setAlpha(1).setScale(1)
             .setPosition(640, 360).setFontSize(22).setLineSpacing(4)
@@ -1037,7 +1039,8 @@ export class HudScene extends Phaser.Scene {
             ? "corruptionChoice"
             : this.currentOffer.cards.length > 0 ? "levelUp" : undefined;
         this.choiceInteractionBlocked = isChoiceModalBlocked(this.activePauseReasons, choiceReason);
-        const showPauseMessage = !this.activePauseReasons.includes("collection") && shouldShowPauseMessage(this.activePauseReasons, choiceReason);
+        const showPauseMessage = !this.activePauseReasons.includes("collection")
+            && !this.activePauseReasons.includes("settings") && shouldShowPauseMessage(this.activePauseReasons, choiceReason);
         this.pauseFrame.setVisible(showPauseMessage);
         this.pauseText.setVisible(showPauseMessage);
         this.gateDraftOverlay.setBlocked(this.choiceInteractionBlocked);

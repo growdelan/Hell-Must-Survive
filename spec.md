@@ -65,7 +65,7 @@ Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza
 - HUD pokazuje HP, Souls, poziom, timer, fazę, build, Corruption i zagrożenie Wrót. Kierunek do Wrót wskazuje metalowa róża kompasowa dopasowana do infernalnej oprawy HUD: cztery kierunki ekranowe, przygaszona igła przy widocznych Wrotach, jasna poza ekranem i żar przez 1,4 s od sygnału zagrożenia. Kompas znajduje się pod portretem w lewym panelu Lewiatana, poza środkowym pasem komunikatów wydarzeń terenowych; ma 80% pierwotnej średnicy i skaluje się razem z lewym panelem. Zastępuje tekstowe strzałki, zachowując osobne komunikaty progów HP; wskazuje Wrota względem gracza, nie pozycję napastnika. Build używa rasterowych assetów z `public/assets`, z proceduralnym fallbackiem wyłącznie w DEV.
 - Zaakceptowany kierunek „Przed oblężeniem” obejmuje menu, poradnik, Kuźnię, HUD, wybory kart, pauzę, wynik, audio/fullscreen oraz Build/Synergie. Zastępuje oprawę „Serce Otchłani” z v0.17.0: nieruchoma ilustracja menu z osobnym interfejsem, zwarty blok akcji, sadza, kość, karmin i miedź oraz proste oprawy. Kontrakt i granice opisuje [PRD 011](docs/spec/prd-011-infernal-ui.md#aktualizacja-przed-oblężeniem--2026-09-11), a stan wdrożenia M181 w ROADMAP. Bez zmian reguł gry, RNG, profilu, balansu i zasobów świata podczas runu.
 - Animacje, VFX i telegraphy nie sterują logiką ani momentem obrażeń; szczegóły oprawy są w [kontrakcie PRD 007](docs/spec/prd-007-animation-vfx-audio.md) i [PRD 011](docs/spec/prd-011-infernal-ui.md).
-- Fullscreen obejmuje canvas, nakładki DOM i audio; wyjście ustawia ręczną pauzę, a `P` działa także w fullscreen. Fizyczny odbiór iOS pozostaje bramką publicznego dema.
+- Fullscreen obejmuje canvas, nakładki DOM i audio; wyjście poza ustawieniami ustawia ręczną pauzę, a zmiana trybu w ustawieniach zachowuje pauzę dialogu do jego zamknięcia. `P` działa także w fullscreen. Fizyczny odbiór iOS pozostaje bramką publicznego dema.
 
 ### Reguły progresji
 
@@ -161,6 +161,6 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 ## Status specyfikacji
 
 - Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-11.
-- Bieżący plan: M181 „Przed oblężeniem”, zgodnie z jawnym wyborem makiety i zleceniem użytkownika; stan i walidacja w ROADMAP/STATUS. PRD 014 / M173–M180 zakończone i wydane w v0.16.0; PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Poprzednią oprawę „Serce Otchłani” wydano w v0.17.0.
-- Aktualna wersja pakietu: `v0.17.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Ostatnia aktualizacja: 2026-09-12.
+- Bieżący plan: M181 „Przed oblężeniem” zakończone; stan i walidacja w ROADMAP/STATUS. PRD 014 / M173–M180 zakończone i wydane w v0.16.0; PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Poprzednią oprawę „Serce Otchłani” wydano w v0.17.0.
+- Aktualna wersja pakietu: `v0.18.0`; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

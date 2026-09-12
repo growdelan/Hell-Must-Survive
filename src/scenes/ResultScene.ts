@@ -247,6 +247,13 @@ export class ResultScene extends Phaser.Scene {
     public update(): void {
         const gamepad = this.input.gamepad?.getPad(0);
         const navigationDown = Boolean(gamepad?.left || gamepad?.right || gamepad?.up || gamepad?.down);
+        if (this.registry.get(registryKeys.settingsOpen)) {
+            this.navigationWasDown = navigationDown;
+            this.gamepadConfirmWasDown = gamepad?.A ?? false;
+            this.gamepadReplayWasDown = gamepad?.X ?? false;
+            this.gamepadForgeWasDown = gamepad?.Y ?? false;
+            return;
+        }
         if (navigationDown && !this.navigationWasDown) {
             if (gamepad?.up || gamepad?.down) this.selectReport((this.reportTab + (gamepad.down ? 1 : 2)) % 3);
             else this.turnReportPage(gamepad?.right ? 1 : -1);

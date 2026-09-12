@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { PauseReasons } from "../run/PauseReasons";
+
 import type { ProceduralAudioController } from "./ProceduralAudio";
 import { MusicController, mountAudioControls, musicTrackPath, musicVolume } from "./MusicController";
 
@@ -112,7 +114,7 @@ describe("muzyka tła", () => {
         harness.controller.destroy();
     });
 
-    it("otwiera panel, ustawia głośność i wycisza bez krótkiego startu audio", async () => {
+    it("pauzuje tylko na czas ustawień, izoluje klawisze i zachowuje sterowanie audio", async () => {
         const harness = createHarness();
         const createElement = () => {
             const listeners = new Map<string, EventListener>();
@@ -134,9 +136,14 @@ describe("muzyka tła", () => {
             };
         };
         const button = createElement();
-        const panel = createElement();
-        const stateText = createElement();
-        const valueText = createElement();
+        const closeButton = createElement();
+        const panel = {
+            ...createElement(),
+            open: false,
+            showModal: () => { panel.open = true; },
+            close: () => { panel.open = false; },
+            querySelectorAll: () => [musicRange, musicMuteButton, sfxRange, sfxMuteButton, closeButton],
+        };
         const musicPanelValue = createElement();
         const musicRange = createElement();
         const musicMuteButton = {
@@ -147,10 +154,9 @@ describe("muzyka tła", () => {
         const sfxRange = createElement();
         const sfxMuteButton = createElement();
         const elements = new Map<string, ReturnType<typeof createElement>>([
-            [".music-control__button", button],
-            [".music-control__panel", panel],
-            [".music-control__state", stateText],
-            [".music-control__value", valueText],
+            [".settings-control__button", button],
+            [".settings-menu", panel],
+            [".settings-menu__close", closeButton],
             [".music-control__panel-value--music", musicPanelValue],
             [".music-control__range--music", musicRange],
             [".music-control__mute--music", musicMuteButton],
@@ -164,6 +170,7 @@ describe("muzyka tła", () => {
             contains: () => true,
         };
         const documentTarget = {
+            activeElement: closeButton,
             body: { append: vi.fn() },
             createElement: () => root,
             querySelector: () => ({
@@ -182,19 +189,23 @@ describe("muzyka tła", () => {
             },
             setVolume: (volume: number) => { sfxVolume = volume; },
         } as ProceduralAudioController;
-        const destroy = mountAudioControls(
+        const pauses = new PauseReasons();
+        const onOpenChange = vi.fn((open: boolean) => pauses.set("settings", open));
+        const controls = mountAudioControls(
             harness.controller,
             sfxController,
             documentTarget as unknown as Document,
             shortcutTarget as unknown as Window,
+            onOpenChange,
         );
 
-        expect(root.style.left).toBe("1260px");
-        expect(root.style.top).toBe("704px");
-        expect(panel.hidden).toBe(true);
+        expect(pauses.isPaused).toBe(false);
+        expect(panel.open).toBe(false);
         button.listeners.get("click")?.(new Event("click"));
         await Promise.resolve();
-        expect(panel.hidden).toBe(false);
+        expect(panel.open).toBe(true);
+        expect(pauses.reasons).toEqual(["settings"]);
+        expect(closeButton.focus).toHaveBeenCalled();
         expect(harness.controller.isEnabled()).toBe(true);
         expect(harness.audio.play).not.toHaveBeenCalled();
 
@@ -212,7 +223,7 @@ describe("muzyka tła", () => {
         expect(harness.controller.getVolume()).toBe(0.27);
         expect(harness.audio.volume).toBe(0.27);
         expect(harness.values.get("hell-must-survive:music-volume")).toBe("0.27");
-        expect(valueText.textContent).toBe("27% / 100%");
+        expect(musicPanelValue.textContent).toBe("27%");
 
         sfxRange.value = "43";
         sfxRange.listeners.get("input")?.(new Event("input"));
@@ -238,11 +249,17 @@ describe("muzyka tła", () => {
         expect(root.dataset.musicState).toBe("muted");
         expect(harness.audio.play).not.toHaveBeenCalled();
 
+        root.listeners.get("keydown")?.({
+            key: "Tab", shiftKey: false, preventDefault: vi.fn(), stopPropagation: vi.fn(), target: closeButton,
+        } as unknown as KeyboardEvent);
+        expect(musicRange.focus).toHaveBeenCalled();
+        pauses.set("manual", true);
         button.focus.mockClear();
         root.listeners.get("keydown")?.({
             key: "Escape", preventDefault: vi.fn(), stopPropagation: vi.fn(), target: musicRange,
         } as unknown as KeyboardEvent);
-        expect(panel.hidden).toBe(true);
+        expect(panel.open).toBe(false);
+        expect(pauses.reasons).toEqual(["manual"]);
         expect(button.focus).toHaveBeenCalled();
         const propagateAfterClose = vi.fn();
         root.listeners.get("keydown")?.({
@@ -250,7 +267,18 @@ describe("muzyka tła", () => {
         } as unknown as KeyboardEvent);
         expect(propagateAfterClose).not.toHaveBeenCalled();
 
-        destroy();
+        pauses.set("manual", false);
+        button.listeners.get("click")?.(new Event("click"));
+        panel.listeners.get("cancel")?.(new Event("cancel", { cancelable: true }));
+        expect(pauses.isPaused).toBe(false);
+        controls.close();
+        expect(onOpenChange.mock.calls.map(([open]) => open)).toEqual([true, false, true, false]);
+        button.listeners.get("click")?.(new Event("click"));
+        // Zdarzenie close starego dialogu może dotrzeć już po jego ponownym otwarciu.
+        panel.listeners.get("close")?.(new Event("close"));
+        expect(pauses.has("settings")).toBe(true);
+        controls.destroy();
+        expect(pauses.isPaused).toBe(false);
         harness.controller.destroy();
     });
 });

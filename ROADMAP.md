@@ -6,7 +6,7 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## M181 — Przed oblężeniem: oprawa całej gry
 
-- Status: `in_progress`. Źródło: zaakceptowany przez użytkownika kierunek [Przed oblężeniem](docs/design/start-menu-concepts-2026-09-11/README.md#01--przed-oblężeniem) i jawne zlecenie dopasowania całego UI.
+- Status: `done`. Źródło: zaakceptowany przez użytkownika kierunek [Przed oblężeniem](docs/design/start-menu-concepts-2026-09-11/README.md#01--przed-oblężeniem) i jawne zlecenie dopasowania całego UI.
 - Zakres: produkcyjna ilustracja menu bez tekstu; zwarty układ menu po lewej; wspólne materiały, typografia i stany menu/poradnika, Kuźni, HUD-u, kart ulepszeń/Corruption/fortyfikacji, pauzy, wyniku, Build/Synergii i audio/fullscreen.
 - Kryteria: zgodność kompozycji z makietą, nieruchoma architektura, czytelne akcje i dane, margines pod stopką „Wybierz”, rozróżnienie etykiet i wartości raportu z pełną treścią na kolejnych stronach, zachowane blokady oraz nawigacja, dostępność na desktopie, wysokim oknie i małym landscape, reduced motion.
 - Poza zakresem: reguły gry, balans, progresja, zmiana świata podczas runu, nowy stos/zależności, commit i push.
