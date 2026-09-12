@@ -56,6 +56,7 @@ export const broodAnimationTextureKeys: Readonly<Record<BroodKind, string>> = {
 };
 
 export const broodActionTextureKey = "art-vfx-leviathan-hellspawn-v1";
+export const transformationTextureKey = "art-vfx-transformation-shells-v2";
 export const infernalSpinesTextureKey = "art-vfx-infernal-spines-v1";
 
 export const corruptionAnimationTextureKeys = {
@@ -338,6 +339,8 @@ export const gateFortificationArtAssets: readonly GameArtAsset[] = Object.freeze
 ]);
 
 export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
+    { key: transformationTextureKey, path: `${assetRoot}/fx/leviathan/transformation-shells-v2.png`,
+        frameConfig: { frameWidth: 512, frameHeight: 512 } },
     ...synergyArtAssets,
     ...terrainArtAssets,
     ...characterAssets,

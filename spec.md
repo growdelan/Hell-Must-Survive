@@ -167,4 +167,4 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - Data utworzenia: 2026-08-21.
 - Ostatnia aktualizacja: 2026-09-12.
 - Bieżący plan: M181 „Przed oblężeniem” zakończone; stan i walidacja w ROADMAP/STATUS. PRD 014 / M173–M180 zakończone i wydane w v0.16.0; PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Poprzednią oprawę „Serce Otchłani” wydano w v0.17.0.
-- Aktualna wersja pakietu: `v0.19.0` — lokalizacja EN/PL i kompaktowe ustawienia, wydane przez PR #26; PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Aktualna wersja pakietu: `v0.20.0` — malowane animacje Awakens/Ascendant i poprawka fullscreen w Safari; stan publikacji w [STATUS](STATUS.md); PRD 010/011 i M122–M150 są wdrożone, a starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).

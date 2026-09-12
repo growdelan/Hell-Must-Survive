@@ -72,6 +72,8 @@ Doprecyzowanie pętli, 2026-09-12: odtwarzacz używa przygotowanego `ash-crown-m
 
 Od 2026-09-12 dolne kontrolki audio/fullscreen zastępuje pojedyncza zębatka. Otwiera centralny modal „Ustawienia” z regulacją i wyciszeniem muzyki/SFX oraz stanem fullscreen ON/OFF. Dialog blokuje interakcje w tle, zatrzymuje run powodem `settings`, zamyka się przyciskiem lub Escape i oddaje fokus zębatce. Usunięcie tego powodu nie usuwa ręcznej pauzy, utraty fokusu, portrait ani wyborów. Zmiana fullscreen wewnątrz ustawień pozostaje pod pauzą dialogu; wyjście poza nim nadal wymusza ręczną pauzę. Menu/Kuźnia/wynik nie reagują na wejście gamepada przeznaczone dla otwartych ustawień. Małe okna zachowują dostęp do całego dialogu przez przewijanie. Plansza nie kopiuje ustawień audio; start muzyki i zapis preferencji pozostają dotychczasowe.
 
+Korekta Safari, 2026-09-12: po `fullscreenchange` lub `webkitfullscreenchange` otwarte ustawienia ponownie zajmują wierzchnią pozycję warstwy modalnej. Techniczne ponowne otwarcie zachowuje zakładkę, fokus i powód pauzy `settings`, bez przejściowego wznowienia runu. Zdarzenie fullscreen po zamknięciu ustawień nie otwiera ich ponownie. Przycisk zamknięcia pozostaje widoczny i dostępny po wejściu i wyjściu z fullscreen.
+
 ## Uproszczenie HUD-u
 
 `HudScene` przestaje tworzyć instrukcję `Ruch: ...` oraz wskaźnik `WEJŚCIE: ...`. Nie nasłuchuje już zdarzenia wyłącznie w celu aktualizacji tego wskaźnika. `GameInputController`, zdarzenie zmiany aktywnego źródła, joystick, pauza i oba paski HP zachowują działanie; usunięcie prezentacji nie zmienia modelu wejścia.
