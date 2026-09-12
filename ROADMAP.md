@@ -4,16 +4,13 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Dla nowych prac 
 
 Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`), bez dublowania już uwzględnionych wymagań. Źródła ukończonych przyrostów są podane w sekcjach poniżej i istniejącym indeksie archiwum; nie rekonstruuj ich jako otwartej pracy. Import harnessu nie tworzy nowego milestone’u produktu ani Milestone 0.
 
+## Aktywny plan
+
+Brak otwartych milestone’ów. Nowy zakres wymaga osobnego uzgodnienia; zakończone przebiegi nie są automatycznie wznawiane.
+
 ## Ukończony przyrost — anatomia Lewiatana v0.21.0
 
-Źródło: bezpośrednie zlecenie użytkownika z 2026-09-12; [projekt i kryteria](docs/spec/leviathan-body-redesign.md). Historyczny branch `codex/leviathan-body-redesign`, baza `8046d9a`; scalone przez [PR #28](https://github.com/growdelan/Hell-Must-Survive/pull/28). Kierunek wizualny i pełna animacja zaakceptowane przez użytkownika; zlecono wykonanie M182–M185. Implementacja, walidacja, odbiór użytkownika i wspólna samoocena zakończone; M182–M185 `done`.
-
-| Milestone | Status | Zakres i mierzalny wynik | Zależności / walidacja |
-| --- | --- | --- | --- |
-| M182 — Rdzeń i prototyp anatomii | `done` | Ustalić produkcyjne gniazda i atlasy; działający rdzeń bazowy, po jednym rdzeniu Awakens każdej ścieżki oraz mieszany prototyp brzucha, szczęki i ramion. Potwierdzić czytelność w skali gry, zgodność klatek i budżet pamięci/24 części. | Ocena kierunku przez użytkownika; verify i krótki smoke desktop/landscape, ruch i trafienie. |
-| M183 — Wszystkie mutacje kart | `done` | 15 kart w I–III i trzy hybrydy według mapy organów; każda zostawia widoczną trwałą cechę. Rozwiązać konflikty wspólnych gniazd i usunąć promieniste obrazy mutacji z aktywnego renderera. | M182; minimalne regresje resolvera, verify, krótki przegląd kart i mieszanych buildów. |
-| M184 — Trwałe Awakens i Ascendant | `done` | Dokończyć sześć rdzeni progowych i przejścia na ciele; końcowa forma zostaje po wygaszeniu VFX. Zachować warianty, kosmetykę i rzeczywiste recovery; zastąpić tylne plansze Awakens oraz obracaną ozdobę Ascendant. | M183; verify, smoke sześciu form, drugiego Awakens, pełnego HP, batcha i wariantów. |
-| M185 — Integracja i odbiór oprawy | `done` | Pełna macierz krótkiego smoke z kontraktu: Wrota, akcje, śmierć, pauza, restarty, Canvas, reduced motion, EN/PL; samoocena całego zakresu i wizualny odbiór użytkownika. | M184; verify i smoke PASS, odbiór użytkownika i końcowa samoocena zakończone; bez ciężkich E2E i pełnych runów. Bramka fizycznego iOS pozostaje. |
+- M182–M185 (`done`) — rdzenie, 48 wariantów kart i hybryd, trwałe przemiany oraz integracja; wydane w v0.21.0 przez PR #28. [Milestone’y i odbiór](docs/archive/roadmap/v0.21.0-milestones-182-185.md), [aktualny kontrakt](docs/spec/leviathan-body-redesign.md).
 
 ## Ostatnio ukończony przyrost
 
