@@ -4,9 +4,9 @@ Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Dla nowych prac 
 
 Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`), bez dublowania już uwzględnionych wymagań. Źródła ukończonych przyrostów są podane w sekcjach poniżej i istniejącym indeksie archiwum; nie rekonstruuj ich jako otwartej pracy. Import harnessu nie tworzy nowego milestone’u produktu ani Milestone 0.
 
-## Plan — anatomia Lewiatana
+## Ukończony przyrost — anatomia Lewiatana v0.21.0
 
-Źródło: bezpośrednie zlecenie użytkownika z 2026-09-12; [projekt i kryteria](docs/spec/leviathan-body-redesign.md). Branch `codex/leviathan-body-redesign`, baza `8046d9a`. Kierunek wizualny i pełna animacja zaakceptowane przez użytkownika; zlecono wykonanie M182–M185. Implementacja, walidacja, odbiór użytkownika i wspólna samoocena zakończone; M182–M185 `done`.
+Źródło: bezpośrednie zlecenie użytkownika z 2026-09-12; [projekt i kryteria](docs/spec/leviathan-body-redesign.md). Historyczny branch `codex/leviathan-body-redesign`, baza `8046d9a`; scalone przez [PR #28](https://github.com/growdelan/Hell-Must-Survive/pull/28). Kierunek wizualny i pełna animacja zaakceptowane przez użytkownika; zlecono wykonanie M182–M185. Implementacja, walidacja, odbiór użytkownika i wspólna samoocena zakończone; M182–M185 `done`.
 
 | Milestone | Status | Zakres i mierzalny wynik | Zależności / walidacja |
 | --- | --- | --- | --- |
