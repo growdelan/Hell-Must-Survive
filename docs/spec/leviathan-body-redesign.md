@@ -38,7 +38,7 @@ Każdy wiersz opisuje trwały wygląd w spoczynku. Ranga zastępuje poprzednią 
 
 | Karta | Ranga I | Ranga II | Ranga III |
 | --- | --- | --- | --- |
-| Devouring Maw | Dłuższa dolna szczęka w miejscu obecnej paszczy | Szerszy zawias i drugi rząd zębów | Żuchwa rozszczepiona na duże kostne płaty |
+| Devouring Maw | Duża animowana paszcza podczas ataku; bez dodatkowego organu na ciele | Ten sam sposób prezentacji | Ten sam sposób prezentacji |
 | Feast of Flesh | Grube przewody od gardzieli do brzucha | Dwie szerokie wiązki po obu stronach | Mięsisty splot podgardla; impuls tylko przy realnym leczeniu |
 | Bottomless Stomach | Wypukły dolny brzuch | Rozszerzone boczne fałdy | Ciężki brzuch z rozpartymi żebrami; ograniczony wspólnym obrysem |
 | Ruptured Belly | Wyraźny szew na przedzie brzucha | Dwie rozwarte szczeliny | Duży rozszczep z podwiniętymi brzegami; krótki skurcz przy eksplozji |
@@ -113,3 +113,7 @@ Wbudowane `imagegen`, referencja `public/assets/characters/leviathan.png`. Pełn
 - Ruch rozwarcia: nowy rdzeń rozszerza/napina się, stary zanika, organy osiadają; Gluttony opuszcza szczękę, Abyss rozsuwa ramiona, Hellspawn unosi grzebień. 550 ms Awakens / 800 ms Ascendant, 240 ms przy zmianie organów; reduced motion skraca przejście do 100 ms bez rozciągania i dodatkowego falowania. Drugie Awakens rozwija organy swojej ścieżki przy zachowanym dominującym rdzeniu.
 - Generator źródeł zwrócił również nieprawidłową siatkę Abyss i tło zamiast alfy. Źródła sprawdzono wizualnie, zamówiono jednolite tło do separacji, wybrano właściwe rzędy i technicznie spakowano atlas. Wycięcie tła oraz pakowanie użyło lokalnego Sharp z narzędzi środowiska, bez zależności produktu. Końcowe PNG mają prawdziwą alfę; brak SCREEN dla ciała. Prompty źródeł: [produkcja](assets/leviathan-anatomy-production-prompts.txt); referencje to obecny sprite i zaakceptowana plansza.
 - Ograniczenie odbioru: plansza jest kierunkiem, a ostateczna ocena wyglądu odbywa się na animacji w grze. Nagranie i zrzuty smoke są w ignorowanym `.playtest/leviathan-body/`; nie zastępują pełnych playtestów ani pomiarów urządzeń.
+
+## Szczęka Gluttony — doprecyzowanie po v0.21.0
+
+Devouring Maw nie dokłada stałej szczęki na środku ciała w żadnej randze ani formie. Umiejętność wizualizuje istniejąca duża animowana paszcza podczas ataku. Mechanika, rdzenie Awakens/Ascendant oraz osobne organy Second Mouth i Feeding Tentacles pozostają bez zmian. Zastąpienie efektu ataku smugami oraz dodatkowa animacja doklejonej szczęki zostały wycofane po doprecyzowaniu użytkownika.

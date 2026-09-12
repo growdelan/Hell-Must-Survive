@@ -36,7 +36,6 @@ export function resolveLeviathanAnatomy(snapshot: AnatomySnapshot): LeviathanAna
     add("bottomless-stomach", "gluttony", 2, 0, 24, 50 + rank("bottomless-stomach") * 5, 46, 3.08, "belly");
     add("feast-of-flesh", "gluttony", 1, 0, 15, 67, 48, 3.12);
     add("ruptured-belly", "gluttony", 3, 0, 29, 20 + rank("ruptured-belly") * 3, 37, 3.18, "belly");
-    add("devouring-maw", "gluttony", 0, 0, 1, 33 + rank("devouring-maw") * 5, 36 + rank("devouring-maw") * 3, 3.3, "jaw");
     const secondMouth = rank("second-mouth");
     if (secondMouth === 3) {
         for (const side of [-1, 1]) add("second-mouth", "gluttony", 4, side * 35, 21, 30, 31, 3.26, "jaw", side);

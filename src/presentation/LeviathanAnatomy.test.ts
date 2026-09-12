@@ -19,6 +19,7 @@ describe("Leviathan anatomy", () => {
         const upgradeRanks = Object.fromEntries(availableUpgrades.map(card => [card.id, card.maxRank]));
         const state = resolveLeviathanAnatomy({ upgradeRanks, firstAwakenedPath: "gluttony", ascendantPath: "abyss",
             activeAwakensVariant: "event-horizon" });
+        expect(state.parts.some(part => part.id === "devouring-maw")).toBe(false);
         expect(state.parts.length + 1).toBeLessThanOrEqual(24);
         expect(state.parts.filter(part => part.role === "arm")).toHaveLength(6);
         for (const id of ["bottomless-stomach", "ruptured-belly", "feast-of-flesh", "broodmother",
@@ -29,8 +30,8 @@ describe("Leviathan anatomy", () => {
             .map(part => `${part.x}:${part.y}:${part.depth}`)).size).toBe(3);
     });
 
-    it("updates every purchased rank, including cards bought after Ascendant", () => {
-        for (const card of availableUpgrades) {
+    it("updates anatomical ranks, including cards bought after Ascendant", () => {
+        for (const card of availableUpgrades.filter(card => card.id !== "devouring-maw")) {
             const states = Array.from({ length: card.maxRank + 1 }, (_, rank) => resolveLeviathanAnatomy({
                 firstAwakenedPath: "hellspawn", ascendantPath: "abyss",
                 upgradeRanks: { "grasp-of-the-abyss": 1, [card.id]: rank },
@@ -43,8 +44,8 @@ describe("Leviathan anatomy", () => {
     });
 
     it("replaces rank art instead of accumulating old versions of organs", () => {
-        const first = resolveLeviathanAnatomy({ upgradeRanks: { "devouring-maw": 1 } });
-        const third = resolveLeviathanAnatomy({ upgradeRanks: { "devouring-maw": 3 } });
+        const first = resolveLeviathanAnatomy({ upgradeRanks: { "bottomless-stomach": 1 } });
+        const third = resolveLeviathanAnatomy({ upgradeRanks: { "bottomless-stomach": 3 } });
         expect(first.parts).toHaveLength(1);
         expect(third.parts).toHaveLength(1);
         expect(third.parts[0]!.frame).not.toBe(first.parts[0]!.frame);

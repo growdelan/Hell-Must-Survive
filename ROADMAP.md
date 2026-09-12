@@ -8,6 +8,10 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 Brak otwartych milestone’ów. Nowy zakres wymaga osobnego uzgodnienia; zakończone przebiegi nie są automatycznie wznawiane.
 
+## Ukończone poprawki v0.21.1
+
+- Bez nowego milestone’u: oczyszczenie atlasów Lewiatana i przeciwników oraz usunięcie stałej szczęki Devouring Maw. Mechanika i duża paszcza ataku zachowane. Walidacja i review zakończone; szczegóły w [STATUS](STATUS.md#zamknięty-zakres-poprawek-v0211).
+
 ## Ukończony przyrost — anatomia Lewiatana v0.21.0
 
 - M182–M185 (`done`) — rdzenie, 48 wariantów kart i hybryd, trwałe przemiany oraz integracja; wydane w v0.21.0 przez PR #28. [Milestone’y i odbiór](docs/archive/roadmap/v0.21.0-milestones-182-185.md), [aktualny kontrakt](docs/spec/leviathan-body-redesign.md).

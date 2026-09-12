@@ -1,6 +1,14 @@
 # Aktualny stan projektu
 
-## Wydanie v0.21.0
+## Wydanie v0.21.1 — Czyste animacje
+
+- Zakres v0.21.1: oczyszczenie atlasów Lewiatana i przeciwników oraz usunięcie stałej szczęki Devouring Maw. Duża paszcza ataku i mechanika zachowane. Wersja aplikacji i lockfile: `0.21.1`.
+- Tag: `v0.21.1`; [release](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.21.1). Wydanie z brancha `codex/fix-abyss-atlas-artifacts`; zakres publikacji nie obejmuje PR ani scalenia do `main`.
+- Walidacja końcowa v0.21.1: `./scripts/verify.sh` PASS — 830 testów / 117 plików, oba projekty TypeScript, build, harness i diff-check. Kontrola rozmiarów dokumentacji PASS.
+- Fingerprint publikowanej treści poza STATUS: `4be5d8595453e8693fe95c63fd565ddbca80fcc026bbf1fb7fb32ada3b1d9ebd`; baza `bf742f31a4b62a39a3f10f474588e3e19ad3c867`, zakres zmienionych plików tego wydania. Synchronizacja po review: `docs-sync` i metadane wersji, bez zmian kodu gry lub atlasów.
+- Review całego zakresu na zlecenie użytkownika: `No findings.`; samoocena w tym samym wątku. Po ocenie wyłącznie synchronizacja metadanych wydania i dokumentacji, bez zmian zachowania.
+
+## Poprzednie wydanie v0.21.0
 
 - Opublikowano [v0.21.0 — Ciało zbudowane z wyborów](https://github.com/growdelan/Hell-Must-Survive/releases/tag/v0.21.0). [PR #28](https://github.com/growdelan/Hell-Must-Survive/pull/28) scalony, commit implementacji `6000f9d`, merge `71d3e9d`. Tag obejmuje synchronizację dokumentacji `9c637cc`; branch roboczy usunięty lokalnie i zdalnie.
 - M182–M185 `done`: 15 kart w trzech rangach, trzy hybrydy, sześć animowanych form Awakens/Ascendant oraz przemiany na ciele. Mechanika, hitbox, RNG i recovery zachowane. [Aktualny kontrakt](docs/spec/leviathan-body-redesign.md), [archiwum milestone’ów](docs/archive/roadmap/v0.21.0-milestones-182-185.md).
@@ -15,11 +23,16 @@
 - Przed publicznym demem nadal trzeba ustalić minimalną macierz fizycznych telefonów, przeglądarek i systemów oraz wykonać sprzętowy smoke, w tym iOS/fullscreen. Emulacja nie jest odbiorem fizycznego urządzenia. Ostrzeżenie dużego chunka Vite pozostaje.
 - Historyczne kwalifikacje balansu M130, doktryn i synergii dotyczą swoich kohort i zakresów; nie potwierdzają globalnego balansu. Dalsze strojenie wymaga danych z playtestów.
 
-## Bieżąca praca i następny krok
+## Zamknięty zakres poprawek v0.21.1
 
-- Kompakcja dokumentacji na prośbę użytkownika, baza `9c637cc8532d5c9a21efef993189a40eb5067bba`, na `main`. Przed zmianą worktree i indeks były czyste, `main`, `origin/main` i tag v0.21.0 zgodne. Zakres: STATUS, ROADMAP i archiwum M182–M185; spec.md pozostaje bez zmian, ponieważ zachowuje potrzebne aktualne kontrakty i mieści się w progu.
-- Brak aktywnych milestone’ów i blokerów implementacji. Kompakcja nie zmienia kodu, wymagań ani historycznych wyników. Zmiany dokumentacji pozostają niecommitowane; publikacja wymaga osobnego polecenia. Następny zakres gry należy uzgodnić osobno.
-- Walidacja kompakcji: `./scripts/verify.sh` PASS (830 testów / 117 plików, oba typechecki, build i harness); linki także nowego archiwum oraz diff-check PASS. Wszystkie trzy główne pliki mieszczą się w progach. Nie uruchamiamy gry ani E2E dla zmian wyłącznie dokumentacyjnych.
+- Naprawa czerwonych artefaktów Abyss zgłoszonych w nagraniu użytkownika. Branch `codex/fix-abyss-atlas-artifacts`, baza `bf742f31a4b62a39a3f10f474588e3e19ad3c867`; przed pracą worktree i indeks czyste. Bez nowego milestone’u.
+- Oczyszczono odłączone fragmenty w `public/assets/characters/animated/anatomy/abyss-body-v1.png`: tylko 4032 zmiany alfy na 0. Wszystkie RGB, pozostała alfa, rozmiar 1024×1280, siatka 16 klatek i rejestr oka zachowane. Dotyczy Awakens oraz Ascendant. Wynik generatywnej próby odrzucono z powodu zmiany rysunku; produkcyjny atlas oczyszczono technicznie z zachowaniem oryginalnych pikseli.
+- Walidacja: verify PASS (830 testów / 117 plików, TypeScript, build, harness), porównanie pikseli PASS. Smoke Chromium WebGL/Canvas: pięć kart Abyss w randze I, wszystkie 16 klatek obu form i przezroczystość w miejscu artefaktu PASS, bez błędów JS; kadr spoczynku sprawdzony wizualnie. Bez ciężkich E2E i testów sprzętowych. Samoocena zmiany alfy: zachowano główne sylwetki i ich krawędzie, brak zmian kodu.
+- Ostateczne doprecyzowanie użytkownika: usunięto stały organ Devouring Maw ze środka ciała we wszystkich rangach. Istniejąca duża animowana paszcza ataku pozostaje bez zmian. Wycofano zarówno smugi, jak i dodatkową animację doklejonej szczęki. Mechanika, pozostałe organy oraz potwierdzona przez użytkownika poprawka Abyss zachowane.
+- Walidacja usunięcia organu: verify PASS (830 testów / 117 plików, TypeScript, build, harness). Smoke Chromium WebGL/Canvas: brak organu Devouring Maw w rozwiniętym Gluttony i wywołanie oryginalnego VFX ataku bez błędów JS. Istniejący test mieszanego buildu chroni brak doklejonej szczęki; test rang uwzględnia uzgodniony wyjątek. Bez pełnego playtestu i testów sprzętowych.
+- Audyt dalszych artefaktów: obejrzano 128 używanych klatek bazowego Lewiatana, sześciu form Awakens/Ascendant i dziewięciu przeciwników (w tym Gabriel). Usunięto potwierdzone odłączone fragmenty sąsiednich komórek z bazowego Lewiatana, Gluttony, Hellspawn oraz ośmiu atlasów przeciwników; egzorcysta bez zmian. Celowe odpryski trafienia i śmierci zachowane. Nowy zakres: 11172 piksele alfy na 0; razem z wcześniejszym Abyss 15204. Porównanie z bazą `bf742f3` potwierdza niezmienione RGB, pozostałą alfę i wymiary wszystkich 12 zmienionych atlasów.
+- Walidacja atlasów: verify PASS (830 testów / 117 plików, TypeScript, build, harness); 128 klatek załadowanych i wyrenderowanych w Chromium WebGL/Canvas bez błędów JS, plansze klatek sprawdzone wizualnie. Samoocena zmian pikseli potwierdza ograniczenie do rozpoznanych przecieków. Nie obejmuje pełnych meczów, sprzętu ani osobnego audytu atlasów VFX i przywołań.
+- Implementacja i zamówione review zakończone; brak otwartych uwag. Poprawki należą do v0.21.1; historyczny v0.21.0 ich nie zawiera. Kompakcja dokumentacji jest już w bazie tej pracy. Dalsze zmiany wymagają nowego zakresu.
 
 ## Historia odbiorów
 
