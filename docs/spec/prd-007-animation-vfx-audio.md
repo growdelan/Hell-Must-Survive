@@ -8,6 +8,8 @@ Przyrost zastępuje statyczną prezentację i abstrakcyjne rysunki akcji prostą
 
 ## Projekt przemian Awakens / Ascendant — 2026-09-12
 
+Następca kierunku wizualnego: [anatomia Lewiatana](leviathan-body-redesign.md), M182–M185 `done`. Użytkownik zgłosił, że mutacje i przemiany za słabo zmieniają ciało. Poniższy opis dokumentuje wdrożenie v0.20.0; nowy projekt zastępuje jego docelowy kierunek oprawy, został wdrożony dla v0.21.0 i odebrany przez użytkownika. Kontrakt rzeczywistego recovery pozostaje obowiązujący.
+
 Status: wdrożone w zakresie v0.20.0 (stan publikacji w [STATUS](../../STATUS.md)); historyczny branch `codex/awakens-ascension-vfx`, baza `2e367a1d36190e17c0b0755f8cbcb4d17de62c23`. Dotyczy transformacji Lewiatana; użytkownik potwierdził, że użyte w zleceniu „ascension” oznacza drugi etap postaci, czyli Ascendant. Osobne Gate Ascension nie należy do tego projektu. Adapter `TransformationPresentation` zastępuje bursztynowe wypełnienie i obwód usuniętego `RunScene.renderTransformationRecovery`.
 
 Cel: przemiana pokazuje nową formę oraz rzeczywiste recovery. Obecny krąg jest nieruchomy względem postaci i nie odróżnia leczenia, ochrony ani jednorazowego przemieszczenia wrogów. Projekt nie zmienia progów 4/10, statystyk, obrażeń, hitboxów, RNG, audio ani momentu wykonania mechaniki.

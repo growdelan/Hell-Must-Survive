@@ -18,18 +18,18 @@ export class LeviathanTrophyPresentation {
             .setVisible(false).setOrigin(0.5, trophyOriginY);
     }
 
-    public update(sprite: Phaser.Physics.Arcade.Sprite, behindGate: boolean, procedural: boolean): void {
+    public update(sprite: Phaser.Physics.Arcade.Sprite, behindGate: boolean, procedural: boolean, anatomyScale?: number): void {
         const pose = getTrophyPose(procedural ? 0 : Number(sprite.frame.name));
-        const scaleX = procedural ? 112 / 256 : sprite.scaleX;
-        const scaleY = procedural ? 149 / 320 : sprite.scaleY;
-        const x = pose.x * scaleX * (sprite.flipX ? -1 : 1);
-        const y = pose.y * scaleY;
+        const scaleX = (procedural ? 112 / 256 : sprite.scaleX) * (anatomyScale ?? 1);
+        const scaleY = (procedural ? 149 / 320 : sprite.scaleY) * (anatomyScale ?? 1);
+        const x = anatomyScale === undefined ? pose.x * scaleX * (sprite.flipX ? -1 : 1) : 0;
+        const y = anatomyScale === undefined ? pose.y * scaleY : -47 * anatomyScale;
         const rotation = sprite.rotation;
         this.image.setPosition(sprite.x + x * Math.cos(rotation) - y * Math.sin(rotation),
             sprite.y + x * Math.sin(rotation) + y * Math.cos(rotation))
             .setDisplaySize(trophyWidth * scaleX, trophyHeight * scaleY)
             .setRotation(rotation + pose.angle * (sprite.flipX ? -1 : 1))
-            .setFlipX(sprite.flipX).setAlpha(sprite.alpha).setVisible(sprite.visible && pose.visible)
+            .setFlipX(sprite.flipX).setAlpha(sprite.alpha).setVisible((sprite.visible || anatomyScale !== undefined) && pose.visible)
             .setDepth(behindGate ? getLeviathanBehindGateDepth(3.9) : 3.9);
     }
 

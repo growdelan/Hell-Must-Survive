@@ -1,13 +1,19 @@
 import Phaser from "phaser";
+import { LeviathanAnatomyPresentation } from "./LeviathanAnatomyPresentation";
 
 import type { WorldPoint } from "../combat/Combat";
 import type { RunSnapshot } from "../run/RunSession";
 import { getAbyssVisualProfile } from "../progression/Abyss";
-import { availableUpgrades, type UpgradePath } from "../progression/Upgrades";
-import { awakeningTextureKeys, eventHorizonTentacleTextureKey, getUpgradeVisualStates, upgradeArt, worldTextureKeys } from "./GameArt";
 import { getLeviathanBehindGateDepth, groundAuraDepth } from "./PresentationDepth";
 
 export class LeviathanPresentation {
+    private readonly anatomy?: LeviathanAnatomyPresentation;
+    public get anatomyScale(): number | undefined { return this.anatomy?.scale; }
+    public getVisualBounds(): Phaser.Geom.Rectangle | undefined { return this.anatomy?.getBounds(); }
+
+    public react(action: "devour" | "rupture" | "heal" | "second-mouth" | "birth", activeTimeMs: number): void {
+        this.anatomy?.react(action, activeTimeMs);
+    }
     private readonly body: Phaser.GameObjects.Graphics;
     private readonly maw: Phaser.GameObjects.Graphics;
     private readonly wounds: Phaser.GameObjects.Graphics;
@@ -17,11 +23,6 @@ export class LeviathanPresentation {
     private readonly abyssEyes: Phaser.GameObjects.Graphics;
     private readonly broodCocoons: Phaser.GameObjects.Graphics;
     private readonly infernalSpines: Phaser.GameObjects.Graphics;
-    private readonly mutationImages = new Map<string, Phaser.GameObjects.Image>();
-    private readonly awakeningImages = new Map<UpgradePath, Phaser.GameObjects.Image>();
-    private readonly motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    private readonly eventHorizonTentacles: Phaser.GameObjects.Image[] = [];
-    private readonly ascendantCrown: Phaser.GameObjects.Image | undefined;
     private lastSignature = "";
     private behindGate = false;
     private readonly bodyDepths: ReadonlyArray<readonly [Phaser.GameObjects.Graphics | Phaser.GameObjects.Image, number]>;
@@ -29,7 +30,7 @@ export class LeviathanPresentation {
     public constructor(
         scene: Phaser.Scene,
         private readonly anchor: Phaser.GameObjects.Components.Transform,
-        private readonly rasterArt = false,
+        rasterArt = false,
     ) {
         this.body = scene.add.graphics().setDepth(2.8);
         this.maw = scene.add.graphics().setDepth(3.4);
@@ -41,43 +42,17 @@ export class LeviathanPresentation {
         this.broodCocoons = scene.add.graphics().setDepth(3.5);
         this.infernalSpines = scene.add.graphics().setDepth(2.9);
         if (rasterArt) {
-            for (const side of [-1, 1]) {
-                this.eventHorizonTentacles.push(scene.add.image(0, 0, eventHorizonTentacleTextureKey)
-                    .setOrigin(side < 0 ? 0.465 : 0.535, 0.97)
-                    .setFlipX(side < 0)
-                    .setDisplaySize(112, 168)
-                    .setDepth(2.75)
-                    .setVisible(false));
-            }
+            this.anatomy = new LeviathanAnatomyPresentation(scene, anchor as Phaser.Physics.Arcade.Sprite);
             for (const graphics of [this.body, this.maw, this.wounds, this.secondMouth, this.aura, this.abyssLimbs,
-                this.abyssEyes, this.broodCocoons, this.infernalSpines]) {
-                graphics.setVisible(false);
-            }
-            availableUpgrades.forEach((upgrade, index) => {
-                const image = scene.add.image(0, 0, upgradeArt[upgrade.id]!.mutationKey)
-                    .setDepth(2.82 + (index % 3) * 0.04)
-                    .setVisible(false);
-                this.mutationImages.set(upgrade.id, image);
-            });
-            for (const path of ["gluttony", "abyss", "hellspawn"] as const) {
-                this.awakeningImages.set(path, scene.add.image(0, 0, awakeningTextureKeys[path])
-                    .setDepth(2.66)
-                    .setAlpha(0.76)
-                    .setVisible(false));
-            }
-            this.ascendantCrown = scene.add.image(0, 0, worldTextureKeys.ascendantCrown)
-                .setDepth(2.62)
-                .setAlpha(0.78)
-                .setVisible(false);
+                this.abyssEyes, this.broodCocoons, this.infernalSpines]) graphics.setVisible(false);
         }
         this.bodyDepths = [this.body, this.maw, this.wounds, this.secondMouth, this.abyssLimbs,
-            this.abyssEyes, this.broodCocoons, this.infernalSpines,
-            ...this.mutationImages.values(), ...this.awakeningImages.values(), ...this.eventHorizonTentacles,
-            ...(this.ascendantCrown ? [this.ascendantCrown] : [])]
+            this.abyssEyes, this.broodCocoons, this.infernalSpines]
             .map(object => [object, object.depth] as const);
     }
 
     public setBehindGate(behindGate: boolean): void {
+        this.anatomy?.setBehindGate(behindGate);
         if (this.behindGate === behindGate) return;
         this.behindGate = behindGate;
         for (const [object, frontDepth] of this.bodyDepths) {
@@ -86,15 +61,15 @@ export class LeviathanPresentation {
     }
 
     public update(snapshot: RunSnapshot, facing: WorldPoint, activeTimeMs: number, infernalSpinesExtension = 0): void {
+        if (this.anatomy) {
+            this.anatomy.update(snapshot, infernalSpinesExtension);
+            return;
+        }
         const objects = [this.body, this.maw, this.wounds, this.secondMouth, this.aura, this.abyssLimbs, this.abyssEyes,
             this.broodCocoons, this.infernalSpines];
         for (const object of objects) {
             object.setPosition(this.anchor.x, this.anchor.y);
         }
-        for (const object of this.awakeningImages.values()) {
-            object.setPosition(this.anchor.x, this.anchor.y);
-        }
-        this.ascendantCrown?.setPosition(this.anchor.x, this.anchor.y);
         const rotation = Math.atan2(facing.y, facing.x) + Math.PI / 2;
         this.maw.setRotation(rotation);
         this.secondMouth.setRotation(rotation);
@@ -106,32 +81,9 @@ export class LeviathanPresentation {
             ascendant: snapshot.ascendantPath,
             variant: snapshot.activeAwakensVariant,
         });
-        if (this.rasterArt) {
-            this.redrawRaster(snapshot, activeTimeMs);
-            const tentaclesVisible = snapshot.activeAwakensVariant === "event-horizon";
-            const reducedMotion = this.motionPreference.matches;
-            this.eventHorizonTentacles.forEach((image, index) => {
-                const side = index === 0 ? -1 : 1;
-                const sway = reducedMotion ? 0 : Math.sin(activeTimeMs / 520) * 0.045;
-                image.setVisible(tentaclesVisible)
-                    .setPosition(this.anchor.x + side * 28, this.anchor.y + 38)
-                    .setRotation(side * (0.42 + sway));
-            });
-        } else if (signature !== this.lastSignature) {
+        if (signature !== this.lastSignature) {
             this.lastSignature = signature;
             this.redraw(snapshot);
-        }
-        if (this.rasterArt) {
-            const rasterPulse = 1 + Math.sin(activeTimeMs / 260) * 0.025;
-            for (const image of this.awakeningImages.values()) {
-                image.setDisplaySize(156 * rasterPulse, 156 * rasterPulse);
-            }
-            if (this.ascendantCrown?.visible) {
-                const ascendantPulse = 1 + Math.sin(activeTimeMs / 220) * 0.035;
-                this.ascendantCrown.setRotation(activeTimeMs / 5200)
-                    .setDisplaySize(196 * ascendantPulse, 196 * ascendantPulse);
-            }
-            return;
         }
         const pulse = 1 + Math.sin(activeTimeMs / 180) * 0.035;
         this.wounds.setScale(pulse);
@@ -143,6 +95,7 @@ export class LeviathanPresentation {
     }
 
     public destroy(): void {
+        this.anatomy?.destroy();
         this.body.destroy();
         this.maw.destroy();
         this.wounds.destroy();
@@ -152,50 +105,6 @@ export class LeviathanPresentation {
         this.abyssEyes.destroy();
         this.broodCocoons.destroy();
         this.infernalSpines.destroy();
-        for (const image of this.mutationImages.values()) {
-            image.destroy();
-        }
-        for (const image of this.awakeningImages.values()) {
-            image.destroy();
-        }
-        this.ascendantCrown?.destroy();
-        for (const image of this.eventHorizonTentacles) image.destroy();
-    }
-
-    private redrawRaster(snapshot: RunSnapshot, activeTimeMs: number): void {
-        const states = new Map(getUpgradeVisualStates(snapshot.upgradeRanks).map((state) => [state.id, state]));
-        for (const [index, upgrade] of availableUpgrades.entries()) {
-            const image = this.mutationImages.get(upgrade.id)!;
-            const state = states.get(upgrade.id);
-            if (state === undefined) {
-                image.setVisible(false);
-                continue;
-            }
-            const phase = activeTimeMs / 620 + index * 0.73;
-            const angle = state.angle + Math.sin(phase) * 0.045;
-            const distance = state.distance * (1 + Math.sin(phase * 0.84) * 0.035);
-            const pulse = 1 + Math.sin(phase * 1.17) * 0.035;
-            image
-                .setPosition(
-                    this.anchor.x + Math.cos(angle) * distance,
-                    this.anchor.y + Math.sin(angle) * distance,
-                )
-                .setDisplaySize(state.size * pulse, state.size * pulse)
-                .setRotation(angle + Math.PI / 2)
-                .setAlpha(0.72 + state.rank * 0.08)
-                .setVisible(true);
-        }
-
-        const awakened: Readonly<Record<UpgradePath, boolean>> = {
-            gluttony: snapshot.gluttonyAwakened,
-            abyss: snapshot.abyssAwakened,
-            hellspawn: snapshot.hellspawnAwakened,
-        };
-        for (const path of ["gluttony", "abyss", "hellspawn"] as const) {
-            const image = this.awakeningImages.get(path)!;
-            image.setVisible(awakened[path]).setDisplaySize(156, 156);
-        }
-        this.ascendantCrown?.setVisible(snapshot.ascendantPath !== undefined).setDisplaySize(196, 196);
     }
 
     private redraw(snapshot: RunSnapshot): void {

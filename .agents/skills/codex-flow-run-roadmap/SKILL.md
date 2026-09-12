@@ -25,7 +25,7 @@ Wspólne zasady definiuje [kontrakt flow](../codex-flow-run-roadmap/references/f
 ## Review całości i poprawki
 
 1. Po całej implementacji uruchom pełną dostępną walidację integracji. Napraw błędy mieszczące się w zakresie; przy nierozwiązywalnej blokadzie zatrzymaj pracę. Po udanej walidacji zapisz fazę `review`.
-2. Użyj `$codex-flow-review` dla pełnego zakresu od stałej bazy według procedury z kontraktu, z kontrolą fingerprintu. Zapisz decyzję, zwięzły raport i ocenione ścieżki w checkpointie.
+2. Wykonaj samodzielną, read-only samoocenę pełnego zakresu od stałej bazy według procedury z kontraktu, z kontrolą fingerprintu. Zapisz decyzję, zwięzły raport i ocenione ścieżki w checkpointie.
 3. Przy zasadnych uwagach użyj `$codex-flow-address-review`, przekazując pełny ostatni raport i zakres całego przebiegu. Przed rozpoczęciem rundy zwiększ licznik i zapisz fazę `fixes`; po przerwaniu dokończ tę samą rundę. Odpowiedz na wszystkie uwagi, zweryfikuj poprawki i ponów review całości od tej samej bazy.
 4. Limit: pierwsze review → poprawki 1 → review → poprawki 2 → review → poprawki 3 → ostatnie review. Wznowienie nie zeruje licznika. Gdy nie potrzeba zmian, zachowaj uzasadnienia odrzuceń i przekaż je do ponownej oceny. Nie uruchamiaj czwartej rundy. Jeśli ostatnie review nadal blokuje ukończenie, zapisz `blocked`, licznik i pozostałe uwagi, a następnie zatrzymaj finalizację.
 5. Po aktualnym `APPROVED`, udanej walidacji i spełnieniu kryteriów oznacz objęte oceną milestone'y jako `done`. Skontroluj zmianę samych statusów i odśwież fingerprint zgodnie z kontraktem. Zapisz fazę `complete`, pozostawiając wynik niecommitowany. Drobne uwagi nie blokują; ważne, krytyczne i brak wymaganej weryfikacji blokują ukończenie.
