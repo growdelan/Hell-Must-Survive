@@ -8,6 +8,16 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
+## Planowany przyrost PRD 015 — Żywe Piekło
+
+[PRD 015](prd/015-zywe-pieklo.md) → [M186–M206](ROADMAP.md#aktywny-plan). Implementacja nie została rozpoczęta. F0 chroni obecną grę i poprawia źródło progów UI; E0 porównuje kontrolę, projekcję oraz sieć w izolowanym segmencie. Jeden organ przedpola i jeden współdzielony Infernal Pulse pozwalają ruchem wybierać miejsce obrony. Połączenie w N1 wynika z rzeczywistego CorruptionGrid, bez dodatkowej waluty i bez redesignu Lewiatana.
+
+- [Kontrakt mechaniki i integracji](docs/spec/hell-roots.md): rzeczywiste GateBounds, połączenie topologiczne/operacyjne, tłumienie, histereza, atomowy cast, kolizje projekcji, normalna progresja i granice adapterów. Przestrzeń `hellRoots` nie zastępuje istniejącego etapu `living-hell`.
+- [Kontrakt eksperymentu i odbioru](docs/spec/hell-roots-experiment.md): C0/P1/N1, fixture 180 s i dwa seedy, izolacja zapisów E0, lokalny eksport, metryki, T01–T44, pilot oraz 12 osób/36 prób w badaniu właściwym oraz bramki urządzeń/wydajności. Pilot poprzedza badanie i nie jest jego wynikiem.
+- V1 M201–M206 jest planem warunkowym po danych E0, GO-NETWORK i jawnym zleceniu. GO-PROJECTION wymaga korekty kontraktu; HOLD/REVISE/STOP nie uruchamiają V1. NEXT-A/B/LATER wymagają osobnej specyfikacji; nie są milestone’ami obecnego zakresu.
+- Decyzja użytkownika 2026-09-13: **walka tylko landscape**, także dla E0/V1. Zastępuje propozycję walki portrait w PRD 015; dotychczasowa blokada obrotu i dostępne modale portrait pozostają. Szczegóły pierwszeństwa: [HR-D01–HR-D06](docs/spec/hell-roots.md#doprecyzowania-i-pierwszeństwo-kontraktów).
+- Zwykły build pozostaje domyślnie `off` do odbioru V1. Prywatny harness E0 jest jawnym wyjątkiem dla testowych presetów/tymczasowej oprawy, nie dla produkcyjnych nagród; bez migracji profilu i telemetrii publicznych graczy. Włączenie i publikacja wymagają osobnego zlecenia.
+
 ## Anatomia Lewiatana — v0.21.0
 
 Na zlecenie użytkownika wdrożono [przebudowę ciała](docs/spec/leviathan-body-redesign.md): 15 kart w trzech rangach, trzy hybrydy oraz trwałe rdzenie Awakens/Ascendant, z regułami mieszania buildów i animacją przemiany na ciele. M182–M185 są `done`; samoocena i odbiór użytkownika zakończone. Kod używa nowych atlasów i mocowań; zastąpiono promieniste mutacje oraz tylne formy progowe. Mechanika i kontrakt recovery są zachowane.
@@ -126,6 +136,8 @@ Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza
 
 Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaje ich indeksem.
 
+- [Żywe Piekło — PRD 015, planowany kontrakt](docs/spec/hell-roots.md)
+- [Żywe Piekło — eksperyment, dane i odbiór](docs/spec/hell-roots-experiment.md)
 - [Koncept MVP](docs/product/hell-must-survive-mvp.md)
 - [Corruption PRD 002](docs/spec/prd-002-corruption.md)
 - [Gate Fortifications PRD 004](docs/spec/prd-004-gate-fortifications.md)
@@ -170,4 +182,4 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 - Data utworzenia: 2026-08-21. Ostatnia synchronizacja indeksu: 2026-09-13.
 - Aktualna wersja pakietu: `v0.21.1` — oczyszczone atlasy i usunięty stały organ Devouring Maw; [stan wydania i ograniczenia](STATUS.md#wydanie-v0211--czyste-animacje). Aktualna anatomia i wyjątek Devouring Maw: [kontrakt](docs/spec/leviathan-body-redesign.md).
-- Brak otwartych milestone’ów. [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md) oczekuje na planowanie; jego propozycje nie zastępują jeszcze obowiązujących kontraktów. Ukończone przyrosty, mapowania PRD i dowody odbiorów indeksuje [ROADMAP](ROADMAP.md).
+- Bieżący plan: [PRD 015 / M186–M206](ROADMAP.md#aktywny-plan), wszystkie `planned`, V1 warunkowo po E0. Zapisane kontrakty opisują przyszłą implementację z decyzją landscape; aktualny produkt nadal `v0.21.1`. Rozszerzenia NEXT/LATER pozostają poza planem wykonawczym. Ukończone przyrosty i odbiory indeksuje [ROADMAP](ROADMAP.md).

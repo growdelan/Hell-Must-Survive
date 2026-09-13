@@ -6,7 +6,210 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Aktywny plan
 
-Brak otwartych milestone’ów. [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md) dostarczono na branch `codex/015-zywe-pieklo`; oczekuje na planowanie i mapowanie wymagań do milestone’ów. Nie rozpoczęto implementacji. Zakończone przebiegi nie są automatycznie wznawiane.
+Źródło: [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md). [Kontrakt mechaniki](docs/spec/hell-roots.md), [eksperyment i walidacja](docs/spec/hell-roots-experiment.md). To rozszerzenie istniejącej gry; nie dodajemy Milestone 0. Oznaczenia M0–M5 wewnątrz PRD są grupami źródłowymi, mapowanymi poniżej na nowe identyfikatory repo.
+
+| PRD / część | Stan planowania | Milestone’y repo | Warunek wykonania |
+| --- | --- | --- | --- |
+| 015 F0 / źródłowe M0 | `planned` | M186–M188 | Osobne zlecenie implementacji; na razie wyłącznie plan |
+| 015 E0 / źródłowe M1–M3 | `planned` | M189–M198 | Po F0; gotowość techniczna nie oznacza wyniku badania |
+| 015 E0 badanie / źródłowe M4 | `planned` | M199–M200 | Rzeczywisty pilot, dane uczestników i jawna decyzja |
+| 015 V1 / źródłowe M5 | `planned` (warunkowo) | M201–M206 | GO-NETWORK i jawne zlecenie V1; GO-PROJECTION wymaga korekty planu |
+| 015 NEXT-A / NEXT-B / LATER | `partial` (odroczone kierunki) | Brak milestone’ów | Osobna mniejsza specyfikacja po danych; poza bieżącym planem wykonawczym |
+
+Pełny zakres wiążący F0/E0 i warunkowe V1 są rozpisane; cały kierunek PRD pozostaje `partial` wyłącznie dla niedookreślonych rozszerzeń NEXT/LATER. Nie oznacza to wdrożenia. Decyzja użytkownika 2026-09-13: walka **tylko landscape** w E0 i V1; portrait służy ekranom i blokadzie obrotu ([HR-D01](docs/spec/hell-roots.md#doprecyzowania-i-pierwszeństwo-kontraktów)). Nie ma aktywnego checkpointu implementacji.
+
+Kolejność wykonania M186 → … → M198 → pilot M199 → decyzja M200. V1 M201 → … → M206 pozostaje za bramką GO; `run-roadmap` nie może sam nadać GO ani wejść do V1 przy HOLD/REVISE/STOP. NEXT nie ma autoryzacji implementacji. Każdy milestone wymaga adekwatnej walidacji i aktualnego review zgodnie z Flow; `run-roadmap` wykonuje samoocenę bez subagentów, poza nim niezależne review tylko na jawne zlecenie. Po zmianie z review ponownie weryfikować zmieniony zakres; bez uwag nie tworzyć sztucznej rundy poprawek.
+
+Wspólna walidacja implementacji: `./scripts/verify.sh`, dla scen/sterowania/prezentacji także krótki smoke. Opisy poniżej dodają scenariusze specyficzne; T01–T44 i ograniczenia pomiarów są mapowane w [kontrakcie walidacji](docs/spec/hell-roots-experiment.md#śledzenie-kryteriów-prd). Ciężkie E2E i pełne playtesty pozostają po stronie użytkownika bez nowego jawnego zlecenia. Brak wymaganych danych oznacza niewykonaną bramkę, nie PASS. Statusy wszystkich nowych milestone’ów są `planned`; `blocked` dopiero przy rzeczywistym dojściu do niespełnionej zależności.
+
+### M186 — F0 — Baseline i preflight Pulse (`planned`)
+
+- Cel: Odtwarzalna baza porównawcza przed zmianą mechaniki.
+- Zakres: Rozpoznanie aktualnego HEAD, runtime’u Pulse, GateBounds, tłumienia, pauzy, zapisów i fixture’a; `docs/validation/hell-roots/preflight.md`; rozszerzenie tylko brakującej charakterystyki w istniejących testach.
+- Kryteria: Raport wskazuje rzeczywiste adaptery oraz wszystkie trwałe zapisy do odizolowania. Referencja obejmuje rangę 0/I–III, Ascension, brak celu, aktywny czas, gate damage i displacement; uruchomione kontrole i niezmierzone metryki są rozróżnione.
+- Poza zakresem: Nowa projekcja, UI organu, zmiana starego resolvera i pomiary udawane na podstawie testów.
+- Walidacja: `./scripts/verify.sh`, obecne testy Pulse; przygotowanie reprodukowalnego baseline czasu klatki i pamięci z jawnie opisanym sprzętem/ograniczeniami.
+- Zależności / ryzyka: Pierwszy krok; nie zmieniać kontroli podczas charakterystyki. Bazę przebiegu ustalić z HEAD na starcie, zachować obecne autoryzowane zmiany dokumentacji.
+
+### M187 — F0 — Prawdziwe progi w panelu Build (`planned`)
+
+- Cel: Panel pokazuje progi przemian zgodne z mechaniką.
+- Zakres: RunCollectionPanel i powiązane teksty EN/PL pobierają progi ze źródła używanego przez runtime’y ścieżek; poprawa potwierdzonego `/10 do AWAKENS`.
+- Kryteria: Gluttony/Abyss/Hellspawn przed Awakens pokazują próg 4, a Ascendant pozostaje przy 10. Aktualizacja tekstu nie zmienia przyznawania przemian, recovery, statystyk i wyglądu.
+- Poza zakresem: Balans, redesign panelu i nowe mechaniki progresji.
+- Walidacja: Verify oraz krótki smoke panelu EN/PL przed i po progu; minimalna regresja dla rozjazdu progu wyświetlanego i domenowego.
+- Zależności / ryzyka: Po M186; niezależna mała poprawka F0, nie uzasadnia refaktoru całej progresji.
+
+### M188 — F0 — Izolowany kontekst eksperymentu (`planned`)
+
+- Cel: Próbę można uruchomić i zakończyć bez zmiany produkcyjnego profilu.
+- Zakres: Jawny kontekst E0, stały tryb off/control/projection/network wybrany przed startem, bramka DEV/prywatnego buildu i odcięcie wszystkich zapisów/nagród. Minimalny start/koniec kontrolny na obecnej grze, jeszcze bez fixture’a.
+- Kryteria: Zwykły build ignoruje wejście E0 i pozostaje off; off nie alokuje organu/BFS/HUD-u. Start, śmierć, zakończenie, przerwanie i restart eksperymentu nie zmieniają Żaru, odkryć, rekordów, zwycięstw ani prób; powrót do normalnej gry zachowuje zapis.
+- Poza zakresem: 180-sekundowy scenariusz, nowa ekonomia, migracja profilu i publikacja prywatnego buildu.
+- Walidacja: Verify; T30/T37/T44, testy integracyjne granic zapisu oraz smoke start–koniec–zwykły run.
+- Zależności / ryzyka: Po M186–M187; ResultScene automatycznie rozlicza wynik bez settlementu, a odkrycia mogą być zapisywane w trakcie runu — ochrona obejmuje oba miejsca.
+
+### M189 — E0 — Połączenie po prawdziwym skażeniu (`planned`)
+
+- Cel: Czysty moduł zwraca poprawną, aktualną sieć i reprezentatywną drogę.
+- Zakres: Rewizje wszystkich mutacji CorruptionGrid; HellRootsConnectivity z geometrią źródła/odbioru, topologią i operacyjnością, oddzielną rewizją tłumienia i cache.
+- Kryteria: T01–T10: cztery kierunki, realny GateBounds, kontakt koło–komórka 32, poprawne obejście, tłumienie punktu i odzyskanie bez dopisywania skażenia. No-op mutacji nie zmienia rewizji; wynik/ścieżka deterministyczne, zmiana dowolnego źródła tłumienia unieważnia wynik.
+- Poza zakresem: Routing gracza, ataki, drugi model skażenia i obiekt Phaser na komórkę.
+- Walidacja: Verify; domenowe T01–T10/T44, scenariusz niezmienionej siatki z poruszającym się lub wygasającym tłumieniem.
+- Zależności / ryzyka: Po M188; adapter musi objąć zdolności i wydarzenia terenowe. Budżet odświeżania 100 ms nie zastępuje świeżości przed castem.
+
+### M190 — E0 — Wybór emitera ruchem (`planned`)
+
+- Cel: Jeden snapshot organu daje stabilny i przewidywalny wybór miejsca ataku.
+- Zakres: HellRootsRuntime: stany organu, projectionAvailable dla C0/P1/N1, aktywny czas i histereza bez zależności od Phaser.
+- Kryteria: T11–T16: 149 ms nie wybiera, 150 ms w ≤72 wybiera; pasmo 72–96 nie wybiera samo; >96 wraca. Utrata dostępności wraca bez zwłoki, powrót połączenia wymaga nowych 150 ms. P1 nie fałszuje pól topologii; runtime nie posiada cooldownu ani damage.
+- Poza zakresem: Emisja, oprawa i naturalne ujawnienie w V1.
+- Walidacja: Verify; T11–T16/T32/T44 z jawnymi deltami, granicami i pauzą, dostępność wszystkich czterech trybów.
+- Zależności / ryzyka: Po M189; czas poza promieniem wejścia nie liczy się jako nieprzerwany pobyt. M191/M192 dostarczą jedyny odczyt cooldownu.
+
+### M191 — E0 — Bezpieczny Pulse z wybranego punktu (`planned`)
+
+- Cel: Istniejący Pulse obsługuje projekcję bez podwajania ataku i bez przenikania Wrót.
+- Zakres: Kontekst emisji oddzielający origin/selekcję od realnych przeszkód, koło organu obliczane z profilu, sweep projekcji, odczyt jedynego cooldownu i castId.
+- Kryteria: Off i gate zachowują wyniki referencji M186. Jeden cast/advance, brak celu pozostawia gotowość, przełączenie nie resetuje zegara. Wszystkie sześć profili czytane z katalogu; boss bez odrzutu, elity według profilu, sweep zatrzymuje przed bryłą/światem zamiast teleportować.
+- Poza zakresem: Zmiana bazowego displacement Wrót, drugi runtime, dodatkowy damage, animacje i balans przeciwników.
+- Walidacja: Verify; T17–T19/T21–T25/T30/T44, różnicowe off/gate kontra baza i geometria odcinka z collisionRadius.
+- Zależności / ryzyka: Po M190; jednakowe pole nie dowodzi jednakowego DPS. Znalezione niezależne usterki starego pipeline’u zgłosić osobno.
+
+### M192 — E0 — Atomowa integracja walki i sieci (`planned`)
+
+- Cel: Projekcja w aktywnym świecie rozlicza jeden atak i jedną śmierć.
+- Zakres: Adaptery RunScene: aktualność obu rewizji, routing przed jedynym advance, istniejący damage/knockback/śmierć/Souls/wzrost i snapshot po rozliczeniu.
+- Kryteria: Zatwierdzone odłączenie blokuje organ przed castem; zabójstwo domykające drogę nie daje drugiego castu. GateUpgrade/gate_pulse zachowane, ofiara rozliczana w rzeczywistej pozycji, bez fikcyjnego Furnace. T28/T29 zachowują 70% bonus i 90% Ascension, koniec runu blokuje dalsze ataki.
+- Poza zakresem: Naturalny spawn organu, pełny scenariusz badania, przenoszenie innych fortyfikacji i refaktor całej sceny.
+- Walidacja: Verify; T17–T20/T26–T29/T32–T33/T41, różnicowe gate z aktywną siecią; krótki smoke C0/P1/N1 w izolowanym kontekście.
+- Zależności / ryzyka: Po M188–M191; porządek zdarzeń, wszystkie źródła tłumienia i wtórne skutki śmierci są głównym ryzykiem regresji.
+
+### M193 — E0 — Porównywalny segment 180 sekund (`planned`)
+
+- Cel: Dwa fixture seedy odtwarzają ten sam plan ekspozycji w trzech wariantach.
+- Zakres: Preset ataku + Grasp I + Pulse I, blood-soil/Abyss bez dalszej progresji, rzeczywista maska i luka, rytm czterech okien z egzorcystą około 110 s; zakończenie eksperymentu.
+- Kryteria: 41001/41002: C0/P1/N1 mają zgodne bazowe HP, parametry, presetHash, maskę i plan spawnów. Zwykłe 2–4 zabójstwa domykają lukę bez losowego rozrostu. Segment kończy się przy 180 s aktywnego czasu lub śmierci, bez normalnego zwycięstwa/zapisów. Liczebności wersjonowane jako pilot-required.
+- Poza zakresem: Balans normalnej krucjaty, finał, Ascension w fixture, założenie identycznych wyników po różnych działaniach gracza.
+- Walidacja: Verify; T37–T38/T41/T43–T44, porównanie konfiguracji i scenariusza, krótki smoke obu seedów bez pełnego playtestu.
+- Zależności / ryzyka: Po M192; izolować stage i RNG przez kontekst E0, nie mutować wspólnych globalnych katalogów. Trudność wymaga pilota M199.
+
+### M194 — E0 — Czytelny organ i sterowanie landscape (`planned`)
+
+- Cel: Tester rozpoznaje dostępność, emiter i cooldown podczas walki.
+- Zakres: Tymczasowa oprawa organu/trasy/luki, strefa wyboru oddzielna od zasięgu, sygnał tłumienia i gotowości bez celu; maks. trzy hinty EN/PL, dostępność i obsługa pauzy/orientacji.
+- Kryteria: C0 bez mechanicznych wskazówek, P1 bez fikcyjnej żyły; N1 rozróżnia brak drogi i tłumienie. Mute/reduced motion i brak koloru nie ukrywają stanów. Walka tylko landscape; portrait zatrzymuje czas, obrót zachowuje geometrię/zegary i nie powoduje phantom input. Priorytet Wrót/telegraphów/modali zachowany.
+- Poza zakresem: Produkcja nowych atlasów, przebudowa Lewiatana, nowe przyciski walki i obsługa walki portrait.
+- Walidacja: Verify; T32–T34/T42, interaktywny smoke EN/PL w czterech viewportach zgodnie z HR-D01, klawiatura/dotyk i zachowane wejście gamepada.
+- Zależności / ryzyka: Po M193; ergonomia musi być sprawdzona w ruchu. Pełny odbiór fizyczny nie wynika z emulacji.
+
+### M195 — E0 — Wiarygodny bufor danych próby (`planned`)
+
+- Cel: Próba pozostawia ograniczony i kompletny ślad zdarzeń bez zależności od serwera.
+- Zakres: Schemat §17, metadane treści buildu/presetu, wszystkie zdarzenia i 1 Hz sample, castId/emitterId, lokalny bufor 2 MB i opcjonalny DEV collector.
+- Kryteria: Zdarzenia monotoniczne, brak dublowania damage i emisji niezmienionych stanów co klatkę. Brak prawdziwych metadanych nie jest zastępowany przykładem. Limit/utrata danych nadaje jawne incomplete; błąd collectora zachowuje bufor i nie blokuje walki. Statyczny hosting nie wysyła do nieistniejącego endpointu.
+- Poza zakresem: Publiczna analityka, backend, konta, trwała baza i interpretacja preferencji.
+- Walidacja: Verify; T36/T44, limit bajtów, błędy transportu, przerwana próba, jedno cast/resolved i spójność z rzeczywistym damage.
+- Zależności / ryzyka: Po M193–M194; bufor nie może usuwać początku bez oznaczenia niekompletności; istniejący sink wymaga dopasowania, nie zmiany starego formatu w ciemno.
+
+### M196 — E0 — Obsługa sesji i eksport bez konsoli (`planned`)
+
+- Cel: Tester uruchamia warianty i odbiera komplet danych z ekranu harnessu.
+- Zakres: Ekran Test Żywego Piekła, wybór uczestnika/warunku/seeda, restart, rejestr pomocy i obserwacji, wynik segmentu, eksport sesji do JSON oraz fallback pełnej kopii.
+- Kryteria: Wszystkie trzy warianty i oba seedy uruchamiane bez edycji kodu. Eksport dostępny przed i po końcu, zawiera wszystkie próby/obserwacje sesji; download/clipboard mają jawny fallback. Ostrzeżenie o limicie i nietrwałej pamięci, przyciski ≥44×44 CSS px, brak zapisów E0 w profilu po wyjściu.
+- Poza zakresem: Panel w zwykłym publicznym buildzie, dashboard chmurowy i rekrutacja testerów.
+- Walidacja: Verify; T35–T37/T39, smoke pobrania i kopii JSON w EN/PL, menu portrait i walka landscape; poprawne odczytanie pełnego eksportu JSON. Analizę tego formatu dostarcza następnie M197.
+- Zależności / ryzyka: Po M188/M195; brak ręcznego sklejania plików i brak wymogu konsoli na telefonie. Fizyczny eksport do potwierdzenia sprzętowo.
+
+### M197 — E0 — Analyzer i protokół badania (`planned`)
+
+- Cel: Jeden eksport daje sprawdzalny raport techniczny i metryki per warunek.
+- Zakres: Walidator metadanych/ciągłości, analyzer castów i czasu, generator raportu, plan 12 osób/36 prób, instrukcja dla moderatora i pola obserwacji.
+- Kryteria: Nie łączy różnych seedów/rewizji/presetów w nieoznaczoną średnią. Użyteczna zmiana wymaga dwóch kolejnych skutecznych castów różnych emiterów. Brak obserwacji oznacza unobserved, nie zero; awarie i wykluczenia pozostają w raporcie. Narzędzie nie generuje fikcyjnych uczestników ani automatycznego GO.
+- Poza zakresem: Prawdziwe badanie, wynik preferencji i statystyczne obietnice retencji.
+- Walidacja: Verify; T38 i §17–18 na jawnie syntetycznych fixture’ach danych: brak końca, podwójny cast, mieszane rewizje, brak obserwacji, poprawny eksport M196.
+- Zależności / ryzyka: Po M196; wyniki uszkodzone technicznie odróżnić od prawidłowej próby, w której gracz nie zrozumiał reguły.
+
+### M198 — E0 — Odbiór techniczny harnessu (`planned`)
+
+- Cel: Eksperyment ma zweryfikowaną technikę i jednoznaczną listę ograniczeń przed pilotem.
+- Zakres: Pełna kontrola pokrycia scenariuszy E0, krótka macierz UI/renderera, pomiary sieci/klatki/pamięci i 20 restartów; indeks instrukcji i rzeczywistych wyników w docs/validation/hell-roots/.
+- Kryteria: Krytyczne T dla E0 zaliczone, zgodność off/gate i izolacja profilu potwierdzone. p95 sieci ≤1 ms, p99 ≤2 ms, wzrost p95 klatki ≤max(2 ms,10% kontroli), stan/oprawa cel ≤4 MB bez eksportu, bez trendu zasobów po 20 restartach. Raport podaje sprzęt, raw dane i NIEZBADANE zamiast zera; preset nadal pilot-required.
+- Poza zakresem: Pełne E2E bez zlecenia, ludzkie preferencje, GO i deklaracja trudności bez pilota.
+- Walidacja: Verify oraz dowody zgodne z kontraktem walidacji; pomiary/restarty wykonać lub odebrać od użytkownika zgodnie z autoryzacją, brak wymaganego dowodu blokuje odbiór zamiast dawać PASS.
+- Zależności / ryzyka: Po M186–M197 i ich wymaganym review; brak API pamięci zapisuje ograniczenie z licznikami. Przygotowanie harnessu nie zastępuje pomiaru.
+
+### M199 — E0 — Pilot i zamrożenie fixture’a (`planned`)
+
+- Cel: Kontrola ma zweryfikowaną trudność i stabilną wersję do badania.
+- Zakres: Rzeczywisty pilot C0 przez użytkownika/testerów, obserwacja luki i okien presji, ograniczone poprawki fixture’a oraz zapis zamrożonych rewizji.
+- Kryteria: Pilot potwierdza sensowność kontroli, 2–4 zabójstwa w luce i ≥2 okazje wyboru centrum/przedpole. Raport zapisuje dane oraz fixtureRevision/balanceRevision/presetHash; wszystkie warianty korzystają z tej samej zatwierdzonej ekspozycji.
+- Poza zakresem: Osobne strojenie N1, rozbudowa mechaniki i zastąpienie pilota oceną agenta.
+- Walidacja: Raport rzeczywistego pilota; przy zmianie fixture’a verify, jego testy porównawcze i ponowny odpowiedni smoke/review.
+- Zależności / ryzyka: Po M198; bez uczestnika lub danych pozostaje pilot-required/HOLD. Pełne granie po stronie użytkownika, nie automatyczne ciężkie E2E.
+
+### M200 — E0 — Badanie i jawna decyzja produktowa (`planned`)
+
+- Cel: Dane rozstrzygają, czy rozwijać sieć, uprościć projekcję czy zakończyć eksperyment.
+- Zakres: Analiza 12 osób / 36 prób według sześciu kolejności i dwóch seedów, obserwacje, kryteria GO, raw liczebności/awarie/ograniczenia i decyzja właściciela.
+- Kryteria: Raport ocenia wszystkie progi §18.8: 9/12 zrozumienia, 8/12 preferencji N1, 8/12 z ≥2 świadomymi użytecznymi zmianami, mediana przygotowania ≤15%, zero krytycznych regresji i wymagane pomiary. Analizuje różnicę HP >15 pp. M200 done dopiero z decyzją GO-NETWORK/GO-PROJECTION/STOP na danych; HOLD/REVISE nie udają zakończenia.
+- Poza zakresem: Automatyczne GO, wymyślone preferencje, V1 przed decyzją oraz więcej niż jedna ograniczona rewizja badania.
+- Walidacja: Walidator/analyzer M197, audyt kompletności i obserwacji, rzeczywiste urządzenia/uczestnicy; ludzkiej oceny nie zastępuje verify. REVISE wymaga nowej rewizji i osobnego raportu bez zwiększania mocy.
+- Zależności / ryzyka: Po M199; min. 4 osoby dotykiem, to samo wejście/urządzenie per uczestnik. GO-PROJECTION wymaga korekty planu; STOP zachowuje dowody; brak danych zatrzymuje przejście do V1.
+
+### M201 — V1 warunkowe — Organ po legalnym zdobyciu Pulse (`planned`)
+
+- Cel: Normalny run ujawnia jeden legalnie rozmieszczony organ bez dodatkowego wyboru.
+- Zakres: Kuratorowane punkty 280–360 od obrysu, osobny seed, walidacja świata/przeszkód/znaczników, ujawnienie po modalach i fallback placement_failed.
+- Kryteria: Bez Pulse nic nie powstaje; pierwsze zdobycie ujawnia po powrocie do walki w ≤1,2 s aktywnego czasu. Jeden stały organ bez kolizji/HP/aggro, ranga nie odtwarza go. Brak kandydata pozostawia zwykły Pulse i nie ponawia co klatkę. Ujawnienie nie maluje drogi i nie daje castu.
+- Poza zakresem: Wymuszanie Pulse w draftach, dodatkowy modal, nowe punkty poza kuratorowaną pulą i produkcyjna oprawa.
+- Walidacja: Verify; T30–T31/T40/T44, deterministyczne rozmieszczenie, smoke zdobycia/pauzy/fallbacku w normalnym runie.
+- Zależności / ryzyka: Wyłącznie po M200 GO-NETWORK i jawnym zleceniu V1; konflikty z wydarzeniami i geometria Wrót wymagają bieżących adapterów.
+
+### M202 — V1 warunkowe — Integracja z pełną progresją runu (`planned`)
+
+- Cel: Organ współdziała z normalnym skażeniem, fortyfikacjami i finałem.
+- Zakres: Naturalny wzrost/progi, I–III/Ascension, trzy ścieżki, modale/recovery, wydarzenia, Gabriel, koniec/replay i normalny settlement.
+- Kryteria: 70% nie omija drogi, odłączenie nie cofa maksimum i 90% Ascension; inne fortyfikacje pozostają przy prawdziwych Wrotach. Jeden damage/kill/settlement, boss bez odrzutu, brak ataku po końcu. Restart/replay tworzy poprawny świeży stan, bez podwójnego cooldownu i resztek E0.
+- Poza zakresem: Nowi przeciwnicy, balans buildów, zmiana nagród, finale-specific kasowanie sieci i redesign runu.
+- Walidacja: Verify; T20–T34/T41 i regresje zdarzeń/settlementu, krótkie scenariusze integracyjne; pełne mecze i kwalifikacja sprzętowa w M206 po stronie użytkownika.
+- Zależności / ryzyka: Po M201; izolacja E0 nie może zostać przeniesiona do normalnego runu. Brak dowodu pełnego replaya starej gry nie uzasadnia deklaracji deterministyczności całości.
+
+### M203 — V1 warunkowe — Produkcyjna oprawa organu (`planned`)
+
+- Cel: Stan przedpola jest czytelny w istniejącym języku wizualnym gry.
+- Zakres: Minimalne rastry/animacje organu i żyły, VFX Pulse właściwego promienia, audio zmian, cleanup i reduced motion przez obecny pipeline.
+- Kryteria: Uśpiony/połączony/wybrany/tłumiony rozróżnialne bez samego koloru; jedna prawdziwa trasa, brak zasłaniania telegraphów, pojedyncza emisja zgodna z castem. Mute zachowuje komunikację, reduced motion statyczną czytelną reprezentację.
+- Poza zakresem: Nowa anatomia Lewiatana, przemalowanie areny, pełna paczka NEXT i sterowanie mechaniką z animacji.
+- Walidacja: Verify; T42, interaktywny smoke WebGL/Canvas, reduced motion/mute, stanów i cleanupu bez nowych niezależnych zegarów.
+- Zależności / ryzyka: Po M202; assety dopiero po GO, budżet pamięci/oprawy z §21 obowiązuje razem z M206.
+
+### M204 — V1 warunkowe — HUD i nauka w normalnej grze (`planned`)
+
+- Cel: Gracz rozpoznaje ofertę Pulse i stan przedpola bez nowego panelu zarządzania.
+- Zakres: Wiersz karty z możliwością projekcji, kontekstowe hinty EN/PL, wspólny cooldown i emiter, podporządkowany Wrotom znacznik poza ekranem, landscape i modale portrait.
+- Kryteria: Karta czyta aktualne profile; bez Pulse/flagą off nie ma pustego HUD-u. Maks. trzy hinty na ekspozycję bez zaległej kolejki; kamera nie skacze do organu. Tłumienie, brak drogi i brak celu różnią się; UI nie zajmuje obszaru joysticka ani nie przechwytuje sterowania.
+- Poza zakresem: Pełna walka portrait, nowa kolekcja, wynik nagradzający przełączanie i opcjonalna statystyka wyniku V1.
+- Walidacja: Verify; T31–T34/T42, EN/PL i cztery viewporty według HR-D01, smoke klawiatury/dotyku/gamepada oraz obrotu w modalu.
+- Zależności / ryzyka: Po M203; priorytet alarmu Wrót i istniejących modali ważniejszy od prezentacji organu.
+
+### M205 — V1 warunkowe — Sprawdzone wyłączenie funkcji (`planned`)
+
+- Cel: Wyłączenie przywraca bazową grę bez utraty danych gracza.
+- Zakres: Testowany rollback flagi i wejścia harnessu w zwykłym buildzie, zgodność off i czystego gate, ciągłość profilu po E0/V1/off.
+- Kryteria: Off nie wykonuje BFS, nie tworzy organu/HUD-u i nie pozostawia eksperymentalnej ścieżki URL. Testy różnicowe nie wykazują zmiany Pulse; Żar, zakupy, historia i odkrycia pozostają niezależne od flagi. Udostępniony build nadal domyślnie off do odbioru.
+- Poza zakresem: Faktyczne wdrożenie, zmiana dostępu repo, commit/push i usuwanie raportów badania.
+- Walidacja: Verify; T30/T37 oraz różnicowe §20.3, smoke builda z off i prób niedozwolonego uruchomienia presetu.
+- Zależności / ryzyka: Po M204; publikacja i przełączenie produkcyjne wymagają odrębnego jawnego zlecenia po M206.
+
+### M206 — V1 warunkowe — Odbiór na docelowych urządzeniach (`planned`)
+
+- Cel: Cały wycinek V1 ma rzeczywiste dowody gotowości do wydania.
+- Zakres: Kwalifikacja normalnych runów i trzech ścieżek, wszystkich rang/Ascension, wydarzeń/finału, sterowania/eksportu, wydajności i stabilności na fizycznym iOS Safari oraz Android Chrome.
+- Kryteria: DoD V1 §23.3 spełnione, wszystkie T01–T44 i kryteria UX mają dowód we właściwym etapie. Raport podaje modele, systemy, przeglądarki, renderer, surowe pomiary i treść buildu; cele §21 i rollback potwierdzone. Brak sprzętu, pełnego runu lub pomiaru pozostaje NIEZBADANE i blokuje odbiór.
+- Poza zakresem: Automatyczna publikacja, NEXT i zastępowanie fizycznego testu emulacją.
+- Walidacja: Verify bieżącej wersji, dane pełnych playtestów i sprzętu od użytkownika, analiza porównawcza z kontrolą oraz końcowe review całego V1.
+- Zależności / ryzyka: Po M202–M205 i GO dla wdrażanej reguły; ciężkie E2E wyłącznie na nowe jawne zlecenie. Gotowość do wydania nie jest zgodą na publikację.
 
 ## Ukończone przyrosty
 

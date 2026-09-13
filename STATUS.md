@@ -3,8 +3,8 @@
 ## Bieżący zakres i następny krok
 
 - Branch `codex/015-zywe-pieklo`, utworzony z `88edf17ec235fe43f26bd8cf93ebbcd4c2727ee0` (merge PR #29). Brak rozpoczętego milestone’u i nieopublikowanego przebiegu implementacji.
-- Użytkownik dostarczył [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md); skopiowano go bez zmian ze źródła. Plik jest jeszcze niecommitowany. Nie rozpisano milestone’ów ani nie przyjęto jego treści do obowiązującej specyfikacji.
-- Kompakcja dokumentacji na jawne zlecenie zakończona, bez zmian produktu; zmiany pozostają niecommitowane. Następny krok: na osobne zlecenie zaplanować PRD 015 przez `codex-flow-plan-from-prd`, rozstrzygając różnice względem bieżących kontraktów i aktualizując spec/ROADMAP. Punkty wejścia: PRD 015, [spec.md](spec.md), [ROADMAP.md](ROADMAP.md).
+- Użytkownik dostarczył [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md); skopiowano go bez zmian ze źródła. PRD i wcześniejsza kompakcja są już w commicie `dfc6ba9`; kod produktu nadal odpowiada bazie PRD. Plan M186–M206 jest zapisany w [ROADMAP](ROADMAP.md#aktywny-plan): F0/E0 i warunkowe V1; NEXT/LATER odroczone. Wszystkie milestone’y `planned`, bez implementacji.
+- Planowanie zakończone; nowe zmiany specyfikacji i roadmapy pozostają niecommitowane. Następny krok: na zlecenie implementacji rozpocząć M186 (preflight i baseline), następnie F0/E0. Punkty wejścia: [kontrakt mechaniki](docs/spec/hell-roots.md), [eksperyment i walidacja](docs/spec/hell-roots-experiment.md), PRD 015 i ROADMAP. Decyzja użytkownika: walka tylko landscape. Pilot, rzeczywiste dane 12 osób/36 prób i jawne GO są bramką przed V1; nie ma zgody na NEXT ani publikację.
 - Brak otwartych uwag do poprzedniego zakresu. Nowa implementacja wymaga własnego zakresu, bazy i licznika; historycznych przebiegów nie wznawiamy.
 
 ## Wydanie v0.21.1 — Czyste animacje
@@ -17,7 +17,7 @@
 
 ## Walidacja i ograniczenia
 
-- Walidacja kompakcji 2026-09-13: `./scripts/verify.sh` PASS — 830 testów / 117 plików, oba typechecki, build, harness i diff-check; kontrola lokalnych linków/kotwic i rozmiarów PASS. Bez uruchamiania gry i E2E; zakres obejmuje tylko dokumentację.
+- Ostatnia walidacja dokumentacji po planowaniu 2026-09-13: `./scripts/verify.sh` PASS — 830 testów / 117 plików, oba typechecki, build, harness i diff-check; kontrola lokalnych linków/kotwic, rozmiarów oraz kompletności pól M186–M206 PASS. PRD źródłowe bez zmian. Bez uruchamiania gry i E2E; wynik dotyczy dokumentacji i nie potwierdza implementacji Żywego Piekła.
 
 - v0.21.0: anatomia M182–M185 odebrana przez użytkownika po meczu każdym buildem; samoocena APPROVED po jednej rundzie (naprawiono impuls leczenia Feast of Flesh). Smoke WebGL/Canvas obejmował 48 wariantów, mieszane buildy, recovery, EN/PL, reduced motion i trzy restarty bez wzrostu liczby obiektów. Pełny checkpoint i fingerprinty: [STATUS wydania v0.21.0](https://github.com/growdelan/Hell-Must-Survive/blob/9c637cc8532d5c9a21efef993189a40eb5067bba/STATUS.md).
 - Ciężkich E2E, pełnej macierzy urządzeń, fizycznego dotyku/gamepada, iOS i p50/p95 nie wykonywano w ostatnich przebiegach. Smoke atlasów nie obejmował pełnych meczów ani osobnego audytu atlasów VFX i przywołań. Mecze użytkownika i emulacja nie zastępują pomiarów ani fizycznego sprzętu.

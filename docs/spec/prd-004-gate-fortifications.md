@@ -1,5 +1,7 @@
 # Kontrakty Gate Fortifications — PRD 004
 
+Planowane rozszerzenie PRD 015 (M189–M192, V1 M201–M202): [Żywe Piekło](hell-roots.md) dodaje warunek dostępności projekcji Pulse przez prawdziwe skażenie. Tłumienie odcina wyłącznie emiter organu i przywraca Wrota; lokalne fortyfikacje, ich Ascension i dotychczasowe efekty Corruption zachowują obecne reguły. To przyszły wyjątek dotyczący miejsca emisji, nie wdrożona zmiana bazowego kontraktu.
+
 Źródło produktowe: [`../../prd/prd-004-gate-fortifications.md`](../../prd/prd-004-gate-fortifications.md).
 
 PRD jest nadrzędne dla nazw, wartości rang, efektów Ascended, tekstów i docelowych kryteriów balansu. Ten dokument utrwala granice systemu, odpowiedzialności techniczne i integrację z istniejącym runem.
