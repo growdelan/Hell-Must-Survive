@@ -36,7 +36,7 @@
 - Testy nie mogą wymagać prawdziwych sekretów ani niestabilnych usług. Nowy test powinien chronić istotne zachowanie lub realistyczną awarię; preferuj minimalną regresję albo rozszerzenie istniejącego testu. Nie testuj trywialnych przypisań, frameworka ani konfiguracji własnych mocków.
 - Dokumentacja, kosmetyka i zachowanie już pokryte testami nie wymagają nowych testów. Liczba testów i pokrycie nie są celem; review nie żąda testu bez wskazania konkretnego niechronionego ryzyka. Nie dodawaj testów samego harnessu.
 - Po istotnej zmianie aktualizuj ostatnią walidację i ograniczenia w STATUS. Nie twórz nowych raportów, logów ani katalogów `docs/validation/` bez wymagania bieżącego zadania; istniejące dowody i historyczne raporty zachowuj.
-- Większe lub ryzykowne zmiany wymagają samooceny diffu. Niezależnego reviewera uruchamiaj tylko na jawne zlecenie, poza `run-roadmap`; samooceny nie nazywaj niezależną. `run-roadmap` wykonuje całość samodzielnie, a potem review pełnego zakresu i maksymalnie trzy rundy poprawek.
+- Niezależnego reviewera uruchamiaj tylko na jawne zlecenie, poza `run-roadmap`. `run-roadmap` wykonuje całość samodzielnie, a potem walidację integracji.
 - Nie ukrywaj błędów walidacji ani blokerów. Historyczne odstępstwa od review lub pomiarów dotyczą tylko wskazanych odbiorów, nie przyszłych zmian.
 
 ## Git i dokumentacja użytkowa

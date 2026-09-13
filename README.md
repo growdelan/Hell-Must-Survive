@@ -135,7 +135,7 @@ Projekt korzysta z harnessu Codex Flow v1.6.0, dostosowanego do TypeScript/Phase
 
 - `$codex-flow-resume` odtwarza bieżący stan bez edycji plików.
 - Nowy zakres: `$codex-flow-create-prd` → `$codex-flow-plan-from-prd`; małe, jasne poprawki mogą pominąć PRD i milestone.
-- `$codex-flow-implement-milestone` realizuje wskazany milestone; `$codex-flow-run-roadmap` wykonuje otwarte milestone’y, następnie samoocenę i do trzech rund poprawek, w jednym wątku i bez publikacji.
+- `$codex-flow-implement-milestone` realizuje wskazany milestone; `$codex-flow-run-roadmap` wykonuje otwarte milestone’y, następnie walidację integracji, w jednym wątku i bez publikacji.
 - `$codex-flow-address-review` wdraża zasadne poprawki z review, a `$codex-flow-compact-context` porządkuje dokumentację bez utraty potrzebnych ustaleń.
 - `$codex-flow-publish` przygotowuje zmianę lub wykonuje jawnie zlecony commit/push. Sam `push` nie tworzy nowego commita.
 
