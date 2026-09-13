@@ -1,6 +1,6 @@
 # Roadmapa
 
-Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Dla nowych prac status `done` wymaga spełnienia kryteriów, walidacji i aktualnego review, jeśli wymagane, zgodnie z [kontraktem flow](.agents/skills/codex-flow-run-roadmap/references/flow-contract.md). Historyczne odbiory i jawne odstępstwa zachowują swoje pierwotne zakresy.
+Dozwolone statusy: `planned`, `in_progress`, `done`, `blocked`. Dla nowych prac status `done` wymaga spełnienia kryteriów i walidacji zgodnie z [kontraktem flow](.agents/skills/codex-flow-run-roadmap/references/flow-contract.md). Historyczne odbiory i jawne odstępstwa zachowują swoje pierwotne zakresy.
 
 Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`), bez dublowania już uwzględnionych wymagań. Źródła ukończonych przyrostów są podane w sekcjach poniżej i istniejącym indeksie archiwum; nie rekonstruuj ich jako otwartej pracy. Import harnessu nie tworzy nowego milestone’u produktu ani Milestone 0.
 
@@ -18,7 +18,7 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 Pełny zakres wiążący F0/E0 i warunkowe V1 są rozpisane; cały kierunek PRD pozostaje `partial` wyłącznie dla niedookreślonych rozszerzeń NEXT/LATER. Nie oznacza to wdrożenia. Decyzja użytkownika 2026-09-13: walka **tylko landscape** w E0 i V1; portrait służy ekranom i blokadzie obrotu ([HR-D01](docs/spec/hell-roots.md#doprecyzowania-i-pierwszeństwo-kontraktów)). Nie ma aktywnego checkpointu implementacji.
 
-Kolejność wykonania M186 → … → M198 → pilot M199 → decyzja M200. V1 M201 → … → M206 pozostaje za bramką GO; `run-roadmap` nie może sam nadać GO ani wejść do V1 przy HOLD/REVISE/STOP. NEXT nie ma autoryzacji implementacji. Każdy milestone wymaga adekwatnej walidacji i aktualnego review zgodnie z Flow; `run-roadmap` wykonuje samoocenę bez subagentów, poza nim niezależne review tylko na jawne zlecenie. Po zmianie z review ponownie weryfikować zmieniony zakres; bez uwag nie tworzyć sztucznej rundy poprawek.
+Kolejność wykonania M186 → … → M198 → pilot M199 → decyzja M200. V1 M201 → … → M206 pozostaje za bramką GO; `run-roadmap` nie może sam nadać GO ani wejść do V1 przy HOLD/REVISE/STOP. NEXT nie ma autoryzacji implementacji. Każdy milestone wymaga adekwatnej walidacji; `run-roadmap` wykonuje całość bez subagentów i weryfikuje integrację całego wyniku. Po poprawkach ponownie weryfikować zmieniony zakres.
 
 Wspólna walidacja implementacji: `./scripts/verify.sh`, dla scen/sterowania/prezentacji także krótki smoke. Opisy poniżej dodają scenariusze specyficzne; T01–T44 i ograniczenia pomiarów są mapowane w [kontrakcie walidacji](docs/spec/hell-roots-experiment.md#śledzenie-kryteriów-prd). Ciężkie E2E i pełne playtesty pozostają po stronie użytkownika bez nowego jawnego zlecenia. Brak wymaganych danych oznacza niewykonaną bramkę, nie PASS. Statusy wszystkich nowych milestone’ów są `planned`; `blocked` dopiero przy rzeczywistym dojściu do niespełnionej zależności.
 
@@ -137,7 +137,7 @@ Wspólna walidacja implementacji: `./scripts/verify.sh`, dla scen/sterowania/pre
 - Kryteria: Krytyczne T dla E0 zaliczone, zgodność off/gate i izolacja profilu potwierdzone. p95 sieci ≤1 ms, p99 ≤2 ms, wzrost p95 klatki ≤max(2 ms,10% kontroli), stan/oprawa cel ≤4 MB bez eksportu, bez trendu zasobów po 20 restartach. Raport podaje sprzęt, raw dane i NIEZBADANE zamiast zera; preset nadal pilot-required.
 - Poza zakresem: Pełne E2E bez zlecenia, ludzkie preferencje, GO i deklaracja trudności bez pilota.
 - Walidacja: Verify oraz dowody zgodne z kontraktem walidacji; pomiary/restarty wykonać lub odebrać od użytkownika zgodnie z autoryzacją, brak wymaganego dowodu blokuje odbiór zamiast dawać PASS.
-- Zależności / ryzyka: Po M186–M197 i ich wymaganym review; brak API pamięci zapisuje ograniczenie z licznikami. Przygotowanie harnessu nie zastępuje pomiaru.
+- Zależności / ryzyka: Po ukończeniu i walidacji M186–M197; brak API pamięci zapisuje ograniczenie z licznikami. Przygotowanie harnessu nie zastępuje pomiaru.
 
 ### M199 — E0 — Pilot i zamrożenie fixture’a (`planned`)
 
@@ -145,7 +145,7 @@ Wspólna walidacja implementacji: `./scripts/verify.sh`, dla scen/sterowania/pre
 - Zakres: Rzeczywisty pilot C0 przez użytkownika/testerów, obserwacja luki i okien presji, ograniczone poprawki fixture’a oraz zapis zamrożonych rewizji.
 - Kryteria: Pilot potwierdza sensowność kontroli, 2–4 zabójstwa w luce i ≥2 okazje wyboru centrum/przedpole. Raport zapisuje dane oraz fixtureRevision/balanceRevision/presetHash; wszystkie warianty korzystają z tej samej zatwierdzonej ekspozycji.
 - Poza zakresem: Osobne strojenie N1, rozbudowa mechaniki i zastąpienie pilota oceną agenta.
-- Walidacja: Raport rzeczywistego pilota; przy zmianie fixture’a verify, jego testy porównawcze i ponowny odpowiedni smoke/review.
+- Walidacja: Raport rzeczywistego pilota; przy zmianie fixture’a verify, jego testy porównawcze i ponowny odpowiedni smoke.
 - Zależności / ryzyka: Po M198; bez uczestnika lub danych pozostaje pilot-required/HOLD. Pełne granie po stronie użytkownika, nie automatyczne ciężkie E2E.
 
 ### M200 — E0 — Badanie i jawna decyzja produktowa (`planned`)
@@ -208,7 +208,7 @@ Wspólna walidacja implementacji: `./scripts/verify.sh`, dla scen/sterowania/pre
 - Zakres: Kwalifikacja normalnych runów i trzech ścieżek, wszystkich rang/Ascension, wydarzeń/finału, sterowania/eksportu, wydajności i stabilności na fizycznym iOS Safari oraz Android Chrome.
 - Kryteria: DoD V1 §23.3 spełnione, wszystkie T01–T44 i kryteria UX mają dowód we właściwym etapie. Raport podaje modele, systemy, przeglądarki, renderer, surowe pomiary i treść buildu; cele §21 i rollback potwierdzone. Brak sprzętu, pełnego runu lub pomiaru pozostaje NIEZBADANE i blokuje odbiór.
 - Poza zakresem: Automatyczna publikacja, NEXT i zastępowanie fizycznego testu emulacją.
-- Walidacja: Verify bieżącej wersji, dane pełnych playtestów i sprzętu od użytkownika, analiza porównawcza z kontrolą oraz końcowe review całego V1.
+- Walidacja: Verify bieżącej wersji, dane pełnych playtestów i sprzętu od użytkownika, analiza porównawcza z kontrolą oraz końcowa walidacja integracji całego V1.
 - Zależności / ryzyka: Po M202–M205 i GO dla wdrażanej reguły; ciężkie E2E wyłącznie na nowe jawne zlecenie. Gotowość do wydania nie jest zgodą na publikację.
 
 ## Ukończone przyrosty
