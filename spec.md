@@ -168,7 +168,6 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 ## Status specyfikacji
 
-- Data utworzenia: 2026-08-21.
-- Ostatnia aktualizacja: 2026-09-12.
-- Bieżący plan: M182–M185 anatomia Lewiatana zakończone; M181 „Przed oblężeniem” zakończone; stan i walidacja w ROADMAP/STATUS. PRD 014 / M173–M180 zakończone i wydane w v0.16.0; PRD 013 / M167–M172 zakończone i wydane w v0.15.0; ograniczenia odbioru zachowane. Poprzednią oprawę „Serce Otchłani” wydano w v0.17.0.
-- Aktualna wersja pakietu: `v0.21.0` — trwała, animowana anatomia Lewiatana i mutacje kart; [stan wydania](STATUS.md#wydanie-v0210). Starsze wydania pozostają w indeksie [ROADMAP.md](ROADMAP.md).
+- Data utworzenia: 2026-08-21. Ostatnia synchronizacja indeksu: 2026-09-13.
+- Aktualna wersja pakietu: `v0.21.1` — oczyszczone atlasy i usunięty stały organ Devouring Maw; [stan wydania i ograniczenia](STATUS.md#wydanie-v0211--czyste-animacje). Aktualna anatomia i wyjątek Devouring Maw: [kontrakt](docs/spec/leviathan-body-redesign.md).
+- Brak otwartych milestone’ów. [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md) oczekuje na planowanie; jego propozycje nie zastępują jeszcze obowiązujących kontraktów. Ukończone przyrosty, mapowania PRD i dowody odbiorów indeksuje [ROADMAP](ROADMAP.md).

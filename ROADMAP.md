@@ -6,79 +6,27 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Aktywny plan
 
-Brak otwartych milestone’ów. Nowy zakres wymaga osobnego uzgodnienia; zakończone przebiegi nie są automatycznie wznawiane.
+Brak otwartych milestone’ów. [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md) dostarczono na branch `codex/015-zywe-pieklo`; oczekuje na planowanie i mapowanie wymagań do milestone’ów. Nie rozpoczęto implementacji. Zakończone przebiegi nie są automatycznie wznawiane.
 
-## Ukończone poprawki v0.21.1
+## Ukończone przyrosty
 
-- Bez nowego milestone’u: oczyszczenie atlasów Lewiatana i przeciwników oraz usunięcie stałej szczęki Devouring Maw. Mechanika i duża paszcza ataku zachowane. Walidacja i review zakończone; szczegóły w [STATUS](STATUS.md#zamknięty-zakres-poprawek-v0211).
+Wszystkie poniższe milestone’y są `done`. Szczegółowe mapowania PRD, warunki odbiorów, raporty i linki do kontraktów zachowuje [indeks zamkniętych przyrostów](docs/archive/roadmap/2026-09-13-completed-index.md).
 
-## Ukończony przyrost — anatomia Lewiatana v0.21.0
-
-- M182–M185 (`done`) — rdzenie, 48 wariantów kart i hybryd, trwałe przemiany oraz integracja; wydane w v0.21.0 przez PR #28. [Milestone’y i odbiór](docs/archive/roadmap/v0.21.0-milestones-182-185.md), [aktualny kontrakt](docs/spec/leviathan-body-redesign.md).
-
-## Ostatnio ukończony przyrost
-
-- Zakres bez nowego milestone’u, `v0.20.0`: animacje Awakens/Ascendant i poprawka fullscreen Safari. Scalone przez PR #27; [stan wydania i walidacja](STATUS.md#wydanie-v0200).
-
-- M181 (`done`) — oprawa „Przed oblężeniem” całej gry, dopracowanie kart i raportu, płynna pętla muzyki oraz centralne ustawienia; wydane w `v0.18.0` przez PR #25. [Szczegóły i walidacja](docs/archive/roadmap/v0.18.0-milestone-181.md), [kontrakt PRD 011](docs/spec/prd-011-infernal-ui.md#aktualizacja-przed-oblężeniem--2026-09-11).
-
-## Zakończony plan — Księga Prób
-
-Źródło: [PRD 014](prd/014-ksiega-prob.md), [kontrakt](docs/spec/trial-book.md). Plan zaakceptowano 2026-09-10, a M173–M180 wykonano w kolejności zależności i wydano w v0.16.0 przez PR #23.
-
-| PRD | Stan planowania | Milestone’y | Stan wykonania |
-| --- | --- | --- | --- |
-| 014 | `planned` | M173–M180 | Wszystkie `done`; techniczny odbiór zakończony. Pełne playtesty, ocena balansu i sprzęt pozostają ograniczeniami walidacji. |
-
-Szczegółowe cele, kryteria, zależności i walidacja są w [archiwum milestone’ów](docs/archive/roadmap/prd-014-milestones-173-180.md). Nie resetujemy ani nie otwieramy ponownie tego zakresu.
-
-## Zakończony plan — doktryny krucjaty
-
-Źródło: [PRD 013](prd/013-doktryny-krucjaty.md), [kontrakt przyrostu](docs/spec/crusade-doctrines.md). Plan został wykonany na branchu `codex/doktryny-krucjaty` od `8dfaa71` / v0.14.1. Szczegóły kryteriów M167–M172 są w [archiwum](docs/archive/roadmap/prd-013-milestones-167-172.md), a checkpoint i dowody odbioru w [STATUS wydania v0.15.0](https://github.com/growdelan/Hell-Must-Survive/blob/bc078a0a5bd7bf728e9d7116f3a88f35bae37737/STATUS.md). Przyrost scalono przez PR #22.
-
-| PRD | Stan planowania | Milestone’y | Stan wykonania |
-| --- | --- | --- | --- |
-| 013 | `planned` | M167–M172 | Wszystkie `done`; D01–D05 rozstrzygnięte. Techniczny odbiór zakończony, a balans, pełne playtesty i sprzęt pozostają ograniczeniem do późniejszej weryfikacji. |
-
-Zależności wykonano w kolejności M167 → M168 → M169 → M170 → M171 → M172. Nie resetujemy ani nie otwieramy ponownie tego zakresu.
-
-## Ukończony przyrost v0.14.0
-
-- M162–M166 (`done`) — wydarzenia terenowe z nagrodami, animacjami i kolizjami; odbiór wersji v2/v3 potwierdzony 2026-09-09. [Archiwum szczegółów](docs/archive/roadmap/v0.14.0-milestones-162-166.md), [raport walidacji](docs/validation/terrain-events/README.md).
-- Verify po integracji harnessu: 770 testów / 108 plików, oba typechecki i build PASS. Pełne runy on/off, macierz urządzeń i pomiary p50/p95 pozostają ograniczeniem walidacji, nie wynikiem PASS.
-
-- Zakres wydarzeń jest zamknięty; kontrakt znajduje się w [specyfikacji wydarzeń](docs/spec/terrain-events.md), a ograniczenia w [raporcie](docs/validation/terrain-events/README.md). Kolejność M162 → M163 → M164 → M165 → M166 została wykonana.
-
-## Wydanie v0.13.0
-
-- M159–M161 oraz skróty i responsywne pozycjonowanie kolekcji: ukończone; PR #20 scalony, tag i release v0.13.0 opublikowane. [Archiwum milestone’ów](docs/archive/roadmap/v0.13.0-milestones-159-161.md).
-
-## Drobne poprawki po M161
-
-- `done` — podgląd Build na przytrzymanym Tab i Synergii na lewym Shifcie; przyciski zachowane. Verify, typechecki, build i smoke klawiatury PASS.
-
-## Ukończony plan PRD 012
-
-- M159–M161 (`done`) — druga trójka synergii; szczegóły, decyzja o pominięciu niezależnego review i wyniki pozostają w [archiwum](docs/archive/roadmap/v0.13.0-milestones-159-161.md), [kontrakcie](docs/spec/prd-012-next-synergies.md) i [raporcie review](docs/validation/roadmap-review-prd012-next/README.md).
-- M151–M158 pozostają `done` w archiwum v0.12.0; ich historyczna baza review nie przechodzi na nowy zakres.
-
-## Ostatnio ukończone przyrosty
-
-- M151 (`done`) — kierunek wizualny i inwentaryzacja synergii; [odbiór](docs/validation/m151/README.md).
-- M152 (`done`) — Rozżarzone Łańcuchy; [walidacja paczki M152–M154](docs/validation/m152/README.md).
-- M153 (`done`) — Uczta Bastionu; [walidacja paczki M152–M154](docs/validation/m152/README.md).
-- M154 (`done`) — Zarodniki Zagłady; [walidacja paczki M152–M154](docs/validation/m152/README.md).
-- M155 (`done`) — podgląd receptur, wynik, pauza i kolekcja Build/Synergie; [dowody](docs/validation/m155/README.md).
-- M156 (`done`) — ledger obrażeń, analyzer, presety i diagnostyka; [dowody](docs/validation/m156/README.md).
-- M157 (`done`) — kwalifikacja 31 prób, 11 par on/off i pilotażu pięciu osób; [raport](docs/validation/m157/README.md).
-- M158 (`done`) — odbiór efektów, integracji i wydajności; [raport](docs/validation/m158/README.md).
-- Dodatkowy zakres użytkownika — fullscreen/pauza, Soul Ward, prezentacja Chains oraz trwałe odkrycia składników; [kontrakt kolekcji](docs/spec/run-collection.md).
-
-## Wcześniej ukończone przyrosty
-
-- M135–M150 (`done`) — oprawa UI, fullscreen i warstwy Wrót, `v0.10.0–v0.11.2`; [szczegóły i review](docs/archive/roadmap/v0.10.0-v0.11.2-milestones-135-150.md).
-- M122–M134 (`done`) — profil meta, Żar, warianty Awakens, Kuźnia, Pakty, mistrzostwo i Korony Zdobywcy, `v0.9.0`; [szczegóły i walidacja](docs/archive/roadmap/v0.9.0-milestones-122-134.md).
-- M119–M121 (`done`) — zasłanianie i animacje świata oraz poprawka muzyki, `v0.8.4–v0.8.5`; [szczegóły](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
+| Wydanie / zakres | Ukończona praca | Szczegóły |
+| --- | --- | --- |
+| <a id="ukończone-poprawki-v0211"></a>v0.21.1 | Oczyszczenie atlasów i usunięcie stałej szczęki Devouring Maw; bez nowego milestone’u | [STATUS](STATUS.md#wydanie-v0211--czyste-animacje) |
+| <a id="ukończony-przyrost--anatomia-lewiatana-v0210"></a>v0.21.0 | M182–M185 — anatomia Lewiatana | [Archiwum](docs/archive/roadmap/v0.21.0-milestones-182-185.md) |
+| <a id="ostatnio-ukończony-przyrost"></a>v0.20.0 | Animacje przemian i fullscreen Safari; bez nowego milestone’u | [Indeks](docs/archive/roadmap/2026-09-13-completed-index.md) |
+| v0.19.0 | EN/PL i kompaktowe menu; bez nowego milestone’u | [Historia odbioru](https://github.com/growdelan/Hell-Must-Survive/blob/88edf17ec235fe43f26bd8cf93ebbcd4c2727ee0/STATUS.md) |
+| v0.18.0 | M181 — „Przed oblężeniem” | [Archiwum](docs/archive/roadmap/v0.18.0-milestone-181.md) |
+| <a id="zakończony-plan--księga-prób"></a>v0.16.0 / PRD 014 | M173–M180 — Księga Prób | [Archiwum](docs/archive/roadmap/prd-014-milestones-173-180.md) |
+| <a id="zakończony-plan--doktryny-krucjaty"></a>v0.15.0 / PRD 013 | M167–M172 — doktryny krucjaty | [Archiwum](docs/archive/roadmap/prd-013-milestones-167-172.md) |
+| <a id="ukończony-przyrost-v0140"></a>v0.14.0 | M162–M166 — wydarzenia terenowe | [Archiwum](docs/archive/roadmap/v0.14.0-milestones-162-166.md) |
+| <a id="wydanie-v0130"></a><a id="drobne-poprawki-po-m161"></a><a id="ukończony-plan-prd-012"></a>v0.13.0 / PRD 012 | M159–M161 — druga trójka synergii i skróty kolekcji | [Archiwum](docs/archive/roadmap/v0.13.0-milestones-159-161.md) |
+| <a id="ostatnio-ukończone-przyrosty"></a>v0.12.0 / PRD 012 | M151–M158 — pierwsze synergie, kolekcja i kwalifikacja | [Archiwum](docs/archive/roadmap/v0.12.0-milestones-151-158.md) |
+| <a id="wcześniej-ukończone-przyrosty"></a>v0.10.0–v0.11.2 | M135–M150 — UI, fullscreen i warstwy Wrót | [Archiwum](docs/archive/roadmap/v0.10.0-v0.11.2-milestones-135-150.md) |
+| v0.9.0 | M122–M134 — meta-progresja | [Archiwum](docs/archive/roadmap/v0.9.0-milestones-122-134.md) |
+| v0.8.4–v0.8.5 | M119–M121 — świat i muzyka | [Archiwum](docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md) |
 
 ## Archiwum wcześniejszych milestone’ów
 
