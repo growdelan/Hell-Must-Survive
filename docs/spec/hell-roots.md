@@ -4,11 +4,11 @@
 
 ## Cel i granice
 
-Sprawdzić, czy przygotowanie skażonej drogi daje ciekawsze decyzje przestrzenne niż samo przenoszenie automatycznego Infernal Pulse. Jeden nieruchomy organ przedpola, jedna projektowana fortyfikacja, jeden emiter i jeden właściciel cooldownu. Lewiatan pozostaje jedynym sterowanym bohaterem; ruch wybiera miejsce obrony, bez nowego przycisku.
+Wdrożyć wybraną przez użytkownika sieć skażenia do normalnej gry. C0/P1 pozostają technicznymi wariantami porównawczymi harnessu. Jeden nieruchomy organ przedpola, jedna projektowana fortyfikacja, jeden emiter i jeden właściciel cooldownu. Lewiatan pozostaje jedynym sterowanym bohaterem; ruch wybiera miejsce obrony, bez nowego przycisku.
 
 - F0 / M186–M188: rozpoznanie i baseline, zgodne progi UI oraz bezpieczny kontekst eksperymentu.
-- E0 / M189–M198: mechanika i prywatny harness trzech porównywalnych wariantów. M199–M200: pilot, badanie i decyzja właściciela produktu.
-- V1 / M201–M206: plan warunkowy normalnego runu, uruchamiany wyłącznie po GO-NETWORK. GO-PROJECTION wymaga najpierw korekty kontraktu i tego planu; nie jest zgodą na wdrożenie sieci.
+- E0 / M189–M198: mechanika i prywatny harness trzech porównywalnych wariantów. M199–M200: techniczna kwalifikacja fixture’a i gotowości integracji.
+- V1 / M201–M206: integracja sieci z normalnym runem w tym samym przebiegu po technicznej walidacji E0, bez osobnego zlecenia ani decyzji GO.
 - NEXT-A (synergie i portret końcowego buildu), NEXT-B (zamiar krucjaty) i LATER (dalsze organy/funkcje/finał) zachowują status odroczonych kierunków z [§25 PRD](../../prd/015-zywe-pieklo.md#sec-25). Wymagają osobnej specyfikacji po danych, nie należą do M186–M206.
 - Bez nowej waluty, kart, ekonomii, HP/aggro/collidera organu, nowych przeciwników, globalnego strojenia wzrostu lub presji, redesignu Lewiatana, migracji profilu, silnika i zależności npm.
 
@@ -22,6 +22,8 @@ Sprawdzić, czy przygotowanie skażonej drogi daje ciekawsze decyzje przestrzenn
 | HR-D04 | Dotychczasowe narzędzia debug pozostają DEV-only. PRD 015 dopuszcza dodatkowo jawny prywatny build eksperymentu. | Tymczasowa oprawa i harness mogą działać w prywatnym buildzie statycznym; zwykły build ignoruje parametry E0 i pozostaje `off`. Brak publikacji na podstawie samego planu. |
 | HR-D05 | Rangi/parametry Pulse i progi przemian pochodzą z bieżących modułów domenowych. | UI nie kopiuje progów ani tabel balansu. F0 poprawia tekst, nie warunki przemian. |
 | HR-D06 | Jeden przebieg symulacji rozlicza najwyżej jeden cast. | Routing i świeżość sieci są rozstrzygane przed jedynym `advance`; animacja, ponowne połączenie i on-kill nie tworzą dodatkowego ataku. |
+| HR-D07 | Użytkownik wybrał docelowo sieć skażenia (N1 → V1). Wybór wariantu jest rozstrzygnięty i nie wymaga ponownego potwierdzenia. | C0/P1 pozostają wariantami porównawczymi E0. Początkowe zachowanie bramki badania zostało zastąpione decyzją HR-D08; wybór nie jest dowodem wyników badania. |
+| HR-D08 | Użytkownik zlecił usunięcie interwencji podczas realizacji M186–M206. Zastępuje bramki pilota, 12 osób/36 prób, GO, osobnego zlecenia V1 i ręcznych odbiorów w PRD 015 §18 oraz §21–23 i wcześniejszym planie. | Jeden przebieg wykonuje F0/E0/V1 bez potwierdzania etapów. M199–M200 są kwalifikacją techniczną, M206 końcową walidacją integracji. Rutynowe wybory i lokalne pomiary wykonuje agent. Pełne playtesty, ciężkie E2E i fizyczny sprzęt pozostają poza przebiegiem, jako jawne ograniczenia; nie blokują `done`. Publikacja i sprzętowa bramka publicznego dema pozostają osobnym etapem. |
 
 Aktualne zasady portrait [planszy startowej](prd-009-start-screen.md) i [profilu](prd-010-meta-progression.md) są zachowane. Oprawa E0 jest celowym wyjątkiem od produkcyjnego wymogu rastrów, ograniczonym do harnessu. Pozostała gra i produkcyjny V1 zachowują obecny pipeline assetów.
 
@@ -79,7 +81,7 @@ Stany `hidden`, `disconnected`, `suppressed`, `connected`, `selected` są projek
 - Emiter, profil i uporządkowane cele są zamrożone dla jednego `castId`. `DamageSource.GateUpgrade` i `sourceId=gate_pulse` nie zmieniają się. `emitterId` jest atrybucją, nie drugim źródłem damage. Jedna śmierć w rzeczywistej pozycji → jeden ledger, Souls, on-kill i ocena rozrostu.
 - Kolejność: świat/wejście → zatwierdzone zmiany siatki i tłumienia → aktualne połączenie → routing → jedno advance/cast → obecne trafienia/śmierci/nagrody → oznaczenie nowej rewizji → snapshot/telemetria. Odłączenie zatwierdzone przed castem ma pierwszeństwo; plama z castu nie wyzwala kolejnego. Koniec runu finalizuje się raz i blokuje dalsze ataki.
 
-## Zachowane systemy i warunkowy normalny run — M201–M202
+## Zachowane systemy i normalny run — M201–M202
 
 Pierwsze legalne zdobycie Pulse przygotowuje organ z kuratorowanej puli punktów, osobnym pochodnym RNG. Punkt w świecie, osiągalny, poza wnętrzem przeszkód i ważnymi znacznikami; referencja 320 od najbliższego obrysu Wrót, kandydaci 280–360 DO TESTU. Rozdzielczość nie wpływa na wybór. Brak legalnego punktu daje `placement_failed`, zwykły Pulse i brak nieskończonych ponowień.
 
@@ -95,7 +97,7 @@ Trzy informacje: dostępność organu, emiter, wspólna gotowość. Oddzielić s
 
 Hierarchia: koniec runu/krytyczne Wrota → telegraphy → obowiązkowe modale → emiter/tłumienie → wskazówki/statystyki. Maksymalnie trzy kontekstowe wskazówki na ekspozycję, około 4 s aktywnego czasu lub do wykonania warunku; bez zaległej kolejki po menu. Rejestrować ekspozycję i pomoc moderatora, pamięć nauki E0 odrębna od profilu i kolejnej próby. Mikrocopy EN/PL z [§13 PRD](../../prd/015-zywe-pieklo.md#sec-13), przez aktualną lokalizację, bez tekstów w runtime.
 
-E0: proste tymczasowe kształty i istniejący Pulse, bez produkcyjnego atlasu przed GO. V1: organiczny organ i żyła z odróżnialnymi bez koloru stanami, właściwa geometria VFX, pojedyncze dźwięki zmian stanu, mute i reduced motion z pełną informacją wizualną. Nie przemalowywać areny ani anatomii.
+E0: proste tymczasowe kształty i istniejący Pulse, produkcja atlasu należy do M203. V1: organiczny organ i żyła z odróżnialnymi bez koloru stanami, właściwa geometria VFX, pojedyncze dźwięki zmian stanu, mute i reduced motion z pełną informacją wizualną. Nie przemalowywać areny ani anatomii.
 
 V1 dodaje krótki wiersz na karcie Pulse, lokalny wskaźnik i podporządkowany Wrotom znacznik organu poza ekranem. Kamera nie skacze do połączenia. Opcjonalną statystykę wyniku z §10.6 odkładamy poza obowiązkowy zakres: diagnostyka ma już dane castów, brak osobnego wyniku za spam selekcją.
 
@@ -107,4 +109,4 @@ Jedna centralna konfiguracja nowych parametrów i `balanceRevision`; kolejność
 
 Tryb ustalany przed startem, niemutowalny w próbie. Zwykły build `off` do odbioru V1, z minimalną kompatybilną ścieżką Pulse. E0 izoluje wszystkie produkcyjne nagrody, rekordy, odkrycia i próby; nie zmienia schematu profilu. Nie dodaje zależności, backendu i telemetrii publicznych graczy.
 
-Pełne wymagania eksperymentu, pomiarów i przypisanie T01–T44: [kontrakt badania i walidacji](hell-roots-experiment.md). Review jest wymagane dla każdego milestone’u według kontraktu Flow: w `run-roadmap` samoocena w tym samym wątku, poza nim niezależny reviewer tylko na jawne zlecenie. Zamieszczony w PRD przykładowy blok wykonawczy nie uruchamia implementacji ani subagentów podczas planowania. Brak wymaganych danych lub aktualnego review nie pozwala nadać `done`.
+Pełne wymagania eksperymentu, pomiarów i przypisanie T01–T44: [kontrakt badania i walidacji](hell-roots-experiment.md). Każdy milestone wymaga adekwatnej walidacji, a cały przebieg końcowej walidacji integracji. Zamieszczony w PRD przykładowy blok wykonawczy nie uruchamia implementacji ani subagentów podczas planowania. Brak wymaganych dostępnych kontroli lub nierozwiązane regresje nie pozwalają nadać `done`; zewnętrzne badania i fizyczny sprzęt są poza przebiegiem według HR-D08.

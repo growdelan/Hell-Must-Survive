@@ -3,8 +3,8 @@
 ## Bieżący zakres i następny krok
 
 - Branch `codex/015-zywe-pieklo`, utworzony z `88edf17ec235fe43f26bd8cf93ebbcd4c2727ee0` (merge PR #29). Brak rozpoczętego milestone’u i nieopublikowanego przebiegu implementacji.
-- Użytkownik dostarczył [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md); skopiowano go bez zmian ze źródła. PRD i wcześniejsza kompakcja są już w commicie `dfc6ba9`; kod produktu nadal odpowiada bazie PRD. Plan M186–M206 jest zapisany w [ROADMAP](ROADMAP.md#aktywny-plan): F0/E0 i warunkowe V1; NEXT/LATER odroczone. Wszystkie milestone’y `planned`, bez implementacji.
-- Planowanie zakończone; nowe zmiany specyfikacji i roadmapy pozostają niecommitowane. Następny krok: na zlecenie implementacji rozpocząć M186 (preflight i baseline), następnie F0/E0. Punkty wejścia: [kontrakt mechaniki](docs/spec/hell-roots.md), [eksperyment i walidacja](docs/spec/hell-roots-experiment.md), PRD 015 i ROADMAP. Decyzja użytkownika: walka tylko landscape. Pilot, rzeczywiste dane 12 osób/36 prób i jawne GO są bramką przed V1; nie ma zgody na NEXT ani publikację.
+- Użytkownik dostarczył [PRD 015 — Żywe Piekło](prd/015-zywe-pieklo.md); skopiowano go bez zmian ze źródła. PRD i wcześniejsza kompakcja są już w commicie `dfc6ba9`; kod produktu nadal odpowiada bazie PRD. Plan M186–M206 jest zapisany w [ROADMAP](ROADMAP.md#aktywny-plan): F0/E0 i V1 w jednym przebiegu; NEXT/LATER odroczone. Wszystkie milestone’y `planned`, bez implementacji.
+- Planowanie zapisano w commicie `7162847`; bieżące zmiany planu ciągłej realizacji pozostają niecommitowane. Następny krok: na zlecenie implementacji rozpocząć M186 (preflight i baseline), następnie wykonać M187–M206 bez potwierdzeń etapów. Punkty wejścia: [kontrakt mechaniki](docs/spec/hell-roots.md), [eksperyment i walidacja](docs/spec/hell-roots-experiment.md), PRD 015 i ROADMAP. Decyzje użytkownika: walka tylko landscape i docelowo sieć skażenia (N1 → V1, HR-D07); wybór wariantu nie wymaga ponownego potwierdzenia. HR-D08 zastępuje pilot, badanie, GO i ręczne odbiory kwalifikacją techniczną; pełne playtesty i fizyczny sprzęt są poza przebiegiem i nie blokują jego ukończenia; nie ma zgody na NEXT ani publikację.
 - Brak otwartych uwag do poprzedniego zakresu. Nowa implementacja wymaga własnego zakresu, bazy i licznika; historycznych przebiegów nie wznawiamy.
 
 ## Wydanie v0.21.1 — Czyste animacje
@@ -16,6 +16,8 @@
 - Pełne szczegóły zamkniętego zakresu, odrzuconych wariantów i wcześniejszych odbiorów zachowuje [STATUS przed kompakcją](https://github.com/growdelan/Hell-Must-Survive/blob/88edf17ec235fe43f26bd8cf93ebbcd4c2727ee0/STATUS.md). Starsze ukończone milestone’y i dowody indeksuje [ROADMAP](ROADMAP.md).
 
 ## Walidacja i ograniczenia
+
+- Walidacja zmiany planu ciągłej realizacji (HR-D08): `./scripts/verify.sh` PASS — 830 testów / 117 plików, oba typechecki, build, harness i diff-check. Zmieniono wyłącznie dokumentację; bez uruchamiania gry i E2E. Żaden milestone nie został rozpoczęty ani zaliczony.
 
 - Ostatnia walidacja dokumentacji po planowaniu 2026-09-13: `./scripts/verify.sh` PASS — 830 testów / 117 plików, oba typechecki, build, harness i diff-check; kontrola lokalnych linków/kotwic, rozmiarów oraz kompletności pól M186–M206 PASS. PRD źródłowe bez zmian. Bez uruchamiania gry i E2E; wynik dotyczy dokumentacji i nie potwierdza implementacji Żywego Piekła.
 
