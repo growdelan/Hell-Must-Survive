@@ -1771,7 +1771,8 @@ export class RunScene extends Phaser.Scene {
         this.synergyPresentation?.update(activeTimeMs, this.session.synergies, this.scorchedChains, this.bastionFeast, this.doomSpores, this.getBroodTargets().map(target => ({
                 ...target, ...this.chainsPresentation?.getTargetPosition(target.id),
             })),
-            this.phaseModalQueue.next === undefined && activeTimeMs >= this.synergyNoticeAllowedAt, this.livingArtillery, this.hungerOfRuin);
+            this.phaseModalQueue.next === undefined && activeTimeMs >= this.synergyNoticeAllowedAt, this.livingArtillery, this.hungerOfRuin,
+            { x: this.leviathan.x, y: this.leviathan.y });
         this.updateHellfireMoat(delta);
         this.updateFlamesOfRetaliationBurn(delta);
 
@@ -3361,8 +3362,9 @@ export class RunScene extends Phaser.Scene {
             const snapshot = this.session.getSnapshot();
             const rank = snapshot.gateFortifications.upgrades.soul_furnace ?? 0;
             if (rank !== 0) {
+                const counter = this.session.synergies.counters.get("bastion-feast")!;
                 const point = this.bastionFeast.charge(this.devourAttackNumber, devouredEnemies.map((enemy) => ({ x: enemy.image.x, y: enemy.image.y })),
-                    snapshot.activeTimeMs, gateBounds, getSoulFurnaceProfile(rank, snapshot.gateFortifications.ascended).radius);
+                    snapshot.activeTimeMs, gateBounds, getSoulFurnaceProfile(rank, snapshot.gateFortifications.ascended).radius, counter);
                 if (point !== undefined) {
                     this.synergyPresentation?.charge(point, snapshot.activeTimeMs);
                     this.emitAudioCue(this.bastionFeast.preparingAt !== undefined ? "synergy-prepare" : this.bastionFeast.charges === 3 ? "synergy-charge-3" : this.bastionFeast.charges === 2 ? "synergy-charge-2" : "synergy-charge");
@@ -3773,13 +3775,15 @@ export class RunScene extends Phaser.Scene {
             }
             enemy.hitFlashMs = isBeneath ? 260 : 160;
             const from = { x: enemy.image.x, y: enemy.image.y };
+            const abyssalCounter = this.session.synergies.counters.get("abyssal-maw");
             const redirected = !isBeneath && !resolution.devoured && enemy.hp > 0
-                ? redirectAbyssalPull({ ...hit, pull: resolution.pull }, from, this.abyssalPullWindow, gateBounds, worldBounds, enemy.image.body?.halfWidth ?? 12)
+                ? redirectAbyssalPull({ ...hit, pull: resolution.pull }, from, this.abyssalPullWindow, gateBounds, worldBounds,
+                    enemy.image.body?.halfWidth ?? 12, abyssalCounter, this.session.getSnapshot().activeTimeMs)
                 : undefined;
             const pull = redirected ?? resolution.pull;
             enemy.image.setPosition(from.x + pull.x, from.y + pull.y);
             if (redirected !== undefined && Math.hypot(pull.x, pull.y) > 1) {
-                const counter = this.session.synergies.counters.get("abyssal-maw")!;
+                const counter = abyssalCounter!;
                 counter.firstTriggerAtMs ??= this.session.getSnapshot().activeTimeMs;
                 counter.triggers += 1;
                 this.synergyPresentation?.abyssalPull(from, enemy.image, this.session.getSnapshot().activeTimeMs);

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { LivingArtilleryRuntime } from "./LivingArtillery";
 import { InfernalArtilleryRuntime } from "../combat/InfernalArtillery";
+import type { SynergyCounter } from "./Synergies";
 const gate={x:0,y:0,width:100,height:100};const world={left:-500,right:500,top:-500,bottom:500};
-const counter=()=>({triggers:0,rejected:0,damage:0,wardAdded:0,hatched:0});
+const counter=(): SynergyCounter=>({triggers:0,rejected:0,damage:0,wardAdded:0,hatched:0});
 const yes=()=>true,no=()=>false;
 describe("Żywa Artyleria",()=>{
     it("rozróżnia impacty po recyklingu slotu i odrzuca duplikat, także przy odwróconej kolejności dotarcia",()=>{
@@ -17,6 +18,8 @@ describe("Żywa Artyleria",()=>{
         expect(runtime.accept(first,601,yes,c)).toBe(true);
         expect(runtime.accept(first,1202,yes,c)).toBe(false);
         expect(c.triggers).toBe(2);
+        expect(c.conditionsMet).toBe(2);
+        expect(c.firstConditionAtMs).toBe(0);
     });
     it("oczyszczenie niszczy jajo, pełna pula nie wypiera jednostek, a obrońca wygasa bez potomstwa",()=>{
         const runtime=new LivingArtilleryRuntime(),c=counter();
@@ -24,6 +27,7 @@ describe("Żywa Artyleria",()=>{
         runtime.advance(799,799,[],no,no,gate,world,c);expect(runtime.units).toHaveLength(0);
         for(let i=0;i<7;i++) runtime.accept({instanceId:10+i,x:100,y:0},i*601,yes,c);
         expect(runtime.units).toHaveLength(6);expect(c.rejected).toBe(1);
+        expect(c.conditionsMet).toBe(8);
         const result=runtime.advance(10000,10000,[],yes,no,gate,world,c);
         expect(runtime.units).toHaveLength(0);expect(result.hits).toHaveLength(0);
     });

@@ -1,5 +1,5 @@
 import type { WorldPoint } from "../combat/Combat";
-import type { SynergyCounter, SynergyTarget } from "./Synergies";
+import { recordSynergyCondition, type SynergyCounter, type SynergyTarget } from "./Synergies";
 
 export class HungerOfRuinRuntime {
     public readonly marks = new Map<number, number>();
@@ -16,6 +16,7 @@ export class HungerOfRuinRuntime {
         this.lastBatchId = batchId;
         this.prune(now, targets);
         if (victims.length === 0) return [];
+        recordSynergyCondition(counter, now);
         const distance = (target: WorldPoint): number => Math.min(...victims.map(v => Math.hypot(v.x-target.x,v.y-target.y)));
         const candidates = targets.filter(t => t.hp > 0 && areas.some(area => Math.hypot(area.x-t.x,area.y-t.y)<=area.radius))
             .sort((a,b) => distance(a)-distance(b)||a.id-b.id).slice(0,6);

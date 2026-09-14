@@ -3,10 +3,12 @@ import { resolveGateMovement } from "../combat/GateMovement";
 import { distanceToGateOutline, type GateBounds } from "../combat/LateEnemyBehaviors";
 import type { MawBeneathGateTelegraph } from "../combat/MawBeneathGate";
 import type { TentacleHit } from "./Abyss";
+import { recordSynergyCondition, type SynergyCounter } from "./Synergies";
 
 export function redirectAbyssalPull(hit: TentacleHit, target: WorldPoint,
     telegraph: MawBeneathGateTelegraph | undefined, gate: GateBounds,
     world: { left: number; right: number; top: number; bottom: number }, radius: number,
+    counter?: SynergyCounter, now = 0,
 ): WorldPoint | undefined {
     if (telegraph === undefined || telegraph.remainingMs <= 0 || hit.targetClass === "boss") return undefined;
     const distance = Math.hypot(target.x - telegraph.x, target.y - telegraph.y);
@@ -30,5 +32,7 @@ export function redirectAbyssalPull(hit: TentacleHit, target: WorldPoint,
             || distanceToGateOutline(next, gate) < radius - 0.01) break;
         Object.assign(point, next);
     }
-    return { x: point.x - target.x, y: point.y - target.y };
+    const redirected = { x: point.x - target.x, y: point.y - target.y };
+    if (counter !== undefined && Math.hypot(redirected.x, redirected.y) > 1) recordSynergyCondition(counter, now);
+    return redirected;
 }

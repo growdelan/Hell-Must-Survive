@@ -8,7 +8,9 @@ const hit = { targetId: 1, targetClass: "regular" as const, damage: 10, strikeCo
 const telegraph = { x: 160, y: 0, radius: 60, remainingMs: 100, durationMs: 600 };
 describe("Paszcza Otchłani", () => {
     it("przekierowuje tylko istniejący pull w otwartym oknie, zachowując budżet elity i odporność bossa", () => {
-        expect(redirectAbyssalPull(hit, { x: 200, y: 0 }, telegraph, gate, world, 12)).toEqual({ x: -34, y: 0 });
+        const counter = { triggers: 0, rejected: 0, damage: 0, wardAdded: 0, hatched: 0 };
+        expect(redirectAbyssalPull(hit, { x: 200, y: 0 }, telegraph, gate, world, 12, counter, 250)).toEqual({ x: -34, y: 0 });
+        expect(counter).toMatchObject({ conditionsMet: 1, firstConditionAtMs: 250, triggers: 0 });
         expect(redirectAbyssalPull({ ...hit, pull: { x: 0, y: 17 }, targetClass: "elite" }, { x: 200, y: 0 }, telegraph, gate, world, 12)).toEqual({ x: -17, y: 0 });
         expect(redirectAbyssalPull({ ...hit, targetClass: "boss" }, { x: 200, y: 0 }, telegraph, gate, world, 12)).toBeUndefined();
         expect(redirectAbyssalPull(hit, { x: 400, y: 0 }, telegraph, gate, world, 12)).toBeUndefined();

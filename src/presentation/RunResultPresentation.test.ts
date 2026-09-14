@@ -8,6 +8,7 @@ import {
     getGateRunResultLines,
     getRunResultLines,
     getRunResultDetailsFontSize,
+    getRunBuildHighlight,
     getRunResultTip,
     getSettlementLines,
     getRunReportRows,
@@ -15,6 +16,32 @@ import {
 } from "./RunResultPresentation";
 
 describe("prezentacja wyniku runu", () => {
+    it("wyróżnia najczęściej uruchamianą synergię z deterministycznym remisem", () => {
+        const counter = { activatedAtMs: 0, triggers: 4, rejected: 0, damage: 10, wardAdded: 0, hatched: 0 };
+        const result = createResult({ synergies: [
+            { id: "scorched-chains", ...counter },
+            { id: "hunger-of-ruin", ...counter },
+        ] });
+
+        expect(getRunBuildHighlight(result)).toBe("Najczęstsza synergia · Głód Ruiny · 4 odpaleń");
+    });
+
+    it("bez odpalenia synergii wyróżnia dominującą ścieżkę, a remis rozstrzyga pierwsze Awakens", () => {
+        const result = createResult({
+            build: {
+                level: 9,
+                pathPoints: { gluttony: 6, abyss: 6, hellspawn: 2 },
+                firstAwakenedPath: "abyss",
+                awakenedPaths: ["gluttony", "abyss"],
+                upgrades: [],
+            },
+            synergies: [{ id: "living-artillery", activatedAtMs: 0, triggers: 0, rejected: 1,
+                damage: 0, wardAdded: 0, hatched: 0 }],
+        });
+
+        expect(getRunBuildHighlight(result)).toBe("Dominująca ścieżka · Otchłań · 6 pkt");
+    });
+
     it("oddziela etykiety od wartości bez rozbijania czasu ani gubienia bonusów", () => {
         expect(getRunReportRows([
             "Czas: 08:53   •   Seed: 2255969178",

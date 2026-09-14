@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { anatomyAnimationFrame, resolveLeviathanAnatomy } from "./LeviathanAnatomy";
+import { anatomyAnimationFrame, createRunResultAnatomySnapshot, resolveLeviathanAnatomy } from "./LeviathanAnatomy";
 import { availableUpgrades } from "../progression/Upgrades";
+import type { RunResult } from "../run/RunSession";
 
 describe("Leviathan anatomy", () => {
     it("keeps the first awakened core until Ascendant takes over", () => {
@@ -49,5 +50,50 @@ describe("Leviathan anatomy", () => {
         expect(first.parts).toHaveLength(1);
         expect(third.parts).toHaveLength(1);
         expect(third.parts[0]!.frame).not.toBe(first.parts[0]!.frame);
+    });
+
+    it("odtwarza z wyniku ten sam mieszany build, który był widoczny podczas runu", () => {
+        const result = {
+            runId: 1, outcome: "won", reason: "gabriel-defeated", seed: 42, activeTimeMs: 90_000,
+            leviathanHp: 360, gateHp: 500, enemiesDefeated: 20,
+            build: {
+                level: 8,
+                pathPoints: { gluttony: 4, abyss: 10, hellspawn: 4 },
+                firstAwakenedPath: "gluttony",
+                awakenedPaths: ["gluttony", "abyss", "hellspawn"],
+                ascendantPath: "abyss",
+                activeAwakensVariant: "event-horizon",
+                upgrades: [
+                    { id: "bottomless-stomach", name: "Bottomless Stomach", rank: 2 },
+                    { id: "grasp-of-the-abyss", name: "Grasp of the Abyss", rank: 3 },
+                    { id: "many-armed-horror", name: "Many-Armed Horror", rank: 2 },
+                    { id: "broodmother", name: "Broodmother", rank: 1 },
+                ],
+            },
+            stats: { enemiesDefeated: 20, devouredEnemies: 5 },
+            hp: { leviathan: { current: 360, max: 420 }, gate: { current: 500, max: 650 } },
+            corruption: { finalCoverage: 0.3, maximumCoverage: 0.4, highestStage: "infernal-growth" },
+        } satisfies RunResult;
+
+        const snapshot = createRunResultAnatomySnapshot(result);
+        expect(snapshot).toMatchObject({
+            activeTimeMs: 90_000,
+            leviathanHp: 360,
+            firstAwakenedPath: "gluttony",
+            ascendantPath: "abyss",
+            activeAwakensVariant: "event-horizon",
+            gluttonyAwakened: true,
+            abyssAwakened: true,
+            hellspawnAwakened: true,
+        });
+        expect(resolveLeviathanAnatomy(snapshot)).toEqual(resolveLeviathanAnatomy({
+            upgradeRanks: Object.fromEntries(result.build.upgrades.map(upgrade => [upgrade.id, upgrade.rank])),
+            firstAwakenedPath: "gluttony",
+            ascendantPath: "abyss",
+            activeAwakensVariant: "event-horizon",
+            gluttonyAwakened: true,
+            abyssAwakened: true,
+            hellspawnAwakened: true,
+        }));
     });
 });

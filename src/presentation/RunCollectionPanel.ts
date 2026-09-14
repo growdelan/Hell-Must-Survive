@@ -239,6 +239,7 @@ export class RunCollectionPanel {
                         discovered ? ingredient.texture : undefined, ingredient.owned);
                 });
                 if (known) section.append(element("p", entry.trigger));
+                if (known && entry.usageText !== undefined) section.append(element("p", entry.usageText, "run-collection__hint"));
                 this.content.append(section);
             }
             if (!discovery.persistent) this.content.append(element("p", "Odkrycia są dostępne w tej sesji; zapis w przeglądarce jest niedostępny."));

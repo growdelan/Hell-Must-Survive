@@ -79,6 +79,7 @@ export interface RunConfig {
 
 export interface RunSnapshot {
     readonly hellRoots?: HellRootsContext;
+    readonly synergies?: readonly Readonly<SynergyCounter & { id: SynergyId }>[];
     readonly trialProgress?: TrialProgress;
     readonly trialWarning?: string;
     readonly terrainEvent?: TerrainEventState;
@@ -136,6 +137,9 @@ export interface RunResult {
         level: number;
         pathPoints: Readonly<Record<UpgradePath, number>>;
         ascendantPath?: UpgradePath;
+        firstAwakenedPath?: UpgradePath;
+        awakenedPaths?: readonly UpgradePath[];
+        activeAwakensVariant?: AwakensVariantId;
         upgrades: readonly Readonly<{ id: string; name: string; rank: number }>[];
     }>;
     readonly stats: Readonly<{ enemiesDefeated: number; devouredEnemies: number }>;
@@ -645,6 +649,8 @@ export class RunSession {
             bastionStatus: this.bastionStatus === undefined ? undefined : { ...this.bastionStatus },
             terrainEvent: this.terrainEvents.snapshot(),
             ...(this.config.hellRoots === undefined ? {} : { hellRoots: this.config.hellRoots }),
+            synergies: Object.freeze([...this.synergies.counters]
+                .map(([id, counter]) => Object.freeze({ id, ...counter }))),
             runId: this.runId,
             phase: this.phase,
             activeTimeMs: this.activeTimeMs,
@@ -699,6 +705,13 @@ export class RunSession {
             level: this.level,
             pathPoints: Object.freeze({ ...pathPoints }),
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
+            ...(this.firstAwakenedPath === undefined ? {} : { firstAwakenedPath: this.firstAwakenedPath }),
+            awakenedPaths: Object.freeze((["gluttony", "abyss", "hellspawn"] as const).filter(path => ({
+                gluttony: this.gluttonyAwakened,
+                abyss: this.abyssAwakened,
+                hellspawn: this.hellspawnAwakened,
+            })[path])),
+            ...(this.activeAwakensVariant === undefined ? {} : { activeAwakensVariant: this.activeAwakensVariant }),
             upgrades: Object.freeze(upgrades),
         });
         const stats = Object.freeze({ enemiesDefeated: this.enemiesDefeated, devouredEnemies: this.devouredEnemies });

@@ -12,11 +12,14 @@ import {
     formatRunTime,
     getTrialResultLines,
     getRunResultTip,
+    getRunBuildHighlight,
     getSettlementLines,
     getRunReportRows,
     type RunReportRow,
 } from "../presentation/RunResultPresentation";
 import { gateDraftTextureKeys, leviathanAnimationTextureKey } from "../presentation/GameArt";
+import { createRunResultAnatomySnapshot } from "../presentation/LeviathanAnatomy";
+import { LeviathanAnatomyPresentation } from "../presentation/LeviathanAnatomyPresentation";
 import { getRunStartData, type RunRestartAction } from "../presentation/RunRestartPolicy";
 import type { MetaProfileController } from "../meta/MetaProfileController";
 
@@ -96,12 +99,16 @@ export class ResultScene extends Phaser.Scene {
             .lineBetween(72, 366, 270, 366);
         this.resultObjects.push(portraitDivider);
         if (this.textures.exists(leviathanAnimationTextureKey)) {
-            const portrait = this.add.image(171, 266, leviathanAnimationTextureKey, 0).setDisplaySize(154, 192);
-            this.resultObjects.push(portrait);
+            const portraitActor = this.add.sprite(171, 266, leviathanAnimationTextureKey, 0);
+            const portrait = new LeviathanAnatomyPresentation(this, portraitActor);
+            portrait.update(createRunResultAnatomySnapshot(this.result));
+            this.resultObjects.push(portraitActor, ...portrait.getDisplayObjects());
         }
         this.label(171, 387, "LEWIATAN", 25, infernalUi.text, true).setOrigin(0.5);
-        this.label(171, 427, this.result.build.ascendantPath?.toUpperCase() ?? "Obrońca Wrót Piekła", 16, infernalUi.muted).setOrigin(0.5);
-        this.label(171, 477, `POZIOM ${this.result.build.level}`, 23, infernalUi.text, true).setOrigin(0.5);
+        this.label(171, 418, this.result.build.ascendantPath?.toUpperCase() ?? "Obrońca Wrót Piekła", 16, infernalUi.muted).setOrigin(0.5);
+        this.label(171, 450, getRunBuildHighlight(this.result), 12, infernalUi.muted).setOrigin(0.5)
+            .setWordWrapWidth(198).setAlign("center");
+        this.label(171, 488, `POZIOM ${this.result.build.level}`, 23, infernalUi.text, true).setOrigin(0.5);
         this.label(171, 522, `Seed: ${this.result.seed}`, 14, infernalUi.muted).setOrigin(0.5);
 
         const metrics = [

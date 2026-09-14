@@ -1,5 +1,5 @@
 import { getSynergyDiscovery } from "../progression/SynergyDiscovery";
-import { evaluateSynergies, previewSynergies, synergyNames, type SynergyChoice, type SynergyId } from "../progression/Synergies";
+import { evaluateSynergies, previewSynergies, synergyNames, type SynergyChoice, type SynergyCounter, type SynergyId } from "../progression/Synergies";
 import { corruptionChoiceTextureKeys, gateUpgradeTextureKeys, upgradeArt } from "./GameArt";
 import type { RunSnapshot } from "../run/RunSession";
 
@@ -11,6 +11,60 @@ export const synergyRecipes: Record<SynergyId, { ingredients: string; trigger: s
     "bastion-feast": { ingredients: "Devouring Maw I + Soul Furnace I", trigger: "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.", effect: "Impuls obrażeń i Soul Ward." },
     "doom-spores": { ingredients: "Brood Within I + Infernal Brood", trigger: "Pomiot po końcu życia na Corruption zostawia kokon.", effect: "Kokon wykluwa wybuchową larwę." },
 };
+
+export const synergyGuides: Record<SynergyId, { readonly anchor: "gate" | "leviathan"; readonly text: string }> = {
+    "scorched-chains": { anchor: "gate", text: "Przeciągnij wroga łańcuchem przez fosę." },
+    "bastion-feast": { anchor: "gate", text: "Pożeraj zwykłych wrogów w zasięgu Soul Furnace." },
+    "doom-spores": { anchor: "leviathan", text: "Utrzymuj Corruption pod wygasającym Hellspawnem." },
+    "abyssal-maw": { anchor: "gate", text: "Traf macką podczas przygotowania paszczy Wrót." },
+    "living-artillery": { anchor: "gate", text: "Utrzymuj Corruption pod miejscem trafienia artylerii." },
+    "hunger-of-ruin": { anchor: "leviathan", text: "Pożeraj wrogów oznaczonych przez Brand of Ruin." },
+};
+
+export interface SynergyGuide {
+    readonly id: SynergyId;
+    readonly name: string;
+    readonly anchor: "gate" | "leviathan";
+    readonly text: string;
+}
+
+export function selectSynergyGuide(
+    counters: readonly Readonly<SynergyCounter & { id: SynergyId }>[],
+    activeTimeMs: number,
+): SynergyGuide | undefined {
+    const pending = (Object.keys(synergyNames) as SynergyId[])
+        .filter((id) => counters.some((counter) => counter.id === id && counter.firstTriggerAtMs === undefined));
+    if (pending.length === 0) return undefined;
+    const id = pending[Math.floor(Math.max(0, activeTimeMs) / 5000) % pending.length]!;
+    return { id, name: synergyNames[id], ...synergyGuides[id] };
+}
+
+export type SynergyUsePhase = "collecting" | "ready" | "triggered";
+export interface SynergyUseState {
+    readonly phase: SynergyUsePhase;
+    readonly conditionsMet: number;
+    readonly triggers: number;
+    readonly firstTriggerDelayMs?: number;
+}
+
+export function resolveSynergyUseState(active: boolean, counter?: Readonly<SynergyCounter>): SynergyUseState {
+    const conditionsMet = Math.max(0, counter?.conditionsMet ?? 0);
+    const triggers = Math.max(0, counter?.triggers ?? 0);
+    const firstTriggerDelayMs = counter?.firstTriggerAtMs === undefined || counter.activatedAtMs === undefined
+        ? undefined : Math.max(0, counter.firstTriggerAtMs - counter.activatedAtMs);
+    return {
+        phase: !active ? "collecting" : counter?.firstTriggerAtMs === undefined ? "ready" : "triggered",
+        conditionsMet,
+        triggers,
+        ...(firstTriggerDelayMs === undefined ? {} : { firstTriggerDelayMs }),
+    };
+}
+
+export function formatSynergyFirstUse(counter: Readonly<SynergyCounter>): string {
+    if (counter.firstTriggerAtMs === undefined || counter.activatedAtMs === undefined) return "bez odpalenia";
+    const seconds = Math.floor(Math.max(0, counter.firstTriggerAtMs - counter.activatedAtMs) / 1000);
+    return `pierwszy efekt po ${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+}
 
 export function getSynergyPreview(snapshot: RunSnapshot | undefined, choice: SynergyChoice): string[] {
     if (snapshot === undefined) return [];
@@ -51,10 +105,18 @@ export function getSynergyPauseEntries(snapshot: RunSnapshot) {
     };
     return (Object.keys(synergyNames) as SynergyId[]).map((id) => {
         const recipe = synergyRecipes[id];
+        const usage = resolveSynergyUseState(active.includes(id), snapshot.synergies?.find((entry) => entry.id === id));
         const feast = id === "bastion-feast" ? snapshot.bastionStatus : undefined;
         const status = feast === undefined ? "" : feast.preparing ? " • przygotowanie"
             : feast.cooldownMs > 0 ? ` • odnowienie ${Math.ceil(feast.cooldownMs / 1000)} s` : ` • ładunki ${feast.charges}/4`;
-        return { id, title: `${synergyNames[id]} — ${active.includes(id) ? "✓ aktywna" : "○ do skompletowania"}${status}`,
-            trigger: recipe.trigger, ingredients: ingredients[id] };
+        const state = usage.phase === "collecting" ? "○ do skompletowania"
+            : usage.phase === "ready" ? "◇ gotowa do zagrania" : `✓ odpalona ${usage.triggers}×`;
+        const usageText = usage.phase === "collecting" ? undefined
+            : usage.phase === "ready" ? usage.conditionsMet > 0
+                ? `Warunek spełniony ${usage.conditionsMet}× • efekt jeszcze nie odpalony`
+                : "Wykonaj warunek w walce"
+            : `Warunek spełniony ${usage.conditionsMet}× • ${formatSynergyFirstUse(snapshot.synergies!.find((entry) => entry.id === id)!)}`;
+        return { id, title: `${synergyNames[id]} — ${state}${status}`,
+            trigger: recipe.trigger, usageText, usage, ingredients: ingredients[id] };
     });
 }

@@ -9,7 +9,7 @@ Wdrożyć wybraną przez użytkownika sieć skażenia do normalnej gry. C0/P1 po
 - F0 / M186–M188: rozpoznanie i baseline, zgodne progi UI oraz bezpieczny kontekst eksperymentu.
 - E0 / M189–M198: mechanika i prywatny harness trzech porównywalnych wariantów. M199–M200: techniczna kwalifikacja fixture’a i gotowości integracji.
 - V1 / M201–M206: integracja sieci z normalnym runem w tym samym przebiegu po technicznej walidacji E0, bez osobnego zlecenia ani decyzji GO.
-- NEXT-A (synergie i portret końcowego buildu), NEXT-B (zamiar krucjaty) i LATER (dalsze organy/funkcje/finał) zachowują status odroczonych kierunków z [§25 PRD](../../prd/015-zywe-pieklo.md#sec-25). Wymagają osobnej specyfikacji po danych, nie należą do M186–M206.
+- M186–M206 nie obejmowały NEXT. NEXT-A (synergie i portret końcowego buildu) został później doprecyzowany w [osobnym kontrakcie M207–M209](hell-roots-next-a.md); NEXT-B (zamiar krucjaty) i LATER (dalsze organy/funkcje/finał) pozostają odroczonymi kierunkami z [§25 PRD](../../prd/015-zywe-pieklo.md#sec-25).
 - Bez nowej waluty, kart, ekonomii, HP/aggro/collidera organu, nowych przeciwników, globalnego strojenia wzrostu lub presji, redesignu Lewiatana, migracji profilu, silnika i zależności npm.
 
 ## Doprecyzowania i pierwszeństwo kontraktów

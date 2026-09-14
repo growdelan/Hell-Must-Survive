@@ -35,11 +35,18 @@ export function previewSynergies(build: SynergyIngredients, choice: SynergyChoic
 
 export interface SynergyCounter {
     activatedAtMs?: number;
+    firstConditionAtMs?: number;
     firstTriggerAtMs?: number;
+    conditionsMet?: number;
     triggers: number;
     rejected: number;
     damage: number;
     wardAdded: number;
     hatched: number;
     marked?: number;
+}
+
+export function recordSynergyCondition(counter: SynergyCounter, now: number): void {
+    counter.firstConditionAtMs ??= now;
+    counter.conditionsMet = (counter.conditionsMet ?? 0) + 1;
 }
