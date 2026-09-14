@@ -98,6 +98,20 @@ describe("magazyn profilu meta", () => {
         expect(controller.getState().profile).toEqual(createDefaultMetaProfile());
     });
 
+    it("eksperyment nie zapisuje nawet formalnego wyniku, następny normalny run rozlicza się", () => {
+        const memory = new MemoryStorage();
+        const storage = new MetaProfileStorage(memory);
+        storage.save(createDefaultMetaProfile());
+        const before = memory.getItem(metaProfileStorageKey);
+        const controller = new MetaProfileController(storage);
+        for (const mode of ["control", "projection", "network"] as const) {
+            const result = { ...createFormalResult(`e0-${mode}`), hellRoots: { mode, experiment: true, seed: 41001 as const } };
+            expect(controller.settle(result).status).toBe("ineligible");
+            expect(memory.getItem(metaProfileStorageKey)).toBe(before);
+        }
+        expect(controller.settle(createFormalResult("normal-after-e0")).status).toBe("settled");
+    });
+
     it("błąd zapisu settlementu nie wypłaca Żaru ani nie zatwierdza identyfikatora", () => {
         const memory = new MemoryStorage();
         const controller = new MetaProfileController(new MetaProfileStorage(memory));

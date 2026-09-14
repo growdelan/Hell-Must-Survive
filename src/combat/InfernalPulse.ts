@@ -1,3 +1,4 @@
+import { getProjectedPulseRadius, sweepProjectedPulse } from "./ProjectedPulse";
 import { getGateUpgradeDefinition, type GateUpgradeRank } from "../progression/GateUpgrades";
 import type { WorldPoint } from "./Combat";
 import { DamageSource, type GateDamageHit } from "./GateDamage";
@@ -38,7 +39,15 @@ export interface InfernalPulseEffect {
     readonly hit: InfernalPulseHit;
 }
 
+export interface InfernalPulseEmission {
+    readonly origin: WorldPoint;
+    readonly obstacles?: readonly GateBounds[];
+}
+
 export interface InfernalPulseBurst {
+    readonly castId: number;
+    readonly emitterId: "gate" | "organ";
+    readonly origin: WorldPoint;
     readonly radius: number;
     readonly effects: readonly InfernalPulseEffect[];
 }
@@ -91,10 +100,14 @@ export function resolveInfernalPulseDestination(
 export class InfernalPulseRuntime {
     private cooldownRemainingMs = 0;
     private enemiesKnockedBack = 0;
+    private castId = 0;
+
+    public getCooldownRemainingMs(): number { return this.cooldownRemainingMs; }
 
     public reset(): void {
         this.cooldownRemainingMs = 0;
         this.enemiesKnockedBack = 0;
+        this.castId = 0;
     }
 
     public advance(
@@ -105,6 +118,7 @@ export class InfernalPulseRuntime {
         gate: GateBounds,
         world: InfernalPulseWorldBounds,
         targets: readonly InfernalPulseTarget[],
+        emission?: InfernalPulseEmission,
     ): InfernalPulseBurst | undefined {
         if (!active) {
             return undefined;
@@ -120,21 +134,28 @@ export class InfernalPulseRuntime {
         }
 
         const profile = getInfernalPulseProfile(rank, ascended);
+        const radius = emission === undefined ? profile.radius : getProjectedPulseRadius(gate, profile.radius);
         const selected = targets
-            .filter((target) => target.hp > 0 && distanceToGateOutline(target, gate) <= profile.radius)
+            .filter((target) => target.hp > 0 && (emission === undefined ? distanceToGateOutline(target, gate) <= radius
+                : Math.hypot(target.x - emission.origin.x, target.y - emission.origin.y) <= radius))
             .sort((left, right) => left.id - right.id);
         if (selected.length === 0) {
             return undefined;
         }
         this.cooldownRemainingMs = profile.cooldownMs;
         return {
-            radius: profile.radius,
+            castId: ++this.castId,
+            emitterId: emission === undefined ? "gate" : "organ",
+            origin: { ...(emission?.origin ?? gate) },
+            radius,
             effects: selected.map((target) => {
                 const requestedDistance = target.isBoss
                     ? 0
                     : target.isElite ? profile.eliteKnockbackPx : profile.regularKnockbackPx;
                 const to = target.isBoss
                     ? { x: target.x, y: target.y }
+                    : emission !== undefined ? sweepProjectedPulse(emission.origin, target, target.id, requestedDistance,
+                        target.collisionRadius, gate, world, emission.obstacles)
                     : resolveInfernalPulseDestination(
                         gate,
                         target,

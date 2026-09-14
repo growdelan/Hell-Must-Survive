@@ -3223,3 +3223,29 @@ body.gate-draft-active .music-control:has(.fullscreen-control) { display: none !
 .meta-trials button:disabled { opacity: .55; cursor: default; }
 .meta-trials p { color: #dbc9b8; line-height: 1.5; }
 .meta-tabs { flex-wrap: wrap; }
+
+.hell-roots-hud {
+    position: fixed;
+    bottom: 88px;
+    right: max(16px, env(safe-area-inset-right));
+    max-width: min(310px, 40vw);
+    color: #f4e2cb;
+    background: #21151cdd;
+    border-left: 3px solid #bd7564;
+    padding: 8px 12px;
+    font: 14px/1.4 system-ui, sans-serif;
+    pointer-events: none;
+    z-index: 8;
+}
+.hell-roots-hud p { margin: 4px 0 0; }
+.hell-roots-hud[hidden] { display: none; }
+@media (max-height: 450px) { .hell-roots-hud { bottom: 52px; font-size: 12px; max-width: 250px; } }
+.hell-roots-launch { position: fixed; bottom: 8px; right: 70px; z-index: 25; min-height: 44px; }
+.hell-roots-harness { position: fixed; inset: 4%; z-index: 200; overflow: auto; background: #171016; color: #f4e2cb; padding: 20px; border: 1px solid #bd7564; font: 16px/1.4 system-ui, sans-serif; }
+.hell-roots-harness[hidden] { display: none; }
+.hell-roots-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+.hell-roots-fields label { display: flex; flex-direction: column; }
+.hell-roots-harness input, .hell-roots-harness select, .hell-roots-harness textarea { min-height: 44px; background: #2b2029; color: #fff; border: 1px solid #9b7668; padding: 8px; font: inherit; min-width: 0; }
+.hell-roots-harness > textarea { width: 100%; box-sizing: border-box; }
+.hell-roots-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.hell-roots-actions button, .hell-roots-launch { background: #49292b; color: #fff; border: 1px solid #bd7564; min-height: 44px; padding: 8px 14px; font: inherit; cursor: pointer; }

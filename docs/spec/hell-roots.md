@@ -1,6 +1,6 @@
-# Żywe Piekło — kontrakt planowanego przyrostu PRD 015
+# Żywe Piekło — kontrakt przyrostu PRD 015
 
-Źródło: [PRD 015 v1.0](../../prd/015-zywe-pieklo.md). Plan: [M186–M206](../../ROADMAP.md#aktywny-plan). Stan: wymagania zaplanowane, implementacja nierozpoczęta. Baza kodu PRD: `88edf17ec235fe43f26bd8cf93ebbcd4c2727ee0`, pakiet `0.21.1`. Aktualny HEAD przy planowaniu: `dfc6ba9` (import PRD i kompakcja dokumentacji, bez zmian kodu). Te identyfikatory opisują stan analizy; bazę przyszłego przebiegu ustala się z bieżącego HEAD dopiero przy rozpoczęciu implementacji.
+Źródło: [PRD 015 v1.0](../../prd/015-zywe-pieklo.md). Plan: [M186–M206](../../ROADMAP.md#aktywny-plan). Stan: M186–M206 wdrożone i zweryfikowane lokalnie; domyślnie off. [Dowody i ograniczenia](../validation/hell-roots/README.md). Baza kodu PRD: `88edf17ec235fe43f26bd8cf93ebbcd4c2727ee0`, pakiet `0.21.1`. Aktualny HEAD przy planowaniu: `dfc6ba9` (import PRD i kompakcja dokumentacji, bez zmian kodu). Te identyfikatory opisują stan analizy; bazę przyszłego przebiegu ustala się z bieżącego HEAD dopiero przy rozpoczęciu implementacji.
 
 ## Cel i granice
 
@@ -101,7 +101,7 @@ E0: proste tymczasowe kształty i istniejący Pulse, produkcja atlasu należy do
 
 V1 dodaje krótki wiersz na karcie Pulse, lokalny wskaźnik i podporządkowany Wrotom znacznik organu poza ekranem. Kamera nie skacze do połączenia. Opcjonalną statystykę wyniku z §10.6 odkładamy poza obowiązkowy zakres: diagnostyka ma już dane castów, brak osobnego wyniku za spam selekcją.
 
-Landscape na desktopie i mobile. W portrait techniczna blokada zatrzymuje aktywny czas; obrót nie zmienia punktów świata, cooldownu, seeda ani naliczonego czasu wejścia. Dotyk nie jest przechwytywany przez organ, powrót z modala/orientacji nie powoduje phantom input. Diagnostyczne przyciski ≥44×44 CSS px, tekst skalowalny, poza kciukiem/joystickiem. Fizyczne iOS Safari oraz Android Chrome pozostają bramką V1.
+Doprecyzowanie 2026-09-14: wymóg landscape i blokada obrotu dotyczą rozpoznanych urządzeń mobilnych. Wąskie lub pionowe okno desktopowe nie blokuje startu ani walki, także w E0/V1. Na mobile w portrait techniczna blokada zatrzymuje aktywny czas; obrót nie zmienia punktów świata, cooldownu, seeda ani naliczonego czasu wejścia. Dotyk nie jest przechwytywany przez organ, powrót z modala/orientacji nie powoduje phantom input. Diagnostyczne przyciski ≥44×44 CSS px, tekst skalowalny, poza kciukiem/joystickiem. Fizyczne iOS Safari oraz Android Chrome pozostają bramką V1.
 
 ## Parametry, bezpieczeństwo i walidacja
 

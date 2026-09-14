@@ -1,4 +1,4 @@
-export type PauseReason = "settings" | "collection" | "manual" | "blur" | "portrait" | "gateDraft" | "gateAscension" | "levelUp" | "corruptionChoice";
+export type PauseReason = "hellRootsHarness" | "settings" | "collection" | "manual" | "blur" | "portrait" | "gateDraft" | "gateAscension" | "levelUp" | "corruptionChoice";
 
 export class PauseReasons {
     private readonly activeReasons = new Set<PauseReason>();

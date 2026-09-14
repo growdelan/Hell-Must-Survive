@@ -1,0 +1,68 @@
+# Żywe Piekło — walidacja techniczna
+
+Przebieg M186–M206, baza `c1627862388030408ba34956f0e9603ece1b843d`, pomiary wykonano przed commitem. Muzyka i SFX wyciszone w przeglądarce. Macmini9,1 / Apple M1 / 16 GiB, macOS 26.6.2, Node 24.13.1, Chromium w przeglądarce Codex. Fizyczne telefony/gamepad, pełne mecze i badanie uczestników: NIEZBADANE.
+
+## Uruchomienie i eksport
+
+`npm ci`, `npm run dev`, następnie przycisk „Test Żywego Piekła”. Prywatny build: `VITE_HELL_ROOTS_PRIVATE=1 npm run build`; domyślny build pozostaje off. Wybierz condition, seed i pseudonim; start/restart uruchamia osobną próbę. Eksport sesji zapisuje wszystkie próby; „Pokaż pełny JSON / kopia” udostępnia kompletny tekst bez zależności od clipboard API. Dane istnieją tylko w pamięci strony. „Zwykła gra (off)” zachowuje bufor do eksportu i wyłącza eksperyment.
+
+`npx tsx tools/hell-roots/analyze.ts export.json report.md` sprawdza format i generuje raport. Niekompletne próby pozostają w raporcie poza porównaniami. Obserwacje pozostają `unobserved`, dopóki nie zapisze ich moderator. Dane techniczne nie są wynikami uczestników.
+
+Identyfikator treści w Vite jest obliczany przy starcie serwera/builda: po zmianach kodu należy zrestartować serwer przed kwalifikowaną sesją. Wcześniejsze lokalne pomiary E0 wykonano z HMR; zapisany fingerprint opisuje uruchomienie serwera, nie późniejsze poprawki cache. Ta seria jest kwalifikacją roboczą; końcowy pomiar M206 powtórzy porównanie na świeżym serwerze.
+
+## E0 — dotychczasowe wyniki
+
+- [Preflight](preflight.md), bazowe wyniki starego Pulse w `src/combat/InfernalPulseBaseline.ts`: sześć profili porównanych różnicowo; testy PASS.
+- [Rzeczywista próba techniczna](e0-technical-smoke.json) i [raport analyzera](e0-technical-smoke.md): N1/41001, 130,58 s do zniszczenia Wrót, 9 castów / 23 trafienia / 370 damage / 6 zabójstw. Gracz nieruchomy, brak połączenia; brak podstaw do oceny preferencji i balansu. Format kompletny PASS.
+- [20 restartów](e0-restarts.json): jeden canvas i HUD, 163 tekstury, DOM 125; brak trendu wzrostu. Liczniki obiektów/tweenów są odczytywane podczas shutdown po cleanupie Phaser, nie oznaczają zerowych alokacji w walce. Ostatni z 20 runów zakończony przy rozpoczęciu kontroli w następnej serii.
+- [Klatki C0/N1](e0-frame-measurements.json): WebGL 1280×720, ten sam seed/fixture, bez ruchu, po odrzuceniu pierwszych 30 klatek C0 n=868 i N1 n=1556; p95 obu 16,86 ms (przyrost 0 ms). To krótkie lokalne okna, nie p95 pełnego meczu/telefonów.
+- [Surowy benchmark sieci](network-measurements.json): `npx tsx tools/hell-roots/measure-network.ts wynik.json`, 200 warmup + 2000 próbek na przypadek. Zmiana rewizji tłumienia przy istniejącej topologii: fixture 12 komórek p95 0,0015 ms / p99 0,0023 ms; pełne 2400 komórek p95 0,413 ms / p99 0,708 ms. Rzeczywista przebudowa geometrii i pomiar w rendererze wymagają osobnego wyniku końcowego.
+- Krótki smoke WebGL: C0 bez aktywnego HUD-u, N1 z prawdziwą luką, P1/41002 bez fikcyjnej żyły. EN/PL, 1280×720 i 844×390 czytelne; 360×640 i 390×844 przewijają formularz, zamknięcie panelu zachowuje blokadę portrait. Muzyka/SFX pozostały wyciszone. Interakcje klawiatury formularza i focus sprawdzone; fizyczne wejścia NIEZBADANE.
+- M199: oba seedy w teście rzeczywistych trzech plam penitentów zamykają lukę; po dwóch nadal brak drogi. Fixture `e0-1`, balans `hell-roots-1`; wspólny presetHash i harmonogram bez gałęzi warunku. Dwa okna presji zapisane w planie spawnów, egzorcysta 110 s. Ocena trudności przez ludzi NIEZBADANA.
+
+Pamięć procesu/GPU nie jest dostępna przez narzędzie przeglądarki: NIEZBADANE, nie 0 MB. Liczniki i rozmiary assetów uzupełniają to ograniczenie. Końcowe wyniki V1 i mapowanie T znajdują się poniżej; M186–M206 zakończone; stan publikacji wynika z checkpointu i Git.
+
+## V1 — integracja i ograniczenia
+
+- M201: `?hellRoots=network&hellRootsSmoke=draft&seed=4` skraca wyłącznie czas DEV do pierwszego naturalnego draftu. Legalna oferta zawiera Pulse, przed wyborem brak organu/HUD-u; po animacji wyboru powstaje jeden punkt. Testy placementu obejmują pauzę, brak Pulse, kolizje/znaczniki, brak legalnego kandydata, nieponawianie i osobny seed.
+- Krótkie stany DEV: `hellRootsSmoke=connected|selected|suppressed|fallback`, z `hellRoots=network` i seedem. To jawne techniczne przygotowanie świata przez normalne mutacje siatki i runtime stref, nie dane uczestników. `hellRootsReducedMotion=1` wymusza statyczny wariant nowej oprawy w DEV; w normalnym buildzie respektowane jest prefers-reduced-motion. C0 normalnego runu jest dostępne wyłącznie przyciskiem DEV „Kontrola V1 (pomiar)”; publiczny URL control bez E0 pozostaje odrzucany.
+- M202: testy trzech specjalizacji potwierdzają zwykłe level-upy, 70% bez magicznej drogi i trwałe Ascension 90%. Istniejące testy GateDamage/Souls/SoulFurnace, końca runu, Gabriela, modali i settlementu pozostają częścią verify. Rozdział domeny nie przenosi innych fortyfikacji na organ. Techniczny smoke wybranego organu zarejestrował rzeczywiste `pulse_resolved`: pierwszy cast 1 trafienie, 15 faktycznego damage, 1 zabójstwo i 0 odrzutów (martwy cel); kolejne casty po jednym trafieniu/20 damage. [Surowa częściowa sesja](v1-casts-technical.json) ma świadomie brak końca i nie służy porównaniu kompletnych prób.
+- M203: organ `public/assets/hell-roots/organ-v1.png`, wygenerowany imagegen i przygotowany przez sips do 256×256. Żyła korzysta z istniejącego rastra Corruption na jednej teksturze 512×512; jeden pierścień używa istniejącego assetu Pulse. Dodatkowe powierzchnie tekstur to 1,25 MiB RGBA, bez szacowania całego heapu/GPU i bez eksportu. Stan nie zależy od animacji. Nowe dźwięki stanów używają istniejących cue i ustawienia SFX; testy pozostawiły muzykę oraz SFX wyciszone.
+- [20 restartów V1](v1-restarts.json), WebGL, reduced motion, treść `52f10db5cbb28fe2`: wszystkie 20 shutdownów miały 165 tekstur, DOM 129, jeden HUD i 3 przeliczenia BFS. Po powrocie do menu: 0 HUD-ów, jeden canvas, aktywna tylko StartScene. Brak błędów konsoli. Późniejsze zmiany ograniczają się do kontroli pomiarowej C0, eksportu końcowego i dokumentacji; walidacja końcowa obejmuje bieżące źródła.
+- [Końcowy benchmark sieci](network-measurements-final.json): po mutacji pełnej siatki p95 0,568 ms / p99 1,016 ms; przy samej rewizji tłumienia p95 0,079 ms / p99 0,178 ms. Zamiana prywatnych kluczy komórek na liczby usuwa koszt parsowania; kolejność i geometria zachowane testami CorruptionGrid.
+- [Świeża para E0](e0-frame-measurements-final.json), treść `52f10db5cbb28fe2`: C0 p95 16,77 ms (1658 próbek), N1 16,76 ms (1961), bez pierwszych 30 klatek.
+- M205: zwykły build na 4173 ignoruje pełne parametry E0 i pozostaje standardową grą bez harnessu/organu/HUD-u, zero błędów konsoli. Prywatny statyczny build na 4174 uruchamia E0 bez backendu/collectora. [Eksport przerwania](private-build-interrupted.json) i [raport](private-build-interrupted.md): format PASS, próba prawidłowo wykluczona przez `interrupted`, kompletne zachowane dane.
+
+### Mapowanie dostępnych kontroli
+
+| Kryteria | Dowód techniczny |
+| --- | --- |
+| T01–T10 | HellRootsConnectivity.test: komórki, źródła pełnych Wrót, kontakt, diagonalne przerwy, obie rewizje, alternatywna droga, cache. Adapter sceny obejmuje strefy egzorcysty oraz reliquary. |
+| T11–T16 | HellRootsRuntime.test: granice 72/96, dokładne 150 ms, pauza, utrata/odzyskanie, C0/P1/N1. |
+| T17–T25 | InfernalPulse.test + zamrożony baseline sześciu profili; HellRootsIntegration.test; rzeczywisty cast organu w smoke. Jedyny advance, brak autopilota, sweep Wrót/przeszkód/świata i boss bez odrzutu. |
+| T26–T29 | Wspólny GateDamage/Souls/SoulFurnace i testy normalnej progresji trzech specjalizacji; rzeczywiste zabójstwo castem w telemetryce. |
+| T30–T31 | Placement.test, Context.test, smoke legalnego draftu, brak UI w zwykłym buildzie; istniejące testy priorytetów PhaseModalQueue. |
+| T32–T34 | Runtime.test, PauseReasons/PhaseModalQueue, InputVectorMixer/TouchJoystick; krótki obrót formularza i pauzy portrait w przeglądarce. Fizyczny dotyk, sprzętowy gamepad i realne uśpienie mobilnej karty NIEZBADANE. |
+| T35–T38 | Telemetry.test, AnalyzeHellRoots.test, Fixture.test, MetaProfileStorage.test; rzeczywisty eksport pełnej próby i przerwania na statycznym prywatnym buildzie, fallback tekstowy. |
+| T39 | Dwie serie 20 restartów, liczniki i konsola. |
+| T40 | Placement.test i kontrolowany `organ_unavailable: placement_failed`; Pulse pozostaje przy Wrotach. |
+| T41 | Jednokrotna finalizacja istniejącego RunSession, guard przed advance Pulse i przed E0 180 s; rzeczywisty koniec E0 bez ResultScene/settlementu. |
+| T42 | EN/PL, stany WebGL/Canvas, statyczna oprawa reduced motion, mute, symbole i wspólny cooldown. |
+| T43–T44 | Oba seedy z rzeczywistymi promieniami trzech plam; odrzucanie parametrów, nielegalnych punktów, błędnego czasu i uszkodzonego payloadu analyzera. |
+
+Macierz nie udaje fizycznych testów ani pełnych meczów. Faktycznie sprawdzono dostępne adaptery wejścia i krótkie UI, nie sprzętowe zdarzenia dotyku/gamepada. Nie przeprowadzono ludzkiej oceny ergonomii/zabawy, pełnego replaya ani wydajności na iOS/Androidzie. Przed publicznym demem pozostaje sprzętowa kwalifikacja określona w AGENTS/spec.
+
+
+### Końcowy wynik pomiarów i kontroli
+
+[Normalny run C0/N1](v1-frame-measurements.json), treść `d853079947900d3b`, WebGL 1280×720, seed 4, przygotowany ten sam Pulse I / pozycja gracza / siatka / cel, reduced motion: po pominięciu 30 klatek po 900 próbek z początku runu. C0 p95 16,73 ms, N1 p95 16,76 ms, przyrost 0,03 ms < 2 ms. Okna są krótką kwalifikacją lokalną, nie testem całego meczu.
+
+[Smoke fallbacku](fallback-technical.json) potwierdza dokładnie jedno `organ_unavailable` z `placement_failed` w czasie aktywnym 0; brak organu/HUD-u, zwykły Pulse działa przy Wrotach. Naprawiono utratę tego zdarzenia przy inicjalizacji wcześniejszej od bufora. Jest to celowo częściowy eksport diagnostyczny, nie kompletna próba uczestnika.
+
+Ostatnie `./scripts/verify.sh`: PASS — 875 testów / 126 plików, oba projekty TypeScript, harness, diff-check i build. Ostrzeżenie Vite o dużym chunku pozostaje. Bez stagingu, commita, pusha, publikacji i subagentów.
+
+Końcowy smoke karty Pulse 844×390 potwierdził wiersz projekcji EN/PL i wartość 160; obrót do portrait zachowuje modal oraz blokadę wyboru, powrót do landscape pozwala dokończyć wybór. Canvas pokazuje raster organu i prawdziwą trasę w reduced motion. Obrys 72 oddziela strefę wyboru od promienia ataku; oba kontury są geometryczną warstwą informacji obok rastrów.
+
+Przy zamykaniu wcześniejszego serwera znaleziono niepełny historyczny stos `visibilitychange → setPauseReason → emitSnapshot`, bez zachowanego komunikatu wyjątku. Dodatkowy krótki smoke na świeżym serwerze (uruchomienie N1, druga karta, powrót, przeładowanie i zamknięcie) nie odtworzył błędu; konsola i nowy log Vite pozostały czyste. Przyczyna historycznego śladu pozostaje nieustalona; nie traktujemy tej próby jako testu uśpienia fizycznego urządzenia.
+
+Poprawka po playteście 2026-09-14: wąski desktop nie uruchamia blokady obrotu. Smoke startu oraz resize 600×900 ↔ 1280×720 PASS, bez błędów konsoli, muzyka wyciszona; pełny verify nadal PASS (875 testów). Blokada mobile zachowana przez wspólną politykę MobileOrientation.

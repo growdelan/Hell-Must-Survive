@@ -39,6 +39,10 @@ export class CorruptionProgression {
     private pendingChoice = false;
     private specialization: CorruptionSpecialization | undefined;
 
+    public constructor(private readonly experiment = false) {
+        if (experiment) this.specialization = "abyssal-dominion";
+    }
+
     public updateCoverage(coverage: number): void {
         this.currentCoverage = clampCoverage(coverage);
         this.maximumCoverage = Math.max(this.maximumCoverage, this.currentCoverage);
@@ -48,7 +52,7 @@ export class CorruptionProgression {
     }
 
     public updateBonusState(state: CorruptionBonusState): void {
-        this.bonusState = this.maximumCoverage >= corruptionThresholds[3] && state === "inactive"
+        this.bonusState = !this.experiment && this.maximumCoverage >= corruptionThresholds[3] && state === "inactive"
             ? "active"
             : state;
     }
@@ -67,10 +71,10 @@ export class CorruptionProgression {
         return Object.freeze({
             currentCoverage: this.currentCoverage,
             maximumCoverage: this.maximumCoverage,
-            stage: getCorruptionStage(this.maximumCoverage),
+            stage: this.experiment ? "blood-soil" : getCorruptionStage(this.maximumCoverage),
             thresholds: Object.freeze(corruptionThresholds.map((coverage) => Object.freeze({
                 coverage,
-                reached: this.maximumCoverage >= coverage,
+                reached: this.experiment ? coverage === corruptionThresholds[0] : this.maximumCoverage >= coverage,
             }))),
             bonusState: this.bonusState,
             pendingChoice: this.pendingChoice,
@@ -82,7 +86,7 @@ export class CorruptionProgression {
         return Object.freeze({
             finalCoverage: this.currentCoverage,
             maximumCoverage: this.maximumCoverage,
-            highestStage: getCorruptionStage(this.maximumCoverage),
+            highestStage: this.experiment ? "blood-soil" : getCorruptionStage(this.maximumCoverage),
             ...(this.specialization === undefined ? {} : { specialization: this.specialization }),
         });
     }

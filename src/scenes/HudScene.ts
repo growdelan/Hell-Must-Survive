@@ -1,3 +1,4 @@
+import { getHellRootsCardLine } from "../presentation/GateDraftPresentation";
 import { languagePreference, translateText } from "../i18n/Language";
 import { addLocalizedText } from "../i18n/LocalizedText";
 import { trialProgressText } from "../meta/TrialProgress";
@@ -62,6 +63,7 @@ const joystickRadius = 72;
 const joystickCenter = new Phaser.Math.Vector2(120, 600);
 
 const pauseLabels: Record<PauseReason, string> = {
+    hellRootsHarness: "Test Żywego Piekła",
     settings: "USTAWIENIA",
     manual: "PAUZA",
     collection: "KOLEKCJA",
@@ -743,7 +745,9 @@ export class HudScene extends Phaser.Scene {
             return;
         }
         this.gateDraftOverlay.show(payload, Object.fromEntries(payload.cards.map((card) => [card.id,
-            getSynergyPreview(this.previousSnapshot, { kind: "gate", id: card.id, rank: card.nextRank })])));
+            [...getSynergyPreview(this.previousSnapshot, { kind: "gate", id: card.id, rank: card.nextRank }),
+                ...getHellRootsCardLine(card, this.previousSnapshot?.hellRoots?.mode === "network" && !this.previousSnapshot?.hellRoots?.experiment,
+                    this.previousSnapshot?.gateFortifications.ascended ?? false)]])));
         this.refreshChoiceModalAvailability();
     }
 

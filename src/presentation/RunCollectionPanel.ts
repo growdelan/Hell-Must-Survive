@@ -1,8 +1,9 @@
+import { getPathProgressText } from "./PathProgress";
 import type { RunSnapshot } from "../run/RunSession";
 import type { PauseReason } from "../run/PauseReasons";
 import { availableUpgrades } from "../progression/Upgrades";
 import { gateUpgradeIds, getGateUpgradeDefinition } from "../progression/GateUpgrades";
-import { getSynergyDiscovery, synergyIngredientIds } from "../progression/SynergyDiscovery";
+import { getSynergyDiscovery, SynergyDiscovery, synergyIngredientIds } from "../progression/SynergyDiscovery";
 import { awakeningTextureKeys, gateUpgradeTextureKeys, upgradeArt, corruptionChoiceTextureKeys, gameArtAssets } from "./GameArt";
 import { getSynergyPauseEntries } from "./SynergyUi";
 
@@ -23,6 +24,11 @@ export class RunCollectionPanel {
     private readonly closeButton = element("button", "Zamknij ×");
     private readonly buttons: Record<Page, HTMLButtonElement>;
     private snapshot?: RunSnapshot;
+    private readonly experimentDiscovery = new SynergyDiscovery();
+
+    private get discovery(): SynergyDiscovery {
+        return this.snapshot?.hellRoots?.experiment ? this.experimentDiscovery : getSynergyDiscovery();
+    }
     private page?: Page;
     private blocked = false;
     private readonly heldPages = new Map<string, Page>();
@@ -94,7 +100,7 @@ export class RunCollectionPanel {
 
     public update(snapshot: RunSnapshot): void {
         this.snapshot = snapshot;
-        getSynergyDiscovery().observe({
+        this.discovery.observe({
             upgradeRanks: snapshot.upgradeRanks, gateRanks: snapshot.gateFortifications.upgrades,
             specialization: snapshot.corruption.specialization,
         });
@@ -220,7 +226,7 @@ export class RunCollectionPanel {
         this.title.textContent = this.page === "build" ? "Twój build" : "Odkryte synergie";
         this.content.replaceChildren();
         if (this.page === "synergies") {
-            const discovery = getSynergyDiscovery();
+            const discovery = this.discovery;
             this.content.append(element("p", "Odkrycia zostają między rozgrywkami. Aktywność dotyczy obecnego runu.", "run-collection__hint"));
             for (const entry of getSynergyPauseEntries(snapshot)) {
                 const section = element("section", undefined, "run-collection__recipe");
@@ -250,8 +256,7 @@ export class RunCollectionPanel {
             const final = snapshot.ascendantPath === path.id;
             this.addCard(this.content, path.id.toUpperCase() + (leading ? " • Wiodąca" : ""),
                 final ? `ASCENDANT • ${path.final} • forma końcowa`
-                    : path.awakened ? `AWAKENS • ${snapshot.pathPoints[path.id]} pkt`
-                        : `${snapshot.pathPoints[path.id]}/10 do AWAKENS`,
+                    : getPathProgressText(path.id, snapshot.pathPoints[path.id], path.awakened),
                 awakeningTextureKeys[path.id], path.awakened || snapshot.pathPoints[path.id] > 0);
         }
         this.content.append(element("h3", "Umiejętności"));

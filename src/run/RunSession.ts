@@ -1,3 +1,4 @@
+import type { HellRootsContext } from "../hellRoots/HellRootsContext";
 import { evaluateTrial, type TrialProgress } from "../meta/TrialProgress";
 import { normalizeTrialBook, type TrialBook } from "../meta/TrialBook";
 import type { RunMetaSelection } from "../meta/RunMetaConfig";
@@ -65,6 +66,7 @@ export interface RunSoulSummary {
 }
 
 export interface RunConfig {
+    readonly hellRoots?: HellRootsContext;
     readonly trialSelection?: RunMetaSelection;
     readonly trialBook?: TrialBook;
     readonly leviathanMaxHp: number;
@@ -76,6 +78,7 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly hellRoots?: HellRootsContext;
     readonly trialProgress?: TrialProgress;
     readonly trialWarning?: string;
     readonly terrainEvent?: TerrainEventState;
@@ -116,6 +119,7 @@ export interface CombatOutcomeResolution {
 }
 
 export interface RunResult {
+    readonly hellRoots?: HellRootsContext;
     readonly activatedSynergies?: readonly SynergyId[];
     readonly doctrineManeuvers?: readonly Readonly<ManeuverSummary>[];
     readonly terrainEvents?: readonly Readonly<TerrainEventSummary>[];
@@ -233,7 +237,7 @@ export class RunSession {
     private readonly random: SeededRandom;
     private readonly gateRandom: SeededRandom;
     private currentGateOffer = emptyGateDraftOffer;
-    private readonly corruption = new CorruptionProgression();
+    private readonly corruption: CorruptionProgression;
     private readonly gateFortifications = new GateFortificationState();
     public terrainShield = 0;
     public terrainShieldUntil = 0;
@@ -253,6 +257,7 @@ export class RunSession {
         offerSeed = seed,
         gateSeed = deriveSeed(seed, "gate"),
     ) {
+        this.corruption = new CorruptionProgression(config.hellRoots?.experiment);
         this.terrainEvents = new TerrainEventRuntime(seed);
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
@@ -484,6 +489,7 @@ export class RunSession {
         }
 
         this.souls += amount;
+        if (this.config.hellRoots?.experiment) return;
         while (this.souls >= this.soulsRequiredForLevel(this.level)) {
             this.souls -= this.soulsRequiredForLevel(this.level);
             this.level += 1;
@@ -577,7 +583,7 @@ export class RunSession {
         }
         this.corruption.updateCoverage(coverage);
         this.corruption.updateBonusState(bonusState);
-        if (this.corruption.getSnapshot().maximumCoverage < 0.9) {
+        if (this.config.hellRoots?.experiment || this.corruption.getSnapshot().maximumCoverage < 0.9) {
             return false;
         }
         return this.gateFortifications.ascend(this.activeTimeMs);
@@ -638,6 +644,7 @@ export class RunSession {
                 trialWarning: this.config.trialSelection.trialWarning }),
             bastionStatus: this.bastionStatus === undefined ? undefined : { ...this.bastionStatus },
             terrainEvent: this.terrainEvents.snapshot(),
+            ...(this.config.hellRoots === undefined ? {} : { hellRoots: this.config.hellRoots }),
             runId: this.runId,
             phase: this.phase,
             activeTimeMs: this.activeTimeMs,
@@ -700,6 +707,7 @@ export class RunSession {
             gate: Object.freeze({ current: this.gateHp, max: this.config.gateMaxHp }),
         });
         return Object.freeze({
+            ...(this.config.hellRoots === undefined ? {} : { hellRoots: this.config.hellRoots }),
             runId: this.runId,
             terrainEvents: Object.freeze(this.terrainEvents.summaries.map(summary => Object.freeze({ ...summary, outcome: summary.outcome === "active" ? "cancelled" as const : summary.outcome }))),
             outcome: this.won ? "won" : "lost",

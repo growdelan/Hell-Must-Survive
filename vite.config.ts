@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { defineConfig } from "vite";
@@ -13,9 +14,15 @@ function git(...args: string[]): string {
 }
 
 const revision = git("rev-parse", "--short=12", "HEAD");
-const status = git("status", "--porcelain", "--untracked-files=no");
-const fingerprint = createHash("sha256")
-    .update(`${revision}\n${status}\n${git("diff", "--no-ext-diff")}\n${git("diff", "--cached", "--no-ext-diff")}`)
+const status = git("status", "--porcelain", "--untracked-files=all");
+const sourceHash = createHash("sha256");
+for (const path of git("ls-files", "--cached", "--others", "--exclude-standard").split("\n").sort()) {
+    if (!path.startsWith("src/") && !path.startsWith("public/") && !["package.json", "package-lock.json", "vite.config.ts"].includes(path)) continue;
+    sourceHash.update(path);
+    try { sourceHash.update(readFileSync(path)); } catch { sourceHash.update("deleted"); }
+}
+const fingerprint = sourceHash
+    .update(revision)
     .digest("hex")
     .slice(0, 16);
 

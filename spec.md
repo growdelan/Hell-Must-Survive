@@ -8,9 +8,9 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
-## Planowany przyrost PRD 015 — Żywe Piekło
+## Przyrost PRD 015 — Żywe Piekło
 
-[PRD 015](prd/015-zywe-pieklo.md) → [M186–M206](ROADMAP.md#aktywny-plan). Implementacja nie została rozpoczęta. F0 chroni obecną grę i poprawia źródło progów UI; E0 porównuje kontrolę, projekcję oraz sieć w izolowanym segmencie. Jeden organ przedpola i jeden współdzielony Infernal Pulse pozwalają ruchem wybierać miejsce obrony. Połączenie w N1 wynika z rzeczywistego CorruptionGrid, bez dodatkowej waluty i bez redesignu Lewiatana.
+[PRD 015](prd/015-zywe-pieklo.md) → [M186–M206](ROADMAP.md#aktywny-plan). M186–M206 zaimplementowane i zweryfikowane lokalnie; domyślny build `off`. [Dowody i ograniczenia](docs/validation/hell-roots/README.md). F0 chroni obecną grę i poprawia źródło progów UI; E0 porównuje kontrolę, projekcję oraz sieć w izolowanym segmencie. Jeden organ przedpola i jeden współdzielony Infernal Pulse pozwalają ruchem wybierać miejsce obrony. Połączenie w N1 wynika z rzeczywistego CorruptionGrid, bez dodatkowej waluty i bez redesignu Lewiatana.
 
 - [Kontrakt mechaniki i integracji](docs/spec/hell-roots.md): rzeczywiste GateBounds, połączenie topologiczne/operacyjne, tłumienie, histereza, atomowy cast, kolizje projekcji, normalna progresja i granice adapterów. Przestrzeń `hellRoots` nie zastępuje istniejącego etapu `living-hell`.
 - [Kontrakt eksperymentu i odbioru](docs/spec/hell-roots-experiment.md): C0/P1/N1, fixture 180 s i dwa seedy, izolacja zapisów E0, lokalny eksport, metryki, T01–T44, techniczną kwalifikację fixture’a i lokalne pomiary. Badanie uczestników, pełne playtesty i fizyczna macierz są poza przebiegiem zgodnie z HR-D08.
@@ -136,7 +136,7 @@ Wdrożony kontrakt v0.14.0 obejmuje Spętanego Grzesznika, Krucjatę Relikwiarza
 
 Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaje ich indeksem.
 
-- [Żywe Piekło — PRD 015, planowany kontrakt](docs/spec/hell-roots.md)
+- [Żywe Piekło — PRD 015, kontrakt](docs/spec/hell-roots.md)
 - [Żywe Piekło — eksperyment, dane i odbiór](docs/spec/hell-roots-experiment.md)
 - [Koncept MVP](docs/product/hell-must-survive-mvp.md)
 - [Corruption PRD 002](docs/spec/prd-002-corruption.md)
@@ -182,4 +182,4 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 - Data utworzenia: 2026-08-21. Ostatnia synchronizacja indeksu: 2026-09-13.
 - Aktualna wersja pakietu: `v0.21.1` — oczyszczone atlasy i usunięty stały organ Devouring Maw; [stan wydania i ograniczenia](STATUS.md#wydanie-v0211--czyste-animacje). Aktualna anatomia i wyjątek Devouring Maw: [kontrakt](docs/spec/leviathan-body-redesign.md).
-- Bieżący plan: [PRD 015 / M186–M206](ROADMAP.md#aktywny-plan), wszystkie `planned`, V1 po technicznej kwalifikacji E0 w tym samym przebiegu, bez interwencji użytkownika (HR-D08). Zapisane kontrakty opisują przyszłą implementację z decyzją landscape; aktualny produkt nadal `v0.21.1`. Rozszerzenia NEXT/LATER pozostają poza planem wykonawczym. Ukończone przyrosty i odbiory indeksuje [ROADMAP](ROADMAP.md).
+- Bieżący plan: [PRD 015 / M186–M206](ROADMAP.md#aktywny-plan), wszystkie `done`, F0/E0/V1 ukończone zgodnie z HR-D08. Kontrakty opisują implementację z decyzją landscape i domyślnym off; aktualny produkt nadal `v0.21.1`. Rozszerzenia NEXT/LATER pozostają poza planem wykonawczym. Ukończone przyrosty i odbiory indeksuje [ROADMAP](ROADMAP.md).

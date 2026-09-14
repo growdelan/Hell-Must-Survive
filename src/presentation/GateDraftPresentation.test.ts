@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
 import { createGateDraftOffer } from "../progression/GateDraft";
-import { SeededRandom } from "../progression/SeededRandom";
+import { deriveSeed, SeededRandom } from "../progression/SeededRandom";
 import type { GateFortificationSnapshot } from "../run/GateFortificationState";
 import {
     gateDraftSelectionAnimationMs,
     getGateDraftCardPresentation,
+    getHellRootsCardLine,
 } from "./GateDraftPresentation";
 
 describe("prezentacja Gate Draft", () => {
@@ -52,6 +53,15 @@ describe("prezentacja Gate Draft", () => {
         expect(presentation.changes).toContain("Obrażenia / s: 12 → 20");
         expect(presentation.changes).toContain("Tick: 500 ms → 500 ms");
     });
+    it("pokazuje projekcję Pulse tylko w V1 i liczy promień z profilu", () => {
+        const offer = createGateDraftOffer({ upgrades: {}, draftsCompleted: 0, ascended: false }, new SeededRandom(deriveSeed(4, "gate")));
+        const pulse = offer.find(card => card.id === "infernal_pulse");
+        if (!pulse) throw new Error("missing pulse");
+        expect(getHellRootsCardLine(pulse, false, false)).toEqual([]);
+        expect(getHellRootsCardLine(pulse, true, false)[0]).toContain("160");
+        expect(getHellRootsCardLine(pulse, true, true)[0]).toContain("190");
+    });
+
 });
 
 function snapshot(

@@ -1,6 +1,6 @@
 # Żywe Piekło — eksperyment E0 i odbiór V1
 
-Stan: plan, bez implementacji ani wyników badania. Źródło: [PRD 015 §17–23](../../prd/015-zywe-pieklo.md#sec-17). Mechanika i decyzje: [hell-roots.md](hell-roots.md). Milestone’y: [ROADMAP](../../ROADMAP.md#aktywny-plan).
+Stan: E0 i V1 zaimplementowane, kwalifikacja techniczna zakończona; bez badania uczestników. [Wyniki i ograniczenia](../validation/hell-roots/README.md). Źródło: [PRD 015 §17–23](../../prd/015-zywe-pieklo.md#sec-17). Mechanika i decyzje: [hell-roots.md](hell-roots.md). Milestone’y: [ROADMAP](../../ROADMAP.md#aktywny-plan).
 
 ## Warianty i fixture — M188, M193
 

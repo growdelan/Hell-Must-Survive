@@ -1,3 +1,4 @@
+import { mountHellRootsHarness } from "./presentation/HellRootsHarness";
 import { localizeDom } from "./i18n/LocalizedDom";
 import { createDoctrineSmokeStorage } from "./playtest/DoctrineSmoke";
 import { FullscreenControl } from "./presentation/FullscreenControl";
@@ -55,6 +56,7 @@ const gameConfig: Phaser.Types.Core.GameConfig = {
 
 const stopLocalization = localizeDom(document.body);
 const game = new Phaser.Game(gameConfig);
+const removeHellRootsHarness = import.meta.env.DEV || import.meta.env.VITE_HELL_ROOTS_PRIVATE === "1" ? mountHellRootsHarness(game) : undefined;
 const versionLabel = document.createElement("span");
 versionLabel.className = "game-version";
 versionLabel.textContent = `v${__APP_VERSION__}`;
@@ -78,6 +80,7 @@ const fullscreenControl = new FullscreenControl(document.querySelector<HTMLEleme
 window.addEventListener("beforeunload", () => {
     document.removeEventListener("fullscreenchange", refreshFullscreenSize);
     document.removeEventListener("webkitfullscreenchange", refreshFullscreenSize);
+    removeHellRootsHarness?.();
     stopLocalization();
     fullscreenControl.destroy();
     game.events.off(gameEvents.settingsClose, settingsControl.close);

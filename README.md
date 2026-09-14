@@ -129,6 +129,12 @@ Parametry `terrainEvent=sinner|reliquary|altar`, `terrainEvents=off` i `seed` dz
 
 Wynik pokazuje ukończone wydarzenia i leczenie Wrót, a lokalne snapshoty trace oraz `npm run balance:analyze` zawierają szczegółowe podsumowania nagród i czasu udziału. Pełne playtesty i próby wydajności wykonuje użytkownik; aktualna walidacja nie jest dowodem globalnego balansu.
 
+## Żywe Piekło — prywatna kwalifikacja
+
+W DEV przycisk „Test Żywego Piekła” udostępnia izolowane próby C0/P1/N1 i eksport JSON. „Normalny run V1” włącza organ po zdobyciu Infernal Pulse. `VITE_HELL_ROOTS_PRIVATE=1 npm run build` tworzy jawnie prywatny build z harnessiem; zwykłe `npm run build` nadal pozostaje `off` i ignoruje parametry eksperymentu. Dane prób są tylko w pamięci — eksportuj je przed zamknięciem strony.
+
+Instrukcję, analyzer i wyniki techniczne opisuje [indeks walidacji](docs/validation/hell-roots/README.md). Publikacja oraz przełączenie publicznego builda nie są częścią tej kwalifikacji.
+
 ## Praca z Codex Flow
 
 Projekt korzysta z harnessu Codex Flow v1.6.0, dostosowanego do TypeScript/Phaser 3 i npm. npm nadal obsługuje całą aplikację. Dwa pomocnicze skrypty harnessu wymagają `uv` i Pythona 3.11+; uruchamiają się przez `uv run --script`, bez dodatkowych bibliotek. Instrukcja instalacji uv: [dokumentacja producenta](https://docs.astral.sh/uv/getting-started/installation/). Nie są potrzebne do `npm run dev`, `npm test` ani `npm run build`.

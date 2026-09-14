@@ -1,3 +1,7 @@
+import { getInfernalPulseProfile } from "../combat/InfernalPulse";
+import { getProjectedPulseRadius } from "../combat/ProjectedPulse";
+import { getGateBounds } from "../combat/GateGeometry";
+import { translateText } from "../i18n/Language";
 import type { GateDraftCard } from "../progression/GateDraft";
 
 export const gateDraftSelectionAnimationMs = 550;
@@ -82,4 +86,11 @@ function splitCamelCase(value: string): string {
 
 function toRoman(rank: number): string {
     return (["I", "II", "III"] as const)[rank - 1] ?? `${rank}`;
+}
+
+export function getHellRootsCardLine(card: GateDraftCard, enabled: boolean, ascended: boolean): string[] {
+    if (!enabled || card.id !== "infernal_pulse") return [];
+    const profile = getInfernalPulseProfile(card.nextRank, ascended);
+    const radius = getProjectedPulseRadius(getGateBounds({ x: 0, y: 0 }), profile.radius);
+    return [`${translateText("Może bić z połączonego organu przedpola.")} ${translateText("Promień projekcji")}: ${radius}.`];
 }

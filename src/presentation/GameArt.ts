@@ -1,3 +1,4 @@
+import { hellRootsArtAssets } from "./HellRootsArt";
 import { terrainArtAssets } from "./TerrainEventPresentation";
 import { synergyArtAssets } from "./SynergyPresentation";
 import type { EnemyRole } from "../combat/Combat";
@@ -353,6 +354,7 @@ export const gameArtAssets: readonly GameArtAsset[] = Object.freeze([
     })),
     ...synergyArtAssets,
     ...terrainArtAssets,
+    ...hellRootsArtAssets,
     ...characterAssets,
     ...mutationAssets,
     { key: eventHorizonTentacleTextureKey, path: `${assetRoot}/mutations/event-horizon-tentacle-v1.png` },

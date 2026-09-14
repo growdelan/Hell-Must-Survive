@@ -39,7 +39,7 @@ export interface SettlementResult {
 export function settleRun(profile: MetaProfileV1, result: RunResult): SettlementResult {
     const metaConfig = result.metaConfig;
     const audit = result.metaAudit;
-    if (metaConfig === undefined || audit?.formal !== true) {
+    if (result.hellRoots?.experiment === true || metaConfig === undefined || audit?.formal !== true) {
         return { profile, receipt: emptyReceipt(profile, false, false, result) };
     }
     if (profile.recentSettlementIds.includes(metaConfig.settlementId)) {

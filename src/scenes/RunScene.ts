@@ -1,3 +1,12 @@
+import { HellRootsPlacement } from "../hellRoots/HellRootsPlacement";
+import { beginHellRootsMeasurement, recordHellRootsMeasurement, type HellRootsMeasurement } from "../hellRoots/HellRootsDiagnostics";
+import type { HellRootsTelemetry } from "../hellRoots/HellRootsTelemetry";
+import { HellRootsPresentation } from "../presentation/HellRootsPresentation";
+import { createHellRootsFixture, hellRootsDurationMs, type HellRootsFixture } from "../hellRoots/HellRootsFixture";
+import { HellRootsConnectivity, HellRootsSuppression } from "../hellRoots/HellRootsConnectivity";
+import { HellRootsRuntime } from "../hellRoots/HellRootsRuntime";
+import { getHellRootsContext, startHellRootsAttempt } from "../hellRoots/HellRootsBrowser";
+import type { HellRootsContext } from "../hellRoots/HellRootsContext";
 import type { UpgradePath } from "../progression/Upgrades";
 import { TransformationPresentation } from "../presentation/TransformationPresentation";
 import { getVariantDefinition } from "../meta/VariantCatalog";
@@ -939,21 +948,23 @@ export class RunScene extends Phaser.Scene {
         this.game.events.on(gameEvents.gateUpgradeChosen, this.handleGateUpgradeChosen, this);
         this.game.events.on(gameEvents.gateDraftSelectionCompleted, this.handleGateDraftSelectionCompleted, this);
         this.game.events.on(gameEvents.gateAscensionCompleted, this.handleGateAscensionCompleted, this);
-        this.installDevelopmentM9Smoke();
-        this.installDevelopmentM10Smoke();
-        this.installDevelopmentM13Scenario();
-        this.installDevelopmentM35Smoke();
-        this.installDevelopmentM49Smoke();
-        this.installDevelopmentM50Smoke();
-        this.installDevelopmentM51Smoke();
-        this.installDevelopmentM52Smoke();
-        this.installDevelopmentM53Smoke();
-        this.installDevelopmentM54Smoke();
-        this.installDevelopmentM55Smoke();
-        this.installDevelopmentM56Smoke();
-        this.installPresentationShowcase();
+        if (!this.hellRootsContext.experiment) {
+            this.installDevelopmentM9Smoke();
+            this.installDevelopmentM10Smoke();
+            this.installDevelopmentM13Scenario();
+            this.installDevelopmentM35Smoke();
+            this.installDevelopmentM49Smoke();
+            this.installDevelopmentM50Smoke();
+            this.installDevelopmentM51Smoke();
+            this.installDevelopmentM52Smoke();
+            this.installDevelopmentM53Smoke();
+            this.installDevelopmentM54Smoke();
+            this.installDevelopmentM55Smoke();
+            this.installDevelopmentM56Smoke();
+            this.installPresentationShowcase();
+        }
 
-        const presetKey = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("synergyPreset") : null;
+        const presetKey = import.meta.env.DEV && !this.hellRootsContext.experiment ? new URLSearchParams(window.location.search).get("synergyPreset") : null;
         const preset = presetKey && Object.hasOwn(synergyPresets, presetKey) ? synergyPresets[presetKey as keyof typeof synergyPresets] : undefined;
         if (preset && "specialization" in preset) {
             this.addCorruption(gateBounds, 300);
@@ -963,10 +974,17 @@ export class RunScene extends Phaser.Scene {
         if (this.registry.get(registryKeys.settingsOpen)) this.pauseReasons.set("settings", true);
         this.handleOrientationChange();
         this.startBalanceTelemetry();
+        this.hellRootsTelemetry = startHellRootsAttempt(this.hellRootsContext, this.runSeed.root, this.hellRootsFixture);
+        this.hellRootsHintCount = 0;
+        this.hellRootsMeasurement = this.hellRootsContext.mode === "off" ? undefined
+            : beginHellRootsMeasurement(this.hellRootsContext.mode, this.game.renderer.type === Phaser.WEBGL ? "WebGL" : "Canvas");
+        this.hellRootsReadyMs = { gate: 0, organ: 0 };
         this.emitPauseState();
+        if (this.hellRootsOrgan !== undefined) this.hellRootsPresentation ??= new HellRootsPresentation(this, this.hellRootsContext.experiment);
         this.emitSnapshot();
+        this.installHellRootsTechnicalSmoke();
         if (!this.proceduralArt) this.synergyPresentation = new SynergyPresentation(this, gateBounds);
-        this.installDevelopmentSmokeControls();
+        if (!this.hellRootsContext.experiment) this.installDevelopmentSmokeControls();
     }
 
     public update(_time: number, delta: number): void {
@@ -1006,6 +1024,8 @@ export class RunScene extends Phaser.Scene {
 
         const input = this.inputController.read();
         if (this.pauseReasons.isPaused) {
+            const roots = this.hellRootsRuntime?.getSnapshot();
+            if (roots !== undefined) this.hellRootsPresentation?.render(roots, this.hellRootsFixture?.gap, false);
             this.game.events.emit("synergy-audio-stop");
             this.leviathan.setVelocity(0, 0);
             if (input.x === 0 && input.y === 0) this.gateMovementSide = undefined;
@@ -1014,16 +1034,24 @@ export class RunScene extends Phaser.Scene {
         }
 
         this.measurePerformance(delta);
+        if (this.hellRootsMeasurement) recordHellRootsMeasurement(this.hellRootsMeasurement.frameMs, delta);
 
         this.applyPendingTransformationRecovery();
         const snapshotBeforeAdvance = this.session.getSnapshot();
-        const gateAdvance = clampAdvanceToGateDraft(
+        const gateAdvance = this.hellRootsContext.experiment
+            ? { deltaMs: Math.min(delta, Math.max(0, hellRootsDurationMs - snapshotBeforeAdvance.activeTimeMs)), boundaryMs: undefined }
+            : clampAdvanceToGateDraft(
             snapshotBeforeAdvance.activeTimeMs,
             delta,
             snapshotBeforeAdvance.gateFortifications.draftsCompleted,
         );
         const activeDelta = gateAdvance.deltaMs;
         this.session.advance(activeDelta);
+        if (this.hellRootsContext.experiment && this.session.getSnapshot().activeTimeMs >= hellRootsDurationMs) {
+            this.finishHellRootsExperiment("segment-complete");
+            return;
+        }
+
         this.updateWorldPresentation(activeDelta, this.session.getSnapshot().activeTimeMs);
         if (this.developmentM57SmokePending) {
             this.developmentM57SmokePending = false;
@@ -1113,7 +1141,106 @@ export class RunScene extends Phaser.Scene {
         this.captureBalanceTelemetry();
     }
 
+    private hellRootsPlacement?: HellRootsPlacement;
+    private hellRootsPlacementFailed = false;
+    private hellRootsPlacementFailureReported = false;
+    private hellRootsMeasurement?: HellRootsMeasurement;
+    private hellRootsReadyMs = { gate: 0, organ: 0 };
+    private hellRootsContext!: HellRootsContext;
+    private hellRootsFixture?: HellRootsFixture;
+    private hellRootsPresentation?: HellRootsPresentation;
+    private hellRootsTelemetry?: HellRootsTelemetry;
+    private hellRootsHintCount = 0;
+    private hellRootsSpawnIndex = 0;
+    private hellRootsRuntime?: HellRootsRuntime;
+    private hellRootsConnectivity?: HellRootsConnectivity;
+    private hellRootsSuppression?: HellRootsSuppression;
+    private hellRootsOrgan?: { x: number; y: number };
+    private pulseOrigin?: { x: number; y: number };
+
+    private updateHellRoots(deltaMs: number): void {
+        if (this.hellRootsRuntime === undefined || this.pauseReasons.isPaused || this.ended || hasRunEnded(this.session.getResult())) return;
+        if (this.hellRootsOrgan === undefined && this.hellRootsPlacement !== undefined) {
+            const body = this.terrainObstacle.body as Phaser.Physics.Arcade.StaticBody;
+            const terrain = this.session.terrainEvents.state;
+            const result = this.hellRootsPlacement.resolve({ active: true,
+                ownsPulse: (this.session.getSnapshot().gateFortifications.upgrades.infernal_pulse ?? 0) > 0,
+                gate: gateBounds, world: { width: worldWidth, height: worldHeight },
+                obstacles: import.meta.env.DEV && new URLSearchParams(window.location.search).get("hellRootsSmoke") === "fallback"
+                    ? [{ x: worldWidth/2, y: worldHeight/2, width: worldWidth, height: worldHeight }]
+                    : body.enable ? [{ x: body.center.x, y: body.center.y, width: body.width, height: body.height }] : [],
+                markers: terrain ? [terrain.position, terrain.origin, terrain.destination].map(point => ({ ...point, radius: 160 })) : [] });
+            if (result.state === "placed") {
+                this.hellRootsOrgan = result.organ;
+                this.hellRootsPresentation ??= new HellRootsPresentation(this, this.hellRootsContext.experiment);
+            } else if (result.state === "placement_failed" && !this.hellRootsPlacementFailed) {
+                this.hellRootsPlacementFailed = true;
+            }
+        }
+        if (this.hellRootsPlacementFailed && !this.hellRootsPlacementFailureReported && this.hellRootsTelemetry) {
+            this.hellRootsPlacementFailureReported = true;
+            this.hellRootsTelemetry.record("organ_unavailable", this.session.getSnapshot().activeTimeMs, { reason: "placement_failed" });
+        }
+        if (this.hellRootsOrgan === undefined) return;
+        const now = this.session.getSnapshot().activeTimeMs;
+        const zones = this.abilityZonePool.active(now).filter(zone => zone.suppressesCorruption);
+        const terrain = this.session.terrainEvents.state;
+        const circles = [...zones.map(zone => ({ id: `${zone.kind}:${zone.startsAtMs}:${zone.endsAtMs}`, x: zone.x, y: zone.y, radius: zone.radius })),
+            ...(terrain?.kind === "reliquary" && terrain.stage === "active"
+                ? [{ id: `terrain-${terrain.id}`, ...terrain.position, radius: terrainEventBalance.suppressionRadius }] : [])];
+        const revision = this.hellRootsSuppression!.synchronize(circles);
+        const networkStarted = performance.now();
+        const computations = this.hellRootsConnectivity!.computations;
+        const connection = this.hellRootsConnectivity!.resolve(this.corruptionGrid, gateBounds, this.hellRootsOrgan,
+            revision, point => this.isCorruptionSuppressedAt(point, now));
+        if (this.hellRootsMeasurement && this.hellRootsConnectivity!.computations !== computations)
+            recordHellRootsMeasurement(this.hellRootsMeasurement.networkMs, performance.now() - networkStarted);
+        this.hellRootsRuntime.advance({ deltaMs, active: !this.ended && !hasRunEnded(this.session.getResult()),
+            ownsPulse: (this.session.getSnapshot().gateFortifications.upgrades.infernal_pulse ?? 0) > 0,
+            player: this.leviathan, organ: this.hellRootsOrgan, connection,
+            cooldownRemainingMs: this.infernalPulseRuntime.getCooldownRemainingMs() });
+    }
+
+
+    private installHellRootsTechnicalSmoke(): void {
+        if (!import.meta.env.DEV || this.hellRootsContext.experiment || this.hellRootsContext.mode === "off") return;
+        const smoke = new URLSearchParams(window.location.search).get("hellRootsSmoke");
+        if (!["connected", "selected", "suppressed"].includes(smoke ?? "")) return;
+        this.updateHellRoots(0);
+        const organ = this.hellRootsOrgan;
+        if (!organ) return;
+        const distance = Math.hypot(organ.x-gateBounds.x, organ.y-gateBounds.y);
+        for (let t=0;t<=distance;t+=20) this.addCorruption({ x: gateBounds.x+(organ.x-gateBounds.x)*t/distance,
+            y: gateBounds.y+(organ.y-gateBounds.y)*t/distance }, 45);
+        if (smoke === "selected") {
+            this.leviathan.setPosition(organ.x, organ.y);
+            this.leviathan.body?.updateFromGameObject();
+            this.spawnEnemy("penitent", organ.x+55, organ.y);
+        }
+        if (smoke === "suppressed") {
+            const exorcist = this.spawnEnemy("exorcist", organ.x+250, organ.y);
+            if (!exorcist) return;
+            this.abilityZonePool.acquire({ kind: "exorcism", ...organ,
+            startsAtMs: 0, endsAtMs: 60000, radius: 80, tickMs: 1000, damage: 0, speedMultiplier: 1,
+            suppressesCorruption: true, suppressesBrood: false, nextTickAtMs: 1000, source: this.createDamageSource(exorcist, "zone", "technical-exorcism") }, 0, this.performanceProfile.activeZoneLimit);
+        }
+        this.updateHellRoots(0); this.emitSnapshot();
+    }
+
     private resetRunState(): void {
+        this.hellRootsTelemetry = undefined;
+        this.hellRootsContext = getHellRootsContext();
+        const runSearch = this.hellRootsContext.experiment ? "" : window.location.search;
+        this.hellRootsRuntime = this.hellRootsContext.mode === "off" ? undefined : new HellRootsRuntime(this.hellRootsContext.mode);
+        this.hellRootsConnectivity = this.hellRootsRuntime === undefined ? undefined : new HellRootsConnectivity();
+        this.hellRootsSuppression = this.hellRootsRuntime === undefined ? undefined : new HellRootsSuppression();
+        this.hellRootsOrgan = this.hellRootsContext.experiment
+            ? { x: gateBounds.x + (this.hellRootsContext.seed === 41002 ? -1 : 1) * (gateBounds.width / 2 + 320), y: gateBounds.y }
+            : undefined;
+        this.pulseOrigin = undefined;
+        this.hellRootsFixture = this.hellRootsContext.experiment ? createHellRootsFixture(this.hellRootsContext.seed!, gateBounds,
+            { width: worldWidth, height: worldHeight }, corruptionCellSize) : undefined;
+        this.hellRootsSpawnIndex = 0;
         this.outgoingDamage = new OutgoingDamageLedger();
         this.synergyPoolPeaks = { burns: 0, trails: 0, spores: 0, defenders: 0, marks: 0 };
         this.pauseReasons = new PauseReasons();
@@ -1122,21 +1249,25 @@ export class RunScene extends Phaser.Scene {
         this.developmentM57SmokePending = false;
         this.pendingGateAscension = false;
         this.gateAscensionUsesPhaseQueue = false;
-        this.runSeed = resolveRunSeed(import.meta.env.DEV, window.location.search, this.replaySeed);
-        const developmentParams = import.meta.env.DEV ? new URLSearchParams(window.location.search) : undefined;
+        this.runSeed = resolveRunSeed(import.meta.env.DEV, runSearch, this.hellRootsContext.seed ?? this.replaySeed);
+        this.hellRootsPlacement = this.hellRootsContext.mode !== "off" && !this.hellRootsContext.experiment
+            ? new HellRootsPlacement(this.runSeed.root) : undefined;
+        this.hellRootsPlacementFailed = false;
+        this.hellRootsPlacementFailureReported = false;
+        const developmentParams = import.meta.env.DEV ? new URLSearchParams(runSearch) : undefined;
         this.gateDamageVisualState = undefined;
         this.developmentGateDamageState = resolveGateDamageShowcaseState(
             import.meta.env.DEV,
-            window.location.search,
+            runSearch,
         );
-        this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, window.location.search);
-        this.developmentRunPolicy = resolveDevelopmentRunPolicy(import.meta.env.DEV, window.location.search);
+        this.developmentScenarioMode = resolveDevelopmentScenarioMode(import.meta.env.DEV, runSearch);
+        this.developmentRunPolicy = resolveDevelopmentRunPolicy(import.meta.env.DEV, runSearch);
         this.developmentScenario = this.developmentScenarioMode?.scenario;
-        this.presentationShowcaseOptions = resolveLeviathanShowcaseOptions(import.meta.env.DEV, window.location.search);
+        this.presentationShowcaseOptions = resolveLeviathanShowcaseOptions(import.meta.env.DEV, runSearch);
         this.presentationShowcase = this.presentationShowcaseOptions?.showcase;
         this.performanceMeasurementMode = resolvePerformanceMeasurementMode(
             import.meta.env.DEV,
-            window.location.search,
+            runSearch,
         );
         const measuresGatePerformance = this.performanceMeasurementMode === "gate";
         const measuresLateGamePerformance = this.performanceMeasurementMode === "corruption" || measuresGatePerformance;
@@ -1156,8 +1287,8 @@ export class RunScene extends Phaser.Scene {
         const profile = (this.registry.get(registryKeys.metaProfileController) as MetaProfileController).getState().profile;
         const initialization = createRunInitialization({
             runSeed: this.runSeed,
-            ...(this.requestedMetaSelection === undefined ? {} : { selection: authorizeTrial(authorizeDoctrine(this.requestedMetaSelection, profile), profile, getKnownSynergyRecipes()) }),
-            ...(this.replayMetaConfig === undefined ? {} : { replayMetaConfig: authorizeTrial(authorizeDoctrine(this.replayMetaConfig, profile), profile, getKnownSynergyRecipes()) }),
+            ...(this.hellRootsContext.experiment || this.requestedMetaSelection === undefined ? {} : { selection: authorizeTrial(authorizeDoctrine(this.requestedMetaSelection, profile), profile, getKnownSynergyRecipes()) }),
+            ...(this.hellRootsContext.experiment || this.replayMetaConfig === undefined ? {} : { replayMetaConfig: authorizeTrial(authorizeDoctrine(this.replayMetaConfig, profile), profile, getKnownSynergyRecipes()) }),
             leviathanMaxHp: this.developmentRunPolicy?.leviathanMaxHp ?? 420,
             gateMaxHp: this.developmentRunPolicy?.gateMaxHp ?? 650,
             broodLimit: this.performanceProfile.broodLimit,
@@ -1170,10 +1301,11 @@ export class RunScene extends Phaser.Scene {
         const presetKey = developmentParams?.get("synergyPreset");
         const synergyPreset = presetKey && Object.hasOwn(synergyPresets, presetKey) ? synergyPresets[presetKey as keyof typeof synergyPresets] : undefined;
         this.session = new RunSession({
+            hellRoots: this.hellRootsContext,
             trialSelection: this.runMetaConfig,
             trialBook: profile.trialBook,
             ...initialization.sessionConfig,
-            ...(synergyPreset !== undefined ? { initialUpgradeRanks: synergyPreset.upgradeRanks } : this.getPresentationShowcaseRanks() !== undefined
+            ...(this.hellRootsFixture !== undefined ? { initialUpgradeRanks: this.hellRootsFixture.upgrades } : synergyPreset !== undefined ? { initialUpgradeRanks: synergyPreset.upgradeRanks } : this.getPresentationShowcaseRanks() !== undefined
                 ? { initialUpgradeRanks: this.getPresentationShowcaseRanks() }
                 : this.developmentScenario !== undefined && this.developmentScenarioMode?.kind !== "anti-camping"
                     ? { initialUpgradeRanks: this.developmentScenario.initialUpgradeRanks }
@@ -1181,12 +1313,16 @@ export class RunScene extends Phaser.Scene {
                         ? { initialUpgradeRanks: playtestScenarios["pure-hellspawn"].initialUpgradeRanks }
                         : {}),
         }, this.runSeed.root, scenarioUpgradeDefinitions, initialization.offerSeed, initialization.gateSeed);
+        if (this.hellRootsContext.experiment) this.session.applyGateUpgrade("infernal_pulse");
+        if (import.meta.env.DEV && this.hellRootsContext.mode !== "off" && !this.hellRootsContext.experiment
+            && ["connected", "selected", "suppressed", "fallback"].includes(developmentParams?.get("hellRootsSmoke") ?? ""))
+            this.session.applyGateUpgrade("infernal_pulse");
         const terrainPreset = developmentParams?.get("terrainEvent");
         this.terrainPreset = terrainPreset === "sinner" || terrainPreset === "reliquary" || terrainPreset === "altar" ? terrainPreset : undefined;
         this.session.terrainEvents = new TerrainEventRuntime(this.runSeed.root, this.terrainPreset);
-        this.session.terrainEvents.enabled = developmentParams?.get("terrainEvents") !== "off";
+        this.session.terrainEvents.enabled = !this.hellRootsContext.experiment && developmentParams?.get("terrainEvents") !== "off";
         this.terrainEscort.clear();
-        this.session.synergies.enabled = developmentParams?.get("synergies") !== "off";
+        this.session.synergies.enabled = !this.hellRootsContext.experiment && developmentParams?.get("synergies") !== "off";
         if (synergyPreset !== undefined) this.session.initializeDevelopmentGatePreset(synergyPreset.gateRanks);
         if (this.presentationShowcase !== undefined && isGateShowcase(this.presentationShowcase)) {
             const rank = this.presentationShowcaseOptions?.rank ?? 3;
@@ -1352,6 +1488,9 @@ export class RunScene extends Phaser.Scene {
                     pathPoints: this.session.getSnapshot().pathPoints,
                 },
             }));
+        } else if (developmentParams?.get("hellRootsSmoke") === "draft" && this.hellRootsContext.mode === "network") {
+            this.session.advance(179_500);
+            this.crusadeDirector.advance(179_500);
         } else if (developmentParams?.get("m9Smoke") === "1") {
             this.session.advance(179_500);
             this.crusadeDirector.advance(179_500);
@@ -1417,7 +1556,7 @@ export class RunScene extends Phaser.Scene {
         this.previousGateHp = this.session.getSnapshot().gateHp;
         this.gabriel = undefined;
         this.gabrielDefeatFinalizer = new GabrielDefeatFinalizer();
-        this.proceduralArt = shouldUseProceduralArt(import.meta.env.DEV, window.location.search);
+        this.proceduralArt = shouldUseProceduralArt(import.meta.env.DEV, runSearch);
         const measurementContract = this.performanceMeasurementMode === undefined
             ? undefined
             : performanceMeasurementContracts[this.performanceMeasurementMode];
@@ -1444,7 +1583,10 @@ export class RunScene extends Phaser.Scene {
         this.telemetryGateAscended = false;
     }
 
+    private readonly handleHellRootsHarness = (open: boolean): void => this.setPauseReason("hellRootsHarness", open);
+
     private bindLifecycleEvents(): void {
+        this.game.events.on("hell-roots-harness", this.handleHellRootsHarness, this);
         window.addEventListener("blur", this.handleBlur);
         window.addEventListener("focus", this.handleFocus);
         document.addEventListener("visibilitychange", this.handleVisibilityChange);
@@ -2059,8 +2201,17 @@ export class RunScene extends Phaser.Scene {
     }
 
     private updateInfernalPulse(deltaMs: number): void {
+        if (this.ended || hasRunEnded(this.session.getResult())) return;
+        this.updateHellRoots(deltaMs);
+        const route = this.hellRootsRuntime?.getSnapshot();
+        const obstacle = this.terrainObstacle.body as Phaser.Physics.Arcade.StaticBody;
+        const emission = route?.emitter === "organ" && route.organ !== undefined
+            ? { origin: route.organ, obstacles: obstacle.enable
+                ? [{ x: obstacle.center.x, y: obstacle.center.y, width: obstacle.width, height: obstacle.height }] : [] }
+            : undefined;
         const gateFortifications = this.session.getSnapshot().gateFortifications;
         const rank = gateFortifications.upgrades.infernal_pulse ?? 0;
+        const previousCooldownMs = this.infernalPulseRuntime.getCooldownRemainingMs();
         const burst = this.infernalPulseRuntime.advance(
             deltaMs,
             true,
@@ -2088,14 +2239,31 @@ export class RunScene extends Phaser.Scene {
                     isBoss: true,
                 }]),
             ],
+            emission,
         );
         if (burst === undefined) {
+            if (rank > 0 && this.hellRootsTelemetry && this.infernalPulseRuntime.getCooldownRemainingMs() === 0)
+                this.hellRootsReadyMs[route?.emitter ?? "gate"] += Math.max(0, deltaMs - previousCooldownMs);
             return;
         }
+        const now = this.session.getSnapshot().activeTimeMs;
+        this.hellRootsTelemetry?.cast(now, burst.castId, burst.emitterId, rank, gateFortifications.ascended, burst.effects.length);
+        let damage = 0; let hits = 0; let kills = 0; let knockedBack = 0;
         for (const effect of burst.effects) {
+            const hp = (): number => effect.targetId === 0 ? this.gabriel?.battle.snapshot.hp ?? 0
+                : this.enemies.find(enemy => enemy.id === effect.targetId)?.hp ?? 0;
+            const before = hp();
+            const knockbacks = this.infernalPulseRuntime.getEnemiesKnockedBack();
             this.applyGateDamage(effect.hit);
             this.applyInfernalPulseKnockback(effect);
+            const applied = Math.max(0, before - hp());
+            damage += applied; if (applied > 0) hits++;
+            if (before > 0 && hp() <= 0) kills++;
+            knockedBack += this.infernalPulseRuntime.getEnemiesKnockedBack() - knockbacks;
         }
+        this.hellRootsTelemetry?.record("pulse_resolved", now, { castId: burst.castId, emitterId: burst.emitterId,
+            hits, damage, knockedBack, kills });
+        this.pulseOrigin = burst.emitterId === "organ" ? burst.origin : undefined;
         this.showInfernalPulse(burst.radius);
         this.emitAudioCue("gate-execution");
         if (this.developmentM53Smoke && !this.developmentM53SmokeReported) {
@@ -2369,7 +2537,8 @@ export class RunScene extends Phaser.Scene {
         this.infernalPulseVisual.remainingMs = infernalPulseVfxDurationMs;
         this.infernalPulseVisual.range = range;
         this.infernalPulseVisual.image
-            ?.setDisplaySize(120, 120)
+            ?.setPosition(this.pulseOrigin?.x ?? gatePosition.x, this.pulseOrigin?.y ?? gatePosition.y)
+            .setDisplaySize(120, 120)
             .setAlpha(0.35)
             .setVisible(true);
     }
@@ -2386,6 +2555,15 @@ export class RunScene extends Phaser.Scene {
         }
         const progress = 1 - visual.remainingMs / infernalPulseVfxDurationMs;
         const visualState = getInfernalPulseVisualState(progress);
+        if (this.pulseOrigin !== undefined) {
+            const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                || import.meta.env.DEV && new URLSearchParams(window.location.search).get("hellRootsReducedMotion") === "1";
+            const radius = visual.range * (reducedMotion ? 1 : visualState.expansionProgress);
+            visual.image?.setDisplaySize(radius * 2, radius * 2).setAlpha(visualState.alpha);
+            this.groundAuraGraphics.lineStyle(6, 0xffb13b, visualState.alpha)
+                .strokeCircle(this.pulseOrigin.x, this.pulseOrigin.y, radius);
+            return;
+        }
         const geometry = getInfernalPulseVisualGeometry(gateBounds, visual.range, visualState.expansionProgress);
         if (visual.image !== undefined) {
             visual.image
@@ -4553,6 +4731,18 @@ export class RunScene extends Phaser.Scene {
     }
 
     private updateSpawns(): void {
+        if (this.hellRootsFixture !== undefined) {
+            const now = this.session.getSnapshot().activeTimeMs;
+            while (this.hellRootsSpawnIndex < this.hellRootsFixture.spawns.length
+                && this.hellRootsFixture.spawns[this.hellRootsSpawnIndex]!.atMs <= now) {
+                const spawn = this.hellRootsFixture.spawns[this.hellRootsSpawnIndex++]!;
+                if (this.enemies.length < this.performanceProfile.enemyLimit) {
+                    const enemy = this.spawnEnemy(spawn.role, spawn.x, spawn.y);
+                    this.hellRootsTelemetry?.record("enemy_spawned", now, { id: enemy.id, role: spawn.role, position: { x: spawn.x, y: spawn.y }, plannedAtMs: spawn.atMs });
+                }
+            }
+            return;
+        }
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         const update = this.crusadeDirector.prepareAdvance(activeTimeMs);
         this.crusadeDirector.maneuvers.advance(activeTimeMs, this.session.terrainEvents.state !== undefined || update.preparedTransition !== undefined);
@@ -5933,10 +6123,25 @@ export class RunScene extends Phaser.Scene {
         return Math.max(this.leviathanProtectionMs, this.transformationProtectionUntilMs - activeTimeMs);
     }
 
+    private finishHellRootsExperiment(reason: string): void {
+        if (this.ended) return;
+        this.hellRootsTelemetry?.finish(this.session.getSnapshot().activeTimeMs, reason, { readyWithoutTargetMs: { ...this.hellRootsReadyMs }, hp: { player: this.session.getSnapshot().leviathanHp, gate: this.session.getSnapshot().gateHp }, spawned: this.hellRootsSpawnIndex });
+        this.ended = true;
+        this.hellRootsPresentation?.destroy();
+        this.hellRootsPresentation = undefined;
+        this.physics.world.pause();
+        this.scene.stop("HudScene");
+        this.game.events.emit("hell-roots-ended", reason);
+    }
+
     private finishRunIfNeeded(skipDeathAnimation = false): boolean {
         const sessionResult = this.session.getResult();
         if (sessionResult === undefined) {
             return false;
+        }
+        if (this.hellRootsContext.experiment) {
+            this.finishHellRootsExperiment(sessionResult.reason);
+            return true;
         }
         this.transformationPresentation?.reset();
         this.crusadeDirector.maneuvers.cancel();
@@ -5963,7 +6168,7 @@ export class RunScene extends Phaser.Scene {
             remaining: ledger.soulsCurrentlyOnArena,
             lost: ledger.soulsLost,
         }), this.runMetaConfig), {
-            formal: !import.meta.env.DEV,
+            formal: !import.meta.env.DEV && !this.hellRootsContext.experiment,
             awakenedPaths: [
                 ...(runSnapshot.gluttonyAwakened ? ["gluttony" as const] : []),
                 ...(runSnapshot.abyssAwakened ? ["abyss" as const] : []),
@@ -6092,6 +6297,7 @@ export class RunScene extends Phaser.Scene {
             });
             return true;
         }
+        this.hellRootsTelemetry?.finish(result.activeTimeMs, result.reason, { outcome: result.outcome, readyWithoutTargetMs: { ...this.hellRootsReadyMs }, hp: { player: runSnapshot.leviathanHp, gate: runSnapshot.gateHp } });
         this.ended = true;
         this.emitAudioCue(result.outcome === "won" ? "win" : "loss");
         this.physics.world.pause();
@@ -6348,7 +6554,13 @@ export class RunScene extends Phaser.Scene {
                 .setMask(mask));
             this.refreshCorruptionArtLayers();
         }
-        this.syncCorruptionState(0, "inactive");
+        if (this.hellRootsFixture !== undefined) {
+            for (const cell of this.hellRootsFixture.cells) {
+                const added = this.corruptionGrid.addCell(cell.column, cell.row);
+                if (added !== undefined) this.renderCorruptionCell(added);
+            }
+        }
+        this.syncCorruptionState(this.corruptionGrid.coverage, "inactive");
         if (import.meta.env.DEV && this.developmentLateGamePerformance) {
             this.seedCorruptionPerformanceSurface();
         }
@@ -6379,6 +6591,7 @@ export class RunScene extends Phaser.Scene {
     }
 
     private advanceCorruptionGrowth(deltaMs: number, activeTimeMs: number): boolean {
+        if (this.hellRootsContext.experiment) return false;
         const added = this.corruptionGrowth.advance(
             deltaMs,
             (point) => this.isCorruptionSuppressedAt(point, activeTimeMs),
@@ -6676,6 +6889,20 @@ export class RunScene extends Phaser.Scene {
     }
 
     private emitSnapshot(): void {
+        if (!this.pauseReasons.isPaused) this.updateHellRoots(0);
+        const roots = this.hellRootsRuntime?.getSnapshot();
+        if (roots !== undefined) this.hellRootsPresentation?.render(roots, this.hellRootsFixture?.gap,
+            !this.pauseReasons.isPaused && !this.ended, this.session.getSnapshot().gateHp / this.session.getSnapshot().gateMaxHp <= 0.25);
+        if (roots !== undefined && !this.pauseReasons.isPaused && !this.ended) {
+            const snapshot = this.session.getSnapshot();
+            this.hellRootsTelemetry?.observe(roots, snapshot.activeTimeMs, { player: { x: this.leviathan.x, y: this.leviathan.y },
+                readyWithoutTargetMs: { ...this.hellRootsReadyMs }, playerHp: snapshot.leviathanHp, gateHp: snapshot.gateHp, enemies: this.enemies.filter(enemy => enemy.hp > 0).length });
+            const hints = this.hellRootsPresentation?.hints ?? [];
+            while (this.hellRootsHintCount < hints.length) {
+                const hint = hints[this.hellRootsHintCount++]!;
+                this.hellRootsTelemetry?.record("hint_shown", snapshot.activeTimeMs, hint);
+            }
+        }
         const snapshot = this.session.getSnapshot();
         this.registry.set(registryKeys.runSnapshot, snapshot);
         this.game.events.emit(gameEvents.runSnapshotChanged, snapshot);
@@ -7101,6 +7328,16 @@ export class RunScene extends Phaser.Scene {
     }
 
     private cleanup(): void {
+        this.game.events.off("hell-roots-harness", this.handleHellRootsHarness, this);
+        if (this.hellRootsMeasurement) this.hellRootsMeasurement.resources = {
+            objects: this.children.length, tweens: this.tweens.getTweens().length,
+            textures: this.textures.getTextureKeys().length, dom: document.querySelectorAll("*").length,
+            rootsHud: document.querySelectorAll(".hell-roots-hud").length,
+            bfs: this.hellRootsConnectivity?.computations ?? 0,
+        };
+        this.hellRootsTelemetry?.finish(this.session.getSnapshot().activeTimeMs, "interrupted", { readyWithoutTargetMs: { ...this.hellRootsReadyMs } });
+        this.hellRootsPresentation?.destroy();
+        this.hellRootsPresentation = undefined;
         this.doctrinePresentation?.destroy();
         this.doctrinePresentation = undefined;
         this.crusadeDirector.maneuvers.cancel();

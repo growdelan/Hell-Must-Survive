@@ -18,7 +18,11 @@ export interface CorruptionGridConfig {
 }
 
 export class CorruptionGrid {
-    private readonly corruptedCells = new Set<string>();
+    private mutationRevision = 0;
+
+    public get revision(): number { return this.mutationRevision; }
+
+    private readonly corruptedCells = new Set<number>();
     private readonly columnCount: number;
     private readonly rowCount: number;
 
@@ -71,6 +75,7 @@ export class CorruptionGrid {
             }
         }
 
+        if (added.length > 0) this.mutationRevision += 1;
         return added;
     }
 
@@ -84,6 +89,7 @@ export class CorruptionGrid {
             return undefined;
         }
         this.corruptedCells.add(key);
+        this.mutationRevision += 1;
         return this.createCell(column, row);
     }
 
@@ -122,21 +128,20 @@ export class CorruptionGrid {
         }
         const removed: CorruptionCell[] = [];
         for (const key of [...this.corruptedCells]) {
-            const [columnText, rowText] = key.split(":");
-            const column = Number(columnText);
-            const row = Number(rowText);
+            const column = key % this.columnCount;
+            const row = Math.floor(key / this.columnCount);
             if (this.circleIntersectsCell(origin, radius, column, row)) {
                 this.corruptedCells.delete(key);
                 removed.push(this.createCell(column, row));
             }
         }
+        if (removed.length > 0) this.mutationRevision += 1;
         return removed;
     }
 
     public getCells(): CorruptionCell[] {
         return [...this.corruptedCells].map((key) => {
-            const [column, row] = key.split(":").map(Number);
-            return this.createCell(column!, row!);
+            return this.createCell(key % this.columnCount, Math.floor(key / this.columnCount));
         });
     }
 
@@ -199,8 +204,8 @@ export class CorruptionGrid {
         return Math.max(0, Math.min(this.rowCount - 1, row));
     }
 
-    private getKey(column: number, row: number): string {
-        return `${column}:${row}`;
+    private getKey(column: number, row: number): number {
+        return row * this.columnCount + column;
     }
 }
 
