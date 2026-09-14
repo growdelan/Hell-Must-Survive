@@ -6,7 +6,7 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Aktywny plan
 
-**M186–M206 ukończone, domyślny build pozostaje off.** [Wyniki walidacji](docs/validation/hell-roots/README.md).
+**M186–M206 ukończone, produkcyjne V1 domyślnie włączone decyzją użytkownika 2026-09-14.** Rollback: `VITE_HELL_ROOTS_ENABLED=0`. [Wyniki walidacji](docs/validation/hell-roots/README.md).
 
 **Wybrany kierunek: sieć skażenia (N1 → V1).** Decyzja użytkownika jest zapisana w HR-D07 w [kontrakcie mechaniki](docs/spec/hell-roots.md#doprecyzowania-i-pierwszeństwo-kontraktów); nie pytamy ponownie o wybór wariantu. Na zlecenie użytkownika HR-D08 zastępuje bramki badania i ręcznego odbioru ciągłą implementacją M186–M206. Po uruchomieniu roadmapy nie są potrzebne potwierdzenia między milestone’ami ani osobne zlecenie V1.
 
@@ -183,7 +183,7 @@ Wspólna walidacja implementacji: `./scripts/verify.sh`, dla scen/sterowania/pre
 
 - Cel: Stan przedpola jest czytelny w istniejącym języku wizualnym gry.
 - Zakres: Minimalne rastry/animacje organu i żyły, VFX Pulse właściwego promienia, audio zmian, cleanup i reduced motion przez obecny pipeline.
-- Kryteria: Uśpiony/połączony/wybrany/tłumiony rozróżnialne bez samego koloru; jedna prawdziwa trasa, brak zasłaniania telegraphów, pojedyncza emisja zgodna z castem. Mute zachowuje komunikację, reduced motion statyczną czytelną reprezentację.
+- Kryteria: Produkcyjny organ i jedna prawdziwa trasa pozostają czytelne bez stałego pierścienia oraz podpisu stanu; reakcja organu/żyły, hinty i VFX castu nie zasłaniają telegraphów. Pojedyncza emisja pozostaje zgodna z castem; harness zachowuje diagnostykę stanów.
 - Poza zakresem: Nowa anatomia Lewiatana, przemalowanie areny, pełna paczka NEXT i sterowanie mechaniką z animacji.
 - Walidacja: Verify; T42, interaktywny smoke WebGL/Canvas, reduced motion/mute, stanów i cleanupu bez nowych niezależnych zegarów.
 - Zależności / ryzyka: Po M202; assety powstają w tym milestone’u bez osobnego zatwierdzania wariantu; budżet pamięci/oprawy z §21 obowiązuje razem z M206.
@@ -192,7 +192,7 @@ Wspólna walidacja implementacji: `./scripts/verify.sh`, dla scen/sterowania/pre
 
 - Cel: Gracz rozpoznaje ofertę Pulse i stan przedpola bez nowego panelu zarządzania.
 - Zakres: Wiersz karty z możliwością projekcji, kontekstowe hinty EN/PL, wspólny cooldown i emiter, podporządkowany Wrotom znacznik poza ekranem, landscape i modale portrait.
-- Kryteria: Karta czyta aktualne profile; bez Pulse/flagą off nie ma pustego HUD-u. Maks. trzy hinty na ekspozycję bez zaległej kolejki; kamera nie skacze do organu. Tłumienie, brak drogi i brak celu różnią się; UI nie zajmuje obszaru joysticka ani nie przechwytuje sterowania.
+- Kryteria: Karta czyta aktualne profile; bez Pulse/flagą off nie ma pustego HUD-u. Maks. trzy hinty na ekspozycję bez zaległej kolejki; kamera nie skacze do organu. HUD pokazuje emiter i cooldown bez stałego tekstu połączenia/tłumienia; UI nie zajmuje obszaru joysticka ani nie przechwytuje sterowania.
 - Poza zakresem: Pełna walka portrait, nowa kolekcja, wynik nagradzający przełączanie i opcjonalna statystyka wyniku V1.
 - Walidacja: Verify; T31–T34/T42, EN/PL i cztery viewporty według HR-D01, smoke klawiatury/dotyku/gamepada oraz obrotu w modalu.
 - Zależności / ryzyka: Po M203; priorytet alarmu Wrót i istniejących modali ważniejszy od prezentacji organu.

@@ -129,11 +129,13 @@ Parametry `terrainEvent=sinner|reliquary|altar`, `terrainEvents=off` i `seed` dz
 
 Wynik pokazuje ukończone wydarzenia i leczenie Wrót, a lokalne snapshoty trace oraz `npm run balance:analyze` zawierają szczegółowe podsumowania nagród i czasu udziału. Pełne playtesty i próby wydajności wykonuje użytkownik; aktualna walidacja nie jest dowodem globalnego balansu.
 
-## Żywe Piekło — prywatna kwalifikacja
+## Żywe Piekło
 
-W DEV przycisk „Test Żywego Piekła” udostępnia izolowane próby C0/P1/N1 i eksport JSON. „Normalny run V1” włącza organ po zdobyciu Infernal Pulse. `VITE_HELL_ROOTS_PRIVATE=1 npm run build` tworzy jawnie prywatny build z harnessiem; zwykłe `npm run build` nadal pozostaje `off` i ignoruje parametry eksperymentu. Dane prób są tylko w pamięci — eksportuj je przed zamknięciem strony.
+Zwykły `npm run build` włącza produkcyjne V1: po zdobyciu Infernal Pulse normalny run ujawnia organ Żywego Piekła. Awaryjny build z wyłączoną funkcją tworzy `VITE_HELL_ROOTS_ENABLED=0 npm run build`.
 
-Instrukcję, analyzer i wyniki techniczne opisuje [indeks walidacji](docs/validation/hell-roots/README.md). Publikacja oraz przełączenie publicznego builda nie są częścią tej kwalifikacji.
+W DEV przycisk „Test Żywego Piekła” udostępnia izolowane próby C0/P1/N1 i eksport JSON. `VITE_HELL_ROOTS_PRIVATE=1 npm run build` tworzy jawnie prywatny build z tym samym harnessiem. Publiczny build ignoruje parametry eksperymentu. Dane prób są tylko w pamięci — eksportuj je przed zamknięciem strony.
+
+Instrukcję, analyzer i wyniki techniczne opisuje [indeks walidacji](docs/validation/hell-roots/README.md).
 
 ## Praca z Codex Flow
 

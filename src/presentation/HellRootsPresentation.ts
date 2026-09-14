@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { gameEvents } from "../gameEvents";
-import { gateRuntimeTextureKeys, worldTextureKeys } from "./GameArt";
+import { worldTextureKeys } from "./GameArt";
 import { hellRootsOrganTexture } from "./HellRootsArt";
 import type { HellRootsConnection } from "../hellRoots/HellRootsConnectivity";
 import type { HellRootsSnapshot } from "../hellRoots/HellRootsRuntime";
@@ -11,7 +11,6 @@ import { translateText } from "../i18n/Language";
 const stateText = { hidden: "Uśpiony", disconnected: "Brak drogi", suppressed: "Tłumiony", connected: "Połączony", selected: "Wybrany" };
 export class HellRootsPresentation {
     private readonly organImage?: Phaser.GameObjects.Image;
-    private readonly selectionImage?: Phaser.GameObjects.Image;
     private readonly routeImage?: Phaser.GameObjects.Image;
     private readonly routeTexture?: Phaser.Textures.CanvasTexture;
     private previousConnection?: HellRootsConnection;
@@ -21,7 +20,7 @@ export class HellRootsPresentation {
     private readonly marker = document.createElement("span");
     private currentHintId?: string;
     private readonly graphics: Phaser.GameObjects.Graphics;
-    private readonly label: Phaser.GameObjects.Text;
+    private readonly label?: Phaser.GameObjects.Text;
     private readonly hud = document.createElement("aside");
     private readonly status = document.createElement("div");
     private readonly hint = document.createElement("p");
@@ -33,13 +32,13 @@ export class HellRootsPresentation {
     public constructor(private readonly scene: Phaser.Scene, private readonly experiment = false) {
         if (!experiment) {
             this.organImage = scene.add.image(0, 0, hellRootsOrganTexture).setDisplaySize(96, 96).setDepth(0.8);
-            this.selectionImage = scene.add.image(0, 0, gateRuntimeTextureKeys.infernalPulseRing).setDisplaySize(144, 144).setDepth(0.65);
             this.routeTexture = scene.textures.createCanvas("hell-roots-route", 512, 512) ?? undefined;
             if (this.routeTexture) this.routeImage = scene.add.image(0, 0, "hell-roots-route").setOrigin(0).setDepth(0.6);
+        } else {
+            this.label = addLocalizedText(scene, 0, 0, "", { fontSize: "16px", color: "#fff0cd", backgroundColor: "#21151ccc" })
+                .setOrigin(0.5).setDepth(2);
         }
         this.graphics = scene.add.graphics().setDepth(0.7);
-        this.label = addLocalizedText(scene, 0, 0, "", { fontSize: "16px", color: "#fff0cd", backgroundColor: "#21151ccc" })
-            .setOrigin(0.5).setDepth(2);
         this.hud.className = "hell-roots-hud";
         this.hud.setAttribute("aria-label", "Żywe Piekło");
         this.hud.append(this.status, this.marker, this.hint);
@@ -50,10 +49,9 @@ export class HellRootsPresentation {
         const organ = snapshot.organ;
         this.graphics.clear();
         this.organImage?.setVisible(visible && organ !== undefined);
-        this.selectionImage?.setVisible(visible && organ !== undefined && snapshot.projectionAvailable);
         this.routeImage?.setVisible(visible && organ !== undefined);
         if (!visible) this.hintUntil = 0;
-        this.label.setVisible(visible && organ !== undefined);
+        this.label?.setVisible(visible && organ !== undefined);
         this.hud.hidden = !visible || criticalGate || organ === undefined || snapshot.mode === "control" || snapshot.mode === "off";
         if (!visible || organ === undefined) return;
         const active = snapshot.projectionAvailable;
@@ -65,7 +63,6 @@ export class HellRootsPresentation {
             const breathing = this.reducedMotion || !active ? 1 : 1 + Math.sin(snapshot.activeTimeMs / 600) * 0.018;
             this.organImage?.setPosition(organ.x, organ.y).setDisplaySize(96 * breathing, 96 * breathing)
                 .setAlpha(active ? 1 : 0.58).setTint(snapshot.state === "suppressed" ? 0xa8a8a8 : 0xffffff);
-            this.selectionImage?.setPosition(organ.x, organ.y).setAlpha(snapshot.emitter === "organ" ? 0.75 : 0.28);
             this.drawRoute(snapshot.mode === "network" ? snapshot.connection : undefined);
             const state = `${snapshot.state}:${snapshot.emitter}`;
             if (snapshot.mode !== "control" && state !== this.previousState) {
@@ -74,9 +71,9 @@ export class HellRootsPresentation {
                 this.previousState = state;
             }
         }
-        if (snapshot.mode === "control") { this.label.setVisible(false); return; }
-        this.label.setPosition(organ.x, organ.y + 52).setText(`${snapshot.state === "suppressed" ? "× " : snapshot.emitter === "organ" ? "◆ " : ""}${translateText(stateText[snapshot.state])}`);
-        if (active) this.graphics.lineStyle(snapshot.emitter === "organ" ? 3 : 2, 0xe5d3a6, 0.55).strokeCircle(organ.x, organ.y, 72);
+        if (snapshot.mode === "control") { this.label?.setVisible(false); return; }
+        this.label?.setPosition(organ.x, organ.y + 52).setText(`${snapshot.state === "suppressed" ? "× " : snapshot.emitter === "organ" ? "◆ " : ""}${translateText(stateText[snapshot.state])}`);
+        if (active && this.experiment) this.graphics.lineStyle(snapshot.emitter === "organ" ? 3 : 2, 0xe5d3a6, 0.55).strokeCircle(organ.x, organ.y, 72);
         if (snapshot.state === "suppressed" && this.experiment) {
             this.graphics.lineStyle(4, 0xf6eddf, 0.9).lineBetween(organ.x-20,organ.y-20,organ.x+20,organ.y+20)
                 .lineBetween(organ.x-20,organ.y+20,organ.x+20,organ.y-20);
@@ -93,7 +90,7 @@ export class HellRootsPresentation {
             }
         }
         const emitter = snapshot.emitter === "organ" ? "Organ" : "Wrota";
-        this.status.textContent = `${translateText(emitter)} • ${translateText(stateText[snapshot.state])} • ${snapshot.cooldownRemainingMs > 0
+        this.status.textContent = `${translateText(emitter)} • ${snapshot.cooldownRemainingMs > 0
             ? `${(snapshot.cooldownRemainingMs / 1000).toFixed(1)} s` : translateText("Gotowy — czeka na cel")}`;
         const view = this.scene.cameras.main.worldView;
         const offscreen = organ.x < view.left + 72 || organ.x > view.right - 72 || organ.y < view.top + 110 || organ.y > view.bottom - 140;
@@ -135,8 +132,8 @@ export class HellRootsPresentation {
     }
 
     public destroy(): void {
-        this.graphics.destroy(); this.label.destroy(); this.hud.remove();
-        this.organImage?.destroy(); this.selectionImage?.destroy(); this.routeImage?.destroy();
+        this.graphics.destroy(); this.label?.destroy(); this.hud.remove();
+        this.organImage?.destroy(); this.routeImage?.destroy();
         if (this.routeTexture) this.scene.textures.remove(this.routeTexture.key);
     }
 }

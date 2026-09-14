@@ -6,7 +6,9 @@ export function setHellRootsContext(context: HellRootsContext): void {
 }
 export function getHellRootsContext(): HellRootsContext {
     if (override !== undefined) return override;
-    return resolveHellRootsContext(import.meta.env.DEV || import.meta.env.VITE_HELL_ROOTS_PRIVATE === "1", window.location.search);
+    const experimentAllowed = import.meta.env.DEV || import.meta.env.VITE_HELL_ROOTS_PRIVATE === "1";
+    const enabled = import.meta.env.VITE_HELL_ROOTS_ENABLED !== "0";
+    return resolveHellRootsContext(experimentAllowed, window.location.search, enabled);
 }
 
 import { HellRootsTelemetry } from "./HellRootsTelemetry";
