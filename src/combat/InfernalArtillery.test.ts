@@ -64,10 +64,12 @@ describe("Infernal Artillery", () => {
         const runtime = new InfernalArtilleryRuntime(2, 1_000);
         expect(runtime.advance(0, true, 1, false, gate, [target(1, 421)]).fired).toBe(0);
         expect(runtime.advance(0, true, 1, false, gate, [target(1, 420)]).fired).toBe(1);
+        expect(runtime.getCooldownSnapshot()).toEqual({ remainingMs: 4500, durationMs: 4500, activation: 1 });
         expect(runtime.advance(10_000, false, 1, false, gate, [target(1, 420)]).projectiles[0]?.x).toBe(0);
         runtime.advance(420, true, 1, false, gate, [target(1, 420)]);
         expect(runtime.advance(4_079, true, 1, false, gate, [target(1, 420)]).fired).toBe(0);
         expect(runtime.advance(1, true, 1, false, gate, [target(1, 420)]).fired).toBe(1);
+        expect(runtime.getCooldownSnapshot().activation).toBe(2);
     });
 
     it("zadaje direct i pojedynczy splash bez ponownego trafienia celu głównego", () => {

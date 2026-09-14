@@ -1,6 +1,6 @@
 # PRD 016 — Czytelne cooldowny Wrót
 
-Data: 2026-09-14. Status: zakres produktowy uzgodniony; jeszcze niezaplanowany i niewdrożony.
+Data: 2026-09-14. Status: zaplanowany i wdrożony lokalnie jako M210–M212; [kontrakt wykonawczy](../docs/spec/gate-cooldowns.md), walidacja i ograniczenia w [STATUS](../STATUS.md).
 
 ## Kontekst i problem
 

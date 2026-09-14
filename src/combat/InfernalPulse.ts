@@ -98,6 +98,12 @@ export function resolveInfernalPulseDestination(
 }
 
 export class InfernalPulseRuntime {
+    private cycleDurationMs = 0;
+    private activation = 0;
+
+    public getCooldownSnapshot(): Readonly<{ remainingMs: number; durationMs: number; activation: number }> {
+        return Object.freeze({ remainingMs: this.cooldownRemainingMs, durationMs: this.cycleDurationMs, activation: this.activation });
+    }
     private cooldownRemainingMs = 0;
     private enemiesKnockedBack = 0;
     private castId = 0;
@@ -105,6 +111,8 @@ export class InfernalPulseRuntime {
     public getCooldownRemainingMs(): number { return this.cooldownRemainingMs; }
 
     public reset(): void {
+        this.cycleDurationMs = 0;
+        this.activation = 0;
         this.cooldownRemainingMs = 0;
         this.enemiesKnockedBack = 0;
         this.castId = 0;
@@ -143,6 +151,8 @@ export class InfernalPulseRuntime {
             return undefined;
         }
         this.cooldownRemainingMs = profile.cooldownMs;
+        this.cycleDurationMs = profile.cooldownMs;
+        this.activation += 1;
         return {
             castId: ++this.castId,
             emitterId: emission === undefined ? "gate" : "organ",

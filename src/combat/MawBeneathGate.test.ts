@@ -51,11 +51,13 @@ describe("Maw Beneath the Gate", () => {
         const runtime = new MawBeneathGateRuntime();
         const started = runtime.advance(0, true, 1, false, gate, [target(1, 700)]);
         expect(started.telegraph).toEqual(expect.objectContaining({ x: 700, y: 500, remainingMs: 650 }));
+        expect(runtime.getCooldownSnapshot()).toEqual({ remainingMs: 18000, durationMs: 18000, activation: 1 });
 
         const pending = runtime.advance(649, true, 1, false, gate, [target(1, 800)]);
         expect(pending.telegraph).toEqual(expect.objectContaining({ x: 700, y: 500, remainingMs: 1 }));
         const resolved = runtime.advance(1, true, 1, false, gate, [target(1, 800)]);
         expect(resolved.closure).toEqual(expect.objectContaining({ x: 700, y: 500, devouredTargetIds: [] }));
+        expect(runtime.getCooldownSnapshot()).toEqual({ remainingMs: 17350, durationMs: 18000, activation: 1 });
     });
 
     it("liczy zasięg od obrysu prostokątnych Wrót", () => {

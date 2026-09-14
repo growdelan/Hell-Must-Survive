@@ -6,45 +6,39 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Aktywny plan
 
-### PRD 015 NEXT-A — synergie do zagrania i portret buildu
+### PRD 016 — Czytelne cooldowny Wrót
 
-Źródło: [PRD 015 §25](prd/015-zywe-pieklo.md#sec-25). Kontrakt wykonawczy: [NEXT-A](docs/spec/hell-roots-next-a.md). Zakres rozwija istniejące sześć synergii i pipeline anatomii Lewiatana; nie dodaje synergii, kart, nagród, walut ani zmian balansu. M186–M206 pozostają `done` w [archiwum PRD 015](docs/archive/roadmap/prd-015-milestones-186-206.md), a produkcyjne V1 Żywego Piekła jest domyślnie włączone z rollbackiem `VITE_HELL_ROOTS_ENABLED=0`.
+Kontrakt: [cooldowny Wrót](docs/spec/gate-cooldowns.md). Kolejność M210 → M211 → M212; wszystkie wykonywane w jednym przebiegu bez potwierdzeń użytkownika. NEXT-B pozostaje odroczony.
 
-| PRD / część | Stan planowania | Milestone’y repo | Warunek wykonania |
-| --- | --- | --- | --- |
-| 015 F0 / E0 / V1 | `done` | M186–M206 | Zakres opublikowany; szczegóły w archiwum |
-| 015 NEXT-A | `done` | M207–M209 | Wdrożone i zweryfikowane bez bramek odbioru użytkownika |
-| 015 NEXT-B / LATER | `partial` (odroczone) | Brak milestone’ów | Osobna specyfikacja i jawne zlecenie |
-| 016 — cooldowny Wrót | `partial` (uzgodnione PRD, niezaplanowane) | Brak milestone’ów | Poza przebiegiem NEXT-A |
+### M210 — Autorytatywne snapshoty cooldownów (`done`)
 
-Kolejność: M207 → M208 → M209. Każdy milestone ma kompletne kryteria techniczne, testy i dostępny smoke wykonywane przez agenta od początku do końca. Playtest użytkownika jest późniejszym źródłem danych ergonomicznych, nie warunkiem `done`. Wspólna walidacja: `./scripts/verify.sh`, `git diff --check` i krótki smoke przeglądarkowy opisany w kontrakcie; bez ciężkiego E2E i bez fizycznych urządzeń.
+- Cel i zakres: cztery publiczne cykle runtime’ów z numerem aktywacji i długością rozpoczętego cyklu; kwalifikacja z aktualnego profilu.
+- Kryteria: brak sztucznego cyklu przy braku celu/randze; pauza i reset zgodne z mechaniką; próg >3000 ms i techniczne limity poprawnie rozdzielone.
+- Walidacja: regresje runtime’ów, testy snapshotu i kwalifikacji, verify.
+- Poza zakresem: balans, nowe efekty. Ryzyko: Paszcza uruchamia cykl przed zamknięciem szczęki.
 
-### M207 — NEXT-A — Stany użycia i metryki synergii (`done`)
+### M211 — Radialne ikony przy kompasie (`done`)
 
-- Cel: Gracz rozróżnia skompletowanie receptury, spełnianie warunku i rzeczywiste wykorzystanie każdej istniejącej synergii.
-- Zakres: Addytywne liczniki warunku w `SynergyCounter`; zamrożony, tylko do odczytu snapshot sześciu synergii; wspólny model `collecting` / `ready` / `triggered`; panel Synergie i wynik EN/PL z praktycznym warunkiem, liczbą realnych proców oraz czasem od skompletowania do pierwszego proca.
-- Kryteria: Wszystkie sześć runtime’ów rejestruje warunek w istniejącym punkcie decyzji i nie liczy technicznych ticków. Odrzucenie przez limit może zwiększyć warunek/rejected, ale nie `triggers`. Panel pokazuje własność składników, stan gotowości albo realne użycie; brak proca nie udaje czasu zero. Pauza nie przesuwa czasów, a obrażenia, cele, cooldowny, RNG i wyniki pozostają zgodne z bazą.
-- Poza zakresem: Nowa synergia, bufor/synchronizacja ataków, balans, publiczna telemetria, backend i nowy zapis profilu.
-- Walidacja: Testy sześciu adapterów i czystego modelu prezentacji, regresje dotychczasowych wyników, `./scripts/verify.sh`.
-- Zależności / ryzyka: Pierwszy milestone; różne runtime’y mają różne punkty warunku, więc nie wolno zastąpić ich heurystyką w scenie.
+- Cel i zakres: ikony kart, jeden/dwa rzędy, stała kolejność, EN/PL i dostępne nazwy.
+- Kryteria: ikony wyłącznie podczas cyklu; radialne zaciemnienie, wyróżnienie rzeczywistej aktywacji, reduced motion, fallback zasobów i cleanup.
+- Walidacja: test modelu prezentacji, verify i smoke układu.
+- Poza zakresem: nowy panel i sekundy. Zależność: M210; ryzyko: mały landscape i dotyk.
 
-### M208 — NEXT-A — Kontekstowa wskazówka w miejscu działania (`done`)
+### M212 — Integracja HUD i cyklu runu (`done`)
 
-- Cel: Aktywna, jeszcze niewyzwolona synergia mówi podczas walki, co gracz może świadomie zrobić.
-- Zakres: Jedna kompaktowa wskazówka z istniejącą ikoną, nazwą i praktycznym warunkiem; anchor Wrót albo Lewiatana zgodnie z kontraktem; stabilna rotacja kandydatów co 5000 ms aktywnego czasu, priorytet modali/komunikatu aktywacji, EN/PL, reduced motion i cleanup.
-- Kryteria: Wskazówka pojawia się wyłącznie dla skompletowanej synergii bez pierwszego realnego proca, najwyżej jedna naraz; znika po procu, resetcie lub utracie sceny. Pauza zamraża rotację. Nie zasłania telegraphów, alarmu Wrót i joysticka, nie przechwytuje pointera/klawiatury/gamepada i nie tworzy zegara mechaniki. Wszystkie sześć tekstów oraz oba anchory są osiągalne deterministycznie.
-- Poza zakresem: Panel sterowania synergiami, wskazywanie konkretnego celu, kamera śledząca, nowe VFX/SFX i zmiana kolejki istniejących modalów.
-- Walidacja: Test selekcji/rotacji/ukrywania, verify oraz smoke WebGL 1280×720 i 844×390 w EN/PL, pauzie i reduced motion.
-- Zależności / ryzyka: Po M207; jeden komunikat i zniknięcie po pierwszym procu ograniczają hałas wizualny.
+- Cel i zakres: połączenie snapshotów z HUD, restart/replay, modale i końcowa regresja.
+- Kryteria: wszystkie cztery efekty osiągalne, brak ikon technicznych limitów, brak przesuwania czasu w pauzie i przenoszenia stanu między runami.
+- Walidacja: pełne verify, krótki smoke EN/PL WebGL/Canvas, szeroki/mały landscape, pauza i restart.
+- Poza zakresem: ciężkie E2E i publikacja. Zależności: M210–M211; fizyczny sprzęt pozostaje niezbadany.
 
-### M209 — NEXT-A — Portret rzeczywistego końcowego buildu (`done`)
+### Indeks PRD 015
 
-- Cel: Ekran wyniku pokazuje anatomię Lewiatana z faktycznie zakończonego runu i jeden oparty na danych wyróżnik.
-- Zakres: Minimalny niemutowalny snapshot końcowej anatomii w `RunResult.build`; wspólny kontrakt renderera dla RunScene/ResultScene; statyczny portret z istniejących rdzeni i organów; deterministyczny wyróżnik najczęściej użytej synergii albo dominującej ścieżki; kompatybilny fallback starszego wyniku.
-- Kryteria: Mieszany build zachowuje rangi organów, pierwszy rdzeń Awakens, wariant i rdzeń Ascendant zgodnie z `resolveLeviathanAnatomy`. Portret mieści się w ramie, działa w WebGL/Canvas i reduced motion, a brak nowych pól pokazuje bezpieczną bazę. Wyróżnik ma stabilne remisy i nie zmienia nagród, settlementu, replaya ani profilu.
-- Poza zakresem: Redesign Lewiatana, nowe atlasy, ranking, screenshot do pobrania, social sharing i animacje ataku na wyniku.
-- Walidacja: Test snapshotu/restrukcji anatomii i wyróżnika, regresje wyniku/replaya, verify oraz smoke ResultScene z mieszanym buildem w WebGL/Canvas i małym landscape.
-- Zależności / ryzyka: Po M207–M208; istniejący paginator może dodać stronę raportu, a skala portretu wymaga kontroli skrajnego buildu.
+| Część | Stan | Milestone’y / następny krok |
+| --- | --- | --- |
+| F0/E0/V1 | `done` | M186–M206; [archiwum](docs/archive/roadmap/prd-015-milestones-186-206.md) |
+| NEXT-A | `done` | M207–M209; [archiwum](docs/archive/roadmap/prd-015-next-a-m207-209.md), commit `f006be2` |
+| NEXT-B / LATER | `partial`, odroczone | Brak milestone’ów; poza PRD 016 |
+| PRD 016 | `done` | M210–M212 powyżej; verify i smoke techniczny PASS |
 
 ## Ukończone przyrosty
 

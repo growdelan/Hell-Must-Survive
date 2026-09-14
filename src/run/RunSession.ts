@@ -78,6 +78,7 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly gateCooldowns?: readonly import("./GateCooldowns").GateCooldownSnapshot[];
     readonly hellRoots?: HellRootsContext;
     readonly synergies?: readonly Readonly<SynergyCounter & { id: SynergyId }>[];
     readonly trialProgress?: TrialProgress;

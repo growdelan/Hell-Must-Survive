@@ -95,6 +95,12 @@ export function selectInfernalArtilleryTargets(
 }
 
 export class InfernalArtilleryRuntime {
+    private cycleDurationMs = 0;
+    private activation = 0;
+
+    public getCooldownSnapshot(): Readonly<{ remainingMs: number; durationMs: number; activation: number }> {
+        return Object.freeze({ remainingMs: this.cooldownRemainingMs, durationMs: this.cycleDurationMs, activation: this.activation });
+    }
     private readonly slots: Array<ProjectileSlot | undefined>;
     private cooldownRemainingMs = 0;
     private nextInstanceId = 0;
@@ -107,6 +113,8 @@ export class InfernalArtilleryRuntime {
     }
 
     public reset(): void {
+        this.cycleDurationMs = 0;
+        this.activation = 0;
         this.slots.fill(undefined);
         this.cooldownRemainingMs = 0;
     }
@@ -154,6 +162,8 @@ export class InfernalArtilleryRuntime {
             }
             if (fired > 0) {
                 this.cooldownRemainingMs = profile.cooldownMs;
+                this.cycleDurationMs = profile.cooldownMs;
+                this.activation += 1;
             }
         }
         return this.createAdvance(fired, impacts);

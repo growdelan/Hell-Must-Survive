@@ -132,10 +132,18 @@ export function resolveChainsPullDestination(
 }
 
 export class ChainsOfDamnationRuntime {
+    private cycleDurationMs = 0;
+    private activation = 0;
+
+    public getCooldownSnapshot(): Readonly<{ remainingMs: number; durationMs: number; activation: number }> {
+        return Object.freeze({ remainingMs: this.cooldownRemainingMs, durationMs: this.cycleDurationMs, activation: this.activation });
+    }
     private cooldownRemainingMs = 0;
     private enemiesPulled = 0;
 
     public reset(): void {
+        this.cycleDurationMs = 0;
+        this.activation = 0;
         this.cooldownRemainingMs = 0;
         this.enemiesPulled = 0;
     }
@@ -168,6 +176,8 @@ export class ChainsOfDamnationRuntime {
             return [];
         }
         this.cooldownRemainingMs = profile.cooldownMs;
+        this.cycleDurationMs = profile.cooldownMs;
+        this.activation += 1;
         return selected.map((target) => {
             const requestedPull = target.isBoss ? 0 : target.isElite ? profile.elitePullPx : profile.regularPullPx;
             const to = resolveChainsPullDestination(target, requestedPull, target.collisionRadius, gate, world);

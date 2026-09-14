@@ -48,7 +48,7 @@ export class RunCollectionPanel {
             ornament.alt = "";
             ornament.setAttribute("aria-hidden", "true");
             button.replaceChildren(ornament, label);
-            button.title = key === "build" ? "Przytrzymaj Tab" : "Przytrzymaj lewy Shift";
+            button.title = key === "build" ? "Przytrzymaj Q" : "Przytrzymaj E";
             button.type = "button";
             button.setAttribute("aria-controls", "run-collection-panel");
             button.setAttribute("aria-expanded", "false");
@@ -174,7 +174,7 @@ export class RunCollectionPanel {
     };
 
     private readonly handleKey = (event: KeyboardEvent): void => {
-        const shortcut = event.code === "Tab" ? "build" : event.code === "ShiftLeft" ? "synergies" : undefined;
+        const shortcut = event.code === "KeyQ" ? "build" : event.code === "KeyE" ? "synergies" : undefined;
         const editing = event.target instanceof HTMLElement && !!event.target.closest("input, textarea, select, [contenteditable='true']");
         const navigatingPanel = this.page !== undefined && this.heldPages.size === 0;
         if (shortcut !== undefined && !navigatingPanel && !this.blocked && this.snapshot !== undefined && !editing

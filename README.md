@@ -105,7 +105,9 @@ Dostępne są też presety `?synergyPreset=maw` (Paszcza Otchłani), `artillery`
 
 Paszcza Otchłani przekierowuje istniejący pull tylko podczas 650 ms przygotowania paszczy; na randze I macka atakuje co 1,85 s, a paszcza przygotowuje się co 18 s przy dostępnym celu. Żywa Artyleria zostawia jaja po impactach na skażeniu. Głód Ruiny po bezpośrednim pożarciu oznaczonego wroga przenosi na pobliskich przeciwników piętno na 3 s; poza aurą daje premię Brand do otrzymywanych obrażeń, bez kumulacji z aurą.
 
-Podczas rozgrywki przytrzymaj **Tab**, aby obejrzeć Build, lub **lewy Shift**, aby obejrzeć Synergie. Po puszczeniu podgląd znika. Przyciski Build/Synergie nadal otwierają panel na stałe; w panelu otwartym kliknięciem Tab/Shift+Tab służą do nawigacji klawiaturą.
+Podczas rozgrywki przytrzymaj **Q**, aby obejrzeć Build, lub **E**, aby obejrzeć Synergie. Po puszczeniu podgląd znika. Przyciski Build/Synergie nadal otwierają panel na stałe; w panelu otwartym kliknięciem Tab/Shift+Tab służą do nawigacji klawiaturą.
+
+**Tab** przenosi fokus na kolejną widoczną ikonę cooldownu Wrót i pokazuje jej nazwę, bez pauzowania gry. Ukryte i gotowe efekty są pomijane.
 
 ## Wydarzenia terenowe — wersje DEV
 

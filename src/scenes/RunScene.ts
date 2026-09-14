@@ -9,6 +9,7 @@ import { getHellRootsContext, startHellRootsAttempt } from "../hellRoots/HellRoo
 import type { HellRootsContext } from "../hellRoots/HellRootsContext";
 import type { UpgradePath } from "../progression/Upgrades";
 import { TransformationPresentation } from "../presentation/TransformationPresentation";
+import { collectGateCooldowns } from "../run/GateCooldowns";
 import { getVariantDefinition } from "../meta/VariantCatalog";
 import { addLocalizedText } from "../i18n/LocalizedText";
 import { getKnownSynergyRecipes } from "../progression/SynergyDiscovery";
@@ -6908,8 +6909,15 @@ export class RunScene extends Phaser.Scene {
             }
         }
         const snapshot = this.session.getSnapshot();
-        this.registry.set(registryKeys.runSnapshot, snapshot);
-        this.game.events.emit(gameEvents.runSnapshotChanged, snapshot);
+        const hudSnapshot = { ...snapshot, gateCooldowns: collectGateCooldowns(snapshot.gateFortifications.upgrades,
+            snapshot.gateFortifications.ascended, {
+                infernal_artillery: this.infernalArtilleryRuntime.getCooldownSnapshot(),
+                chains_of_damnation: this.chainsOfDamnationRuntime.getCooldownSnapshot(),
+                infernal_pulse: this.infernalPulseRuntime.getCooldownSnapshot(),
+                maw_beneath_gate: this.mawBeneathGateRuntime.getCooldownSnapshot(),
+            }) };
+        this.registry.set(registryKeys.runSnapshot, hudSnapshot);
+        this.game.events.emit(gameEvents.runSnapshotChanged, hudSnapshot);
     }
 
     private isDocumentFullscreen(): boolean {

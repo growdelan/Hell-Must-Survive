@@ -4,13 +4,15 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 
 ## Cel
 
+PRD 016: [czytelne cooldowny Wrót](docs/spec/gate-cooldowns.md), ukończone M210–M212. Snapshot rzeczywistych cykli i radialne ikony przy kompasie, bez zmiany mechaniki. Ostatnia walidacja i ograniczenia: STATUS.
+
 - *Hell Must Survive* jest przeglądarkową grą Phaser 3/Vite dla graczy lubiących krótkie, wymagające runy, eksperymentowanie z buildami i groteskową tematykę.
 - Docelowa pętla to około 15-minutowy run: `run → Żar → odblokowanie → konfiguracja → kolejny run`.
 - Poza zakresem pozostają: drugi demon i arena, faktyczna zawartość Drugiego Kręgu, konta/cloud sync, czwarta główna ścieżka Corruption, pełny gameplay portrait, ręczne ataki, wrapper desktopowy, Steam i publiczna telemetria.
 
 ## Przyrost PRD 015 — Żywe Piekło
 
-[PRD 015](prd/015-zywe-pieklo.md) → ukończone [M186–M206](docs/archive/roadmap/prd-015-milestones-186-206.md) oraz [NEXT-A / M207–M209](ROADMAP.md#aktywny-plan). Produkcyjne V1 jest domyślnie włączone, z rollbackiem `VITE_HELL_ROOTS_ENABLED=0`. [Dowody i ograniczenia V1](docs/validation/hell-roots/README.md). F0 chroni obecną grę i poprawia źródło progów UI; E0 porównuje kontrolę, projekcję oraz sieć w izolowanym segmencie. Jeden organ przedpola i jeden współdzielony Infernal Pulse pozwalają ruchem wybierać miejsce obrony. Połączenie w N1 wynika z rzeczywistego CorruptionGrid, bez dodatkowej waluty i bez redesignu Lewiatana.
+[PRD 015](prd/015-zywe-pieklo.md) → ukończone [M186–M206](docs/archive/roadmap/prd-015-milestones-186-206.md) oraz [NEXT-A / M207–M209](docs/archive/roadmap/prd-015-next-a-m207-209.md). Produkcyjne V1 jest domyślnie włączone, z rollbackiem `VITE_HELL_ROOTS_ENABLED=0`. [Dowody i ograniczenia V1](docs/validation/hell-roots/README.md). F0 chroni obecną grę i poprawia źródło progów UI; E0 porównuje kontrolę, projekcję oraz sieć w izolowanym segmencie. Jeden organ przedpola i jeden współdzielony Infernal Pulse pozwalają ruchem wybierać miejsce obrony. Połączenie w N1 wynika z rzeczywistego CorruptionGrid, bez dodatkowej waluty i bez redesignu Lewiatana.
 
 - [Kontrakt mechaniki i integracji](docs/spec/hell-roots.md): rzeczywiste GateBounds, połączenie topologiczne/operacyjne, tłumienie, histereza, atomowy cast, kolizje projekcji, normalna progresja i granice adapterów. Przestrzeń `hellRoots` nie zastępuje istniejącego etapu `living-hell`.
 - [Kontrakt eksperymentu i odbioru](docs/spec/hell-roots-experiment.md): C0/P1/N1, fixture 180 s i dwa seedy, izolacja zapisów E0, lokalny eksport, metryki, T01–T44, techniczną kwalifikację fixture’a i lokalne pomiary. Badanie uczestników, pełne playtesty i fizyczna macierz są poza przebiegiem zgodnie z HR-D08.
@@ -183,4 +185,4 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 - Data utworzenia: 2026-08-21. Ostatnia synchronizacja indeksu: 2026-09-14.
 - Aktualna wersja pakietu: `v0.21.1` — oczyszczone atlasy i usunięty stały organ Devouring Maw; [stan wydania i ograniczenia](STATUS.md#wydanie-v0211--czyste-animacje). Aktualna anatomia i wyjątek Devouring Maw: [kontrakt](docs/spec/leviathan-body-redesign.md).
-- Ostatni ukończony plan: [PRD 015 NEXT-A / M207–M209](ROADMAP.md#aktywny-plan), wykonany od początku do końca bez bramek odbioru. F0/E0/V1 są ukończone i zarchiwizowane, produkcyjne V1 pozostaje domyślnie włączone; aktualny produkt nadal `v0.21.1`. NEXT-B/LATER oraz PRD 016 pozostają poza tym przebiegiem. Ukończone przyrosty i odbiory indeksuje [ROADMAP](ROADMAP.md).
+- Ostatni ukończony plan: [PRD 015 NEXT-A / M207–M209](docs/archive/roadmap/prd-015-next-a-m207-209.md), wykonany od początku do końca bez bramek odbioru. F0/E0/V1 są ukończone i zarchiwizowane, produkcyjne V1 pozostaje domyślnie włączone; aktualny produkt nadal `v0.21.1`. NEXT-B/LATER oraz PRD 016 pozostają poza tym przebiegiem. Ukończone przyrosty i odbiory indeksuje [ROADMAP](ROADMAP.md).

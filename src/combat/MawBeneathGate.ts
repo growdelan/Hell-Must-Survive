@@ -112,12 +112,20 @@ export function createMawDevourHit(targetId: number, hp: number): GateDamageHit 
 }
 
 export class MawBeneathGateRuntime {
+    private cycleDurationMs = 0;
+    private activation = 0;
+
+    public getCooldownSnapshot(): Readonly<{ remainingMs: number; durationMs: number; activation: number }> {
+        return Object.freeze({ remainingMs: this.cooldownRemainingMs, durationMs: this.cycleDurationMs, activation: this.activation });
+    }
     private cooldownRemainingMs = 0;
     private pending: PendingMaw | undefined;
     private tar: ActiveTar | undefined;
     private enemiesDevoured = 0;
 
     public reset(): void {
+        this.cycleDurationMs = 0;
+        this.activation = 0;
         this.cooldownRemainingMs = 0;
         this.pending = undefined;
         this.tar = undefined;
@@ -180,6 +188,8 @@ export class MawBeneathGateRuntime {
             ascended,
         };
         this.cooldownRemainingMs = profile.cooldownMs;
+        this.cycleDurationMs = profile.cooldownMs;
+        this.activation += 1;
         return this.createAdvance();
     }
 
