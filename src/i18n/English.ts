@@ -1,4 +1,12 @@
 export const english: Readonly<Record<string, string>> = {
+    "Przebiegnij przez Płuco w stronę natarcia": "Cross the Lung toward the incoming enemies",
+    "Zwab wrogów nad Gardziel": "Lure enemies over the Maw",
+    "Płuco Oblężnicze": "Siege Lung",
+    "Gardziel Przedpola": "Forefield Maw",
+    "Połącz Płuco i przebiegnij przez nie: skieruj następną salwę na przedpole.": "Connect and cross the Lung to direct the next volley to the forefield.",
+    "Zwab wrogów nad połączoną Gardziel. Paszcza przy Wrotach ma pierwszeństwo.": "Lure enemies over the connected Maw. The bite at the Gates takes priority.",
+    "Macki kierują przyciągnięcie ku przygotowywanej paszczy.": "Tentacles redirect their pull toward the preparing maw.",
+    "Traf macką podczas przygotowania paszczy.": "Hit with a tentacle while the maw is preparing.",
     "Ustawienia": "Settings",
     "Otwórz ustawienia": "Open settings",
     "Zamknij ustawienia": "Close settings",

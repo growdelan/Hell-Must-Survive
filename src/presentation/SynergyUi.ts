@@ -6,7 +6,7 @@ import type { RunSnapshot } from "../run/RunSession";
 export const synergyRecipes: Record<SynergyId, { ingredients: string; trigger: string; effect: string }> = {
     "living-artillery": { ingredients: "Infernal Artillery I + Infernal Brood", trigger: "Ostrzał skażonej ziemi pozostawia jaja krótkotrwałych obrońców.", effect: "Kapsuły wykluwają posiłki." },
     "hunger-of-ruin": { ingredients: "Devouring Maw I + Brand of Ruin I", trigger: "Pożarcie oznaczonego wroga przenosi piętno. Ruptured Belly rozszerza transfer na obszar wybuchu.", effect: "Rozsiewanie czasowych piętn." },
-    "abyssal-maw": { ingredients: "Drag Them Below I + Maw Beneath the Gate I", trigger: "Macki kierują przyciągnięcie ku przygotowywanej paszczy Wrót.", effect: "Zebranie wrogów przed ugryzieniem." },
+    "abyssal-maw": { ingredients: "Drag Them Below I + Maw Beneath the Gate I", trigger: "Macki kierują przyciągnięcie ku przygotowywanej paszczy.", effect: "Zebranie wrogów przed ugryzieniem." },
     "scorched-chains": { ingredients: "Chains of Damnation I + Hellfire Moat I", trigger: "Przeciągnij wroga łańcuchem przez fosę.", effect: "Podpalenie i ognisty ślad." },
     "bastion-feast": { ingredients: "Devouring Maw I + Soul Furnace I", trigger: "Pożeraj przy Piecu: 4 ładunki wyzwalają impuls i osłonę.", effect: "Impuls obrażeń i Soul Ward." },
     "doom-spores": { ingredients: "Brood Within I + Infernal Brood", trigger: "Pomiot po końcu życia na Corruption zostawia kokon.", effect: "Kokon wykluwa wybuchową larwę." },
@@ -16,7 +16,7 @@ export const synergyGuides: Record<SynergyId, { readonly anchor: "gate" | "levia
     "scorched-chains": { anchor: "gate", text: "Przeciągnij wroga łańcuchem przez fosę." },
     "bastion-feast": { anchor: "gate", text: "Pożeraj zwykłych wrogów w zasięgu Soul Furnace." },
     "doom-spores": { anchor: "leviathan", text: "Utrzymuj Corruption pod wygasającym Hellspawnem." },
-    "abyssal-maw": { anchor: "gate", text: "Traf macką podczas przygotowania paszczy Wrót." },
+    "abyssal-maw": { anchor: "gate", text: "Traf macką podczas przygotowania paszczy." },
     "living-artillery": { anchor: "gate", text: "Utrzymuj Corruption pod miejscem trafienia artylerii." },
     "hunger-of-ruin": { anchor: "leviathan", text: "Pożeraj wrogów oznaczonych przez Brand of Ruin." },
 };

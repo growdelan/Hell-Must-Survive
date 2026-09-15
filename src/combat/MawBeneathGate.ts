@@ -29,6 +29,7 @@ export interface MawBeneathGateHit extends GateDamageHit {
 }
 
 export interface MawBeneathGateTelegraph extends WorldPoint {
+    readonly emitterId?: "gate" | "organ";
     readonly radius: number;
     readonly remainingMs: number;
     readonly durationMs: number;
@@ -43,6 +44,7 @@ export interface MawBeneathGateTar extends WorldPoint {
 }
 
 export interface MawBeneathGateClosure extends WorldPoint {
+    readonly emitterId?: "gate" | "organ";
     readonly radius: number;
     readonly devouredTargetIds: readonly number[];
     readonly hits: readonly MawBeneathGateHit[];
@@ -55,6 +57,7 @@ export interface MawBeneathGateAdvance {
 }
 
 interface PendingMaw extends WorldPoint {
+    readonly emitterId: "gate" | "organ";
     remainingMs: number;
     readonly durationMs: number;
     readonly profile: MawBeneathGateProfile;
@@ -139,6 +142,7 @@ export class MawBeneathGateRuntime {
         ascended: boolean,
         gate: GateBounds,
         targets: readonly MawBeneathGateTarget[],
+        organ?: WorldPoint,
     ): MawBeneathGateAdvance {
         if (!active) {
             return this.createAdvance();
@@ -176,12 +180,16 @@ export class MawBeneathGateRuntime {
             .sort((left, right) => targetClassPriority(left.targetClass) - targetClassPriority(right.targetClass)
                 || distanceToGateOutline(left, gate) - distanceToGateOutline(right, gate)
                 || left.id - right.id)[0];
-        if (target === undefined) {
+        const organHasTarget = organ !== undefined && targets.some(candidate => candidate.hp > 0
+            && Math.hypot(candidate.x - organ.x, candidate.y - organ.y) <= profile.biteRadius);
+        if (target === undefined && !organHasTarget) {
             return this.createAdvance();
         }
+        const origin = target ?? organ!;
         this.pending = {
-            x: target.x,
-            y: target.y,
+            x: origin.x,
+            y: origin.y,
+            emitterId: target === undefined ? "organ" : "gate",
             remainingMs: profile.telegraphMs,
             durationMs: profile.telegraphMs,
             profile,
@@ -246,6 +254,7 @@ export class MawBeneathGateRuntime {
         return {
             x: pending.x,
             y: pending.y,
+            emitterId: pending.emitterId,
             radius: pending.profile.biteRadius,
             devouredTargetIds,
             hits,
@@ -255,6 +264,7 @@ export class MawBeneathGateRuntime {
     private createAdvance(closure?: MawBeneathGateClosure): MawBeneathGateAdvance {
         return {
             telegraph: this.pending === undefined ? undefined : {
+                emitterId: this.pending.emitterId,
                 x: this.pending.x,
                 y: this.pending.y,
                 radius: this.pending.profile.biteRadius,

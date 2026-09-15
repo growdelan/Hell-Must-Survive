@@ -1,5 +1,23 @@
 # Żywe Piekło — walidacja techniczna
 
+## Rejestr nowych assetów PRD 017 (2026-09-14)
+
+Metadane produkcyjnych grafik, nie aktualizacja historycznych pomiarów poniżej. Wygenerowane wbudowanym ImageGen, bez CLI/API. Zachowano oryginalny kanał alfa; wybrane pliki skopiowano do repo bez przeskalowania.
+
+- `public/assets/hell-roots/siege-lung-v1.png`: 1774×887 RGBA, 1 608 456 B. Atlas dwóch warstw body/nozzle, po 887×887. Źródło narzędzia `exec-cf3dbd4b-a755-441d-9c11-b4c6f1d2a510.png`.
+- `public/assets/hell-roots/forefield-maw-v1.png`: 1254×1254 RGBA, 1 515 163 B. Atlas 2×2: rest/open/closed/puste, po 627×627. Źródło `exec-17281876-f8d6-4f2e-91b7-1282299bf638.png`.
+- Łącznie 3 123 619 B na dysku i 12 584 216 B RGBA; wspólna trasa 512×512 dodaje 1 MiB powierzchni. To rozmiary tekstur, nie pomiar procesu/GPU.
+
+Finalny prompt Płuca:
+
+> Use case: stylized-concept. Production sprite atlas on genuine transparent alpha background. Two equal square cells side by side, no borders and no text. LEFT cell: Siege Lung BODY ONLY: squat broad burgundy charred breathing sac with ivory ribs and amber furnace core, tangled roots, NO protruding nozzle. Elevated top-down game camera, painterly dark organic fantasy matching reference. RIGHT cell: single DETACHED short bone-and-flesh trumpet NOZZLE pointing straight right, top-down perspective, amber glowing opening, rotationally symmetric lighting suitable for rotation around its left attachment. Center each component inside its cell with 15 percent transparent padding. Both isolated and fully visible, no shadows or floor. This is a layered game asset: fixed body at left, aimable nozzle at right; never duplicate the body or fuse them. Strong silhouette at 110px.
+
+Finalny prompt Gardzieli:
+
+> Use case: stylized-concept. Create a NEW square game sprite atlas, genuine transparent RGBA background, 2x2 grid with four equal square cells, no borders. In top-left: resting low wide rootbound flesh maw with interlocking ivory teeth. In top-right: SAME maw fully opened, red-black oval pit surrounded by opposing ivory teeth. In bottom-left: SAME maw shut after bite. In bottom-right: empty alpha transparency. All three sprites centered at identical pivot and same scale within their cell with generous 18% clear margins. Painterly grotesque dark fantasy, elevated top-down camera, burgundy leathery flesh, pale ivory teeth, thin black roots, no face no eyes. Flat low mound in earth shape but NO ground or scenery. Strong game silhouette. Absolutely no checkerboard or colored background, actually transparent image. Square canvas, 1024x1024 preferred.
+
+## Historyczny przebieg PRD 015
+
 Przebieg M186–M206, baza `c1627862388030408ba34956f0e9603ece1b843d`, pomiary wykonano przed commitem. Muzyka i SFX wyciszone w przeglądarce. Macmini9,1 / Apple M1 / 16 GiB, macOS 26.6.2, Node 24.13.1, Chromium w przeglądarce Codex. Fizyczne telefony/gamepad, pełne mecze i badanie uczestników: NIEZBADANE.
 
 ## Uruchomienie i eksport

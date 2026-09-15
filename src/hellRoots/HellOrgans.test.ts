@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { HellOrgans } from "./HellOrgans";
+import { HellRootsPlacement } from "./HellRootsPlacement";
+import { HellRootsConnectivity } from "./HellRootsConnectivity";
+import { CorruptionGrid } from "../corruption/CorruptionGrid";
+
+const input = { active: true, ownsPulse: false, gate: { x: 1200, y: 800, width: 246, height: 228 },
+    world: { width: 2400, height: 1600 }, obstacles: [], markers: [] };
+describe("organy przedpola", () => {
+    it("rezerwuje miejsce Pulse i rozdziela nowe organy deterministycznie bez rang i ruchu punktów", () => {
+        for (let seed = 1; seed <= 40; seed++) {
+            const organs = new HellOrgans(seed);
+            organs.place(input, { artillery: false, maw: false });
+            expect(organs.position("artillery")).toBeUndefined();
+            organs.place(input, { artillery: true, maw: true });
+            const pulse = new HellRootsPlacement(seed).resolve({ ...input, ownsPulse: true });
+            if (pulse.state !== "placed") throw new Error("missing pulse");
+            const artillery = organs.position("artillery")!;
+            const maw = organs.position("maw")!;
+            expect(artillery).toBeDefined(); expect(maw).toBeDefined();
+            expect(Math.hypot(artillery.x - pulse.organ.x, artillery.y - pulse.organ.y)).toBeGreaterThan(224);
+            expect(Math.hypot(artillery.x - maw.x, artillery.y - maw.y)).toBeGreaterThan(200);
+            const replay = new HellOrgans(seed);
+            replay.place(input, { artillery: true, maw: true });
+            expect(replay.position("maw")).toEqual(maw);
+            organs.place({ ...input, markers: [{ ...maw, radius: 9999 }] }, { artillery: true, maw: true });
+            expect(organs.position("maw")).toEqual(maw);
+        }
+    });
+    it("brak miejsca nie tworzy fikcyjnego organu ani późniejszych prób", () => {
+        const organs = new HellOrgans(3);
+        organs.place({ ...input, obstacles: [{ ...input.gate, width: 2400, height: 1600 }] }, { artillery: true, maw: true });
+        organs.place(input, { artillery: true, maw: true });
+        expect(organs.position("maw")).toBeUndefined();
+        expect(organs.snapshot("maw").available).toBe(false);
+    });
+    it("późny Pulse omija istniejące organy, gdy zarezerwowane miejsce zajęło wydarzenie", () => {
+        const organs = new HellOrgans(4);
+        organs.place(input, { artillery: true, maw: true });
+        const old = new HellRootsPlacement(4).resolve({ ...input, ownsPulse: true });
+        if (old.state !== "placed") throw new Error("missing reservation");
+        const pulse = new HellRootsPlacement(4).resolve({ ...input, ownsPulse: true,
+            markers: [{ ...old.organ, radius: 160 }, ...organs.pulseExclusions()] });
+        expect(pulse.state).toBe("placed");
+        if (pulse.state !== "placed") return;
+        for (const marker of organs.pulseExclusions())
+            expect(Math.hypot(pulse.organ.x - marker.x, pulse.organ.y - marker.y)).toBeGreaterThan(marker.radius + 96);
+    });
+    it("trzy odbiorniki współdzielą BFS, lokalne tłumienie nie odcina pozostałych", () => {
+        const grid = new CorruptionGrid({ worldWidth: 512, worldHeight: 512, cellSize: 32 });
+        for (let x = 0; x < 10; x++) grid.addCell(x, 2);
+        const network = new HellRootsConnectivity();
+        const gate = { x: 16, y: 80, width: 32, height: 32 };
+        const suppress = (p: { x: number; y: number }) => p.x === 241;
+        expect(network.resolve(grid, gate, { x: 241, y: 80 }, 1, suppress).operationalConnected).toBe(false);
+        expect(network.resolve(grid, gate, { x: 160, y: 80 }, 1, suppress).operationalConnected).toBe(true);
+        expect(network.resolve(grid, gate, { x: 320, y: 80 }, 1, suppress).operationalConnected).toBe(true);
+        expect(network.computations).toBe(1);
+    });
+});

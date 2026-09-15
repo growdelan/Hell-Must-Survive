@@ -25,15 +25,11 @@ const center = (cell: CorruptionCell): WorldPoint => ({ x: cell.x + cell.width /
 export class HellRootsConnectivity {
     private grid?: CorruptionGrid;
     private cacheKey = "";
-    private cached?: HellRootsConnection;
+    private connections = new Map<string, HellRootsConnection>();
+    private cells = new Map<string, CorruptionCell>();
+    private topology = new Map<string, string | undefined>();
+    private operational = new Map<string, string | undefined>();
     public computations = 0;
-    private geometryKey = "";
-    private geometryGrid?: CorruptionGrid;
-    private cells: CorruptionCell[] = [];
-    private all = new Map<number, CorruptionCell>();
-    private stride = 1;
-    private sources: CorruptionCell[] = [];
-    private topology: CorruptionCell[] = [];
 
     public resolve(grid: CorruptionGrid, gate: GateBounds, organ: WorldPoint, suppressionRevision: number,
         suppressed: (point: WorldPoint) => boolean): HellRootsConnection {
@@ -41,69 +37,67 @@ export class HellRootsConnectivity {
             || gate.width <= 0 || gate.height <= 0 || !Number.isSafeInteger(suppressionRevision) || suppressionRevision < 0) {
             throw new Error("Niepoprawna geometria lub rewizja sieci.");
         }
-        const cacheKey = [grid.revision, suppressionRevision, gate.x, gate.y, gate.width, gate.height, organ.x, organ.y].join(":");
-        if (this.grid === grid && this.cacheKey === cacheKey && this.cached !== undefined) return this.cached;
-        const geometryKey = [grid.revision, gate.x, gate.y, gate.width, gate.height, organ.x, organ.y].join(":");
-        const geometryChanged = this.geometryGrid !== grid || this.geometryKey !== geometryKey;
-        if (geometryChanged) {
-            this.cells = grid.getCells().sort((a, b) => a.row - b.row || a.column - b.column);
-            this.stride = this.cells.reduce((maximum, cell) => Math.max(maximum, cell.column + 1), 1);
-            this.all = new Map(this.cells.map(cell => [cell.row * this.stride + cell.column, cell]));
-            this.sources = this.cells.filter(cell => cell.x <= gate.x + gate.width / 2 && cell.x + cell.width >= gate.x - gate.width / 2
+        const key = [grid.revision, suppressionRevision, gate.x, gate.y, gate.width, gate.height].join(":");
+        if (this.grid !== grid || this.cacheKey !== key) {
+            const sorted = grid.getCells().sort((a, b) => a.row - b.row || a.column - b.column);
+            this.cells = new Map(sorted.map(cell => [`${cell.column}:${cell.row}`, cell]));
+            const sources = sorted.filter(cell => cell.x <= gate.x + gate.width / 2 && cell.x + cell.width >= gate.x - gate.width / 2
                 && cell.y <= gate.y + gate.height / 2 && cell.y + cell.height >= gate.y - gate.height / 2);
-            this.geometryKey = geometryKey; this.geometryGrid = grid;
-        }
-        const all = this.all; const sources = this.sources;
-        const key = (column: number, row: number): number => row * this.stride + column;
-        const receives = (cell: CorruptionCell): boolean => {
-            const x = Math.max(cell.x, Math.min(organ.x, cell.x + cell.width));
-            const y = Math.max(cell.y, Math.min(organ.y, cell.y + cell.height));
-            return (organ.x - x) ** 2 + (organ.y - y) ** 2 <= hellRootsParameters.contactRadius ** 2;
-        };
-        const search = (operational: boolean): CorruptionCell[] => {
-            const parents = new Map<number, number | undefined>();
-            const queue: CorruptionCell[] = [];
-            const allowed = (cell: CorruptionCell): boolean => !operational || !suppressed(center(cell));
-            for (const cell of sources) {
-                if (!allowed(cell)) continue;
-                parents.set(key(cell.column, cell.row), undefined);
-                queue.push(cell);
-            }
-            for (let index = 0; index < queue.length; index += 1) {
-                const cell = queue[index]!;
-                if (receives(cell)) {
-                    const path: CorruptionCell[] = [];
-                    let current: number | undefined = key(cell.column, cell.row);
-                    while (current !== undefined) {
-                        path.push(all.get(current)!);
-                        current = parents.get(current);
+            const search = (operational: boolean): Map<string, string | undefined> => {
+                const parents = new Map<string, string | undefined>();
+                const queue: CorruptionCell[] = [];
+                const allowed = (cell: CorruptionCell): boolean => !operational || !suppressed(center(cell));
+                for (const cell of sources) {
+                    if (!allowed(cell)) continue;
+                    parents.set(`${cell.column}:${cell.row}`, undefined);
+                    queue.push(cell);
+                }
+                for (let index = 0; index < queue.length; index += 1) {
+                    const cell = queue[index]!;
+                    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+                        const nextKey = `${cell.column + dx}:${cell.row + dy}`;
+                        const next = this.cells.get(nextKey);
+                        if (!next || parents.has(nextKey) || !allowed(next)) continue;
+                        parents.set(nextKey, `${cell.column}:${cell.row}`);
+                        queue.push(next);
                     }
-                    return path.reverse();
                 }
-                for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-                    const column = cell.column + dx; const row = cell.row + dy;
-                    if (column < 0 || column >= this.stride || row < 0) continue;
-                    const nextKey = key(column, row);
-                    const next = all.get(nextKey);
-                    if (next === undefined || parents.has(nextKey) || !allowed(next)) continue;
-                    parents.set(nextKey, key(cell.column, cell.row));
-                    queue.push(next);
+                return parents;
+            };
+            this.topology = search(false);
+            this.operational = search(true);
+            this.connections.clear();
+            this.grid = grid;
+            this.cacheKey = key;
+            this.computations += 1;
+        }
+        const organKey = `${organ.x}:${organ.y}`;
+        const cached = this.connections.get(organKey);
+        if (cached) return cached;
+        const pathTo = (parents: Map<string, string | undefined>): CorruptionCell[] => {
+            for (const key of parents.keys()) {
+                const cell = this.cells.get(key)!;
+                const x = Math.max(cell.x, Math.min(organ.x, cell.x + cell.width));
+                const y = Math.max(cell.y, Math.min(organ.y, cell.y + cell.height));
+                if ((organ.x - x) ** 2 + (organ.y - y) ** 2 > hellRootsParameters.contactRadius ** 2) continue;
+                const path: CorruptionCell[] = [];
+                let cursor: string | undefined = key;
+                while (cursor !== undefined) {
+                    path.push(this.cells.get(cursor)!);
+                    cursor = parents.get(cursor);
                 }
+                return path.reverse();
             }
             return [];
         };
-        if (geometryChanged) this.topology = search(false);
-        const topology = this.topology;
+        const topology = pathTo(this.topology);
         const organSuppressed = suppressed(organ);
-        const operational = organSuppressed || topology.length === 0 ? [] : search(true);
-        this.computations += 1;
-        this.grid = grid;
-        this.cacheKey = cacheKey;
-        this.cached = Object.freeze({ gridRevision: grid.revision, suppressionRevision,
+        const operational = organSuppressed ? [] : pathTo(this.operational);
+        const result = Object.freeze({ gridRevision: grid.revision, suppressionRevision,
             topologicalConnected: topology.length > 0, operationalConnected: operational.length > 0, organSuppressed,
-            path: Object.freeze((operational.length > 0 ? operational : topology).map(cell => Object.freeze(cell))),
-        });
-        return this.cached;
+            path: Object.freeze((operational.length > 0 ? operational : topology).map(cell => Object.freeze(cell))) });
+        this.connections.set(organKey, result);
+        return result;
     }
 }
 

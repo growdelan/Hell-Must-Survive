@@ -3,6 +3,7 @@ import type { RunSnapshot } from "../run/RunSession";
 import type { PauseReason } from "../run/PauseReasons";
 import { availableUpgrades } from "../progression/Upgrades";
 import { gateUpgradeIds, getGateUpgradeDefinition } from "../progression/GateUpgrades";
+import { getHellOrganCardLine } from "./GateDraftPresentation";
 import { getSynergyDiscovery, SynergyDiscovery, synergyIngredientIds } from "../progression/SynergyDiscovery";
 import { awakeningTextureKeys, gateUpgradeTextureKeys, upgradeArt, corruptionChoiceTextureKeys, gameArtAssets } from "./GameArt";
 import { getSynergyPauseEntries } from "./SynergyUi";
@@ -274,7 +275,9 @@ export class RunCollectionPanel {
         const gates = gateUpgradeIds.filter(id => (snapshot.gateFortifications.upgrades[id] ?? 0) > 0);
         if (gates.length === 0) this.content.append(element("p", "Nie zebrano jeszcze fortyfikacji."));
         for (const id of gates) this.addCard(this.content, getGateUpgradeDefinition(id).name,
-            `Poziom ${snapshot.gateFortifications.upgrades[id]}/3${snapshot.gateFortifications.upgrades[id] === 3 ? " • MAX" : ""}`, gateUpgradeTextureKeys[id]);
+            `Poziom ${snapshot.gateFortifications.upgrades[id]}/3${snapshot.gateFortifications.upgrades[id] === 3 ? " • MAX" : ""}`
+                + (snapshot.hellRoots?.mode === "network" && !snapshot.hellRoots.experiment && getHellOrganCardLine(id)
+                    ? ` • ${getHellOrganCardLine(id)}` : ""), gateUpgradeTextureKeys[id]);
         const specialization = snapshot.corruption.specialization;
         if (specialization !== undefined) {
             this.content.append(element("h3", "Specjalizacja Corruption"));

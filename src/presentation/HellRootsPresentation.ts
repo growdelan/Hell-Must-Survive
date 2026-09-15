@@ -28,6 +28,7 @@ export class HellRootsPresentation {
     private hintUntil = 0;
     private currentHint = "";
     public readonly hints: Array<{ id: string; activeTimeMs: number }> = [];
+    public get isHintVisible(): boolean { return !this.hud.hidden && this.hint.textContent !== ""; }
 
     public constructor(private readonly scene: Phaser.Scene, private readonly experiment = false) {
         if (!experiment) {
@@ -45,11 +46,11 @@ export class HellRootsPresentation {
         document.body.append(this.hud);
     }
 
-    public render(snapshot: HellRootsSnapshot, gap?: WorldPoint, visible = true, criticalGate = false): void {
+    public render(snapshot: HellRootsSnapshot, gap?: WorldPoint, visible = true, criticalGate = false, sharedRoutes = false): void {
         const organ = snapshot.organ;
         this.graphics.clear();
         this.organImage?.setVisible(visible && organ !== undefined);
-        this.routeImage?.setVisible(visible && organ !== undefined);
+        this.routeImage?.setVisible(visible && organ !== undefined && !sharedRoutes);
         if (!visible) this.hintUntil = 0;
         this.label?.setVisible(visible && organ !== undefined);
         this.hud.hidden = !visible || criticalGate || organ === undefined || snapshot.mode === "control" || snapshot.mode === "off";
@@ -63,7 +64,7 @@ export class HellRootsPresentation {
             const breathing = this.reducedMotion || !active ? 1 : 1 + Math.sin(snapshot.activeTimeMs / 600) * 0.018;
             this.organImage?.setPosition(organ.x, organ.y).setDisplaySize(96 * breathing, 96 * breathing)
                 .setAlpha(active ? 1 : 0.58).setTint(snapshot.state === "suppressed" ? 0xa8a8a8 : 0xffffff);
-            this.drawRoute(snapshot.mode === "network" ? snapshot.connection : undefined);
+            if (!sharedRoutes) this.drawRoute(snapshot.mode === "network" ? snapshot.connection : undefined);
             const state = `${snapshot.state}:${snapshot.emitter}`;
             if (snapshot.mode !== "control" && state !== this.previousState) {
                 this.scene.game.events.emit(gameEvents.audioCue, snapshot.emitter === "organ" ? "abyss-pull"

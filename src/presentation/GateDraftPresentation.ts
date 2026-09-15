@@ -89,8 +89,16 @@ function toRoman(rank: number): string {
 }
 
 export function getHellRootsCardLine(card: GateDraftCard, enabled: boolean, ascended: boolean): string[] {
-    if (!enabled || card.id !== "infernal_pulse") return [];
+    if (!enabled) return [];
+    const organ = getHellOrganCardLine(card.id);
+    if (organ) return [organ];
+    if (card.id !== "infernal_pulse") return [];
     const profile = getInfernalPulseProfile(card.nextRank, ascended);
     const radius = getProjectedPulseRadius(getGateBounds({ x: 0, y: 0 }), profile.radius);
     return [`${translateText("Może bić z połączonego organu przedpola.")} ${translateText("Promień projekcji")}: ${radius}.`];
+}
+
+export function getHellOrganCardLine(id: string): string {
+    return id === "infernal_artillery" ? translateText("Połącz Płuco i przebiegnij przez nie: skieruj następną salwę na przedpole.")
+        : id === "maw_beneath_gate" ? translateText("Zwab wrogów nad połączoną Gardziel. Paszcza przy Wrotach ma pierwszeństwo.") : "";
 }

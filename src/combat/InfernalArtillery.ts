@@ -126,6 +126,7 @@ export class InfernalArtilleryRuntime {
         ascended: boolean,
         origin: WorldPoint,
         targets: readonly InfernalArtilleryTarget[],
+        projection?: { readonly origin: WorldPoint; readonly direction: WorldPoint },
     ): InfernalArtilleryAdvance {
         if (!active) {
             return this.createAdvance(0, []);
@@ -141,14 +142,21 @@ export class InfernalArtilleryRuntime {
         let fired = 0;
         if (this.cooldownRemainingMs === 0) {
             const profile = getInfernalArtilleryProfile(rank, ascended);
-            const selectedTargets = selectInfernalArtilleryTargets(origin, profile.range, targets, profile.projectileCount);
+            const projectedTargets = projection === undefined ? [] : selectInfernalArtilleryTargets(projection.origin, profile.range,
+                targets.filter(target => {
+                    const dx = target.x - projection.origin.x; const dy = target.y - projection.origin.y;
+                    return dx * projection.direction.x + dy * projection.direction.y >= Math.hypot(dx, dy) * 0.5;
+                }), profile.projectileCount);
+            const selectedTargets = projectedTargets.length > 0 ? projectedTargets
+                : selectInfernalArtilleryTargets(origin, profile.range, targets, profile.projectileCount);
+            const emitterOrigin = projectedTargets.length > 0 ? projection!.origin : origin;
             for (let index = 0; index < selectedTargets.length; index += 1) {
                 const target = selectedTargets[index]!;
                 const damageMultiplier = index === 0 ? 1 : profile.secondaryDamageMultiplier;
                 if (this.acquire({
                     instanceId: ++this.nextInstanceId,
-                    x: origin.x,
-                    y: origin.y,
+                    x: emitterOrigin.x,
+                    y: emitterOrigin.y,
                     targetId: target.id,
                     targetX: target.x,
                     targetY: target.y,

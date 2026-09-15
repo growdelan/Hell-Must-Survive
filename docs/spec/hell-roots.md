@@ -4,6 +4,8 @@
 
 ## Cel i granice
 
+Wdrożone rozszerzenie: [PRD 017 / M213–M219](hell-roots-organs.md). O17-D01 zastępuje poniższe ograniczenie jednego organu o artylerię i paszczę; O17-D02–D07 określają ich odmienne interakcje, oprawę i wspólne cykle. Poniższy kontrakt nadal opisuje V1/Pulse. Dawne odroczenie dalszych organów LATER dotyczy teraz tylko zakresu poza PRD 017; NEXT-B pozostaje odroczony.
+
 Wdrożyć wybraną przez użytkownika sieć skażenia do normalnej gry. C0/P1 pozostają technicznymi wariantami porównawczymi harnessu. Jeden nieruchomy organ przedpola, jedna projektowana fortyfikacja, jeden emiter i jeden właściciel cooldownu. Lewiatan pozostaje jedynym sterowanym bohaterem; ruch wybiera miejsce obrony, bez nowego przycisku.
 
 - F0 / M186–M188: rozpoznanie i baseline, zgodne progi UI oraz bezpieczny kontekst eksperymentu.

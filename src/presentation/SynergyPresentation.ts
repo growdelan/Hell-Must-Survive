@@ -103,7 +103,8 @@ export class SynergyPresentation {
         for (const point of result.dissolved) this.play(this.bursts, "spores-dissolve", point, now, this.reducedMotion ? 100 : 250, 6, 40);
         for (const point of result.bursts) this.play(this.bursts, "spores-burst", point, now, 320, 8, 100);
     }
-    public update(now: number, state: SynergyState, chains: ScorchedChainsRuntime, feast: BastionFeastRuntime, doom: DoomSporesRuntime, targets: readonly SynergyTarget[], allowNotification = true, artillery?: LivingArtilleryRuntime, hunger?: HungerOfRuinRuntime, leviathan?: WorldPoint): void {
+    public update(now: number, state: SynergyState, chains: ScorchedChainsRuntime, feast: BastionFeastRuntime, doom: DoomSporesRuntime, targets: readonly SynergyTarget[], allowNotification = true, artillery?: LivingArtilleryRuntime, hunger?: HungerOfRuinRuntime, leviathan?: WorldPoint,
+        organAnchors?: { readonly maw?: WorldPoint; readonly artillery?: WorldPoint }): void {
         const marked = targets.filter(target => target.hp > 0 && hunger?.has(target.id, now));
         this.marks.forEach((image, i) => {
             const target = marked[i]; image.setVisible(target !== undefined);
@@ -175,13 +176,19 @@ export class SynergyPresentation {
         this.guide.setVisible(guide !== undefined);
         this.guideIcon.setVisible(guide !== undefined);
         if (guide !== undefined) {
-            const anchor = guide.anchor === "leviathan" && leviathan !== undefined ? leviathan : this.gate;
-            const y = anchor.y - (guide.anchor === "gate" ? this.gate.height / 2 + 46 : 84);
+            const organ = guide.id === "abyssal-maw" ? organAnchors?.maw : guide.id === "living-artillery" ? organAnchors?.artillery : undefined;
+            const anchor = organ ?? (guide.anchor === "leviathan" && leviathan !== undefined ? leviathan : this.gate);
+            const y = anchor.y - (anchor === this.gate ? this.gate.height / 2 + 46 : 84);
             this.guide.setText(`${guide.name}\n${guide.text}`).setPosition(anchor.x + 14, y)
                 .setAlpha(this.reducedMotion ? 0.9 : 0.82 + Math.sin(now / 420) * 0.08);
             setSynergyIcon(this.guideIcon, guide.id);
             this.guideIcon.setPosition(anchor.x - this.guide.width / 2 - 5, y).setAlpha(this.guide.alpha);
         }
+    }
+    public get isNotificationVisible(): boolean { return this.notification.visible; }
+    public hideGuide(): void {
+        this.guide.setVisible(false);
+        this.guideIcon.setVisible(false);
     }
     public destroy(): void {
         for (const image of [...this.marks, ...this.hungerStreams.map(entry => entry.image), ...this.defenders, ...this.defenderBursts.map(entry => entry.image), ...this.burns, ...this.trails, ...this.spores, ...this.nodes, ...this.mawStreams.map((entry) => entry.image), ...this.bursts.map((entry) => entry.image), ...this.streams.map((entry) => entry.image), this.pulse, this.ward.image, this.icon, this.guideIcon]) image.destroy();

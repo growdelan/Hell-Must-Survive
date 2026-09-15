@@ -14,7 +14,7 @@ export type HellRootsPlacementResult = { readonly state: "waiting" } | { readonl
     | { readonly state: "placed"; readonly organ: WorldPoint };
 export class HellRootsPlacement {
     private result: HellRootsPlacementResult = Object.freeze({ state: "waiting" });
-    public constructor(private readonly seed: number) {}
+    public constructor(private readonly seed: number, private readonly stream = "hell-roots-placement") {}
     public resolve(input: HellRootsPlacementInput): HellRootsPlacementResult {
         if (this.result.state !== "waiting" || !input.active || !input.ownsPulse) return this.result;
         const { gate, world, obstacles, markers } = input;
@@ -32,7 +32,7 @@ export class HellRootsPlacement {
             candidates.push({ x: gate.x + offset, y: gate.y + direction * (gate.height / 2 + 320) });
         }
         const clearance = 96;
-        const organ = new SeededRandom(deriveSeed(this.seed, "hell-roots-placement")).shuffle(candidates).find(point => {
+        const organ = new SeededRandom(deriveSeed(this.seed, this.stream)).shuffle(candidates).find(point => {
             if (point.x < clearance || point.y < clearance || point.x > world.width - clearance || point.y > world.height - clearance) return false;
             const intersects = (rect: GateBounds): boolean => {
                 const x = Math.max(rect.x - rect.width / 2, Math.min(point.x, rect.x + rect.width / 2));

@@ -1,4 +1,6 @@
 import type { HellRootsContext } from "../hellRoots/HellRootsContext";
+import { HellOrgans } from "../hellRoots/HellOrgans";
+import { SiegeLung } from "../hellRoots/SiegeLung";
 import { evaluateTrial, type TrialProgress } from "../meta/TrialProgress";
 import { normalizeTrialBook, type TrialBook } from "../meta/TrialBook";
 import type { RunMetaSelection } from "../meta/RunMetaConfig";
@@ -252,6 +254,8 @@ export class RunSession {
     public terrainEvents: TerrainEventRuntime;
     public bastionStatus: RunSnapshot["bastionStatus"];
     public readonly synergies = new SynergyState();
+    public readonly hellOrgans: HellOrgans;
+    public readonly siegeLung = new SiegeLung();
     private readonly soulFurnace = new SoulFurnaceRuntime();
     public readonly runId = nextRunId++;
 
@@ -263,6 +267,7 @@ export class RunSession {
         gateSeed = deriveSeed(seed, "gate"),
     ) {
         this.corruption = new CorruptionProgression(config.hellRoots?.experiment);
+        this.hellOrgans = new HellOrgans(seed);
         this.terrainEvents = new TerrainEventRuntime(seed);
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
