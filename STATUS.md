@@ -2,6 +2,9 @@
 
 ## Bieżący zakres
 
+- Rozmieszczenie organów `complete`: 250–450 od obrysu Wrót, różne kierunki, odstępy dla Gardzieli III (130). Baza `1f5f68546819406074a3b6d2fa5a2847cb91503b`; publication `prepared` (wynik commita/pusha potwierdza Git). Zakres: HellRootsPlacement/HellOrgans i ich testy, specyfikacja organów, operacyjny STATUS. Brak obcych zmian i blokerów; bez nowego milestone’u. Poprzedni checkpoint zamknięty publikacją `1f5f685`.
+- Review rozmieszczenia: PASS / No findings, jedna runda read-only w tej rozmowie, nie niezależny agent; 7 testów / 2 pliki PASS. Fingerprint pięciu plików poza STATUS: `97c29fe2436ef03df1c49f5141e7a21c805bff52006a3353e8e0350629306360`, zgodny przy publikacji. Synchronizacja `status-only`; oceniona treść bez zmian.
+
 - Ukończona mała poprawka po odbiorze M220: Gardziel 2/3/4, promień 110/120/130 (poprzednio 90), zasysanie w czasie telegraphu i usunięcie stałego napisu Paszczy Otchłani. Bez nowego milestone’u, review ani publikacji. Wcześniejsze 17 zmienionych plików M220 z tej rozmowy zachowane; zakres poszerzony o src/presentation/SynergyUi.ts i src/presentation/SynergyUi.test.ts. HEAD i indeks bez zmian. Doprecyzowanie D08 opisuje nadpisane limity i geometrię organu; paszcza Wrót bez zmian.
 
 - M220 `done`: niezależne cykle nowych organów, wyraźny strzał Płuca, aktualne karty i demo; [O17-D08](docs/spec/hell-roots-organs.md#o17-d08--niezależne-cykle-po-playteście). Płuco/Gardziel mają cooldown 150% bazowego; Płuco wymaga przejścia. Bez zmian Pulse i bez publikacji.
@@ -12,7 +15,7 @@
 - Walidacja poprawki: pełne verify PASS — 900 testów / 132 pliki, TypeScript, build, harness, diff-check. Smoke Chromium PL 1280×720 i 844×390, także karta z opisem synergii i organu: brak nakładania bloków w pomiarze DOM, na małym ekranie przewinięcie odsłania cały opis i WYBIERZ; bez błędów konsoli. Fizyczny dotyk i EN niepowtórzone. Karta i serwer DEV zamknięte.
 - PRD 017 — organy Żywego Piekła: M213–M219 `done`, opublikowane w `0fbfa1d` na `origin/codex/015-zywe-pieklo`. Poniższy checkpoint dotyczy tego ukończonego zakresu, nie poprawki CSS. [Kontrakt](docs/spec/hell-roots-organs.md), [ROADMAP](ROADMAP.md#aktywny-plan).
 - Historyczny PRD 017 dostarczył dwa organy i rastry; jego wspólne cykle zostały zastąpione przez M220.
-- Następny krok: commit i push całego ocenionego zakresu na jawne polecenie użytkownika. Pełne playtesty, NEXT-B i pozostałe LATER odroczone.
+- Walidacja rozmieszczenia: verify PASS (908 testów / 132 pliki, TypeScript/build, harness, diff-check), 40 seedów: różne dystanse/kierunki, replay i separacja. Smoke PL seed 4: nowe miejsca, połączenie obu organów, brak błędów konsoli. Serwer DEV uruchomiony, karta zamknięta. Pełny balans układów pozostaje do playtestu użytkownika.
 ## Checkpoint run-roadmap
 
 - run_id: `hell-organs-2026-09-14`; workflow: `run-roadmap`; phase: `complete`; current: brak; scope: M213–M219.

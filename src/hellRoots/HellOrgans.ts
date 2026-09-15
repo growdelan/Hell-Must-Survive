@@ -29,15 +29,15 @@ export class HellOrgans {
         const pulsePosition = pulse ?? (reserved.state === "placed" ? reserved.organ : undefined);
         for (const type of ["artillery", "maw"] as const) {
             if (!owns[type]) continue;
-            const radius = type === "artillery" ? 80 : getMawBeneathGateProfile(3, true).biteRadius;
+            const radius = type === "artillery" ? 80 : getMawBeneathGateProfile(3, true, true).biteRadius;
             const markers = [...input.markers,
-                ...(pulsePosition ? [{ ...pulsePosition, radius: 96 + radius + 48 - 96 }] : [])];
+                ...(pulsePosition ? [{ ...pulsePosition, radius: 96 + 48 }] : [])];
             for (const other of ["artillery", "maw"] as const) {
                 const placed = this.results[other];
                 if (other !== type && placed?.state === "placed") markers.push({ ...placed.organ,
-                    radius: (other === "artillery" ? 80 : getMawBeneathGateProfile(3, true).biteRadius) + radius + 48 - 96 });
+                    radius: (other === "artillery" ? 80 : getMawBeneathGateProfile(3, true, true).biteRadius) + 48 });
             }
-            this.results[type] = this.placements[type].resolve({ ...input, ownsPulse: true, markers });
+            this.results[type] = this.placements[type].resolve({ ...input, ownsPulse: true, markers, clearance: radius });
         }
     }
 
@@ -49,7 +49,7 @@ export class HellOrgans {
     public pulseExclusions(): Array<WorldPoint & { radius: number }> {
         return (["artillery", "maw"] as const).flatMap(type => {
             const position = this.position(type);
-            return position ? [{ ...position, radius: (type === "artillery" ? 80 : getMawBeneathGateProfile(3, true).biteRadius) + 48 }] : [];
+            return position ? [{ ...position, radius: (type === "artillery" ? 80 : getMawBeneathGateProfile(3, true, true).biteRadius) + 48 }] : [];
         });
     }
 

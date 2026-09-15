@@ -4,6 +4,8 @@
 
 ## Pierwszeństwo i granice
 
+Aktualne rozmieszczenie po M220: wszystkie trzy organy losują kierunek wokół Wrót i odległość 250–450 jednostek od ich prostokątnego obrysu. Zastępuje osiem stałych punktów z odstępem 320 w starszych kontraktach. Każdy strumień seeda tworzy 64 kandydatów; wybierany jest pierwszy legalny po przetasowaniu. Zachowane: izolacja RNG, stały punkt do końca runu, rezerwacja Pulse i terminalny fallback przy braku miejsca. Kontrola granic/przeszkód używa promienia Pulse 96, Płuca 80 i maksymalnej Gardzieli 130; między obszarami organów pozostaje co najmniej 48 jednostek. Starsze seedy nie zachowują dawnych pozycji, ale replay w tej wersji pozostaje powtarzalny.
+
 **Aktualizacja 2026-09-15:** O17-D08 poniżej zastępuje w opisach M214–M219 i O17-D02–D07 wspólny cooldown, wybór jednego emitera i pierwszeństwo Wrót. Pozostałe reguły, geometria, obrażenia, assety i ograniczenia walidacji obowiązują. Opisy wcześniejszych milestone’ów dokumentują odbiór PRD 017 w `0fbfa1d`.
 
 ## O17-D08 — Niezależne cykle po playteście

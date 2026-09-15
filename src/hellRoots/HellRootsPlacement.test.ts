@@ -27,13 +27,21 @@ describe("normalny organ", () => {
         expect(placement.resolve(input).state).toBe("placement_failed");
     });
     it("ma legalny odstęp od pełnych Wrót i kontrolowany fallback dla błędnej geometrii", () => {
+        const distances = new Set<number>();
+        const quadrants = new Set<string>();
         for (let seed=1;seed<=40;seed++) {
             const result = new HellRootsPlacement(seed).resolve(input);
             if (result.state !== "placed") throw new Error("missing point");
             const dx = Math.max(0,Math.abs(result.organ.x-input.gate.x)-input.gate.width/2);
             const dy = Math.max(0,Math.abs(result.organ.y-input.gate.y)-input.gate.height/2);
-            expect(Math.hypot(dx,dy)).toBe(320);
+            const distance = Math.hypot(dx,dy);
+            expect(distance).toBeGreaterThanOrEqual(250);
+            expect(distance).toBeLessThanOrEqual(450.000001);
+            distances.add(Math.round(distance));
+            quadrants.add(`${Math.sign(result.organ.x-input.gate.x)}:${Math.sign(result.organ.y-input.gate.y)}`);
         }
+        expect(distances.size).toBeGreaterThan(10);
+        expect(quadrants.size).toBe(4);
         expect(new HellRootsPlacement(NaN).resolve(input).state).toBe("placement_failed");
         expect(new HellRootsPlacement(1).resolve({...input,world:{width:200,height:200}}).state).toBe("placement_failed");
         expect(new HellRootsPlacement(1).resolve({...input,markers:[{x:NaN,y:0,radius:1}]}).state).toBe("placement_failed");

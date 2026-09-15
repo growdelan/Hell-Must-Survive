@@ -19,7 +19,8 @@ describe("organy przedpola", () => {
             const maw = organs.position("maw")!;
             expect(artillery).toBeDefined(); expect(maw).toBeDefined();
             expect(Math.hypot(artillery.x - pulse.organ.x, artillery.y - pulse.organ.y)).toBeGreaterThan(224);
-            expect(Math.hypot(artillery.x - maw.x, artillery.y - maw.y)).toBeGreaterThan(200);
+            expect(Math.hypot(artillery.x - maw.x, artillery.y - maw.y)).toBeGreaterThan(80 + 130 + 48);
+            expect(Math.hypot(maw.x - pulse.organ.x, maw.y - pulse.organ.y)).toBeGreaterThan(130 + 96 + 48);
             const replay = new HellOrgans(seed);
             replay.place(input, { artillery: true, maw: true });
             expect(replay.position("maw")).toEqual(maw);
