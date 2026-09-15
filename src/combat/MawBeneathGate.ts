@@ -14,7 +14,7 @@ export interface MawBeneathGateProfile {
     readonly cooldownMs: number;
     readonly range: number;
     readonly telegraphMs: number;
-    readonly maxRegularDevours: 1 | 2;
+    readonly maxRegularDevours: number;
     readonly eliteRawDamage: number;
     readonly gabrielRawDamage: number;
     readonly biteRadius: number;
@@ -56,6 +56,10 @@ export interface MawBeneathGateAdvance {
     readonly tar: MawBeneathGateTar | undefined;
 }
 
+export interface MawBeneathGateWithOrganAdvance extends MawBeneathGateAdvance {
+    readonly organ: MawBeneathGateAdvance;
+}
+
 interface PendingMaw extends WorldPoint {
     readonly emitterId: "gate" | "organ";
     remainingMs: number;
@@ -75,14 +79,15 @@ interface ActiveTar extends WorldPoint {
 export function getMawBeneathGateProfile(
     rank: GateUpgradeRank,
     ascended: boolean,
+    organ = false,
 ): MawBeneathGateProfile {
     const definition = getGateUpgradeDefinition("maw_beneath_gate");
     const parameters = definition.ranks[rank - 1].parameters;
     const ascendedParameters = definition.ascended.parameters;
     return {
         ...parameters,
-        maxRegularDevours: parameters.maxRegularDevours as 1 | 2,
-        biteRadius: ascendedParameters.tarRadius,
+        maxRegularDevours: organ ? rank + 1 : parameters.maxRegularDevours,
+        biteRadius: organ ? 100 + rank * 10 : ascendedParameters.tarRadius,
         tarDurationMs: ascended ? ascendedParameters.tarDurationMs : 0,
         tarRadius: ascendedParameters.tarRadius,
         regularSpeedMultiplier: ascended ? ascendedParameters.regularSpeedMultiplier : 1,
@@ -114,7 +119,8 @@ export function createMawDevourHit(targetId: number, hp: number): GateDamageHit 
     };
 }
 
-export class MawBeneathGateRuntime {
+class MawEmitterRuntime {
+    public constructor(private readonly isOrgan = false) {}
     private cycleDurationMs = 0;
     private activation = 0;
 
@@ -173,14 +179,14 @@ export class MawBeneathGateRuntime {
         if (this.cooldownRemainingMs > 0) {
             return this.createAdvance();
         }
-        const profile = getMawBeneathGateProfile(rank, ascended);
-        const target = targets
+        const profile = getMawBeneathGateProfile(rank, ascended, this.isOrgan);
+        const target = this.isOrgan ? undefined : targets
             .filter((candidate) => candidate.hp > 0
                 && distanceToGateOutline(candidate, gate) <= profile.range)
             .sort((left, right) => targetClassPriority(left.targetClass) - targetClassPriority(right.targetClass)
                 || distanceToGateOutline(left, gate) - distanceToGateOutline(right, gate)
                 || left.id - right.id)[0];
-        const organHasTarget = organ !== undefined && targets.some(candidate => candidate.hp > 0
+        const organHasTarget = this.isOrgan && organ !== undefined && targets.some(candidate => candidate.hp > 0
             && Math.hypot(candidate.x - organ.x, candidate.y - organ.y) <= profile.biteRadius);
         if (target === undefined && !organHasTarget) {
             return this.createAdvance();
@@ -195,8 +201,8 @@ export class MawBeneathGateRuntime {
             profile,
             ascended,
         };
-        this.cooldownRemainingMs = profile.cooldownMs;
-        this.cycleDurationMs = profile.cooldownMs;
+        this.cooldownRemainingMs = profile.cooldownMs * (this.isOrgan ? 1.5 : 1);
+        this.cycleDurationMs = this.cooldownRemainingMs;
         this.activation += 1;
         return this.createAdvance();
     }
@@ -205,6 +211,18 @@ export class MawBeneathGateRuntime {
         const telegraph = this.createAdvance().telegraph;
         return telegraph !== undefined && telegraph.remainingMs > deltaMs
             ? { ...telegraph, remainingMs: telegraph.remainingMs - deltaMs } : undefined;
+    }
+
+    public getTar(): MawBeneathGateTar | undefined { return this.tar === undefined ? undefined : { ...this.tar }; }
+
+    public getSuction(deltaMs: number, targets: readonly MawBeneathGateTarget[]): readonly { id: number; distance: number }[] {
+        const pending = this.pending;
+        if (!this.isOrgan || !pending || !Number.isFinite(deltaMs) || deltaMs <= 0) return [];
+        return targets.filter(target => target.hp > 0 && target.targetClass === "regular"
+            && Math.hypot(target.x - pending.x, target.y - pending.y) <= pending.profile.biteRadius)
+            .sort((a, b) => Math.hypot(a.x - pending.x, a.y - pending.y) - Math.hypot(b.x - pending.x, b.y - pending.y) || a.id - b.id)
+            .slice(0, pending.profile.maxRegularDevours)
+            .map(target => ({ id: target.id, distance: Math.min(deltaMs, pending.remainingMs) * 150 / 1000 }));
     }
 
     public recordDevours(count: number): void {
@@ -274,6 +292,40 @@ export class MawBeneathGateRuntime {
             closure,
             tar: this.tar === undefined ? undefined : { ...this.tar },
         };
+    }
+}
+
+export class MawBeneathGateRuntime extends MawEmitterRuntime {
+    private readonly organRuntime = new MawEmitterRuntime(true);
+
+    public override reset(): void {
+        super.reset();
+        this.organRuntime.reset();
+    }
+
+    public getOrganCooldownSnapshot(): ReturnType<MawEmitterRuntime["getCooldownSnapshot"]> {
+        return this.organRuntime.getCooldownSnapshot();
+    }
+
+    public getOrganPullTelegraph(deltaMs: number): MawBeneathGateTelegraph | undefined {
+        return this.organRuntime.getPullTelegraph(deltaMs);
+    }
+
+    public getOrganTar(): MawBeneathGateTar | undefined { return this.organRuntime.getTar(); }
+
+    public getOrganSuction(deltaMs: number, targets: readonly MawBeneathGateTarget[]): readonly { id: number; distance: number }[] {
+        return this.organRuntime.getSuction(deltaMs, targets);
+    }
+
+    public getPullTelegraphs(deltaMs: number): readonly MawBeneathGateTelegraph[] {
+        return [this.getPullTelegraph(deltaMs), this.getOrganPullTelegraph(deltaMs)]
+            .filter((telegraph): telegraph is MawBeneathGateTelegraph => telegraph !== undefined);
+    }
+
+    public override advance(deltaMs: number, active: boolean, rank: GateUpgradeRank | 0, ascended: boolean,
+        gate: GateBounds, targets: readonly MawBeneathGateTarget[], organ?: WorldPoint): MawBeneathGateWithOrganAdvance {
+        const gateAdvance = super.advance(deltaMs, active, rank, ascended, gate, targets);
+        return { ...gateAdvance, organ: this.organRuntime.advance(deltaMs, active, rank, ascended, gate, targets, organ) };
     }
 }
 

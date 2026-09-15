@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { formatSynergyFirstUse, resolveSynergyUseState, selectSynergyGuide } from "./SynergyUi";
 
 describe("komunikacja użycia synergii", () => {
+    it("nie wyświetla stałej instrukcji Paszczy Otchłani nad areną", () => {
+        const counter = { id: "abyssal-maw" as const, activatedAtMs: 1, triggers: 0, rejected: 0, damage: 0, wardAdded: 0, hatched: 0 };
+        expect(selectSynergyGuide([counter], 0)).toBeUndefined();
+        expect(selectSynergyGuide([counter], 60000)).toBeUndefined();
+    });
     it("rozróżnia składanie, gotowość i rzeczywiste odpalenie", () => {
         expect(resolveSynergyUseState(false)).toEqual({ phase: "collecting", conditionsMet: 0, triggers: 0 });
         expect(resolveSynergyUseState(true, { activatedAtMs: 1000, conditionsMet: 2, triggers: 0,

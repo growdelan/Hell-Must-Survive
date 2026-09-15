@@ -49,16 +49,52 @@ describe("Płuco", () => {
         expect(fired.projectiles[0]?.x).toBe(500);
         const impact = runtime.advance(100, true, 1, false, { x: 0, y: 0 }, [target(1, 490), target(2, 491)], projection);
         expect(impact.impacts[0]?.hits.map(hit => hit.targetId)).toEqual([1, 2]);
-        expect(runtime.getCooldownSnapshot().activation).toBe(1);
+        expect(runtime.getOrganCooldownSnapshot().activation).toBe(1);
     });
-    it("pusty sektor wraca do Wrót, Ascended nie dodaje salwy, pełna pula nie daje aktywacji", () => {
+    it("pusty sektor nie uruchamia Płuca, bazowe Wrota i pełna pula zachowują reguły", () => {
         const projection = { origin: organ, direction: { x: 1, y: 0 } };
         const runtime = new InfernalArtilleryRuntime();
         const result = runtime.advance(0, true, 1, true, { x: 0, y: 0 }, [target(1, 20)], projection);
         expect(result.fired).toBe(2); expect(result.projectiles[0]?.x).toBe(0);
+        expect(result.organFired).toBe(0);
         expect(runtime.getCooldownSnapshot().activation).toBe(1);
         const full = new InfernalArtilleryRuntime(0);
         expect(full.advance(0, true, 1, true, organ, [target(1, 550)], projection).fired).toBe(0);
         expect(full.getCooldownSnapshot().activation).toBe(0);
+    });
+    it("strzał Wrót nie zużywa przygotowania, Płuco nie strzela bez przejścia i ma dłuższy własny cykl", () => {
+        const runtime = new InfernalArtilleryRuntime(); const lung = new SiegeLung();
+        const targets = [target(1, 50), target(2, 550)];
+        expect(runtime.advance(0, true, 1, false, { x: 0, y: 0 }, targets).organFired).toBe(0);
+        lung.advance(0, { x: 400, y: 0 }, organ); lung.advance(0, { x: 600, y: 0 }, organ);
+        const preparation = lung.snapshot!;
+        const volley = runtime.advance(0, true, 1, false, { x: 0, y: 0 }, targets, { origin: organ, direction: preparation.direction });
+        expect(volley.organFired).toBe(1);
+        if (volley.organFired > 0) lung.consume();
+        expect(lung.snapshot).toBeUndefined();
+        expect(runtime.getCooldownSnapshot()).toMatchObject({ remainingMs: 4500, activation: 1 });
+        expect(runtime.getOrganCooldownSnapshot()).toMatchObject({ remainingMs: 6750, activation: 1 });
+        runtime.advance(9999, false, 1, false, { x: 0, y: 0 }, targets);
+        expect(runtime.getOrganCooldownSnapshot().remainingMs).toBe(6750);
+        const gateOnly = runtime.advance(6750, true, 1, false, { x: 0, y: 0 }, targets);
+        expect(gateOnly.organFired).toBe(0);
+        const repeat = runtime.advance(0, true, 1, false, { x: 0, y: 0 }, targets, { origin: organ, direction: preparation.direction });
+        expect(repeat.organFired).toBe(1);
+        runtime.reset();
+        expect(runtime.getOrganCooldownSnapshot()).toEqual({ remainingMs: 0, durationMs: 0, activation: 0 });
+    });
+    it("jednoczesne salwy współdzielą limit puli i unikalne identyfikatory impactów", () => {
+        const projection = { origin: organ, direction: { x: 1, y: 0 } };
+        const targets = [target(1, 50), target(2, 550)];
+        const runtime = new InfernalArtilleryRuntime(4);
+        const volley = runtime.advance(0, true, 1, true, { x: 0, y: 0 }, targets, projection);
+        expect(volley.fired).toBe(4); expect(volley.organFired).toBe(2);
+        const impacts = runtime.advance(100, true, 1, true, { x: 0, y: 0 }, targets).impacts;
+        expect(impacts).toHaveLength(4);
+        expect(new Set(impacts.map(impact => impact.instanceId)).size).toBe(4);
+        const small = new InfernalArtilleryRuntime(2);
+        expect(small.advance(0, true, 1, true, { x: 0, y: 0 }, targets, projection).organFired).toBe(0);
+        expect(small.getOrganCooldownSnapshot().activation).toBe(0);
+        expect(small.advance(100, true, 1, true, { x: 0, y: 0 }, targets, projection).organFired).toBe(2);
     });
 });

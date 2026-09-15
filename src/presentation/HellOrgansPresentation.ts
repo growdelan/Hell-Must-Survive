@@ -3,8 +3,8 @@ import type { HellOrgans } from "../hellRoots/HellOrgans";
 import type { LungPreparation } from "../hellRoots/SiegeLung";
 import type { HellRootsConnection } from "../hellRoots/HellRootsConnectivity";
 import { siegeLungTexture, forefieldMawTexture } from "./HellRootsArt";
-import type { MawBeneathGateTelegraph } from "../combat/MawBeneathGate";
-import { worldTextureKeys } from "./GameArt";
+import type { MawBeneathGateTar, MawBeneathGateTelegraph } from "../combat/MawBeneathGate";
+import { gateAnimationTextureKeys, gateRuntimeTextureKeys, worldTextureKeys } from "./GameArt";
 import { addLocalizedText } from "../i18n/LocalizedText";
 import { translateText } from "../i18n/Language";
 
@@ -12,6 +12,9 @@ export class HellOrgansPresentation {
     private readonly lung: Phaser.GameObjects.Image;
     private readonly nozzle: Phaser.GameObjects.Image;
     private readonly maw: Phaser.GameObjects.Image;
+    private readonly muzzleFlash: Phaser.GameObjects.Image;
+    private readonly tar: Phaser.GameObjects.Image;
+    private readonly suction: Phaser.GameObjects.Image[];
     private mawClosedUntil = 0;
     private hintPosition = { x: 0, y: 0 };
     private readonly hint: Phaser.GameObjects.Text;
@@ -21,7 +24,6 @@ export class HellOrgansPresentation {
     private hintUntil = 0;
     private hintText = "";
     private previousConnections: Array<HellRootsConnection | undefined> = [];
-    private lastArtilleryActivation = 0;
     private lungAttackUntil = 0;
     private angle = 0;
     private readonly reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -47,11 +49,16 @@ export class HellOrgansPresentation {
             wordWrap: { width: 230 }, align: "center" }).setOrigin(0.5).setDepth(9).setVisible(false);
         this.texture = scene.textures.createCanvas("hell-organs-routes", 512, 512)!;
         this.route = scene.add.image(0, 0, this.texture.key).setOrigin(0).setDepth(0.6);
+        this.muzzleFlash = scene.add.image(0, 0, gateAnimationTextureKeys.explosions, 8).setDepth(3.6).setVisible(false);
+        this.tar = scene.add.image(0, 0, gateRuntimeTextureKeys.mawTelegraph).setDepth(0.7).setAlpha(0.34).setVisible(false);
+        this.suction = Array.from({ length: 6 }, () => scene.add.image(0, 0, gateAnimationTextureKeys.explosions, 11)
+            .setDepth(0.85).setTint(0xe4a09a).setVisible(false));
     }
 
     public render(organs: HellOrgans, preparation: LungPreparation | undefined, now: number, visible: boolean,
-        artilleryActivation: number, pulse?: HellRootsConnection, hintsAllowed = true,
-        telegraph?: MawBeneathGateTelegraph, biteRadius = 60): void {
+        pulse?: HellRootsConnection, hintsAllowed = true,
+        telegraph?: MawBeneathGateTelegraph, biteRadius = 60, lungCooldownMs = 0, mawCooldownMs = 0,
+        tar?: MawBeneathGateTar): void {
         const lung = organs.snapshot("artillery");
         const position = lung.position;
         this.lung.setVisible(visible && !!position); this.nozzle.setVisible(visible && !!position);
@@ -59,21 +66,30 @@ export class HellOrgansPresentation {
         const maw = organs.snapshot("maw");
         this.maw.setVisible(visible && !!maw.position);
         this.hint.setVisible(false);
+        this.muzzleFlash.setVisible(false);
+        this.suction.forEach(image => image.setVisible(false));
+        this.tar.setVisible(visible && tar !== undefined);
+        if (tar) this.tar.setPosition(tar.x, tar.y).setDisplaySize(tar.radius * 2.1, tar.radius * 2.1);
         if (!visible) { this.hintUntil = 0; return; }
-        if (artilleryActivation !== this.lastArtilleryActivation) {
-            if (preparation) this.lungAttackUntil = now + 250;
-            this.lastArtilleryActivation = artilleryActivation;
-        }
         if (preparation) this.angle = Math.atan2(preparation.direction.y, preparation.direction.x);
         if (position) {
+            const attackProgress = 1 - Math.max(0, this.lungAttackUntil - now) / (this.reduced ? 240 : 450);
+            const attacking = now < this.lungAttackUntil;
+            const recoil = attacking && !this.reduced ? (1 - attackProgress) : 0;
+            const alpha = !lung.available ? 0.5 : lungCooldownMs > 0 ? 0.72 : 1;
             const breathing = this.reduced || !lung.available ? 1 : 1 + Math.sin(now / 550) * 0.025;
             const scale = (preparation ? 1.12 : lung.available ? 1 : 0.9)
-                * (now < this.lungAttackUntil ? this.reduced ? 0.97 : 0.92 : 1);
+                * (1 - recoil * 0.22);
             this.lung.setPosition(position.x, position.y).setDisplaySize(112 * breathing * scale, 112 * breathing * scale)
-                .setAlpha(lung.available ? 1 : 0.5).setTint(lung.connection?.organSuppressed ? 0xaaaaaa : 0xffffff);
-            this.nozzle.setPosition(position.x + Math.cos(this.angle) * 12, position.y + Math.sin(this.angle) * 12)
-                .setRotation(this.angle).setDisplaySize(74 * scale, 74 * scale).setAlpha(lung.available ? 1 : 0.5)
+                .setAlpha(alpha).setTint(lung.connection?.organSuppressed ? 0xaaaaaa : 0xffffff);
+            this.nozzle.setPosition(position.x + Math.cos(this.angle) * (12 - recoil * 10), position.y + Math.sin(this.angle) * (12 - recoil * 10))
+                .setRotation(this.angle).setDisplaySize(74 * scale, 74 * scale).setAlpha(alpha)
                 .setTint(preparation ? 0xffe3a0 : 0xffffff);
+            if (attacking) this.muzzleFlash.setVisible(true)
+                .setPosition(position.x + Math.cos(this.angle) * 72, position.y + Math.sin(this.angle) * 72)
+                .setRotation(this.angle).setFrame(this.reduced ? 11 : 8 + Math.min(7, Math.floor(attackProgress * 8)))
+                .setDisplaySize(this.reduced ? 86 : 90 + attackProgress * 35, this.reduced ? 64 : 70 + attackProgress * 25)
+                .setAlpha(this.reduced ? 0.85 : Math.min(1, (1 - attackProgress) * 3));
             if (hintsAllowed && lung.available && this.scene.cameras.main.worldView.contains(position.x, position.y)
                 && !this.shown.has("artillery") && now >= this.hintUntil) {
                 this.shown.add("artillery"); this.hintUntil = now + 4000;
@@ -88,8 +104,16 @@ export class HellOrgansPresentation {
             const size = (preparing ? telegraph.radius : biteRadius) * 2.25;
             this.maw.setFrame(preparing ? "open" : closed ? "closed" : "rest")
                 .setPosition(maw.position.x, maw.position.y).setDisplaySize(size, size * (preparing && !this.reduced ? 0.92 + progress * 0.08 : 1))
-                .setAlpha(maw.available || preparing || closed ? 1 : 0.5)
+                .setAlpha(preparing || closed ? 1 : !maw.available ? 0.5 : mawCooldownMs > 0 ? 0.72 : 1)
                 .setTint(preparing ? 0xffddbb : maw.connection?.organSuppressed ? 0xaaaaaa : 0xffffff);
+            if (preparing && !this.reduced) this.suction.forEach((image, i) => {
+                const phase = (progress * 2 + i / 6) % 1;
+                const angle = i * Math.PI / 3 + progress * 0.35;
+                const radius = telegraph.radius * (1 - phase);
+                image.setVisible(true).setPosition(telegraph.x + Math.cos(angle) * radius, telegraph.y + Math.sin(angle) * radius)
+                    .setRotation(angle).setDisplaySize(22 * (1 - phase) + 6, 9)
+                    .setAlpha(Math.sin(phase * Math.PI) * 0.8);
+            });
             if (hintsAllowed && maw.available && this.scene.cameras.main.worldView.contains(maw.position.x, maw.position.y)
                 && !this.shown.has("maw") && now >= this.hintUntil) {
                 this.shown.add("maw"); this.hintUntil = now + 4000;
@@ -132,11 +156,13 @@ export class HellOrgansPresentation {
     public get isHintVisible(): boolean { return this.hint.visible; }
     public fired(now: number, direction: LungPreparation["direction"]): void {
         this.angle = Math.atan2(direction.y, direction.x);
-        this.lungAttackUntil = now + 250;
+        this.lungAttackUntil = now + (this.reduced ? 240 : 450);
     }
     public closed(now: number): void { this.mawClosedUntil = now + 350; }
     public destroy(): void {
         this.lung.destroy(); this.nozzle.destroy(); this.maw.destroy(); this.hint.destroy(); this.route.destroy();
+        this.muzzleFlash.destroy(); this.tar.destroy();
+        this.suction.forEach(image => image.destroy());
         this.scene.textures.remove(this.texture.key);
     }
 }

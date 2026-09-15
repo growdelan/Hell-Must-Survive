@@ -42,6 +42,7 @@ export interface InfernalArtilleryHit extends GateDamageHit {
 
 export interface InfernalArtilleryAdvance {
     readonly fired: number;
+    readonly organFired: number;
     readonly impacts: readonly InfernalArtilleryImpact[];
     readonly projectiles: readonly InfernalArtilleryProjectile[];
 }
@@ -97,6 +98,13 @@ export function selectInfernalArtilleryTargets(
 export class InfernalArtilleryRuntime {
     private cycleDurationMs = 0;
     private activation = 0;
+    private organCooldownRemainingMs = 0;
+    private organCycleDurationMs = 0;
+    private organActivation = 0;
+
+    public getOrganCooldownSnapshot(): Readonly<{ remainingMs: number; durationMs: number; activation: number }> {
+        return Object.freeze({ remainingMs: this.organCooldownRemainingMs, durationMs: this.organCycleDurationMs, activation: this.organActivation });
+    }
 
     public getCooldownSnapshot(): Readonly<{ remainingMs: number; durationMs: number; activation: number }> {
         return Object.freeze({ remainingMs: this.cooldownRemainingMs, durationMs: this.cycleDurationMs, activation: this.activation });
@@ -117,6 +125,9 @@ export class InfernalArtilleryRuntime {
         this.activation = 0;
         this.slots.fill(undefined);
         this.cooldownRemainingMs = 0;
+        this.organCooldownRemainingMs = 0;
+        this.organCycleDurationMs = 0;
+        this.organActivation = 0;
     }
 
     public advance(
@@ -135,21 +146,15 @@ export class InfernalArtilleryRuntime {
         const impacts = this.advanceProjectiles(safeDeltaMs, targets);
         if (rank === 0) {
             this.cooldownRemainingMs = 0;
+            this.organCooldownRemainingMs = 0;
             return this.createAdvance(0, impacts);
         }
 
         this.cooldownRemainingMs = Math.max(0, this.cooldownRemainingMs - safeDeltaMs);
-        let fired = 0;
-        if (this.cooldownRemainingMs === 0) {
-            const profile = getInfernalArtilleryProfile(rank, ascended);
-            const projectedTargets = projection === undefined ? [] : selectInfernalArtilleryTargets(projection.origin, profile.range,
-                targets.filter(target => {
-                    const dx = target.x - projection.origin.x; const dy = target.y - projection.origin.y;
-                    return dx * projection.direction.x + dy * projection.direction.y >= Math.hypot(dx, dy) * 0.5;
-                }), profile.projectileCount);
-            const selectedTargets = projectedTargets.length > 0 ? projectedTargets
-                : selectInfernalArtilleryTargets(origin, profile.range, targets, profile.projectileCount);
-            const emitterOrigin = projectedTargets.length > 0 ? projection!.origin : origin;
+        this.organCooldownRemainingMs = Math.max(0, this.organCooldownRemainingMs - safeDeltaMs);
+        const profile = getInfernalArtilleryProfile(rank, ascended);
+        const fire = (emitterOrigin: WorldPoint, selectedTargets: readonly InfernalArtilleryTarget[]): number => {
+            let fired = 0;
             for (let index = 0; index < selectedTargets.length; index += 1) {
                 const target = selectedTargets[index]!;
                 const damageMultiplier = index === 0 ? 1 : profile.secondaryDamageMultiplier;
@@ -168,13 +173,27 @@ export class InfernalArtilleryRuntime {
                     fired += 1;
                 }
             }
-            if (fired > 0) {
-                this.cooldownRemainingMs = profile.cooldownMs;
-                this.cycleDurationMs = profile.cooldownMs;
-                this.activation += 1;
-            }
+            return fired;
+        };
+        const gateFired = this.cooldownRemainingMs === 0
+            ? fire(origin, selectInfernalArtilleryTargets(origin, profile.range, targets, profile.projectileCount)) : 0;
+        if (gateFired > 0) {
+            this.cooldownRemainingMs = profile.cooldownMs;
+            this.cycleDurationMs = profile.cooldownMs;
+            this.activation += 1;
         }
-        return this.createAdvance(fired, impacts);
+        const organFired = projection !== undefined && this.organCooldownRemainingMs === 0
+            ? fire(projection.origin, selectInfernalArtilleryTargets(projection.origin, profile.range,
+                targets.filter(target => {
+                    const dx = target.x - projection.origin.x; const dy = target.y - projection.origin.y;
+                    return dx * projection.direction.x + dy * projection.direction.y >= Math.hypot(dx, dy) * 0.5;
+                }), profile.projectileCount)) : 0;
+        if (organFired > 0) {
+            this.organCooldownRemainingMs = profile.cooldownMs * 1.5;
+            this.organCycleDurationMs = this.organCooldownRemainingMs;
+            this.organActivation += 1;
+        }
+        return this.createAdvance(gateFired + organFired, impacts, organFired);
     }
 
     private advanceProjectiles(
@@ -270,9 +289,10 @@ export class InfernalArtilleryRuntime {
         };
     }
 
-    private createAdvance(fired: number, impacts: readonly InfernalArtilleryImpact[]): InfernalArtilleryAdvance {
+    private createAdvance(fired: number, impacts: readonly InfernalArtilleryImpact[], organFired = 0): InfernalArtilleryAdvance {
         return {
             fired,
+            organFired,
             impacts,
             projectiles: this.slots.flatMap((projectile, slot) => projectile === undefined ? [] : [{
                 slot,

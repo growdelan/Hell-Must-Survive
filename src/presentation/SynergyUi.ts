@@ -33,7 +33,8 @@ export function selectSynergyGuide(
     activeTimeMs: number,
 ): SynergyGuide | undefined {
     const pending = (Object.keys(synergyNames) as SynergyId[])
-        .filter((id) => counters.some((counter) => counter.id === id && counter.firstTriggerAtMs === undefined));
+        .filter((id) => id !== "abyssal-maw"
+            && counters.some((counter) => counter.id === id && counter.firstTriggerAtMs === undefined));
     if (pending.length === 0) return undefined;
     const id = pending[Math.floor(Math.max(0, activeTimeMs) / 5000) % pending.length]!;
     return { id, name: synergyNames[id], ...synergyGuides[id] };

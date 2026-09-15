@@ -116,6 +116,7 @@ describe("Maw Beneath the Gate", () => {
         runtime.reset();
         expect(runtime.getEnemiesDevoured()).toBe(0);
         expect(runtime.advance(0, true, 0, false, gate, [])).toEqual({
+            organ: { telegraph: undefined, closure: undefined, tar: undefined },
             telegraph: undefined,
             closure: undefined,
             tar: undefined,

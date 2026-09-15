@@ -99,6 +99,6 @@ export function getHellRootsCardLine(card: GateDraftCard, enabled: boolean, asce
 }
 
 export function getHellOrganCardLine(id: string): string {
-    return id === "infernal_artillery" ? translateText("Połącz Płuco i przebiegnij przez nie: skieruj następną salwę na przedpole.")
-        : id === "maw_beneath_gate" ? translateText("Zwab wrogów nad połączoną Gardziel. Paszcza przy Wrotach ma pierwszeństwo.") : "";
+    return id === "infernal_artillery" ? translateText("Płuco: przebiegnij przez połączony organ. Własna salwa, cooldown ×1,5.")
+        : id === "maw_beneath_gate" ? translateText("Gardziel: zasysa i pożera 2/3/4 wrogów. Promień 110/120/130. Własny cooldown ×1,5.") : "";
 }

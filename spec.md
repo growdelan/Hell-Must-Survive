@@ -4,6 +4,8 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 
 ## Cel
 
+M220: [O17-D08 — niezależne organy](docs/spec/hell-roots-organs.md#o17-d08--niezależne-cykle-po-playteście) zastępuje wspólne cykle i pierwszeństwo Wrót z PRD 017. Płuco/Gardziel mają własne cooldowny 150% bazowych, Płuco nadal wymaga przejścia; Pulse bez zmian. Wyraźny strzał i czytelne karty są częścią poprawki.
+
 PRD 017: [organy Żywego Piekła](docs/spec/hell-roots-organs.md), zaimplementowane M213–M219: przejście przez Płuco kieruje salwę artylerii, Gardziel gryzie zwabionych wrogów z pierwszeństwem Wrót. Wyraziste produkcyjne rastry i integracja z Pulse, pojedyncze cykle ataków. O17-D01–D07 określają zachowanie i granice walidacji; wyniki i ograniczenia w STATUS. Bez ręcznych bramek zatwierdzenia.
 
 PRD 016: [czytelne cooldowny Wrót](docs/spec/gate-cooldowns.md), ukończone M210–M212 w `73f0590`. Snapshot rzeczywistych cykli i radialne ikony przy kompasie. Ostatnia walidacja i ograniczenia: STATUS.

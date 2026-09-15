@@ -53,9 +53,12 @@ describe("prezentacja organów", () => {
         presentation.fired(0, preparation.direction);
         lung.consume();
         expect(lung.snapshot).toBeUndefined();
-        presentation.render(organs, lung.snapshot, 0, true, 1, undefined, false);
+        presentation.render(organs, lung.snapshot, 0, true, undefined, false);
         expect(images[1]!.rotation).toBeCloseTo(Math.atan2(direction.y, direction.x));
-        presentation.render(organs, lung.snapshot, 300, true, 1, undefined, false);
+        expect(images[4]!.visible).toBe(true);
+        expect(images[4]!.rotation).toBeCloseTo(Math.atan2(direction.y, direction.x));
+        presentation.render(organs, lung.snapshot, 300, true, undefined, false);
         expect(images[1]!.rotation).toBeCloseTo(Math.atan2(direction.y, direction.x));
+        expect(images[4]!.visible).toBe(false);
     });
 });

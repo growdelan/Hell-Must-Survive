@@ -4,6 +4,23 @@
 
 ## Pierwszeństwo i granice
 
+**Aktualizacja 2026-09-15:** O17-D08 poniżej zastępuje w opisach M214–M219 i O17-D02–D07 wspólny cooldown, wybór jednego emitera i pierwszeństwo Wrót. Pozostałe reguły, geometria, obrażenia, assety i ograniczenia walidacji obowiązują. Opisy wcześniejszych milestone’ów dokumentują odbiór PRD 017 w `0fbfa1d`.
+
+## O17-D08 — Niezależne cykle po playteście
+
+### Doprecyzowanie Gardzieli po odbiorze M220
+
+Decyzja użytkownika: organ przedpola pożera do 2/3/4 zwykłych przeciwników na rangach I/II/III, promień aktywacji i ugryzienia 110/120/130 zamiast 90. W czasie telegraphu zasysa najbliższych zwykłych wrogów z tego obszaru (najwyżej limit pożarć, 150 px/s); bez przyciągania elit/bossów, nowych proców synergii, przenikania przez Wrota i granice świata. Limit oraz promień zamrażane przy rozpoczęciu ugryzienia; zamknięcie nadal ocenia żywe cele w obszarze, bez gwarantowanego zabicia celu, który uciekł. Cooldowny, bazowa paszcza Wrót, obrażenia elit/bossów i tar pozostają bez zmian. Istniejąca grafika otwierającej się Gardzieli dostaje krótkie strużki zasysania, bez nowych assetów i redesignu rośliny. Reduced motion usuwa strużki, nie ruch mechaniczny przeciwników. Stała instrukcja Paszczy Otchłani znika z areny; opis i warunek pozostają w panelu synergii. Zastępuje wcześniejsze limity/geometrię organu oraz stały guide, nie pozostałe zasady D08.
+
+- M220: Wrota zachowują własne bazowe ataki. Płuco i Gardziel mają niezależne cykle, każdy 150% cooldownu aktualnej rangi fortyfikacji (Płuco I 6750 ms, Gardziel I 27000 ms). Cykl zamraża długość przy aktywacji; ranga, odzyskanie połączenia i modale nie resetują zegara. Obrażenia, Ascension i warunki klas bez zmian. Dodatkowa siła ognia jest świadomą zmianą, nie neutralnym balansem.
+- Płuco wymaga pełnego przejścia przez połączony organ; sektor/TTL 6000 ms pozostają. Strzał Wrót i pusty sektor nie zużywają przygotowania Płuca. Zużywa je wyłącznie udana salwa Płuca; po niej potrzeba następnego przejścia. Pełna pula nie rozpoczyna cyklu. Jedna wspólna, ograniczona pula pocisków i unikalne instanceId; przy jednoczesnej gotowości sloty najpierw dla Wrót, bez zwiększania pojemności.
+- Gardziel rozpoczyna własne ugryzienie przy żywym celu nad organem, także podczas ataku Wrót. Maksymalnie dwa pending/obszary tar łącznie (po jednym na emiter). Po rozpoczęciu telegraph i pozycja pozostają ważne po odłączeniu; żadnych zaległych salw lub ugryzień. Cooldown odlicza aktywny czas również przy odłączeniu, ale bez połączenia nie wolno rozpocząć nowego ataku. Pauza zamraża wszystko, reset zeruje oba cykle.
+- Paszcza Otchłani wybiera najbliższy kwalifikujący się telegraph dla trafionego przeciwnika (remis: Wrota), jeden pull i jeden proc na trafienie. Zamknięcia i damage przechodzą istniejący ledger, bez podwójnej nagrody. Jaja artylerii zachowują wspólne limity i unikalne ID impactów.
+- Płuco: widoczny lokalny rasterowy wyrzut żaru przy wylocie dyszy, odrzut i powrót, kierunek zapamiętany po consume; bez wybuchu całego ekranu i nowych assetów. Reduced motion zachowuje krótki statyczny sygnał, bez odrzutu. Przygaszenie podczas ładowania odróżnia gotowość od cooldownu; brak stałych napisów/ringów. Ikony cooldownów Wrót nadal opisują wyłącznie Wrota, instrukcje kart i kolekcji PL/EN wyjaśniają niezależność i dłuższe cykle.
+- Demo DEV ze wszystkimi trzema organami zachowuje normalne profile; udostępnia połączenie, cele i przejścia, w tym cel przy Wrotach do próby równoległych ataków. Nie wymusza draftów w produkcji. Poprawka CSS kart z rozmowy włączona w zakres. Pełny balans i fizyczne urządzenia pozostają niezbadane.
+
+## Historyczny kontrakt M213–M219
+
 O17-D01: niniejszy kontrakt zastępuje ograniczenie PRD 015 do jednego organu i projekcji tylko Pulse. Pozostała mechanika Pulse, rzeczywisty CorruptionGrid, brak HP/aggro/colliderów organów, rangi i ekonomia pozostają. Artyleria i Maw mogą działać z organu niezależnie od posiadania Pulse. NEXT-B i pozostałe LATER odroczone.
 
 O17-D02: każdy z trzech typów ma najwyżej jeden organ i jeden runtime ataku fortyfikacji. Nie ma dodatkowych zegarów ataku, darmowego castu ani bonusu damage. TTL przygotowania Płuca jest czasem interakcji, nie drugim cooldownem. `VITE_HELL_ROOTS_ENABLED=0` wyłącza wszystkie organy i zachowuje bazowe fortyfikacje. Techniczne C0/P1 i izolacja starego harnessu nie zmieniają znaczenia.

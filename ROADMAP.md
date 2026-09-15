@@ -6,6 +6,14 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Aktywny plan
 
+### M220 — Niezależne organy i czytelny strzał (`done`)
+
+- Źródło: poprawki uzgodnione w rozmowie 2026-09-15; [O17-D08](docs/spec/hell-roots-organs.md#o17-d08--niezależne-cykle-po-playteście). Zastępuje model wspólnego ataku M214/M216, bez ponownego wykonywania historycznych etapów.
+- Kolejność: (1) niezależne cykle Płuca/Gardzieli i integracja synergii, (2) strzał, gotowość, karty PL/EN i demo, (3) regresje oraz integracyjny smoke. Wszystko bez ręcznych bramek.
+- Kryteria: tłum przy Wrotach nie blokuje organów; Płuco strzela tylko po przejściu, nie traci przygotowania po strzale Wrót; cooldowny organów 150% bazowych, pauza/reset/odłączenie poprawne; niezmienione obrażenia, pula pocisków i nagrody; wyraźny rasterowy wyrzut z dyszy; karty bez nakładania opisów, aktualne wskazówki i łatwy test trzech organów.
+- Walidacja: regresje niezależnych cykli, pełnej puli, zamrożonych telegraphów, synergii i prezentacji; verify; smoke PL/EN 1280×720/844×390, WebGL/Canvas i reduced motion. Poza zakresem: Pulse, nowe typy organów, pełny balans, ciężkie E2E, sprzęt i publikacja.
+- Wynik: 904 testy / 132 pliki, TypeScript, build i harness PASS. Krótki smoke cykli, pauzy, odłączenia, nowego runu oraz tekstów PL/EN; zakres i ograniczenia w STATUS. Bez niezależnego review i publikacji.
+
 ### PRD 017 — Organy Żywego Piekła
 
 Źródło: [PRD 017](prd/017-organy-zywego-piekla.md). Kontrakt: [organy](docs/spec/hell-roots-organs.md). M213–M219 `done`, wykonane kolejno jednym ciągiem; wynik i ograniczenia w [STATUS](STATUS.md). Agent sam dobiera i weryfikuje parametry oraz produkcyjne grafiki; bez zatwierdzania storyboardu, pilota, ręcznych odbiorów i osobnego GO. Pełne playtesty, sprzęt, ciężkie E2E i p50/p95 poza zakresem, nie są bramkami `done`. Publikacja osobno. Brak wymogu niezależnego review w tym planie.
