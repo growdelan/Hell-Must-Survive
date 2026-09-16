@@ -1,8 +1,9 @@
 import type { SynergyId } from "../progression/Synergies";
 
 export const synergyPresets = {
+    bile: { upgradeRanks: {}, gateRanks: { hellfire_moat: 1 }, synergyIds: [] },
     organs: { upgradeRanks: { "grasp-of-the-abyss": 1, "drag-them-below": 1 },
-        gateRanks: { infernal_artillery: 1, infernal_pulse: 1, maw_beneath_gate: 1 },
+        gateRanks: { infernal_artillery: 1, infernal_pulse: 1, maw_beneath_gate: 1, hellfire_moat: 1 },
         specialization: "infernal-brood", synergyIds: ["living-artillery", "abyssal-maw"] },
     cooldowns: { upgradeRanks: {}, gateRanks: { infernal_artillery: 1, chains_of_damnation: 1,
         infernal_pulse: 1, maw_beneath_gate: 1 }, synergyIds: [] },

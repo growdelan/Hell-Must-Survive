@@ -1,5 +1,6 @@
 import type { HellRootsContext } from "../hellRoots/HellRootsContext";
 import { HellOrgans } from "../hellRoots/HellOrgans";
+import { BileBladder } from "../hellRoots/BileBladder";
 import { SiegeLung } from "../hellRoots/SiegeLung";
 import { evaluateTrial, type TrialProgress } from "../meta/TrialProgress";
 import { normalizeTrialBook, type TrialBook } from "../meta/TrialBook";
@@ -256,6 +257,7 @@ export class RunSession {
     public readonly synergies = new SynergyState();
     public readonly hellOrgans: HellOrgans;
     public readonly siegeLung = new SiegeLung();
+    public readonly bileBladder = new BileBladder();
     private readonly soulFurnace = new SoulFurnaceRuntime();
     public readonly runId = nextRunId++;
 

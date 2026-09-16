@@ -1,5 +1,13 @@
 # Żywe Piekło — walidacja techniczna
 
+## Żółciowy Pęcherz (2026-09-15)
+
+Wbudowany ImageGen (skill `imagegen`), nowy raster `public/assets/hell-roots/bile-bladder-v1.png`, oryginalny PNG z alfa, 1 908 955 B na dysku, 1254×1254 (6 290 064 B RGBA). Atlas 2×2 po 627×627: empty/full/burst/puddle. Źródło: `exec-6099faf4-1ccd-415b-995c-7d124d7c2a27.png`, skopiowany bez edycji. Animacja warstw w Phaser; bez nowych zależności i audio.
+
+Finalny prompt:
+
+> Use case: stylized-concept. Asset type: production 2D dark fantasy game sprite atlas, square 1024x1024, exactly 2 columns by 2 rows of equal square cells, genuinely transparent background with alpha, no checkerboard baked in. Reference: painterly visceral dark red tissue, ivory bone ribs and tangled roots of a grounded demonic organ, seen from high three-quarter top-down camera. New subject: Bile Bladder, a squat fleshy sac filled with translucent yellow-olive bile, framed by four curved exposed ribs and red-black roots. Four isolated sprites, each centered at the exact center of its quadrant, identical root footprint and pivot for organ states, plenty of clear padding no crop/no touching cells. TOP LEFT: emptied deflated wrinkled sac in bone/root cradle. TOP RIGHT: same organ fully inflated, taut translucent membrane with distinct luminous yellow-green bubbles visible inside, strong silhouette readable at 130 pixels, grotesque not cartoon. BOTTOM LEFT: same organ contracting and spurting bile radially, clear droplet crown, no detached bones. BOTTOM RIGHT: ONLY an irregular roughly circular shallow puddle of yellow olive bile viewed from above, darker translucent center and thick bubbling irregular edges, no organ, no ground tile. Warm directional light upper left, rich detailed hand painted game asset, grim hell palette, restrained glow without large halo. No text, no labels, no outlines, no borders, no gridlines, no environment, no orange fire, no glossy plastic, no white fringe. All cells have transparent margins approximately 8% per edge. Save PNG alpha.
+
 ## Rejestr nowych assetów PRD 017 (2026-09-14)
 
 Metadane produkcyjnych grafik, nie aktualizacja historycznych pomiarów poniżej. Wygenerowane wbudowanym ImageGen, bez CLI/API. Zachowano oryginalny kanał alfa; wybrane pliki skopiowano do repo bez przeskalowania.

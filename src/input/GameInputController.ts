@@ -11,6 +11,10 @@ export class GameInputController {
     private readonly mixer = new InputVectorMixer();
     private activeSource: InputSource = "keyboard";
     private gamepadMenuDown = false;
+    private organStrikeDown = false;
+    private readonly organStrikeKey: Phaser.Input.Keyboard.Key;
+    private organStrikePending = false;
+    private readonly requestOrganStrike = (): void => { this.organStrikePending = true; };
 
     public constructor(private readonly scene: Phaser.Scene) {
         const keyboard = scene.input.keyboard;
@@ -20,6 +24,8 @@ export class GameInputController {
         }
 
         this.cursors = keyboard.createCursorKeys();
+        this.organStrikeKey = keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
+        this.organStrikeKey.on("down", this.requestOrganStrike);
         this.wasd = keyboard.addKeys("W,A,S,D") as Record<
             "W" | "A" | "S" | "D",
             Phaser.Input.Keyboard.Key
@@ -28,6 +34,7 @@ export class GameInputController {
         scene.game.events.on(gameEvents.touchVectorChanged, this.handleTouchVector, this);
         scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
             scene.game.events.off(gameEvents.touchVectorChanged, this.handleTouchVector, this);
+            this.organStrikeKey.off("down", this.requestOrganStrike);
         });
     }
 
@@ -52,6 +59,14 @@ export class GameInputController {
         const menuDown = gamepad?.buttons[9]?.pressed ?? false;
         const pressed = menuDown && !this.gamepadMenuDown;
         this.gamepadMenuDown = menuDown;
+        return pressed;
+    }
+
+    public consumeOrganStrike(): boolean {
+        const down = this.getPrimaryGamepad()?.buttons[2]?.pressed ?? false;
+        const pressed = this.organStrikePending || down && !this.organStrikeDown;
+        this.organStrikePending = false;
+        this.organStrikeDown = down;
         return pressed;
     }
 

@@ -1,6 +1,8 @@
 import { HellRootsPlacement } from "../hellRoots/HellRootsPlacement";
 import { getMawBeneathGateProfile } from "../combat/MawBeneathGate";
 import { HellOrgansPresentation } from "../presentation/HellOrgansPresentation";
+import { hellOrganTypes } from "../hellRoots/HellOrgans";
+import { BileBladderPresentation } from "../presentation/BileBladderPresentation";
 import { beginHellRootsMeasurement, recordHellRootsMeasurement, type HellRootsMeasurement } from "../hellRoots/HellRootsDiagnostics";
 import type { HellRootsTelemetry } from "../hellRoots/HellRootsTelemetry";
 import { HellRootsPresentation } from "../presentation/HellRootsPresentation";
@@ -1026,7 +1028,9 @@ export class RunScene extends Phaser.Scene {
         }
 
         const input = this.inputController.read();
+        this.bileStrikeRequested = this.inputController.consumeOrganStrike();
         if (this.pauseReasons.isPaused) {
+            this.bileStrikeRequested = false;
             this.session.siegeLung.interrupt();
             const roots = this.hellRootsRuntime?.getSnapshot();
             if (roots !== undefined) this.hellRootsPresentation?.render(roots, this.hellRootsFixture?.gap, false);
@@ -1154,6 +1158,8 @@ export class RunScene extends Phaser.Scene {
     private hellRootsFixture?: HellRootsFixture;
     private hellRootsPresentation?: HellRootsPresentation;
     private hellOrgansPresentation?: HellOrgansPresentation;
+    private bilePresentation?: BileBladderPresentation;
+    private bileStrikeRequested = false;
     private organSmokePanel?: HTMLDivElement;
     private organSmokeOutput?: HTMLOutputElement;
     private organSmokeCross = 0;
@@ -1198,7 +1204,8 @@ export class RunScene extends Phaser.Scene {
                 world: { width: worldWidth, height: worldHeight },
                 obstacles: body.enable ? [{ x: body.center.x, y: body.center.y, width: body.width, height: body.height }] : [],
                 markers: terrain ? [terrain.position, terrain.origin, terrain.destination].map(point => ({ ...point, radius: 160 })) : [] },
-            { artillery: (upgrades.infernal_artillery ?? 0) > 0, maw: (upgrades.maw_beneath_gate ?? 0) > 0 }, this.hellRootsOrgan);
+            { artillery: (upgrades.infernal_artillery ?? 0) > 0, maw: (upgrades.maw_beneath_gate ?? 0) > 0,
+                bile: (upgrades.hellfire_moat ?? 0) > 0 }, this.hellRootsOrgan);
         }
         const now = this.session.getSnapshot().activeTimeMs;
         const zones = this.abilityZonePool.active(now).filter(zone => zone.suppressesCorruption);
@@ -1209,7 +1216,7 @@ export class RunScene extends Phaser.Scene {
         const revision = this.hellRootsSuppression!.synchronize(circles);
         const networkStarted = performance.now();
         const computations = this.hellRootsConnectivity!.computations;
-        if (!this.hellRootsContext.experiment) for (const type of ["artillery", "maw"] as const) {
+        if (!this.hellRootsContext.experiment) for (const type of hellOrganTypes) {
             const position = this.session.hellOrgans.position(type);
             if (position) this.session.hellOrgans.connect(type, this.hellRootsConnectivity!.resolve(this.corruptionGrid,
                 gateBounds, position, revision, point => this.isCorruptionSuppressedAt(point, now)));
@@ -1772,6 +1779,13 @@ export class RunScene extends Phaser.Scene {
         this.leviathanProtectionMs = Math.max(0, this.leviathanProtectionMs - delta);
         const activeTimeMs = this.session.getSnapshot().activeTimeMs;
         const corruptionGrew = this.advanceCorruptionGrowth(delta, activeTimeMs);
+        this.updateHellRoots(0);
+        this.session.bileBladder.advance(delta, true,
+            this.hellRootsContext.mode === "off" || this.hellRootsContext.experiment ? 0
+                : this.session.getSnapshot().gateFortifications.upgrades.hellfire_moat ?? 0,
+            this.getBroodTargets());
+        if (this.bileStrikeRequested) this.strikeBileBladder();
+        this.bileStrikeRequested = false;
         const phaseSpeedMultiplier = getCrusadePhase(activeTimeMs, this.performanceProfile.id).speedMultiplier;
         enemyAttacks.push(...this.updateEnemyProjectiles(delta, activeTimeMs));
         enemyAttacks.push(...this.updateAbilityZones(activeTimeMs));
@@ -2084,6 +2098,17 @@ export class RunScene extends Phaser.Scene {
         );
         for (const hit of hits) {
             this.applyGateDamage(hit);
+        }
+    }
+
+    private strikeBileBladder(): void {
+        if (this.pauseReasons.isPaused || this.ended || hasRunEnded(this.session.getResult())
+            || this.hellRootsContext.mode === "off" || this.hellRootsContext.experiment) return;
+        this.updateHellRoots(0);
+        const organ = this.session.hellOrgans.snapshot("bile");
+        if (this.session.bileBladder.strike(this.session.getSnapshot().gateFortifications.upgrades.hellfire_moat ?? 0,
+            this.leviathan, organ.position, organ.available)) {
+            this.showLeviathanBasicAttack(organ.position!);
         }
     }
 
@@ -2904,6 +2929,9 @@ export class RunScene extends Phaser.Scene {
             "kind"
         >>,
     ): void {
+        const bileTarget = hit.targetId === 0 ? this.gabriel?.image : this.enemies.find(enemy => enemy.id === hit.targetId)?.image;
+        if (bileTarget) hit = { ...hit, damage: this.session.bileBladder.amplifyFire(
+            { id: hit.targetId, x: bileTarget.x, y: bileTarget.y, hp: 1 }, hit.damage, hit.sourceId) };
         if (hit.targetId === 0) {
             const gabriel = this.gabriel;
             if (gabriel === undefined || gabriel.battle.snapshot.defeated) {
@@ -4061,8 +4089,9 @@ export class RunScene extends Phaser.Scene {
     ): readonly EnemyAttack[] {
         const definition = enemyDefinitions[enemy.role];
         const corruptionSpeedMultiplier = this.getEnemyCorruptionSpeedMultiplier(enemy, activeTimeMs);
-        const effectiveSpeedMultiplier = phaseSpeedMultiplier * corruptionSpeedMultiplier
-            * enemy.gateSlowMultiplier;
+        const bileSlow = this.session.bileBladder.speedMultiplier(enemy.image, enemy.targetClass === "boss");
+        const existingSpeedMultiplier = corruptionSpeedMultiplier * enemy.gateSlowMultiplier;
+        const effectiveSpeedMultiplier = phaseSpeedMultiplier * (bileSlow < 1 ? Math.min(existingSpeedMultiplier, bileSlow) : existingSpeedMultiplier);
         const supportMultipliers = resolveEnemySupportMultipliers([
             {
                 remainingMs: enemy.priestSupportBuffMs,
@@ -4613,13 +4642,16 @@ export class RunScene extends Phaser.Scene {
 
     private applyInfernalFire(deltaMs: number, activeTimeMs: number): void {
         const corruption = this.session.getSnapshot().corruption;
-        for (const hit of resolveInfernalFireDamage(
+        for (const rawHit of resolveInfernalFireDamage(
             this.getBroodTargets(),
             deltaMs,
             corruption.specialization,
             (point) => this.isCorruptionEffectActiveAt(point, activeTimeMs),
             corruption.stage,
         )) {
+            const target = rawHit.targetId === 0 ? this.gabriel?.image : this.enemies.find(enemy => enemy.id === rawHit.targetId)?.image;
+            const hit = target ? { ...rawHit, damage: this.session.bileBladder.amplifyFire(
+                { id: rawHit.targetId, x: target.x, y: target.y, hp: 1 }, rawHit.damage, "infernal-fire") } : rawHit;
             if (hit.targetId === 0) {
                 if (this.gabriel !== undefined) {
                     this.corruptionActionVfx?.render("infernal-fire", this.gabriel.image, 118, 0.66, 0);
@@ -6210,6 +6242,10 @@ export class RunScene extends Phaser.Scene {
         this.hellRootsPresentation = undefined;
         this.hellOrgansPresentation?.destroy();
         this.hellOrgansPresentation = undefined;
+        this.bilePresentation?.destroy();
+        this.bilePresentation = undefined;
+        this.session.bileBladder.reset();
+        this.bileStrikeRequested = false;
         this.physics.world.pause();
         this.scene.stop("HudScene");
         this.game.events.emit("hell-roots-ended", reason);
@@ -6975,6 +7011,10 @@ export class RunScene extends Phaser.Scene {
         if (import.meta.env.DEV && this.organSmokeOutput) this.organSmokeOutput.textContent = JSON.stringify({
             time: Math.round(this.session.getSnapshot().activeTimeMs), paused: this.pauseReasons.isPaused,
             lung: this.session.hellOrgans.snapshot("artillery").available, maw: this.session.hellOrgans.snapshot("maw").available,
+            bile: this.session.hellOrgans.snapshot("bile").available,
+            bileCooldown: Math.round(this.session.bileBladder.snapshot.cooldownMs),
+            bileBursts: this.session.bileBladder.snapshot.activation,
+            bilePool: this.session.bileBladder.snapshot.puddle,
             prepared: Math.round(this.session.siegeLung.snapshot?.remainingMs ?? 0),
             artillery: this.infernalArtilleryRuntime.getCooldownSnapshot().activation,
             lungShots: this.infernalArtilleryRuntime.getOrganCooldownSnapshot().activation,
@@ -6984,7 +7024,7 @@ export class RunScene extends Phaser.Scene {
             mawCooldown: Math.round(this.mawBeneathGateRuntime.getOrganCooldownSnapshot().remainingMs) });
         const roots = this.hellRootsRuntime?.getSnapshot();
         if (!this.hellRootsContext.experiment && this.hellRootsContext.mode !== "off"
-            && (this.session.hellOrgans.position("artillery") || this.session.hellOrgans.position("maw"))) {
+            && hellOrganTypes.some(type => this.session.hellOrgans.position(type))) {
             this.hellOrgansPresentation ??= new HellOrgansPresentation(this);
             this.hellOrgansPresentation.render(this.session.hellOrgans, this.session.siegeLung.snapshot,
                 this.session.getSnapshot().activeTimeMs, !this.pauseReasons.isPaused && !this.ended,
@@ -6997,6 +7037,11 @@ export class RunScene extends Phaser.Scene {
                 this.infernalArtilleryRuntime.getOrganCooldownSnapshot().remainingMs,
                 this.mawBeneathGateRuntime.getOrganCooldownSnapshot().remainingMs, this.mawBeneathGateRuntime.getOrganTar());
             if (this.hellOrgansPresentation.isHintVisible) this.synergyPresentation?.hideGuide();
+        }
+        if (this.session.hellOrgans.position("bile")) {
+            this.bilePresentation ??= new BileBladderPresentation(this, () => this.strikeBileBladder());
+            this.bilePresentation.render(this.session.hellOrgans.snapshot("bile"), this.session.bileBladder.snapshot,
+                this.session.getSnapshot().activeTimeMs, !this.pauseReasons.isPaused && !this.ended);
         }
         if (roots !== undefined) this.hellRootsPresentation?.render(roots, this.hellRootsFixture?.gap,
             !this.pauseReasons.isPaused && !this.ended, this.session.getSnapshot().gateHp / this.session.getSnapshot().gateMaxHp <= 0.25,
@@ -7388,7 +7433,7 @@ export class RunScene extends Phaser.Scene {
         }
         if (new URLSearchParams(window.location.search).get("organsSmoke") === "1") {
             this.organSmokePanel = document.createElement("div");
-            this.organSmokePanel.style.cssText = "position:fixed;bottom:4px;left:4px;z-index:9999;background:#201414;color:white;font:11px monospace;max-width:95vw";
+            this.organSmokePanel.style.cssText = "position:fixed;bottom:4px;left:4px;z-index:9999;background:#201414;color:white;font:11px monospace;max-width:calc(100vw - 88px)";
             const button = (name: string, action: () => void): void => {
                 const element = document.createElement("button"); element.textContent = name;
                 element.addEventListener("click", () => {
@@ -7399,7 +7444,7 @@ export class RunScene extends Phaser.Scene {
             };
             button("DEV connect organs", () => {
                 this.updateHellRoots(0);
-                for (const point of [this.hellRootsOrgan, this.session.hellOrgans.position("artillery"), this.session.hellOrgans.position("maw")]) {
+                for (const point of [this.hellRootsOrgan, ...hellOrganTypes.map(type => this.session.hellOrgans.position(type))]) {
                     if (!point) continue;
                     for (let x = Math.min(gatePosition.x, point.x); x <= Math.max(gatePosition.x, point.x); x += 16)
                         this.corruptionGrid.addCircle({ x, y: gatePosition.y }, 40);
@@ -7419,6 +7464,16 @@ export class RunScene extends Phaser.Scene {
             button("DEV Lung target", () => {
                 const position = this.session.hellOrgans.position("artillery");
                 if (position) this.spawnEnemy("penitent", position.x + 300, position.y);
+            });
+            button("DEV Bile target", () => {
+                const position = this.session.hellOrgans.position("bile");
+                if (!position) return;
+                this.session.siegeLung.interrupt();
+                this.leviathan.setPosition(position.x - 100, position.y);
+                for (let i = 0; i < 5; i++) {
+                    const enemy = this.spawnEnemy("penitent", position.x + 60, position.y - 60 + i * 30);
+                    enemy.hp = 10000;
+                }
             });
             button("DEV Maw target", () => {
                 const position = this.session.hellOrgans.position("maw");
@@ -7443,14 +7498,14 @@ export class RunScene extends Phaser.Scene {
                 if (enemy) enemy.hp = 10000;
             });
             button("DEV disconnect", () => {
-                for (const type of ["artillery", "maw"] as const) {
+                for (const type of hellOrganTypes) {
                     const position = this.session.hellOrgans.position(type);
                     if (position) this.corruptionGrid.removeCircle(position, 100);
                 }
                 this.updateHellRoots(0); this.emitSnapshot();
             });
             this.organSmokeOutput = document.createElement("output");
-            this.organSmokeOutput.style.display = "block";
+            this.organSmokeOutput.style.cssText = "display:block;max-height:3.5em;overflow:auto;overflow-wrap:anywhere";
             this.organSmokePanel.append(this.organSmokeOutput); document.body.append(this.organSmokePanel);
         }
         const leviathanLossKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.L).on("down", () => {
@@ -7522,6 +7577,10 @@ export class RunScene extends Phaser.Scene {
         this.hellRootsPresentation = undefined;
         this.hellOrgansPresentation?.destroy();
         this.hellOrgansPresentation = undefined;
+        this.bilePresentation?.destroy();
+        this.bilePresentation = undefined;
+        this.session.bileBladder.reset();
+        this.bileStrikeRequested = false;
         this.organSmokePanel?.remove(); this.organSmokePanel = undefined; this.organSmokeOutput = undefined; this.organSmokeCross = 0;
         this.doctrinePresentation?.destroy();
         this.doctrinePresentation = undefined;

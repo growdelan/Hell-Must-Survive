@@ -121,9 +121,16 @@ export class HellOrgansPresentation {
                 this.hintPosition = { x: maw.position.x, y: maw.position.y - size / 2 - 18 };
             }
         }
+        const bile = organs.snapshot("bile");
+        if (hintsAllowed && bile.available && bile.position && this.scene.cameras.main.worldView.contains(bile.position.x, bile.position.y)
+            && !this.shown.has("bile") && now >= this.hintUntil) {
+            this.shown.add("bile"); this.hintUntil = now + 5000;
+            this.hintText = "Pęcherz: poczekaj aż napęcznieje. Z bliska F / X pada lub dotknij organu.";
+            this.hintPosition = { x: bile.position.x, y: bile.position.y - 100 };
+        }
         if (hintsAllowed && now < this.hintUntil) this.hint.setText(translateText(this.hintText))
             .setPosition(this.hintPosition.x, this.hintPosition.y).setVisible(true);
-        this.drawRoutes([pulse, lung.connection, organs.snapshot("maw").connection]);
+        this.drawRoutes([pulse, lung.connection, organs.snapshot("maw").connection, bile.connection]);
     }
 
     private drawRoutes(connections: Array<HellRootsConnection | undefined>): void {

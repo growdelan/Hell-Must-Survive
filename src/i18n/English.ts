@@ -1,4 +1,7 @@
 export const english: Readonly<Record<string, string>> = {
+    "Żółciowy Pęcherz": "Bile Bladder",
+    "Pęcherz: poczekaj aż napęcznieje. Z bliska F / X pada lub dotknij organu.": "Bladder: wait until swollen. Up close, press F / gamepad X or tap the organ.",
+    "Żółciowy Pęcherz: z bliska F / X pada lub dotknij organu. Ładowanie 18 s. Kałuża 140/165/190 na 5/6,5/8 s: spowolnienie 35%, ogień +25% (także 3 s po wyjściu).": "Bile Bladder: up close, press F / gamepad X or tap the organ. Charge: 18 s. Pool: 140/165/190 for 5/6.5/8 s; 35% slow, +25% fire damage (also for 3 s after leaving).",
     "Przebiegnij przez Płuco w stronę natarcia": "Cross the Lung toward the incoming enemies",
     "Zwab wrogów nad Gardziel": "Lure enemies over the Maw",
     "Płuco Oblężnicze": "Siege Lung",

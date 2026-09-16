@@ -100,5 +100,6 @@ export function getHellRootsCardLine(card: GateDraftCard, enabled: boolean, asce
 
 export function getHellOrganCardLine(id: string): string {
     return id === "infernal_artillery" ? translateText("Płuco: przebiegnij przez połączony organ. Własna salwa, cooldown ×1,5.")
-        : id === "maw_beneath_gate" ? translateText("Gardziel: zasysa i pożera 2/3/4 wrogów. Promień 110/120/130. Własny cooldown ×1,5.") : "";
+        : id === "maw_beneath_gate" ? translateText("Gardziel: zasysa i pożera 2/3/4 wrogów. Promień 110/120/130. Własny cooldown ×1,5.")
+            : id === "hellfire_moat" ? translateText("Żółciowy Pęcherz: z bliska F / X pada lub dotknij organu. Ładowanie 18 s. Kałuża 140/165/190 na 5/6,5/8 s: spowolnienie 35%, ogień +25% (także 3 s po wyjściu).") : "";
 }

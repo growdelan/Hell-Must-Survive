@@ -7,6 +7,25 @@ import { CorruptionGrid } from "../corruption/CorruptionGrid";
 const input = { active: true, ownsPulse: false, gate: { x: 1200, y: 800, width: 246, height: 228 },
     world: { width: 2400, height: 1600 }, obstacles: [], markers: [] };
 describe("organy przedpola", () => {
+    it("dodaje Pęcherz bez przesuwania starszych organów, z miejscem na kałużę III", () => {
+        for (let seed = 1; seed <= 40; seed++) {
+            const organs = new HellOrgans(seed);
+            organs.place(input, { artillery: true, maw: true });
+            const lung = organs.position("artillery"); const maw = organs.position("maw");
+            expect(organs.position("bile")).toBeUndefined();
+            organs.place(input, { artillery: true, maw: true, bile: true });
+            const bile = organs.position("bile")!;
+            expect(bile).toBeDefined();
+            expect(organs.position("artillery")).toEqual(lung); expect(organs.position("maw")).toEqual(maw);
+            for (const [point, radius] of [[lung!, 80], [maw!, 130]] as const)
+                expect(Math.hypot(point.x - bile.x, point.y - bile.y)).toBeGreaterThan(radius + 190 + 48);
+            const replay = new HellOrgans(seed); replay.place(input, { artillery: true, maw: true, bile: true });
+            expect(replay.position("bile")).toEqual(bile);
+            const latePulse = new HellRootsPlacement(seed).resolve({ ...input, ownsPulse: true, markers: organs.pulseExclusions() });
+            expect(latePulse.state).toBe("placed");
+            if (latePulse.state === "placed") expect(Math.hypot(latePulse.organ.x - bile.x, latePulse.organ.y - bile.y)).toBeGreaterThan(96 + 190 + 48);
+        }
+    });
     it("rezerwuje miejsce Pulse i rozdziela nowe organy deterministycznie bez rang i ruchu punktów", () => {
         for (let seed = 1; seed <= 40; seed++) {
             const organs = new HellOrgans(seed);
@@ -30,10 +49,12 @@ describe("organy przedpola", () => {
     });
     it("brak miejsca nie tworzy fikcyjnego organu ani późniejszych prób", () => {
         const organs = new HellOrgans(3);
-        organs.place({ ...input, obstacles: [{ ...input.gate, width: 2400, height: 1600 }] }, { artillery: true, maw: true });
-        organs.place(input, { artillery: true, maw: true });
+        organs.place({ ...input, obstacles: [{ ...input.gate, width: 2400, height: 1600 }] }, { artillery: true, maw: true, bile: true });
+        organs.place(input, { artillery: true, maw: true, bile: true });
         expect(organs.position("maw")).toBeUndefined();
         expect(organs.snapshot("maw").available).toBe(false);
+        expect(organs.position("bile")).toBeUndefined();
+        expect(organs.snapshot("bile").available).toBe(false);
     });
     it("późny Pulse omija istniejące organy, gdy zarezerwowane miejsce zajęło wydarzenie", () => {
         const organs = new HellOrgans(4);
