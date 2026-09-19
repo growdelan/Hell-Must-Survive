@@ -101,11 +101,17 @@ W dziale Mistrzostwo Kuźni zdobędziesz Koronę Zdobywcy za zwycięstwo z Ascen
 
 Uruchom `npm run dev` i dopisz `?synergyPreset=chains` do adresu gry, następnie rozpocznij nowy run. Od startu otrzymasz Łańcuchy Potępienia I i Piekielną Fosę I. Pozwól przeciwnikom podejść do Wrót, żeby zobaczyć synergię. Usuń parametr, aby wrócić do zwykłego startu. Skrót działa tylko w trybie deweloperskim; `preview` i publiczny build ignorują go.
 
+Demo organów: `?synergyPreset=all-organs&organsSmoke=1&seed=4` daje wszystkie dziewięć organów; `organs` dodaje też składniki synergii. Presety pojedynczych nowych organów: `sinew` (Ścięgno/Chains), `vessel` (Komora/Furnace), `nerve` (Nerw/Retaliation), `eye` (Oko/Battlements), `tongue` (Język/Brand). Po rozpoczęciu kliknij `DEV connect organs`, potem przycisk celów danego organu. Komora zbiera pobliskie śmierci: podejdź (`DEV collect Vessel`), aby uleczyć Wrota. Nerw reaguje na realne zranienie gracza, Oko samo namierza, Ścięgno wymaga grupy lub elity. Język uruchom z bliska F / X pada albo kliknięciem; nakłada Brand bez kumulacji z aurą/Głodem Ruiny. `DEV rank +1` podnosi posiadane rangi bez resetowania cooldownów. Panel DEV przewija się na niskim ekranie. Bazowe ataki Wrót pozostają niezależne. Produkcyjny build ignoruje presety i zachowuje cztery Gate Drafty.
+
+`?synergyPreset=bile&organsSmoke=1` daje Żółciowy Pęcherz. `DEV Bile target` przenosi gracza w pobliże. Po 18 s ładowania F / X pada lub klik/dotyk organu rozlewa żółć; sam postój nie wystarcza. Kałuża spowalnia o 35% i zwiększa ogień o 25% (także przez 3 s po wyjściu). F/X wybiera tylko najbliższy połączony ręczny organ w zasięgu 150, nie przeskakuje do drugiego podczas cooldownu. Przed testami wycisz muzykę i SFX w ustawieniach.
+
 Dostępne są też presety `?synergyPreset=maw` (Paszcza Otchłani), `artillery` (Żywa Artyleria), `hunger` (Głód Ruiny), `feast` (Uczta Bastionu), `spores` (Zarodniki Zagłady) oraz `all` (wszystkie sześć). Każdy daje składniki od startu po kliknięciu BROŃ WRÓT; Artyleria i Zarodniki otrzymują również specjalizację i skażony teren. Pełna szóstka jest presetem testowym — zwykły run zachowuje cztery Gate Drafty.
 
 Paszcza Otchłani przekierowuje istniejący pull tylko podczas 650 ms przygotowania paszczy; na randze I macka atakuje co 1,85 s, a paszcza przygotowuje się co 18 s przy dostępnym celu. Żywa Artyleria zostawia jaja po impactach na skażeniu. Głód Ruiny po bezpośrednim pożarciu oznaczonego wroga przenosi na pobliskich przeciwników piętno na 3 s; poza aurą daje premię Brand do otrzymywanych obrażeń, bez kumulacji z aurą.
 
-Podczas rozgrywki przytrzymaj **Tab**, aby obejrzeć Build, lub **lewy Shift**, aby obejrzeć Synergie. Po puszczeniu podgląd znika. Przyciski Build/Synergie nadal otwierają panel na stałe; w panelu otwartym kliknięciem Tab/Shift+Tab służą do nawigacji klawiaturą.
+Podczas rozgrywki przytrzymaj **Q**, aby obejrzeć Build, lub **E**, aby obejrzeć Synergie. Po puszczeniu podgląd znika. Przyciski Build/Synergie nadal otwierają panel na stałe; w panelu otwartym kliknięciem Tab/Shift+Tab służą do nawigacji klawiaturą.
+
+**Tab** przenosi fokus na kolejną widoczną ikonę cooldownu Wrót i pokazuje jej nazwę, bez pauzowania gry. Ukryte i gotowe efekty są pomijane.
 
 ## Wydarzenia terenowe — wersje DEV
 
@@ -129,13 +135,21 @@ Parametry `terrainEvent=sinner|reliquary|altar`, `terrainEvents=off` i `seed` dz
 
 Wynik pokazuje ukończone wydarzenia i leczenie Wrót, a lokalne snapshoty trace oraz `npm run balance:analyze` zawierają szczegółowe podsumowania nagród i czasu udziału. Pełne playtesty i próby wydajności wykonuje użytkownik; aktualna walidacja nie jest dowodem globalnego balansu.
 
+## Żywe Piekło
+
+Zwykły `npm run build` włącza produkcyjne V1: po zdobyciu Infernal Pulse normalny run ujawnia organ Żywego Piekła. Awaryjny build z wyłączoną funkcją tworzy `VITE_HELL_ROOTS_ENABLED=0 npm run build`.
+
+W DEV przycisk „Test Żywego Piekła” udostępnia izolowane próby C0/P1/N1 i eksport JSON. `VITE_HELL_ROOTS_PRIVATE=1 npm run build` tworzy jawnie prywatny build z tym samym harnessiem. Publiczny build ignoruje parametry eksperymentu. Dane prób są tylko w pamięci — eksportuj je przed zamknięciem strony.
+
+Instrukcję, analyzer i wyniki techniczne opisuje [indeks walidacji](docs/validation/hell-roots/README.md).
+
 ## Praca z Codex Flow
 
 Projekt korzysta z harnessu Codex Flow v1.6.0, dostosowanego do TypeScript/Phaser 3 i npm. npm nadal obsługuje całą aplikację. Dwa pomocnicze skrypty harnessu wymagają `uv` i Pythona 3.11+; uruchamiają się przez `uv run --script`, bez dodatkowych bibliotek. Instrukcja instalacji uv: [dokumentacja producenta](https://docs.astral.sh/uv/getting-started/installation/). Nie są potrzebne do `npm run dev`, `npm test` ani `npm run build`.
 
 - `$codex-flow-resume` odtwarza bieżący stan bez edycji plików.
 - Nowy zakres: `$codex-flow-create-prd` → `$codex-flow-plan-from-prd`; małe, jasne poprawki mogą pominąć PRD i milestone.
-- `$codex-flow-implement-milestone` realizuje wskazany milestone; `$codex-flow-run-roadmap` wykonuje otwarte milestone’y, następnie samoocenę i do trzech rund poprawek, w jednym wątku i bez publikacji.
+- `$codex-flow-implement-milestone` realizuje wskazany milestone; `$codex-flow-run-roadmap` wykonuje otwarte milestone’y, następnie walidację integracji, w jednym wątku i bez publikacji.
 - `$codex-flow-address-review` wdraża zasadne poprawki z review, a `$codex-flow-compact-context` porządkuje dokumentację bez utraty potrzebnych ustaleń.
 - `$codex-flow-publish` przygotowuje zmianę lub wykonuje jawnie zlecony commit/push. Sam `push` nie tworzy nowego commita.
 

@@ -1,8 +1,10 @@
+import { getPathProgressText } from "./PathProgress";
 import type { RunSnapshot } from "../run/RunSession";
 import type { PauseReason } from "../run/PauseReasons";
 import { availableUpgrades } from "../progression/Upgrades";
 import { gateUpgradeIds, getGateUpgradeDefinition } from "../progression/GateUpgrades";
-import { getSynergyDiscovery, synergyIngredientIds } from "../progression/SynergyDiscovery";
+import { getHellOrganCardLine } from "./GateDraftPresentation";
+import { getSynergyDiscovery, SynergyDiscovery, synergyIngredientIds } from "../progression/SynergyDiscovery";
 import { awakeningTextureKeys, gateUpgradeTextureKeys, upgradeArt, corruptionChoiceTextureKeys, gameArtAssets } from "./GameArt";
 import { getSynergyPauseEntries } from "./SynergyUi";
 
@@ -23,6 +25,11 @@ export class RunCollectionPanel {
     private readonly closeButton = element("button", "Zamknij ×");
     private readonly buttons: Record<Page, HTMLButtonElement>;
     private snapshot?: RunSnapshot;
+    private readonly experimentDiscovery = new SynergyDiscovery();
+
+    private get discovery(): SynergyDiscovery {
+        return this.snapshot?.hellRoots?.experiment ? this.experimentDiscovery : getSynergyDiscovery();
+    }
     private page?: Page;
     private blocked = false;
     private readonly heldPages = new Map<string, Page>();
@@ -42,7 +49,7 @@ export class RunCollectionPanel {
             ornament.alt = "";
             ornament.setAttribute("aria-hidden", "true");
             button.replaceChildren(ornament, label);
-            button.title = key === "build" ? "Przytrzymaj Tab" : "Przytrzymaj lewy Shift";
+            button.title = key === "build" ? "Przytrzymaj Q" : "Przytrzymaj E";
             button.type = "button";
             button.setAttribute("aria-controls", "run-collection-panel");
             button.setAttribute("aria-expanded", "false");
@@ -94,7 +101,7 @@ export class RunCollectionPanel {
 
     public update(snapshot: RunSnapshot): void {
         this.snapshot = snapshot;
-        getSynergyDiscovery().observe({
+        this.discovery.observe({
             upgradeRanks: snapshot.upgradeRanks, gateRanks: snapshot.gateFortifications.upgrades,
             specialization: snapshot.corruption.specialization,
         });
@@ -168,7 +175,7 @@ export class RunCollectionPanel {
     };
 
     private readonly handleKey = (event: KeyboardEvent): void => {
-        const shortcut = event.code === "Tab" ? "build" : event.code === "ShiftLeft" ? "synergies" : undefined;
+        const shortcut = event.code === "KeyQ" ? "build" : event.code === "KeyE" ? "synergies" : undefined;
         const editing = event.target instanceof HTMLElement && !!event.target.closest("input, textarea, select, [contenteditable='true']");
         const navigatingPanel = this.page !== undefined && this.heldPages.size === 0;
         if (shortcut !== undefined && !navigatingPanel && !this.blocked && this.snapshot !== undefined && !editing
@@ -220,7 +227,7 @@ export class RunCollectionPanel {
         this.title.textContent = this.page === "build" ? "Twój build" : "Odkryte synergie";
         this.content.replaceChildren();
         if (this.page === "synergies") {
-            const discovery = getSynergyDiscovery();
+            const discovery = this.discovery;
             this.content.append(element("p", "Odkrycia zostają między rozgrywkami. Aktywność dotyczy obecnego runu.", "run-collection__hint"));
             for (const entry of getSynergyPauseEntries(snapshot)) {
                 const section = element("section", undefined, "run-collection__recipe");
@@ -233,6 +240,7 @@ export class RunCollectionPanel {
                         discovered ? ingredient.texture : undefined, ingredient.owned);
                 });
                 if (known) section.append(element("p", entry.trigger));
+                if (known && entry.usageText !== undefined) section.append(element("p", entry.usageText, "run-collection__hint"));
                 this.content.append(section);
             }
             if (!discovery.persistent) this.content.append(element("p", "Odkrycia są dostępne w tej sesji; zapis w przeglądarce jest niedostępny."));
@@ -250,8 +258,7 @@ export class RunCollectionPanel {
             const final = snapshot.ascendantPath === path.id;
             this.addCard(this.content, path.id.toUpperCase() + (leading ? " • Wiodąca" : ""),
                 final ? `ASCENDANT • ${path.final} • forma końcowa`
-                    : path.awakened ? `AWAKENS • ${snapshot.pathPoints[path.id]} pkt`
-                        : `${snapshot.pathPoints[path.id]}/10 do AWAKENS`,
+                    : getPathProgressText(path.id, snapshot.pathPoints[path.id], path.awakened),
                 awakeningTextureKeys[path.id], path.awakened || snapshot.pathPoints[path.id] > 0);
         }
         this.content.append(element("h3", "Umiejętności"));
@@ -268,7 +275,9 @@ export class RunCollectionPanel {
         const gates = gateUpgradeIds.filter(id => (snapshot.gateFortifications.upgrades[id] ?? 0) > 0);
         if (gates.length === 0) this.content.append(element("p", "Nie zebrano jeszcze fortyfikacji."));
         for (const id of gates) this.addCard(this.content, getGateUpgradeDefinition(id).name,
-            `Poziom ${snapshot.gateFortifications.upgrades[id]}/3${snapshot.gateFortifications.upgrades[id] === 3 ? " • MAX" : ""}`, gateUpgradeTextureKeys[id]);
+            `Poziom ${snapshot.gateFortifications.upgrades[id]}/3${snapshot.gateFortifications.upgrades[id] === 3 ? " • MAX" : ""}`
+                + (snapshot.hellRoots?.mode === "network" && !snapshot.hellRoots.experiment && getHellOrganCardLine(id)
+                    ? ` • ${getHellOrganCardLine(id)}` : ""), gateUpgradeTextureKeys[id]);
         const specialization = snapshot.corruption.specialization;
         if (specialization !== undefined) {
             this.content.append(element("h3", "Specjalizacja Corruption"));

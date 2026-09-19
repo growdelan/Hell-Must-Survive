@@ -5,6 +5,7 @@ import type Phaser from "phaser";
 import type { WorldPoint } from "../combat/Combat";
 import type { GateBounds } from "../combat/LateEnemyBehaviors";
 import { synergyNames, type BastionFeastRuntime, type DoomSporesRuntime, type ScorchedChainsRuntime, type SynergyState, type SynergyTarget } from "../progression/Synergies";
+import { selectSynergyGuide } from "./SynergyUi";
 
 export const synergySheets = [
     ["next-atlas", 313, 313],
@@ -15,6 +16,11 @@ export const synergySheets = [
 export const synergyArtAssets = synergySheets.map(([name, frameWidth, frameHeight]) => ({
     key: `synergy-${name}`, path: `assets/synergies/${name}.png`, frameConfig: { frameWidth, frameHeight },
 }));
+function setSynergyIcon(image: Phaser.GameObjects.Image, id: keyof typeof synergyNames): void {
+    image.setTexture((id === "abyssal-maw" || id === "living-artillery" || id === "hunger-of-ruin")
+        ? "synergy-next-atlas" : "synergy-icons", id === "abyssal-maw" ? 0 : id === "living-artillery" ? 4
+            : id === "hunger-of-ruin" ? 13 : ["scorched-chains", "bastion-feast", "doom-spores"].indexOf(id));
+}
 interface Transient {
     image: Phaser.GameObjects.Image;
     start: number;
@@ -41,6 +47,8 @@ export class SynergyPresentation {
     private readonly ward: Transient;
     private readonly notification: Phaser.GameObjects.Text;
     private readonly icon: Phaser.GameObjects.Image;
+    private readonly guide: Phaser.GameObjects.Text;
+    private readonly guideIcon: Phaser.GameObjects.Image;
     private notificationUntil = 0;
     private pulseAt = Number.NEGATIVE_INFINITY;
     private readonly ignitionTimes = new Map<number, number>();
@@ -67,6 +75,10 @@ export class SynergyPresentation {
         this.notification = addLocalizedText(scene, 0, 0, "", { fontFamily: "Georgia, serif", fontSize: "18px", color: "#ffe3b0", stroke: "#160707", strokeThickness: 5 })
             .setOrigin(0.5).setScrollFactor(0).setDepth(40).setVisible(false);
         this.icon = scene.add.image(0, 0, "synergy-icons").setDisplaySize(28, 28).setScrollFactor(0).setDepth(40).setVisible(false);
+        this.guide = addLocalizedText(scene, 0, 0, "", { fontFamily: "Georgia, serif", fontSize: "14px",
+            color: "#ffe3b0", align: "center", backgroundColor: "#160707cc", stroke: "#160707", strokeThickness: 3,
+            wordWrap: { width: 238 } }).setOrigin(0.5).setDepth(39).setPadding(9, 6).setVisible(false);
+        this.guideIcon = scene.add.image(0, 0, "synergy-icons").setDisplaySize(24, 24).setDepth(40).setVisible(false);
     }
     public hungerTransfer(from: WorldPoint, targets: readonly WorldPoint[], now: number): void {
         for (const target of targets) this.play(this.hungerStreams, "next-atlas", this.reducedMotion ? target : from, now, 300, 4, 32, this.reducedMotion ? undefined : target, 12);
@@ -91,7 +103,8 @@ export class SynergyPresentation {
         for (const point of result.dissolved) this.play(this.bursts, "spores-dissolve", point, now, this.reducedMotion ? 100 : 250, 6, 40);
         for (const point of result.bursts) this.play(this.bursts, "spores-burst", point, now, 320, 8, 100);
     }
-    public update(now: number, state: SynergyState, chains: ScorchedChainsRuntime, feast: BastionFeastRuntime, doom: DoomSporesRuntime, targets: readonly SynergyTarget[], allowNotification = true, artillery?: LivingArtilleryRuntime, hunger?: HungerOfRuinRuntime): void {
+    public update(now: number, state: SynergyState, chains: ScorchedChainsRuntime, feast: BastionFeastRuntime, doom: DoomSporesRuntime, targets: readonly SynergyTarget[], allowNotification = true, artillery?: LivingArtilleryRuntime, hunger?: HungerOfRuinRuntime, leviathan?: WorldPoint,
+        organAnchors?: { readonly maw?: WorldPoint; readonly artillery?: WorldPoint }): void {
         const marked = targets.filter(target => target.hp > 0 && hunger?.has(target.id, now));
         this.marks.forEach((image, i) => {
             const target = marked[i]; image.setVisible(target !== undefined);
@@ -149,7 +162,7 @@ export class SynergyPresentation {
             if (id !== undefined) {
                 this.notificationUntil = now + 2200;
                 this.notification.setText(synergyNames[id]);
-                this.icon.setTexture((id === "abyssal-maw" || id === "living-artillery" || id === "hunger-of-ruin") ? "synergy-next-atlas" : "synergy-icons", id === "abyssal-maw" ? 0 : id === "living-artillery" ? 4 : id === "hunger-of-ruin" ? 13 : ["scorched-chains", "bastion-feast", "doom-spores"].indexOf(id));
+                setSynergyIcon(this.icon, id);
                 this.icon.setDisplaySize(28, 28);
                 this.scene.game.events.emit("audio-cue", "synergy-activation");
             }
@@ -157,10 +170,30 @@ export class SynergyPresentation {
         const camera = this.scene.cameras.main;
         this.notification.setPosition(camera.width / 2, camera.height * 0.23);
         this.icon.setPosition(camera.width / 2 - this.notification.width / 2 - 22, camera.height * 0.23);
+        const activeCounters = [...state.counters]
+            .filter(([id]) => state.has(id)).map(([id, counter]) => ({ id, ...counter }));
+        const guide = allowNotification && now >= this.notificationUntil ? selectSynergyGuide(activeCounters, now) : undefined;
+        this.guide.setVisible(guide !== undefined);
+        this.guideIcon.setVisible(guide !== undefined);
+        if (guide !== undefined) {
+            const organ = guide.id === "abyssal-maw" ? organAnchors?.maw : guide.id === "living-artillery" ? organAnchors?.artillery : undefined;
+            const anchor = organ ?? (guide.anchor === "leviathan" && leviathan !== undefined ? leviathan : this.gate);
+            const y = anchor.y - (anchor === this.gate ? this.gate.height / 2 + 46 : 84);
+            this.guide.setText(`${guide.name}\n${guide.text}`).setPosition(anchor.x + 14, y)
+                .setAlpha(this.reducedMotion ? 0.9 : 0.82 + Math.sin(now / 420) * 0.08);
+            setSynergyIcon(this.guideIcon, guide.id);
+            this.guideIcon.setPosition(anchor.x - this.guide.width / 2 - 5, y).setAlpha(this.guide.alpha);
+        }
+    }
+    public get isNotificationVisible(): boolean { return this.notification.visible; }
+    public hideGuide(): void {
+        this.guide.setVisible(false);
+        this.guideIcon.setVisible(false);
     }
     public destroy(): void {
-        for (const image of [...this.marks, ...this.hungerStreams.map(entry => entry.image), ...this.defenders, ...this.defenderBursts.map(entry => entry.image), ...this.burns, ...this.trails, ...this.spores, ...this.nodes, ...this.mawStreams.map((entry) => entry.image), ...this.bursts.map((entry) => entry.image), ...this.streams.map((entry) => entry.image), this.pulse, this.ward.image, this.icon]) image.destroy();
+        for (const image of [...this.marks, ...this.hungerStreams.map(entry => entry.image), ...this.defenders, ...this.defenderBursts.map(entry => entry.image), ...this.burns, ...this.trails, ...this.spores, ...this.nodes, ...this.mawStreams.map((entry) => entry.image), ...this.bursts.map((entry) => entry.image), ...this.streams.map((entry) => entry.image), this.pulse, this.ward.image, this.icon, this.guideIcon]) image.destroy();
         this.notification.destroy();
+        this.guide.destroy();
         this.preparationOutline.destroy();
     }
     private play(pool: Transient[], name: string, point: WorldPoint, now: number, duration: number, frames: number, size: number, to?: WorldPoint, frameOffset = 0): void {

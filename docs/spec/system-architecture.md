@@ -1,5 +1,7 @@
 # Architektura i przepływ danych
 
+Planowane rozszerzenie PRD 015 (M189–M192, V1 M201–M202): [Żywe Piekło](hell-roots.md) dodaje warunek dostępności projekcji Pulse przez prawdziwe skażenie. Tłumienie odcina wyłącznie emiter organu i przywraca Wrota; lokalne fortyfikacje, ich Ascension i dotychczasowe efekty Corruption zachowują obecne reguły. To przyszły wyjątek dotyczący miejsca emisji, nie wdrożona zmiana bazowego kontraktu. Prywatny harness E0 jest ograniczonym wyjątkiem od DEV-only presetów i produkcyjnych rastrów; [zasady izolacji i landscape](hell-roots.md#doprecyzowania-i-pierwszeństwo-kontraktów) nie dopuszczają eksperymentalnych nagród w zwykłym buildzie.
+
 - Plik `index.html` i konfiguracja npm znajdują się w katalogu głównym repozytorium.
 - Kod gry znajduje się w `src/`; `src/main.ts` pozostaje cienkim modułem wejściowym konfigurującym Phaser i rejestrującym sceny.
 - Vite uruchamia serwer deweloperski i generuje statyczny build produkcyjny w ignorowanym katalogu `dist/`.
@@ -84,11 +86,11 @@ Kontrakty są wewnętrzne i nie tworzą publicznego API pakietu.
 - Dziewięć Gate Fortifications działa z jednego niemutowalnego katalogu rang i osobnych runtime'ów; cooldowny zużywają tylko aktywny czas, a liczby nie są duplikowane w scenie.
 - Gate kill przechodzi przez standardowy pipeline śmierci i Souls. Exorcism nie tłumi fortyfikacji, ale nadal tłumi zależne od Corruption skutki śmierci w swojej strefie; Gabriel zachowuje immunitety na kontrolę i devour.
 - Soul Ward absorbuje obrażenia przed HP Wrót, nie przekracza limitu zależnego od rangi/Ascension i zanika wyłącznie podczas aktywnej gry.
-- Szczegółowe wartości progresji, Wrót, zasięgów, ról, faz, profili i Gabriela określa [`docs/spec/prd-001-rebalans.md`](docs/spec/prd-001-rebalans.md).
-- Szczegółowe kontrakty pokrycia, specjalizacji, rozrostu i prezentacji Corruption określa [`docs/spec/prd-002-corruption.md`](docs/spec/prd-002-corruption.md).
-- Nadrzędne dla zmienionych przez P0 ofert, Souls, profili faz, zdolności i finału są [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](docs/spec/prd-003-rebalans-p0-v0-4-0.md) oraz wskazany w nim pakiet źródłowy.
-- Kontrakty Gate Draft, dziewięciu fortyfikacji, 90% Ascension, źródeł obrażeń i diagnostyki określa [`docs/spec/prd-004-gate-fortifications.md`](docs/spec/prd-004-gate-fortifications.md).
-- Dla elementów zmienionych przez PRD 005 nadrzędne są [`docs/spec/prd-005-game-balance.md`](docs/spec/prd-005-game-balance.md): klasy celów, Devour, krzywe mocy, Souls, Gate, fale, Gabriel i obrażenia telegraphów.
+- Szczegółowe wartości progresji, Wrót, zasięgów, ról, faz, profili i Gabriela określa [`docs/spec/prd-001-rebalans.md`](prd-001-rebalans.md).
+- Szczegółowe kontrakty pokrycia, specjalizacji, rozrostu i prezentacji Corruption określa [`docs/spec/prd-002-corruption.md`](prd-002-corruption.md).
+- Nadrzędne dla zmienionych przez P0 ofert, Souls, profili faz, zdolności i finału są [`docs/spec/prd-003-rebalans-p0-v0-4-0.md`](prd-003-rebalans-p0-v0-4-0.md) oraz wskazany w nim pakiet źródłowy.
+- Kontrakty Gate Draft, dziewięciu fortyfikacji, 90% Ascension, źródeł obrażeń i diagnostyki określa [`docs/spec/prd-004-gate-fortifications.md`](prd-004-gate-fortifications.md).
+- Dla elementów zmienionych przez PRD 005 nadrzędne są [`docs/spec/prd-005-game-balance.md`](prd-005-game-balance.md): klasy celów, Devour, krzywe mocy, Souls, Gate, fale, Gabriel i obrażenia telegraphów.
 
 ### Reguły brzegowe
 

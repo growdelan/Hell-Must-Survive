@@ -4,7 +4,7 @@ import { BrandDamageSource, BrandOfRuinRuntime, resolveBrandOfRuinDamage } from 
 import { DamageSource, GateDamagePipeline } from "../combat/GateDamage";
 import { SynergyState } from "./Synergies";
 const gate={x:0,y:0,width:100,height:100};
-const counter=()=>({triggers:0,rejected:0,damage:0,wardAdded:0,hatched:0});
+const counter=(): import("./Synergies").SynergyCounter=>({triggers:0,rejected:0,damage:0,wardAdded:0,hatched:0});
 describe("Głód Ruiny",()=>{
     it("przenosi raz na batch, ogranicza odbiorców i wygasza bez kumulacji",()=>{
         const runtime=new HungerOfRuinRuntime(),c=counter();const victims=[{x:300,y:0}];
@@ -14,6 +14,7 @@ describe("Głód Ruiny",()=>{
         runtime.transfer(2,victims,[{x:300,y:0,radius:100}],1000,targets,c);
         expect(runtime.has(0,3999)).toBe(true);expect(runtime.has(0,4000)).toBe(false);
         expect(c.triggers).toBe(2);
+        expect(c.conditionsMet).toBe(2);
     });
     it("używa rzeczywistego obszaru Ruptured Belly, pomija martwych i zachowuje limit 16",()=>{
         const runtime=new HungerOfRuinRuntime(),c=counter();const all=Array.from({length:24},(_,id)=>({id,x:300+Math.floor(id/6)*200,y:0,hp:100}));

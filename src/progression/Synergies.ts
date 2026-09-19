@@ -4,7 +4,7 @@ import type { WorldPoint } from "../combat/Combat";
 import { distanceToGateOutline, getNearestPointOnGateOutline, type GateBounds } from "../combat/LateEnemyBehaviors";
 
 export * from "./SynergyCatalog";
-import { evaluateSynergies, type SynergyIngredients, type SynergyId, type SynergyCounter } from "./SynergyCatalog";
+import { evaluateSynergies, recordSynergyCondition, type SynergyIngredients, type SynergyId, type SynergyCounter } from "./SynergyCatalog";
 
 export class SynergyState {
     public enabled = true;
@@ -14,7 +14,7 @@ export class SynergyState {
     public synchronize(build: SynergyIngredients, now = 0): void {
         for (const id of evaluateSynergies(build)) {
             if (this.counters.has(id)) continue;
-            this.counters.set(id, { activatedAtMs: now, triggers: 0, rejected: 0, damage: 0, wardAdded: 0, hatched: 0 });
+            this.counters.set(id, { activatedAtMs: now, conditionsMet: 0, triggers: 0, rejected: 0, damage: 0, wardAdded: 0, hatched: 0 });
             if (this.enabled) { this.activated.add(id); this.notifications.push(id); }
         }
     }
@@ -54,6 +54,7 @@ export class ScorchedChainsRuntime {
     private readonly lastTrailWindow = new Map<number, number>();
     public ignite(target: SynergyTarget, from: WorldPoint, now: number, gate: GateBounds, radius: number, counter: SynergyCounter): boolean {
         if (target.hp <= 0 || !pullCrossesMoat(from, target, gate, radius)) return false;
+        recordSynergyCondition(counter, now);
         const previous = this.burns.get(target.id);
         if (previous !== undefined && previous.expiresAt > now) {
             previous.expiresAt = now + 2400;
@@ -117,12 +118,14 @@ export class BastionFeastRuntime {
     public preparingAt: number | undefined;
     public cooldownUntil = 0;
     private lastBatchId = -1;
-    public charge(batchId: number, victims: readonly WorldPoint[], now: number, gate: GateBounds, radius: number): WorldPoint | undefined {
+    public charge(batchId: number, victims: readonly WorldPoint[], now: number, gate: GateBounds, radius: number,
+        counter?: SynergyCounter): WorldPoint | undefined {
         if (batchId <= this.lastBatchId) return undefined;
         this.lastBatchId = batchId;
         if (this.preparingAt !== undefined || now < this.cooldownUntil) return undefined;
         const victim = victims.find((point) => distanceToGateOutline(point, gate) <= radius);
         if (victim === undefined) return undefined;
+        if (counter !== undefined) recordSynergyCondition(counter, now);
         this.charges += 1;
         if (this.charges === 4) { this.charges = 0; this.preparingAt = now; }
         return { x: victim.x, y: victim.y };
@@ -155,6 +158,7 @@ export class DoomSporesRuntime {
         this.resolved.add(event.instanceId);
         if (event.cause !== "timeout" || event.kind !== "hellspawn"
             || !["standard", "devour", "awakens-variant"].includes(event.spawnSource) || !fertile(event)) return false;
+        recordSynergyCondition(counter, now);
         if (now - this.lastAcceptedAt < 600 || this.spores.length >= 8) { counter.rejected += 1; return false; }
         this.lastAcceptedAt = now;
         this.spores.push({ instanceId: event.instanceId, x: event.x, y: event.y, state: "cocoon", bornAt: now, angle: 0 });

@@ -30,6 +30,10 @@ describe("RunSession", () => {
         session.applyGateUpgrade("soul_furnace");
         session.synchronizeSynergies();
         expect(session.synergies.has("bastion-feast")).toBe(true);
+        const synergySnapshot = session.getSnapshot().synergies!;
+        expect(synergySnapshot).toEqual([expect.objectContaining({ id: "bastion-feast", conditionsMet: 0 })]);
+        expect(Object.isFrozen(synergySnapshot)).toBe(true);
+        expect(Object.isFrozen(synergySnapshot[0])).toBe(true);
         session.resolveCombatOutcome({ gate: 650 }, false);
         expect(session.addBastionWard()).toBe(0);
         expect(session.getSnapshot().gateFortifications.soulWardHp).toBe(0);
@@ -425,6 +429,29 @@ describe("RunSession", () => {
         expect(Object.isFrozen(result.build)).toBe(true);
         expect(Object.isFrozen(result.build.upgrades)).toBe(true);
         expect(Object.isFrozen(result.hp.leviathan)).toBe(true);
+    });
+
+    it("utrwala w wyniku dane potrzebne do odtworzenia końcowej anatomii", () => {
+        const session = new RunSession({
+            leviathanMaxHp: 420,
+            gateMaxHp: 650,
+            initialUpgradeRanks: {
+                "devouring-maw": 1,
+                "feast-of-flesh": 1,
+                "bottomless-stomach": 1,
+                "ruptured-belly": 1,
+            },
+        }, 123);
+        session.activateAwakensVariant("second-heart");
+        session.defeatBoss();
+
+        const result = session.getResult()!;
+        expect(result.build).toMatchObject({
+            firstAwakenedPath: "gluttony",
+            awakenedPaths: ["gluttony"],
+            activeAwakensVariant: "second-heart",
+        });
+        expect(Object.isFrozen(result.build.awakenedPaths)).toBe(true);
     });
 
     it("dołącza do wyniku niezmienny, bezstratny bilans Souls", () => {

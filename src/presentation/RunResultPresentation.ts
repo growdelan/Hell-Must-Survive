@@ -4,6 +4,7 @@ import { synergyNames } from "../progression/Synergies";
 import type { RunResult } from "../run/RunSession";
 import { getGateUpgradeDefinition, type GateUpgradeId } from "../progression/GateUpgrades";
 import { createPactRunProfile } from "../meta/PactRules";
+import { formatSynergyFirstUse } from "./SynergyUi";
 
 export interface RunResultTip {
     readonly id: "victory-replay" | "protect-gate" | "protect-leviathan";
@@ -13,6 +14,27 @@ export interface RunResultTip {
 export interface RunReportRow {
     readonly label?: string;
     readonly value: string;
+}
+
+const upgradePathNames = {
+    gluttony: "Obżarstwo",
+    abyss: "Otchłań",
+    hellspawn: "Piekielny Pomiot",
+} as const;
+
+export function getRunBuildHighlight(result: RunResult): string {
+    const synergyOrder = Object.keys(synergyNames) as (keyof typeof synergyNames)[];
+    const triggered = (result.synergies ?? []).filter(entry => entry.triggers > 0)
+        .sort((left, right) => right.triggers - left.triggers
+            || synergyOrder.indexOf(left.id) - synergyOrder.indexOf(right.id))[0];
+    if (triggered !== undefined) return `Najczęstsza synergia · ${synergyNames[triggered.id]} · ${triggered.triggers} odpaleń`;
+
+    const pathOrder = ["gluttony", "abyss", "hellspawn"] as const;
+    const maximum = Math.max(...pathOrder.map(path => result.build.pathPoints[path]));
+    const tied = pathOrder.filter(path => result.build.pathPoints[path] === maximum);
+    const firstAwakened = result.build.firstAwakenedPath ?? result.metaAudit?.firstAwakenedPath;
+    const path = firstAwakened !== undefined && tied.includes(firstAwakened) ? firstAwakened : tied[0]!;
+    return `Dominująca ścieżka · ${upgradePathNames[path]} · ${maximum} pkt`;
 }
 
 export function getRunReportRows(lines: readonly string[]): RunReportRow[] {
@@ -167,7 +189,7 @@ export function getGateRunResultLines(result: RunResult): readonly string[] {
         `Ascension 90%: ${ascension}`,
         `Wrota przy Gabrielu: ${gateAtGabriel}`,
         ...(result.synergies ?? []).flatMap((entry) => {
-            const title = `${synergyNames[entry.id]}: ${entry.triggers} wyzwoleń`;
+            const title = `${synergyNames[entry.id]}: ${entry.triggers} wyzwoleń • ${formatSynergyFirstUse(entry)}`;
             const detail = entry.id === "abyssal-maw" ? `Przekierowane przyciągnięcia ${entry.triggers}`
                 : `${entry.id === "hunger-of-ruin" ? "Premia obrażeń" : "Obrażenia"} ${formatGateMetric(entry.damage)}`
                     + (entry.id === "bastion-feast" ? ` • dodana osłona ${formatGateMetric(entry.wardAdded)}`

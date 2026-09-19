@@ -1,7 +1,9 @@
+import { getHellRootsCardLine } from "../presentation/GateDraftPresentation";
 import { languagePreference, translateText } from "../i18n/Language";
 import { addLocalizedText } from "../i18n/LocalizedText";
 import { trialProgressText } from "../meta/TrialProgress";
 import { GateCompass } from "../presentation/GateCompass";
+import { GateCooldownHud } from "../presentation/GateCooldownHud";
 import { RunCollectionPanel } from "../presentation/RunCollectionPanel";
 import { getSynergyPreview } from "../presentation/SynergyUi";
 import Phaser from "phaser";
@@ -62,6 +64,7 @@ const joystickRadius = 72;
 const joystickCenter = new Phaser.Math.Vector2(120, 600);
 
 const pauseLabels: Record<PauseReason, string> = {
+    hellRootsHarness: "Test Żywego Piekła",
     settings: "USTAWIENIA",
     manual: "PAUZA",
     collection: "KOLEKCJA",
@@ -106,6 +109,7 @@ export class HudScene extends Phaser.Scene {
     private gateAscensionText!: Phaser.GameObjects.Text;
     private gateAscensionRemainingMs = 0;
     private gateCompass!: GateCompass;
+    private gateCooldownHud!: GateCooldownHud;
     private gateWarningText!: Phaser.GameObjects.Text;
     private gateWarningRemainingMs = 0;
     private gateOffscreen = false;
@@ -177,6 +181,7 @@ export class HudScene extends Phaser.Scene {
         this.gateOffscreen = false;
         this.gateDirection = "góra";
         this.gateCompass = new GateCompass(this, 66, 146).setScale(0.8);
+        this.gateCooldownHud = new GateCooldownHud(this, 126, 132);
         this.gateWarningText = addLocalizedText(this, 996, 128, "", {
             align: "center",
             color: "#ffe4a8",
@@ -189,6 +194,7 @@ export class HudScene extends Phaser.Scene {
         this.groupCompactHud([
             ...healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x < 640),
             this.gateCompass,
+            this.gateCooldownHud,
         ], 32, 14).setDepth(8);
         this.groupCompactHud([
             ...healthObjects.filter(object => (object as Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform).x >= 640),
@@ -567,6 +573,8 @@ export class HudScene extends Phaser.Scene {
     }
 
     private handleRunSnapshotChanged(snapshot: RunSnapshotPayload): void {
+        this.gateCooldownHud.render(snapshot.gateCooldowns ?? [], snapshot.activeTimeMs,
+            this.activePauseReasons.length > 0 || snapshot.phase === "won" || snapshot.phase === "lost");
         const trialText = trialProgressText(snapshot.trialProgress) || snapshot.trialWarning || "";
         if (this.trialText.text !== translateText(trialText)) this.trialText.setText(trialText);
         this.trialText.setVisible(trialText.length > 0 && this.activePauseReasons.length === 0);
@@ -743,7 +751,9 @@ export class HudScene extends Phaser.Scene {
             return;
         }
         this.gateDraftOverlay.show(payload, Object.fromEntries(payload.cards.map((card) => [card.id,
-            getSynergyPreview(this.previousSnapshot, { kind: "gate", id: card.id, rank: card.nextRank })])));
+            [...getSynergyPreview(this.previousSnapshot, { kind: "gate", id: card.id, rank: card.nextRank }),
+                ...getHellRootsCardLine(card, this.previousSnapshot?.hellRoots?.mode === "network" && !this.previousSnapshot?.hellRoots?.experiment,
+                    this.previousSnapshot?.gateFortifications.ascended ?? false)]])));
         this.refreshChoiceModalAvailability();
     }
 
@@ -1095,6 +1105,7 @@ export class HudScene extends Phaser.Scene {
     }
 
     private cleanup(): void {
+        this.gateCooldownHud.destroy();
         document.body.classList.remove("run-choice-active");
         this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCompactHud, this);
         this.compactHudGroups = [];

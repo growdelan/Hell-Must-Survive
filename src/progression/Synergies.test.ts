@@ -19,6 +19,7 @@ describe("synergie", () => {
             state.synchronize(build);
             state.synchronize({ upgradeRanks: {}, gateRanks: {} });
             expect(state.notifications).toEqual(["scorched-chains"]);
+            expect(state.counters.get("scorched-chains")).toMatchObject({ activatedAtMs: 0, conditionsMet: 0, triggers: 0 });
         }
     });
     it("podgląd obu kolejności nie obiecuje aktywnej synergii ani nie zmienia buildu", () => {
@@ -70,14 +71,18 @@ describe("synergie", () => {
         expect(runtime.trails).toHaveLength(12);
         expect(runtime.burns.has(1)).toBe(true);
         expect(stats.rejected).toBe(5);
+        expect(stats.conditionsMet).toBe(17);
+        expect(stats.triggers).toBe(16);
     });
     it("jeden batch w rzeczywistym zasięgu Pieca daje jeden ładunek, bez bufora cooldownu", () => {
         const runtime = new BastionFeastRuntime();
+        const stats = counter();
         const victims = [target(1, 140), target(2, 140)];
         for (let id = 1; id <= 4; id += 1) {
-            expect(runtime.charge(id, victims, 0, gate, 100)).toBeDefined();
-            expect(runtime.charge(id, victims, 0, gate, 100)).toBeUndefined();
+            expect(runtime.charge(id, victims, 0, gate, 100, stats)).toBeDefined();
+            expect(runtime.charge(id, victims, 0, gate, 100, stats)).toBeUndefined();
         }
+        expect(stats).toMatchObject({ conditionsMet: 4, firstConditionAtMs: 0, triggers: 0 });
         expect(runtime.advance(449, gate, [target()])).toBeUndefined();
         expect(runtime.advance(450, gate, [target()])).toHaveLength(1);
         expect(runtime.charge(5, victims, 500, gate, 100)).toBeUndefined();
@@ -132,6 +137,8 @@ describe("synergie", () => {
         for (let id = 0; id < 9; id += 1) runtime.accept({ instanceId: id, kind: "hellspawn", spawnSource: "standard", cause: "timeout", x: 100, y: 0 }, id * 600, () => true, stats);
         expect(runtime.spores).toHaveLength(8);
         expect(stats.rejected).toBe(1);
+        expect(stats.conditionsMet).toBe(9);
+        expect(stats.triggers).toBe(8);
         for (let now = 4800; now < 7000; now += 16) {
             runtime.advance(now, 16, [target(1, -100)], () => true, () => false, gate, world, stats);
             for (const spore of runtime.spores) expect(Math.abs(spore.x) >= 50 || Math.abs(spore.y) >= 50).toBe(true);

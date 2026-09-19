@@ -61,8 +61,10 @@ describe("Chains of Damnation", () => {
         expect(runtime.advance(0, true, 2, false, gate, world, targets).map(({ targetId }) => targetId))
             .toEqual([1, 2]);
         expect(runtime.advance(10_000, false, 2, false, gate, world, targets)).toEqual([]);
+        expect(runtime.getCooldownSnapshot()).toEqual({ remainingMs: 6500, durationMs: 6500, activation: 1 });
         expect(runtime.advance(6_499, true, 2, false, gate, world, targets)).toEqual([]);
         expect(runtime.advance(1, true, 2, false, gate, world, targets)).toHaveLength(2);
+        expect(runtime.getCooldownSnapshot().activation).toBe(2);
     });
 
     it("stosuje pełny pull regularnego i osłabiony pull elity", () => {

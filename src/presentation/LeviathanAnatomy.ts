@@ -1,4 +1,5 @@
-import type { RunSnapshot } from "../run/RunSession";
+import type { AwakensVariantId } from "../meta/MetaIdentifiers";
+import type { RunResult } from "../run/RunSession";
 import type { UpgradePath } from "../progression/Upgrades";
 
 export interface LeviathanAnatomyState {
@@ -21,10 +22,40 @@ export interface AnatomyPart {
     readonly side: number;
 }
 
-type AnatomySnapshot = Pick<RunSnapshot, "firstAwakenedPath" | "ascendantPath">
-    & Partial<Pick<RunSnapshot, "upgradeRanks" | "activeAwakensVariant" | "gluttonyAwakened" | "abyssAwakened" | "hellspawnAwakened">>;
+export interface LeviathanAnatomySnapshot {
+    readonly upgradeRanks?: Readonly<Record<string, number>>;
+    readonly firstAwakenedPath?: UpgradePath;
+    readonly ascendantPath?: UpgradePath;
+    readonly activeAwakensVariant?: AwakensVariantId;
+    readonly gluttonyAwakened?: boolean;
+    readonly abyssAwakened?: boolean;
+    readonly hellspawnAwakened?: boolean;
+}
 
-export function resolveLeviathanAnatomy(snapshot: AnatomySnapshot): LeviathanAnatomyState {
+export interface LeviathanAnatomyPresentationSnapshot extends LeviathanAnatomySnapshot {
+    readonly activeTimeMs: number;
+    readonly leviathanHp: number;
+}
+
+export function createRunResultAnatomySnapshot(result: RunResult): LeviathanAnatomyPresentationSnapshot {
+    const awakenedPaths = result.build.awakenedPaths ?? result.metaAudit?.awakenedPaths ?? [];
+    const firstAwakenedPath = result.build.firstAwakenedPath ?? result.metaAudit?.firstAwakenedPath;
+    return {
+        activeTimeMs: result.activeTimeMs,
+        leviathanHp: result.hp.leviathan.current,
+        upgradeRanks: Object.freeze(Object.fromEntries(result.build.upgrades.map(upgrade => [upgrade.id, upgrade.rank]))),
+        ...(firstAwakenedPath === undefined ? {} : { firstAwakenedPath }),
+        ...(result.build.ascendantPath === undefined ? {} : { ascendantPath: result.build.ascendantPath }),
+        ...(result.build.activeAwakensVariant === undefined ? {} : {
+            activeAwakensVariant: result.build.activeAwakensVariant,
+        }),
+        gluttonyAwakened: awakenedPaths.includes("gluttony"),
+        abyssAwakened: awakenedPaths.includes("abyss"),
+        hellspawnAwakened: awakenedPaths.includes("hellspawn"),
+    };
+}
+
+export function resolveLeviathanAnatomy(snapshot: LeviathanAnatomySnapshot): LeviathanAnatomyState {
     const core = snapshot.ascendantPath ?? snapshot.firstAwakenedPath ?? "base";
     const ranks = snapshot.upgradeRanks ?? {};
     const rank = (id: string) => Math.max(0, Math.min(3, Math.floor(ranks[id] ?? 0)));

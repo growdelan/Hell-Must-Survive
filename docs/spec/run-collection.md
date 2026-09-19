@@ -10,7 +10,7 @@ Uzgodnienie 2026-09-10: ciemne metalowe przyciski z mosiężnym obramowaniem, sz
 
 ## Podgląd podczas trzymania klawisza
 
-Tab pokazuje Build, wyłącznie lewy Shift pokazuje Synergie. Puszczenie klawisza zamyka chwilowy podgląd; w panelu otwartym kliknięciem skróty podglądu ustępują nawigacji Tab/Shift+Tab. Przy obu klawiszach ostatnio naciśnięty ma pierwszeństwo, a jego zwolnienie odsłania nadal trzymany. Kliknięcie przejmuje zwykłe sterowanie panelem. Esc/P, utrata fokusu i ukrycie dokumentu czyszczą chwilowy podgląd. Skróty respektują blokady kolekcji i nie przechwytują edycji pól tekstowych ani kombinacji Ctrl/Alt/Meta. Przyciski działają jak wcześniej. Otwarty podgląd używa tej samej pauzy collection.
+Q pokazuje Build, E pokazuje Synergie. Puszczenie klawisza zamyka chwilowy podgląd; w panelu otwartym kliknięciem skróty podglądu ustępują nawigacji Tab/Shift+Tab. Przy obu klawiszach ostatnio naciśnięty ma pierwszeństwo, a jego zwolnienie odsłania nadal trzymany. Kliknięcie przejmuje zwykłe sterowanie panelem. Esc/P, utrata fokusu i ukrycie dokumentu czyszczą chwilowy podgląd. Skróty respektują blokady kolekcji i nie przechwytują edycji pól tekstowych ani kombinacji Ctrl/Alt/Meta. Przyciski działają jak wcześniej. Otwarty podgląd używa tej samej pauzy collection. Tab podczas walki przechodzi między widocznymi ikonami cooldownów Wrót bez pauzy.
 
 ## Odkrycia
 

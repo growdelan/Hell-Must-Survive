@@ -1,3 +1,12 @@
+import type { HellRootsContext } from "../hellRoots/HellRootsContext";
+import { HellOrgans } from "../hellRoots/HellOrgans";
+import { BileBladder } from "../hellRoots/BileBladder";
+import { ShacklingSinew } from "../hellRoots/ShacklingSinew";
+import { SoulVessel } from "../hellRoots/SoulVessel";
+import { RevengeNerve } from "../hellRoots/RevengeNerve";
+import { WatchfulEye } from "../hellRoots/WatchfulEye";
+import { BrandingTongue } from "../hellRoots/BrandingTongue";
+import { SiegeLung } from "../hellRoots/SiegeLung";
 import { evaluateTrial, type TrialProgress } from "../meta/TrialProgress";
 import { normalizeTrialBook, type TrialBook } from "../meta/TrialBook";
 import type { RunMetaSelection } from "../meta/RunMetaConfig";
@@ -65,6 +74,7 @@ export interface RunSoulSummary {
 }
 
 export interface RunConfig {
+    readonly hellRoots?: HellRootsContext;
     readonly trialSelection?: RunMetaSelection;
     readonly trialBook?: TrialBook;
     readonly leviathanMaxHp: number;
@@ -76,6 +86,9 @@ export interface RunConfig {
 }
 
 export interface RunSnapshot {
+    readonly gateCooldowns?: readonly import("./GateCooldowns").GateCooldownSnapshot[];
+    readonly hellRoots?: HellRootsContext;
+    readonly synergies?: readonly Readonly<SynergyCounter & { id: SynergyId }>[];
     readonly trialProgress?: TrialProgress;
     readonly trialWarning?: string;
     readonly terrainEvent?: TerrainEventState;
@@ -116,6 +129,7 @@ export interface CombatOutcomeResolution {
 }
 
 export interface RunResult {
+    readonly hellRoots?: HellRootsContext;
     readonly activatedSynergies?: readonly SynergyId[];
     readonly doctrineManeuvers?: readonly Readonly<ManeuverSummary>[];
     readonly terrainEvents?: readonly Readonly<TerrainEventSummary>[];
@@ -132,6 +146,9 @@ export interface RunResult {
         level: number;
         pathPoints: Readonly<Record<UpgradePath, number>>;
         ascendantPath?: UpgradePath;
+        firstAwakenedPath?: UpgradePath;
+        awakenedPaths?: readonly UpgradePath[];
+        activeAwakensVariant?: AwakensVariantId;
         upgrades: readonly Readonly<{ id: string; name: string; rank: number }>[];
     }>;
     readonly stats: Readonly<{ enemiesDefeated: number; devouredEnemies: number }>;
@@ -233,7 +250,7 @@ export class RunSession {
     private readonly random: SeededRandom;
     private readonly gateRandom: SeededRandom;
     private currentGateOffer = emptyGateDraftOffer;
-    private readonly corruption = new CorruptionProgression();
+    private readonly corruption: CorruptionProgression;
     private readonly gateFortifications = new GateFortificationState();
     public terrainShield = 0;
     public terrainShieldUntil = 0;
@@ -243,6 +260,14 @@ export class RunSession {
     public terrainEvents: TerrainEventRuntime;
     public bastionStatus: RunSnapshot["bastionStatus"];
     public readonly synergies = new SynergyState();
+    public readonly hellOrgans: HellOrgans;
+    public readonly siegeLung = new SiegeLung();
+    public readonly bileBladder = new BileBladder();
+    public readonly shacklingSinew = new ShacklingSinew();
+    public readonly soulVessel = new SoulVessel();
+    public readonly revengeNerve = new RevengeNerve();
+    public readonly watchfulEye = new WatchfulEye();
+    public readonly brandingTongue = new BrandingTongue();
     private readonly soulFurnace = new SoulFurnaceRuntime();
     public readonly runId = nextRunId++;
 
@@ -253,6 +278,8 @@ export class RunSession {
         offerSeed = seed,
         gateSeed = deriveSeed(seed, "gate"),
     ) {
+        this.corruption = new CorruptionProgression(config.hellRoots?.experiment);
+        this.hellOrgans = new HellOrgans(seed);
         this.terrainEvents = new TerrainEventRuntime(seed);
         this.leviathanMaxHp = config.leviathanMaxHp;
         this.leviathanHp = config.leviathanMaxHp;
@@ -424,6 +451,13 @@ export class RunSession {
         return resolution;
     }
 
+    public healGateFromOrgan(ratio: number): number {
+        if (this.isEnded() || this.phase !== "playing" || !this.gateFortifications.getSnapshot().upgrades.soul_furnace) return 0;
+        const healed = this.soulFurnace.healFromOrgan(this.gateHp, this.config.gateMaxHp, ratio);
+        this.gateHp += healed;
+        return healed;
+    }
+
     public recordDevourBatch(batch: DevourBatch): DevourReward {
         if (this.isEnded() || batch.victims.length === 0) {
             return { healed: 0, maxHpGained: 0 };
@@ -484,6 +518,7 @@ export class RunSession {
         }
 
         this.souls += amount;
+        if (this.config.hellRoots?.experiment) return;
         while (this.souls >= this.soulsRequiredForLevel(this.level)) {
             this.souls -= this.soulsRequiredForLevel(this.level);
             this.level += 1;
@@ -577,7 +612,7 @@ export class RunSession {
         }
         this.corruption.updateCoverage(coverage);
         this.corruption.updateBonusState(bonusState);
-        if (this.corruption.getSnapshot().maximumCoverage < 0.9) {
+        if (this.config.hellRoots?.experiment || this.corruption.getSnapshot().maximumCoverage < 0.9) {
             return false;
         }
         return this.gateFortifications.ascend(this.activeTimeMs);
@@ -638,6 +673,9 @@ export class RunSession {
                 trialWarning: this.config.trialSelection.trialWarning }),
             bastionStatus: this.bastionStatus === undefined ? undefined : { ...this.bastionStatus },
             terrainEvent: this.terrainEvents.snapshot(),
+            ...(this.config.hellRoots === undefined ? {} : { hellRoots: this.config.hellRoots }),
+            synergies: Object.freeze([...this.synergies.counters]
+                .map(([id, counter]) => Object.freeze({ id, ...counter }))),
             runId: this.runId,
             phase: this.phase,
             activeTimeMs: this.activeTimeMs,
@@ -692,6 +730,13 @@ export class RunSession {
             level: this.level,
             pathPoints: Object.freeze({ ...pathPoints }),
             ...(this.ascendantPath === undefined ? {} : { ascendantPath: this.ascendantPath }),
+            ...(this.firstAwakenedPath === undefined ? {} : { firstAwakenedPath: this.firstAwakenedPath }),
+            awakenedPaths: Object.freeze((["gluttony", "abyss", "hellspawn"] as const).filter(path => ({
+                gluttony: this.gluttonyAwakened,
+                abyss: this.abyssAwakened,
+                hellspawn: this.hellspawnAwakened,
+            })[path])),
+            ...(this.activeAwakensVariant === undefined ? {} : { activeAwakensVariant: this.activeAwakensVariant }),
             upgrades: Object.freeze(upgrades),
         });
         const stats = Object.freeze({ enemiesDefeated: this.enemiesDefeated, devouredEnemies: this.devouredEnemies });
@@ -700,6 +745,7 @@ export class RunSession {
             gate: Object.freeze({ current: this.gateHp, max: this.config.gateMaxHp }),
         });
         return Object.freeze({
+            ...(this.config.hellRoots === undefined ? {} : { hellRoots: this.config.hellRoots }),
             runId: this.runId,
             terrainEvents: Object.freeze(this.terrainEvents.summaries.map(summary => Object.freeze({ ...summary, outcome: summary.outcome === "active" ? "cancelled" as const : summary.outcome }))),
             outcome: this.won ? "won" : "lost",

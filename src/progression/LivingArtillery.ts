@@ -1,7 +1,7 @@
 import { resolveGateMovement } from "../combat/GateMovement";
 import { distanceToGateOutline, getNearestPointOnGateOutline, type GateBounds } from "../combat/LateEnemyBehaviors";
 import type { WorldPoint } from "../combat/Combat";
-import type { SynergyCounter, SynergyHit, SynergyTarget } from "./Synergies";
+import { recordSynergyCondition, type SynergyCounter, type SynergyHit, type SynergyTarget } from "./Synergies";
 
 export interface ArtilleryDefender extends WorldPoint {
     readonly instanceId: number;
@@ -24,6 +24,7 @@ export class LivingArtilleryRuntime {
         if (this.resolvedImpacts.has(impact.instanceId)) return false;
         this.resolvedImpacts.add(impact.instanceId);
         if (!fertile(impact)) return false;
+        recordSynergyCondition(counter, now);
         if (now - this.lastAcceptedAt < 600 || this.units.length >= 6) { counter.rejected++; return false; }
         this.lastAcceptedAt = now;
         this.units.push({ ...impact, state: "egg", bornAt: now, nextAttackAt: now + 800, lastAttackAt: -Infinity, angle: 0 });

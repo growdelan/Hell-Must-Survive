@@ -3,11 +3,20 @@ import { resolveGateMovement } from "../combat/GateMovement";
 import { distanceToGateOutline, type GateBounds } from "../combat/LateEnemyBehaviors";
 import type { MawBeneathGateTelegraph } from "../combat/MawBeneathGate";
 import type { TentacleHit } from "./Abyss";
+import { recordSynergyCondition, type SynergyCounter } from "./Synergies";
 
 export function redirectAbyssalPull(hit: TentacleHit, target: WorldPoint,
-    telegraph: MawBeneathGateTelegraph | undefined, gate: GateBounds,
+    telegraphs: MawBeneathGateTelegraph | readonly MawBeneathGateTelegraph[] | undefined, gate: GateBounds,
     world: { left: number; right: number; top: number; bottom: number }, radius: number,
+    counter?: SynergyCounter, now = 0,
 ): WorldPoint | undefined {
+    const candidates: readonly MawBeneathGateTelegraph[] = telegraphs === undefined ? []
+        : "remainingMs" in telegraphs ? [telegraphs] : telegraphs;
+    const telegraph = candidates.filter(candidate => {
+        const distance = Math.hypot(target.x - candidate.x, target.y - candidate.y);
+        return candidate.remainingMs > 0 && distance > 1 && distance <= candidate.radius + 100;
+    }).sort((a, b) => Math.hypot(target.x - a.x, target.y - a.y) - Math.hypot(target.x - b.x, target.y - b.y)
+        || Number(a.emitterId === "organ") - Number(b.emitterId === "organ"))[0];
     if (telegraph === undefined || telegraph.remainingMs <= 0 || hit.targetClass === "boss") return undefined;
     const distance = Math.hypot(target.x - telegraph.x, target.y - telegraph.y);
     const budget = Math.hypot(hit.pull.x, hit.pull.y);
@@ -30,5 +39,7 @@ export function redirectAbyssalPull(hit: TentacleHit, target: WorldPoint,
             || distanceToGateOutline(next, gate) < radius - 0.01) break;
         Object.assign(point, next);
     }
-    return { x: point.x - target.x, y: point.y - target.y };
+    const redirected = { x: point.x - target.x, y: point.y - target.y };
+    if (counter !== undefined && Math.hypot(redirected.x, redirected.y) > 1) recordSynergyCondition(counter, now);
+    return redirected;
 }

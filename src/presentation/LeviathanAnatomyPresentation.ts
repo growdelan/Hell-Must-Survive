@@ -1,7 +1,6 @@
 import Phaser from "phaser";
-import type { RunSnapshot } from "../run/RunSession";
 import { anatomyEyeRegistration, anatomyAnimationFrame, anatomyCoreTextureKeys, anatomyPartTextureKeys, resolveLeviathanAnatomy,
-    type LeviathanAnatomyState } from "./LeviathanAnatomy";
+    type LeviathanAnatomyPresentationSnapshot, type LeviathanAnatomyState } from "./LeviathanAnatomy";
 import { leviathanAnimationTextureKey } from "./GameArt";
 import { getLeviathanBehindGateDepth } from "./PresentationDepth";
 
@@ -11,7 +10,7 @@ export class LeviathanAnatomyPresentation {
     private readonly organs: Phaser.GameObjects.Image[];
     private readonly motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
     private readonly sync: () => void;
-    private snapshot?: RunSnapshot;
+    private snapshot?: LeviathanAnatomyPresentationSnapshot;
     private behindGate = false;
     private state?: LeviathanAnatomyState;
     private previousState?: LeviathanAnatomyState;
@@ -26,6 +25,10 @@ export class LeviathanAnatomyPresentation {
 
     public get scale(): number { return this.state?.scale ?? 1; }
 
+    public getDisplayObjects(): readonly Phaser.GameObjects.Image[] {
+        return [this.core, this.oldCore, ...this.organs];
+    }
+
     public getBounds(): Phaser.Geom.Rectangle {
         this.core.getBounds(this.bounds);
         for (const image of this.organs) if (image.visible) {
@@ -39,7 +42,7 @@ export class LeviathanAnatomyPresentation {
         this.reactions.set(action, activeTimeMs);
     }
 
-    public constructor(private readonly scene: Phaser.Scene, private readonly actor: Phaser.Physics.Arcade.Sprite) {
+    public constructor(private readonly scene: Phaser.Scene, private readonly actor: Phaser.GameObjects.Sprite) {
         this.core = scene.add.image(actor.x, actor.y, leviathanAnimationTextureKey, 0).setDisplaySize(112, 149).setDepth(3);
         this.oldCore = scene.add.image(actor.x, actor.y, leviathanAnimationTextureKey, 0).setVisible(false);
         this.organs = Array.from({ length: 23 }, () => scene.add.image(0, 0, anatomyPartTextureKeys.gluttony, 0).setVisible(false));
@@ -50,7 +53,7 @@ export class LeviathanAnatomyPresentation {
         scene.events.once(Phaser.Scenes.Events.SHUTDOWN, this.destroy, this);
     }
 
-    public update(snapshot: RunSnapshot, spinesExtension = 0): void {
+    public update(snapshot: LeviathanAnatomyPresentationSnapshot, spinesExtension = 0): void {
         if (this.snapshot && snapshot.leviathanHp > this.snapshot.leviathanHp) this.react("heal", snapshot.activeTimeMs);
         const signature = JSON.stringify([snapshot.upgradeRanks, snapshot.firstAwakenedPath, snapshot.ascendantPath,
             snapshot.activeAwakensVariant, snapshot.gluttonyAwakened, snapshot.abyssAwakened, snapshot.hellspawnAwakened]);
