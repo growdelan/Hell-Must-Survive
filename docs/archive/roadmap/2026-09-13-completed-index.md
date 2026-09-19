@@ -73,4 +73,3 @@ Zależności wykonano w kolejności M167 → M168 → M169 → M170 → M171 →
 - M135–M150 (`done`) — oprawa UI, fullscreen i warstwy Wrót, `v0.10.0–v0.11.2`; [szczegóły i review](../../../docs/archive/roadmap/v0.10.0-v0.11.2-milestones-135-150.md).
 - M122–M134 (`done`) — profil meta, Żar, warianty Awakens, Kuźnia, Pakty, mistrzostwo i Korony Zdobywcy, `v0.9.0`; [szczegóły i walidacja](../../../docs/archive/roadmap/v0.9.0-milestones-122-134.md).
 - M119–M121 (`done`) — zasłanianie i animacje świata oraz poprawka muzyki, `v0.8.4–v0.8.5`; [szczegóły](../../../docs/archive/roadmap/v0.8.4-v0.8.5-milestones-119-121.md).
-
