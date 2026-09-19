@@ -10,6 +10,7 @@ export interface HellRootsPlacementInput {
     obstacles: readonly GateBounds[];
     markers: readonly (WorldPoint & { radius: number })[];
     clearance?: number;
+    distanceRange?: readonly [number, number];
 }
 export type HellRootsPlacementResult = { readonly state: "waiting" } | { readonly state: "placement_failed" }
     | { readonly state: "placed"; readonly organ: WorldPoint };
@@ -20,9 +21,11 @@ export class HellRootsPlacement {
         if (this.result.state !== "waiting" || !input.active || !input.ownsPulse) return this.result;
         const { gate, world, obstacles, markers } = input;
         const clearance = input.clearance ?? 96;
+        const [minDistance, maxDistance] = input.distanceRange ?? [250, 450];
         const validRect = (rect: GateBounds): boolean => [rect.x, rect.y, rect.width, rect.height].every(Number.isFinite)
             && rect.width > 0 && rect.height > 0;
-        if (!Number.isFinite(clearance) || clearance <= 0 || !Number.isSafeInteger(this.seed) || this.seed <= 0 || !validRect(gate)
+        if (![minDistance, maxDistance].every(Number.isFinite) || minDistance <= 0 || maxDistance < minDistance
+            || !Number.isFinite(clearance) || clearance <= 0 || !Number.isSafeInteger(this.seed) || this.seed <= 0 || !validRect(gate)
             || ![world.width, world.height].every(n => Number.isFinite(n) && n > 0)
             || obstacles.some(rect => !validRect(rect))
             || markers.some(marker => ![marker.x, marker.y, marker.radius].every(Number.isFinite) || marker.radius < 0)) {
@@ -33,7 +36,7 @@ export class HellRootsPlacement {
         for (let i = 0; i < 64; i++) {
             const angle = (i + random.next()) * Math.PI * 2 / 64;
             const dx = Math.cos(angle); const dy = Math.sin(angle);
-            const distance = 250 + random.next() * 200;
+            const distance = minDistance + random.next() * (maxDistance - minDistance);
             let low = 0; let high = Math.hypot(gate.width / 2, gate.height / 2) + distance;
             // Odległość od prostokątnego obrysu, również dla kierunków ukośnych.
             for (let step = 0; step < 32; step++) {

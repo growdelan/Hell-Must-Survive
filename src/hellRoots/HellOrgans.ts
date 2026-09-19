@@ -3,11 +3,19 @@ import { getMawBeneathGateProfile } from "../combat/MawBeneathGate";
 import { HellRootsPlacement, type HellRootsPlacementInput, type HellRootsPlacementResult } from "./HellRootsPlacement";
 import type { HellRootsConnection } from "./HellRootsConnectivity";
 import { bileMaxRadius } from "./BileBladder";
+import type { GateUpgradeId } from "../progression/GateUpgrades";
 
-export const hellOrganTypes = ["artillery", "maw", "bile"] as const;
+export const newHellOrganTypes = ["sinew", "vessel", "nerve", "eye", "tongue"] as const;
+export type NewHellOrganType = typeof newHellOrganTypes[number];
+export const hellOrganTypes = ["artillery", "maw", "bile", ...newHellOrganTypes] as const;
 export type HellOrganType = typeof hellOrganTypes[number];
+export const hellOrganUpgradeIds: Readonly<Record<HellOrganType, GateUpgradeId>> = {
+    artillery: "infernal_artillery", maw: "maw_beneath_gate", bile: "hellfire_moat",
+    sinew: "chains_of_damnation", vessel: "soul_furnace", nerve: "flames_of_retaliation",
+    eye: "demonic_battlements", tongue: "brand_of_ruin",
+};
 const organRadius = (type: HellOrganType): number => type === "artillery" ? 80
-    : type === "maw" ? getMawBeneathGateProfile(3, true, true).biteRadius : bileMaxRadius;
+    : type === "maw" ? getMawBeneathGateProfile(3, true, true).biteRadius : type === "bile" ? bileMaxRadius : 88;
 export interface HellOrganSnapshot {
     readonly type: HellOrganType;
     readonly position?: WorldPoint;
@@ -23,8 +31,8 @@ export class HellOrgans {
 
     public constructor(seed: number) {
         this.reservation = new HellRootsPlacement(seed);
-        this.placements = { artillery: new HellRootsPlacement(seed, "hell-organs-artillery"),
-            maw: new HellRootsPlacement(seed, "hell-organs-maw"), bile: new HellRootsPlacement(seed, "hell-organs-bile") };
+        this.placements = Object.fromEntries(hellOrganTypes.map(type =>
+            [type, new HellRootsPlacement(seed, `hell-organs-${type}`)])) as Record<HellOrganType, HellRootsPlacement>;
     }
 
     public place(input: HellRootsPlacementInput, owns: Partial<Record<HellOrganType, boolean>>, pulse?: WorldPoint): void {
@@ -41,7 +49,8 @@ export class HellOrgans {
                 if (other !== type && placed?.state === "placed") markers.push({ ...placed.organ,
                     radius: organRadius(other) + 48 });
             }
-            this.results[type] = this.placements[type].resolve({ ...input, ownsPulse: true, markers, clearance: radius });
+            this.results[type] = this.placements[type].resolve({ ...input, ownsPulse: true, markers, clearance: radius,
+                ...(radius === 88 ? { distanceRange: [300, 650] as const } : {}) });
         }
     }
 

@@ -127,6 +127,13 @@ export class SoulFurnaceRuntime {
         return { damageToGate: damage - absorbed, absorbed };
     }
 
+    public healFromOrgan(gateHp: number, gateMaxHp: number, ratio: number): number {
+        if (![gateHp, gateMaxHp, ratio].every(Number.isFinite) || gateHp <= 0 || gateMaxHp <= 0 || ratio <= 0) return 0;
+        const healed = Math.max(0, Math.min(gateMaxHp - gateHp, gateMaxHp * Math.min(0.015, ratio)));
+        this.soulFurnaceHealing += healed;
+        return healed;
+    }
+
     public addBastionWard(gateHp: number, gateMaxHp: number, rank: GateUpgradeRank | 0, ascended: boolean): number {
         if (gateHp <= 0 || gateMaxHp <= 0 || rank === 0) return 0;
         const cap = gateMaxHp * Math.max(0.02, getSoulFurnaceProfile(rank, ascended).soulWardMaxHpRatio);

@@ -92,3 +92,51 @@ Końcowy smoke karty Pulse 844×390 potwierdził wiersz projekcji EN/PL i warto�
 Przy zamykaniu wcześniejszego serwera znaleziono niepełny historyczny stos `visibilitychange → setPauseReason → emitSnapshot`, bez zachowanego komunikatu wyjątku. Dodatkowy krótki smoke na świeżym serwerze (uruchomienie N1, druga karta, powrót, przeładowanie i zamknięcie) nie odtworzył błędu; konsola i nowy log Vite pozostały czyste. Przyczyna historycznego śladu pozostaje nieustalona; nie traktujemy tej próby jako testu uśpienia fizycznego urządzenia.
 
 Poprawka po playteście 2026-09-14: wąski desktop nie uruchamia blokady obrotu. Smoke startu oraz resize 600×900 ↔ 1280×720 PASS, bez błędów konsoli, muzyka wyciszona; pełny verify nadal PASS (875 testów). Blokada mobile zachowana przez wspólną politykę MobileOrientation.
+
+## PRD 018 — pięć pozostałych organów (2026-09-19)
+
+Źródło: wbudowany ImageGen, pięć oryginalnych atlasów RGBA 1254×1254, układ 2×2: spoczynek, gotowość, atak, powrót. Bez zewnętrznych stocków. Finalne pliki mają rzeczywistą przezroczystość; dwie wcześniejsze próby Ścięgna z pozorną szachownicą odrzucono. Regeneracja od zera rozwiązała problem, więc zaakceptowana przez użytkownika lokalna ekstrakcja tła nie była potrzebna. Animacja klatek i VFX są realizowane przez OrganAnatomyPresentation; Język używa szerszego wycinka ataku i węższego powrotu, zachowując skalę/pivot oraz końcówkę jęzora.
+
+Łączna pamięć pięciu atlasów po dekodowaniu RGBA: 31 450 320 B (30 MiB), poniżej budżetu 40 MiB. Nie jest to pomiar VRAM ani p95.
+
+### Dokładne prompty
+
+#### shackling-sinew
+
+Plik: [shackling-sinew-v1.png](../../../public/assets/hell-roots/shackling-sinew-v1.png).
+
+```text
+Use case: stylized-concept. Asset type: production 2x2 animation sprite atlas for dark infernal top-down game Hell Must Survive. Create ONE square transparent RGBA sprite sheet, four equal square quadrants, absolutely no text or grid lines. Same organ centered at identical scale/pivot in each quadrant with 12% clear padding. Subject: Shackling Sinew, a low nest of six hooked ivory bone fingers threaded with taut burgundy living tendons, rooted into earth but NO ground tile. Distinctive open star-shaped silhouette. Top left dormant relaxed curled fingers, top right prepared raised hooks stretching taut red tendons, bottom left attack hooks closing inward with stretched tendons and small crimson sparks, bottom right recovery fingers loosening. Hand-painted detailed grim gothic game sprite, coarse crisp readable surfaces, aged ivory, wet dark flesh, copper highlights, light upper left, 3/4 overhead perspective. Reference image is STYLE ONLY (same fleshy roots and painted material), NOT a bile bladder: do not copy sac, horns arrangement or yellow fluid. Real transparent background, no checkerboard, no black rectangle, no words, no scene, no characters. Four aligned full organ sprites, each safely inside its quadrant, no cut edges. Atlas at most 2048 square. Generate anew with no reference image. CRITICAL: actual PNG alpha channel. Background transparent, not simulated transparency. Keep the entire silhouettes inside middle 70% of each quadrant.
+```
+
+#### soul-vessel
+
+Plik: [soul-vessel-v1.png](../../../public/assets/hell-roots/soul-vessel-v1.png).
+
+```text
+Use case: stylized-concept. Production game sprite atlas, square 2x2 four equal cells, for dark gothic top-down action game. Subject: Soul Vessel, a TALL NARROW organic lantern grown from a rib cage, six vertical ivory rib arches surround a translucent violet stomach chamber, thin roots below, ghostly pale-blue soul wisps INSIDE the rib cage. It is biological, not metal equipment, no skull head, no mouth, no bile sac. Hand-painted realistic grotesque game art, crisp textured brushwork, crimson sinews, old ivory, amethyst membrane, restrained spectral cyan light. Three-quarter overhead view, lighting upper left. FOUR aligned poses of SAME organ with identical pivot and scale, each centered in its quadrant with generous 15% padding: top-left empty dim chamber, top-right swollen luminous filled chamber, bottom-left chamber compressing and releasing a thin upward stream of blue souls, bottom-right relaxed depleted chamber. Genuine transparent PNG alpha background, NO painted checkerboard, no scenery or ground tiles, no text, no labels or grid lines. Clean silhouette at 150 pixels game size. Maximum atlas 2048x2048.
+```
+
+#### revenge-nerve
+
+Plik: [revenge-nerve-v1.png](../../../public/assets/hell-roots/revenge-nerve-v1.png).
+
+```text
+Use case: stylized-concept. Create production transparent PNG game sprite sheet, 2x2 aligned animation frames, four equal cells, 1254x1254 square. Subject: Revenge Nerve, an exposed branching crimson nerve ganglion on four curved blackened vertebrae, a central hot red nerve knot with branching thin roots. LOW WIDE branching neural silhouette, not a bladder, not a mouth, no skull. Dark hand-painted gothic infernal game art, wet burgundy tissue, scorched ivory spine segments, warm orange red electric glints, consistent light upper-left, three-quarter overhead. Top left dormant dark nerve, top right taut glowing charged nerve, bottom left nerve flaring with SHORT branching orange arcs within its cell, bottom right cooling contracted nerve. SAME body size and center in all four cells, fit ENTIRE sprite inside middle 70 percent of each cell including effects (15 percent padding EACH edge). Genuine RGBA alpha transparency, no checkerboard or background plane, no text or borders, no characters/scenery. Crisp readable at 150 pixels; maximum atlas2048 square.
+```
+
+#### watchful-eye
+
+Plik: [watchful-eye-v1.png](../../../public/assets/hell-roots/watchful-eye-v1.png).
+
+```text
+Use case: stylized-concept. Production game sprite atlas on genuine transparent RGBA background: 2x2 four equal square cells. Create the SAME Watchful Eye organ in four animation states, dark hand-painted gothic top-down game asset. A single large amber vertical slit eyeball in a fleshy burgundy eyelid, mounted between two asymmetrical ivory brow horns above a squat knotted root base. NOT a monster body, no mouth, no wings, no metallic armor. Readable strong eye silhouette from 3/4 overhead, consistent upper left lighting, painterly fine detail with crisp edges. Top left eyelid closed, top right eye open and pupil focusing, bottom left pupil brilliant ivory amber with a SHORT compact light flare, bottom right half closed recovering. Body position scale and root pivot identical across all four cells. Keep all sprites including horns and flare entirely in central 70% of their cell, even transparent 15% margins. No text, labels, grid lines, terrain or background shadows. Actual alpha channel, no drawn checkerboard. Intended body display150 pixels, atlas at most2048x2048.
+```
+
+#### branding-tongue
+
+Plik: [branding-tongue-v1.png](../../../public/assets/hell-roots/branding-tongue-v1.png).
+
+```text
+Use case: stylized-concept. A production transparent RGBA sprite atlas, square image with 2x2 equal cells. Subject: Branding Tongue organ for infernal top-down game, a single long muscular violet-red tongue coiled like a spiral on a small fleshy rooted stalk, with subtle copper rune-like scars carved across its surface. NO mouth, no teeth, no face, no eye, no skull, no sac. The coiled spiral tongue itself is the organ. Grim hand-painted gothic organic style, wet burgundy flesh, violet underside, copper scar highlights and short ivory root spurs. 3/4 overhead angle and upper-left light. Four animation states aligned with identical root-base pivot and SAME scale: top-left tongue tightly coiled and dim; top-right coil loosened with bright scar pattern ready; bottom-left tongue reaching forward in S-curve with a few tiny copper sparks; bottom-right tongue folding back. All ENTIRE sprites including extended tongue must fit in central70% of each cell, 15% transparent padding, do NOT crop ends or let sprites touch cell boundaries. Genuine transparent alpha background, no fake checkerboard, no background scene or terrain, no words/letters/UI/frames/grid. Readable at150px in game, maximum2048 square.
+```

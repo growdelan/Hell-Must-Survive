@@ -1,6 +1,11 @@
 import type { HellRootsContext } from "../hellRoots/HellRootsContext";
 import { HellOrgans } from "../hellRoots/HellOrgans";
 import { BileBladder } from "../hellRoots/BileBladder";
+import { ShacklingSinew } from "../hellRoots/ShacklingSinew";
+import { SoulVessel } from "../hellRoots/SoulVessel";
+import { RevengeNerve } from "../hellRoots/RevengeNerve";
+import { WatchfulEye } from "../hellRoots/WatchfulEye";
+import { BrandingTongue } from "../hellRoots/BrandingTongue";
 import { SiegeLung } from "../hellRoots/SiegeLung";
 import { evaluateTrial, type TrialProgress } from "../meta/TrialProgress";
 import { normalizeTrialBook, type TrialBook } from "../meta/TrialBook";
@@ -258,6 +263,11 @@ export class RunSession {
     public readonly hellOrgans: HellOrgans;
     public readonly siegeLung = new SiegeLung();
     public readonly bileBladder = new BileBladder();
+    public readonly shacklingSinew = new ShacklingSinew();
+    public readonly soulVessel = new SoulVessel();
+    public readonly revengeNerve = new RevengeNerve();
+    public readonly watchfulEye = new WatchfulEye();
+    public readonly brandingTongue = new BrandingTongue();
     private readonly soulFurnace = new SoulFurnaceRuntime();
     public readonly runId = nextRunId++;
 
@@ -439,6 +449,13 @@ export class RunSession {
         );
         this.gateHp = resolution.gateHp;
         return resolution;
+    }
+
+    public healGateFromOrgan(ratio: number): number {
+        if (this.isEnded() || this.phase !== "playing" || !this.gateFortifications.getSnapshot().upgrades.soul_furnace) return 0;
+        const healed = this.soulFurnace.healFromOrgan(this.gateHp, this.config.gateMaxHp, ratio);
+        this.gateHp += healed;
+        return healed;
     }
 
     public recordDevourBatch(batch: DevourBatch): DevourReward {

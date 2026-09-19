@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import { getSoulFurnaceProfile, SoulFurnaceRuntime } from "./SoulFurnace";
 
 describe("SoulFurnaceRuntime", () => {
+    it("przypisuje leczenie Komory do Furnace, ogranicza HP i nie tworzy Ward", () => {
+        const runtime = new SoulFurnaceRuntime();
+        expect(runtime.healFromOrgan(999, 1000, 0.015)).toBe(1);
+        expect(runtime.healFromOrgan(0, 1000, 0.015)).toBe(0);
+        expect(runtime.healFromOrgan(500, 1000, Number.NaN)).toBe(0);
+        expect(runtime.getSnapshot(1000, 3, true)).toMatchObject({ soulFurnaceHealing: 1, soulWardHp: 0 });
+    });
     it("stosuje rangowy zasięg, leczenie i throttle przy masowych zgonach", () => {
         const runtime = new SoulFurnaceRuntime();
 

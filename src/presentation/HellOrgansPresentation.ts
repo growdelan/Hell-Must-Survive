@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import type { HellOrgans } from "../hellRoots/HellOrgans";
+import { hellOrganTypes, type HellOrgans } from "../hellRoots/HellOrgans";
 import type { LungPreparation } from "../hellRoots/SiegeLung";
 import type { HellRootsConnection } from "../hellRoots/HellRootsConnectivity";
 import { siegeLungTexture, forefieldMawTexture } from "./HellRootsArt";
@@ -128,9 +128,23 @@ export class HellOrgansPresentation {
             this.hintText = "Pęcherz: poczekaj aż napęcznieje. Z bliska F / X pada lub dotknij organu.";
             this.hintPosition = { x: bile.position.x, y: bile.position.y - 100 };
         }
+        for (const [type, text] of [
+            ["sinew", "Ścięgno Kajdan: zwab przynajmniej dwóch wrogów albo elitę."],
+            ["vessel", "Komora Dusz: nakarm ją pobliskimi zabójstwami i podejdź, by uleczyć Wrota."],
+            ["nerve", "Nerw Odwetu: odpowiada ogniem na zranienie Lewiatana w pobliżu."],
+            ["eye", "Oko Czatujące: utrzymaj połączenie podczas namierzania celu."],
+            ["tongue", "Język Piętna: z bliska F / X pada lub dotknij organu, gdy wrogowie są w pobliżu."],
+        ] as const) {
+            const organ = organs.snapshot(type);
+            if (hintsAllowed && organ.available && organ.position && !this.shown.has(type) && now >= this.hintUntil
+                && this.scene.cameras.main.worldView.contains(organ.position.x, organ.position.y)) {
+                this.shown.add(type); this.hintUntil = now + 5000; this.hintText = text;
+                this.hintPosition = { x: organ.position.x, y: organ.position.y - 100 };
+            }
+        }
         if (hintsAllowed && now < this.hintUntil) this.hint.setText(translateText(this.hintText))
             .setPosition(this.hintPosition.x, this.hintPosition.y).setVisible(true);
-        this.drawRoutes([pulse, lung.connection, organs.snapshot("maw").connection, bile.connection]);
+        this.drawRoutes([pulse, ...hellOrganTypes.map(type => organs.snapshot(type).connection)]);
     }
 
     private drawRoutes(connections: Array<HellRootsConnection | undefined>): void {

@@ -4,6 +4,8 @@ Obowiązujące wymagania mogą wyprzedzać implementację; nowe planowane zmiany
 
 ## Cel
 
+PRD 018 / M221–M227: [pełna anatomia Wrót](docs/spec/hell-roots-complete-anatomy.md) uzupełnia pozostałe pięć organów, produkcyjne grafiki i różne interakcje. Plan nie oznacza wdrożenia; status w ROADMAP/STATUS. Bazowe fortyfikacje pozostają niezależne.
+
 M220: [O17-D08 — niezależne organy](docs/spec/hell-roots-organs.md#o17-d08--niezależne-cykle-po-playteście) zastępuje wspólne cykle i pierwszeństwo Wrót z PRD 017. Płuco/Gardziel mają własne cooldowny 150% bazowych, Płuco nadal wymaga przejścia; Pulse bez zmian. Wyraźny strzał i czytelne karty są częścią poprawki.
 
 PRD 017: [organy Żywego Piekła](docs/spec/hell-roots-organs.md), zaimplementowane M213–M219: przejście przez Płuco kieruje salwę artylerii, Gardziel gryzie zwabionych wrogów z pierwszeństwem Wrót. Wyraziste produkcyjne rastry i integracja z Pulse, pojedyncze cykle ataków. O17-D01–D07 określają zachowanie i granice walidacji; wyniki i ograniczenia w STATUS. Bez ręcznych bramek zatwierdzenia.
@@ -146,6 +148,7 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 - [Żywe Piekło — eksperyment, dane i odbiór](docs/spec/hell-roots-experiment.md)
 - [Żywe Piekło — NEXT-A: synergie do zagrania i portret buildu](docs/spec/hell-roots-next-a.md)
 - [Organy Żywego Piekła — PRD 017, plan M213–M219](docs/spec/hell-roots-organs.md)
+- [Pełna anatomia Wrót — PRD 018, M221–M227](docs/spec/hell-roots-complete-anatomy.md)
 - [Koncept MVP](docs/product/hell-must-survive-mvp.md)
 - [Corruption PRD 002](docs/spec/prd-002-corruption.md)
 - [Gate Fortifications PRD 004](docs/spec/prd-004-gate-fortifications.md)
@@ -188,6 +191,6 @@ Szczegółowe kontrakty są częścią aktualnej specyfikacji; ten plik pozostaj
 
 ## Status specyfikacji
 
-- Data utworzenia: 2026-08-21. Ostatnia synchronizacja indeksu: 2026-09-14.
-- Aktualna wersja pakietu: `v0.21.1` — oczyszczone atlasy i usunięty stały organ Devouring Maw; [stan wydania i ograniczenia](STATUS.md#wydanie-v0211--czyste-animacje). Aktualna anatomia i wyjątek Devouring Maw: [kontrakt](docs/spec/leviathan-body-redesign.md).
-- Ostatni zaimplementowany plan: PRD 017 / M213–M219, wynik niecommitowany. Baza: [PRD 016 / M210–M212](docs/archive/roadmap/prd-016-m210-212.md), commit `73f0590`. Produkcyjne Żywe Piekło pozostaje domyślnie włączone; pakiet `v0.21.1`. Ukończone przyrosty i odbiory indeksuje [ROADMAP](ROADMAP.md).
+- Data utworzenia: 2026-08-21. Ostatnia synchronizacja indeksu: 2026-09-19.
+- Aktualna wersja pakietu: `v0.22.0` — Żywe Piekło i pełna anatomia Wrót (PRD 015–018). Dziewięć organów, sieć skażenia, niezależne cykle, cooldowny i wskazówki synergii; bieżąca walidacja i ograniczenia w STATUS. Historia v0.21.1 oraz wyjątek Devouring Maw pozostają w [kontrakcie anatomii](docs/spec/leviathan-body-redesign.md).
+- PRD 018 / M221–M227 ukończone; wcześniejsza baza organów PRD 017, M220 i Pęcherz w `2e21083`. Produkcyjne Żywe Piekło domyślnie włączone. Stan wdrożenia i odbiory: ROADMAP/STATUS.

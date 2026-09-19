@@ -6,66 +6,50 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 
 ## Aktywny plan
 
-### M220 — Niezależne organy i czytelny strzał (`done`)
+Wydanie `v0.22.0` — Żywe Piekło i pełna anatomia Wrót: ukończone PRD 015–018. Zakres i ograniczenia walidacji w STATUS; publikacja przez PR do `main`, tag i GitHub Release.
 
-- Źródło: poprawki uzgodnione w rozmowie 2026-09-15; [O17-D08](docs/spec/hell-roots-organs.md#o17-d08--niezależne-cykle-po-playteście). Zastępuje model wspólnego ataku M214/M216, bez ponownego wykonywania historycznych etapów.
-- Kolejność: (1) niezależne cykle Płuca/Gardzieli i integracja synergii, (2) strzał, gotowość, karty PL/EN i demo, (3) regresje oraz integracyjny smoke. Wszystko bez ręcznych bramek.
-- Kryteria: tłum przy Wrotach nie blokuje organów; Płuco strzela tylko po przejściu, nie traci przygotowania po strzale Wrót; cooldowny organów 150% bazowych, pauza/reset/odłączenie poprawne; niezmienione obrażenia, pula pocisków i nagrody; wyraźny rasterowy wyrzut z dyszy; karty bez nakładania opisów, aktualne wskazówki i łatwy test trzech organów.
-- Walidacja: regresje niezależnych cykli, pełnej puli, zamrożonych telegraphów, synergii i prezentacji; verify; smoke PL/EN 1280×720/844×390, WebGL/Canvas i reduced motion. Poza zakresem: Pulse, nowe typy organów, pełny balans, ciężkie E2E, sprzęt i publikacja.
-- Wynik: 904 testy / 132 pliki, TypeScript, build i harness PASS. Krótki smoke cykli, pauzy, odłączenia, nowego runu oraz tekstów PL/EN; zakres i ograniczenia w STATUS. Bez niezależnego review i publikacji.
+### PRD 018 — Pełna anatomia Wrót
 
-### PRD 017 — Organy Żywego Piekła
+Źródło: [PRD 018](prd/018-pelna-anatomia-wrot.md), stan planowania: `planned` (cały zakres), [kontrakt](docs/spec/hell-roots-complete-anatomy.md). M221–M227 kolejno bez bramek akceptacji. Etapy zakończone walidacją integracji i review w tym oknie; wyniki i ograniczenia w STATUS. Poza zakresem: nowe karty/waluty/receptury, przebudowa czterech istniejących organów, ciężkie E2E, pełny balans/sprzęt, commit/push. Ryzyka: gęstość punktów, podwójne nagrody, kumulacja CC/Brand i czytelność; ograniczenia opisuje kontrakt.
 
-Źródło: [PRD 017](prd/017-organy-zywego-piekla.md). Kontrakt: [organy](docs/spec/hell-roots-organs.md). M213–M219 `done`, wykonane kolejno jednym ciągiem; wynik i ograniczenia w [STATUS](STATUS.md). Agent sam dobiera i weryfikuje parametry oraz produkcyjne grafiki; bez zatwierdzania storyboardu, pilota, ręcznych odbiorów i osobnego GO. Pełne playtesty, sprzęt, ciężkie E2E i p50/p95 poza zakresem, nie są bramkami `done`. Publikacja osobno. Brak wymogu niezależnego review w tym planie.
+### M221 — Pełna anatomia sieci (`done`)
 
-### M213 — Trzy niezależne miejsca w sieci (`done`)
+- Zakres, kryteria i walidacja: Typowanie pięciu odbiorników, miejsce dla dziewięciu organów, izolowany RNG; nowe punkty 300–650 od obrysu i clearance bryły 88, stare cztery bez zmian. Terminalny fallback, późny Pulse, 40 seedów/różne kolejności; verify.
+- Zależność: brak.
 
-- Cel/zakres: typowane organy, deterministyczne rozmieszczenie i wieloodbiorcza sieć z zachowaniem Pulse.
-- Kryteria: najwyżej jeden organ/typ; ranga 0 nie tworzy organu; brak miejsca daje fallback; rozłączne strefy; odłączenie jednego nie wyłącza pozostałych; identyczny seed i wejścia dają identyczne miejsca; Pulse-only zachowuje dotychczasowe położenie i routing.
-- Walidacja: testy rozmieszczenia, sieci i regresja Pulse; verify. Wynik weryfikowalny przez snapshot domeny.
-- Poza zakresem: nowe ataki i oprawa. Ryzyko: zajęcie starego miejsca Pulse; rezerwacja opisana w kontrakcie.
+### M222 — Ścięgno Kajdan wraz z grafiką (`done`)
 
-### M214 — Kierunkowa salwa Płuca (`done`)
+- Zakres, kryteria i walidacja: Pułapka na grupę, osobny cooldown, ograniczony slow bez przemieszczania/bossa; atlas napinania/chwytu/rozluźnienia. Testy warunku, rang, pauzy/odłączenia i limitu; verify.
+- Zależność: M221.
 
-- Cel/zakres: przejście ruchem przygotowuje jeden ostrzał z organu, integracja runtime i sceny z diagnostycznym podglądem DEV.
-- Kryteria: pełne przejście, nie postój, ustala sektor; TTL i zastąpienie działają; pusty sektor wraca do Wrót; pełna pula nie zużywa przygotowania; Ascended zachowuje jedną salwę; lecące pociski nadal rozliczają wszystkie cele.
-- Walidacja: regresje przejścia, fallbacku, puli i impactu; verify i krótki smoke DEV.
-- Poza zakresem: Gardziel i finalne rastry. Zależność: M213; ryzyko: filtr sektora odcinający obrażenia pocisków w locie.
+### M223 — Komora Dusz wraz z grafiką (`done`)
 
-### M215 — Wyraziste Płuco w normalnym runie (`done`)
+- Zakres, kryteria i walidacja: Zbieranie prawdziwych śmierci bez dodatkowych nagród; podejście uwalnia ograniczone leczenie. Atlas zbiornika/wyrzutu dusz. Testy deduplikacji, limitu, pełnego HP, resetu i atrybucji; verify.
+- Zależność: M222.
 
-- Cel/zakres: kompletny rasterowy organ Płuca, animacje stanów, kierunek, preload, EN/PL i krótka wskazówka.
-- Kryteria: sylwetka i kierunek czytelne przy rzeczywistej skali; bez prostokątnego tła, skoków pivotu i stałych strzałek; w normalnym runie organ pojawia się po zdobyciu artylerii i modalach; odłączenie/przygotowanie/wystrzał rozpoznawalne również reduced motion; budżety kontraktu spełnione.
-- Walidacja: agent ogląda assety i stany w WebGL/Canvas, 1280×720 i 844×390; verify, rozmiar i pochodzenie assetów.
-- Poza zakresem: akceptacja grafiki przez użytkownika, redesign areny. Zależność: M214; ryzyko: oprawa zasłania cele.
+### M224 — Nerw Odwetu wraz z grafiką (`done`)
 
-### M216 — Ugryzienie Gardzieli z pierwszeństwem Wrót (`done`)
+- Zakres, kryteria i walidacja: Reakcja na realną stratę HP Lewiatana w pobliżu; zamrożona zapowiedź, niezależny cooldown, limit celów; atlas splotu/rozbłysku. Testy blokad, rang, czasu i jednorazowego damage; verify.
+- Zależność: M223.
 
-- Cel/zakres: stały punkt pułapki, jeden wybór emitera przed telegraphem, istniejący cykl paszczy; podgląd DEV.
-- Kryteria: wróg nad Gardzielą wystarcza bez gracza; Wrota wygrywają jednoczesną kwalifikację; telegraph nie przeskakuje po odłączeniu; regular/elite/boss i tar Ascended zgodne z profilem; brak podwójnego pożarcia/cyklu.
-- Walidacja: testy priorytetu, granicy telegraphu, klas celów i resetu; verify i smoke DEV.
-- Poza zakresem: dodatkowe przyciąganie i finalne rastry. Zależność: M215; ryzyko: drugi cast na klatce zamknięcia.
+### M225 — Oko Czatujące wraz z grafiką (`done`)
 
-### M217 — Wyrazista Gardziel w normalnym runie (`done`)
+- Zakres, kryteria i walidacja: Namierzenie jednego dalszego celu, zapowiedź i strzał. Atlas zamkniętego/otwartego oka, źrenica/promień. Testy celu, utraty zasięgu/połączenia, rank-up i pauzy; verify.
+- Zależność: M224.
 
-- Cel/zakres: nowy rasterowy organ Gardzieli, zapowiedź/zamknięcie/odpoczynek, preload i EN/PL.
-- Kryteria: odmienna od Pulse/Płuca, stale rozpoznawalna paszcza w ziemi; animacja odpowiada rzeczywistemu biteRadius i czasowi; brak drugiej dekoracyjnej paszczy przy tym samym ataku; zdobycie Maw ujawnia organ po modalach; reduced motion zachowuje zapowiedź i zamknięcie.
-- Walidacja: agent ogląda wszystkie stany, WebGL/Canvas i oba rozmiary; verify, kontrola budżetu i pochodzenia grafik.
-- Poza zakresem: storyboard do odbioru i nowe efekty kontroli. Zależność: M216; ryzyko: pomylenie paszczy z bezpieczną dekoracją.
+### M226 — Język Piętna wraz z grafiką (`done`)
 
-### M218 — Synergie i informacja o rzeczywistym emiterze (`done`)
+- Zakres, kryteria i walidacja: F/X/klik, wybór najbliższego ręcznego organu, piętna bez kumulacji z aurą/Głodem; atlas rozwinięcia/znaki celów. Testy wejścia, zasięgu, TTL, źródeł i atrybucji; verify.
+- Zależność: M225.
 
-- Cel/zakres: przestrzenna integracja Żywej Artylerii/Paszczy Otchłani, istniejących wskazówek i cooldownów z organami.
-- Kryteria: jajo ocenia rzeczywisty impact przed on-kill; pull kieruje do rzeczywistego telegraphu; jedna aktywacja i nagroda; inne aury nie teleportują się; bez dodatkowych ikon cooldownu; wskazówki i karty EN/PL opisują prawdziwe miejsca i akcje.
-- Walidacja: minimalne regresje obu synergii, cooldownów i atrybucji; verify i smoke przy organie oraz Wrotach.
-- Poza zakresem: nowe receptury, panel i statystyki. Zależność: M217; ryzyko: stary anchor Wrót w podpowiedzi o organie.
+### M227 — Integracja dziewięciu organów i review (`done`)
 
-### M219 — Zintegrowany cykl runu z trzema organami (`done`)
+- Zakres, kryteria i walidacja: PL/EN karty/kolekcja, indywidualne presety/all-organs, wskazówki, wspólne trasy, cleanup, off, pauza/restart. Pełne verify i wyciszony smoke PL/EN WebGL 1280×720 oraz Canvas/reduced motion 844×390, każdy nowy organ/odłączenie. Budżet i pochodzenie grafik. Review read-only w tym oknie → poprawki → review aż brak uwag; bez agentów.
+- Zależność: M226.
 
-- Cel/zakres: wspólny preset DEV i końcowa kwalifikacja normalnego runu, cleanup oraz rollback całego dodatku przez istniejącą flagę.
-- Kryteria: trzy interakcje osiągalne bez wymuszania draftu w produkcji; pauza/modale/restart/replay bez przeniesionego stanu; wyłączenie hell roots zachowuje bazowe ataki; brak błędów konsoli, pustych assetów i pozostawionych listenerów; wszystkie kryteria PRD 017 pokryte testem lub smoke.
-- Walidacja: pełne verify, krótki smoke EN/PL WebGL/Canvas w obu rozmiarach, mute/reduced motion i porównanie off/Pulse-only/całość w kontrolowanym scenariuszu; jawne ograniczenia w STATUS.
-- Poza zakresem: ciężkie E2E, pełny run, sprzęt, p50/p95, commit/push. Zależność: M218; ryzyko: techniczne PASS nie dowodzi globalnego balansu.
+### Ukończone organy
+
+M213–M220 `done`; [plan i wyniki](docs/archive/roadmap/prd-017-m213-220.md). Gardziel 2/3/4, zmienne miejsca i Pęcherz opublikowane w `1f5f685`, `950ede5`, `2e21083`. Aktualne zachowanie: [kontrakt](docs/spec/hell-roots-organs.md).
 
 ### Indeks PRD 015
 
@@ -73,9 +57,10 @@ Nowe PRD mapuj na milestone’y wraz ze stanem planowania (`partial` / `planned`
 | --- | --- | --- |
 | F0/E0/V1 | `done` | M186–M206; [archiwum](docs/archive/roadmap/prd-015-milestones-186-206.md) |
 | NEXT-A | `done` | M207–M209; [archiwum](docs/archive/roadmap/prd-015-next-a-m207-209.md), commit `f006be2` |
-| NEXT-B / pozostałe LATER | `partial`, odroczone | Dwa organy wydzielone do PRD 017; reszta bez milestone’ów |
+| NEXT-B / pozostałe LATER | `partial`, odroczone | Organy w PRD 017/018; pozostałe LATER odroczone |
 | PRD 016 | `done` | M210–M212; [plan i odbiór](docs/archive/roadmap/prd-016-m210-212.md), commit `73f0590` |
-| PRD 017 | `done` | M213 sieć; M214–M215 Płuco; M216–M217 Gardziel; M218 synergie/HUD; M219 integracja |
+| PRD 017 | `done` | M213–M220, [archiwum](docs/archive/roadmap/prd-017-m213-220.md) |
+| PRD 018 | `planned` | M221–M227: pozostałe pięć organów |
 
 ## Ukończone przyrosty
 
@@ -83,7 +68,7 @@ Wszystkie poniższe milestone’y są `done`. Szczegółowe mapowania PRD, warun
 
 | Wydanie / zakres | Ukończona praca | Szczegóły |
 | --- | --- | --- |
-| <a id="ukończone-poprawki-v0211"></a>v0.21.1 | Oczyszczenie atlasów i usunięcie stałej szczęki Devouring Maw; bez nowego milestone’u | [STATUS](STATUS.md#wydanie-v0211--czyste-animacje) |
+| <a id="ukończone-poprawki-v0211"></a>v0.21.1 | Oczyszczenie atlasów i usunięcie stałej szczęki Devouring Maw; bez nowego milestone’u | [Historia](https://github.com/growdelan/Hell-Must-Survive/blob/2e21083e4e8f45f77311575b8ef7669b71854a63/STATUS.md) |
 | <a id="ukończony-przyrost--anatomia-lewiatana-v0210"></a>v0.21.0 | M182–M185 — anatomia Lewiatana | [Archiwum](docs/archive/roadmap/v0.21.0-milestones-182-185.md) |
 | <a id="ostatnio-ukończony-przyrost"></a>v0.20.0 | Animacje przemian i fullscreen Safari; bez nowego milestone’u | [Indeks](docs/archive/roadmap/2026-09-13-completed-index.md) |
 | v0.19.0 | EN/PL i kompaktowe menu; bez nowego milestone’u | [Historia odbioru](https://github.com/growdelan/Hell-Must-Survive/blob/88edf17ec235fe43f26bd8cf93ebbcd4c2727ee0/STATUS.md) |

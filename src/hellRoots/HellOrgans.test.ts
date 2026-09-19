@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HellOrgans } from "./HellOrgans";
+import { HellOrgans, hellOrganTypes, newHellOrganTypes } from "./HellOrgans";
 import { HellRootsPlacement } from "./HellRootsPlacement";
 import { HellRootsConnectivity } from "./HellRootsConnectivity";
 import { CorruptionGrid } from "../corruption/CorruptionGrid";
@@ -7,6 +7,31 @@ import { CorruptionGrid } from "../corruption/CorruptionGrid";
 const input = { active: true, ownsPulse: false, gate: { x: 1200, y: 800, width: 246, height: 228 },
     world: { width: 2400, height: 1600 }, obstacles: [], markers: [] };
 describe("organy przedpola", () => {
+    it("mieści pełną anatomię, zachowuje stare punkty i replay przy różnych kolejnościach", () => {
+        for (let seed = 1; seed <= 40; seed++) {
+            for (const order of [hellOrganTypes, [...hellOrganTypes].reverse()]) {
+                const organs = new HellOrgans(seed); const replay = new HellOrgans(seed);
+                const points = new Map<string, unknown>();
+                for (const type of order) {
+                    organs.place(input, { [type]: true }); replay.place(input, { [type]: true });
+                    expect(organs.position(type), `${seed}:${type}`).toBeDefined();
+                    points.set(type, organs.position(type));
+                }
+                for (const type of hellOrganTypes) {
+                    expect(organs.position(type)).toEqual(points.get(type));
+                    expect(organs.position(type)).toEqual(replay.position(type));
+                }
+                for (const type of newHellOrganTypes) {
+                    const point = organs.position(type)!;
+                    const gap = Math.hypot(Math.max(0, Math.abs(point.x - input.gate.x) - input.gate.width / 2),
+                        Math.max(0, Math.abs(point.y - input.gate.y) - input.gate.height / 2));
+                    expect(gap).toBeGreaterThanOrEqual(300); expect(gap).toBeLessThan(650.001);
+                }
+                expect(new HellRootsPlacement(seed).resolve({ ...input, ownsPulse: true,
+                    markers: organs.pulseExclusions() }).state).toBe("placed");
+            }
+        }
+    });
     it("dodaje Pęcherz bez przesuwania starszych organów, z miejscem na kałużę III", () => {
         for (let seed = 1; seed <= 40; seed++) {
             const organs = new HellOrgans(seed);

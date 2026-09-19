@@ -1,5 +1,7 @@
 # Organy Żywego Piekła — PRD 017
 
+Rozszerzenie dla pozostałych pięciu ulepszeń: [PRD 018 / pełna anatomia](hell-roots-complete-anatomy.md). Jego reguły nowych odbiorników, tras i lokalnych efektów mają pierwszeństwo nad historycznymi limitami trzech/czterech organów poniżej; dotychczasowe cztery zachowują mechanikę.
+
 Źródło: [PRD 017](../../prd/017-organy-zywego-piekla.md). Plan: [M213–M219](../../ROADMAP.md#aktywny-plan), zaimplementowany 2026-09-14; aktualna walidacja w [STATUS](../../STATUS.md). Decyzja użytkownika: wyraziste grafiki i cały ciąg wykonalny przez agenta bez zatwierdzania etapów, parametrów lub oprawy. Nie ma bramek pilota, storyboardu, GO ani niezależnego review. Publikacja/publiczne demo osobno; istniejące wymagania fizycznego sprzętu nie blokują tego przebiegu.
 
 ## Żółciowy Pęcherz — przyrost po M220

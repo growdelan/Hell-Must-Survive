@@ -1,56 +1,72 @@
 # Aktualny stan projektu
 
-## Bieżący zakres
+## Bieżący wynik
 
-- Żółciowy Pęcherz `complete`, przyrost po opublikowanym `950ede5`, czysty worktree/indeks na starcie; publication: `prepared` (wynik commita i pusha potwierdza Git). Czwarty organ Hellfire Moat: ręczne F / X pada / klik z bliska, ładowanie 18 s, kałuża 140/165/190 na 5/6,5/8 s, slow 35% i ogień +25%; fosa niezależna. Kontrakt: docs/spec/hell-roots-organs.md. Własność: src/hellRoots, RunSession/RunScene, input, prezentacja, i18n, playtest, najbliższe testy, atlas public/assets/hell-roots/bile-bladder-v1.png, istniejący rejestr assetów, README/STATUS. Bez nowego milestone’u i wymaganego review; brak blokerów. Demo `?synergyPreset=bile&organsSmoke=1`, `organs` obejmuje cztery organy. Następny krok: playtest balansu.
+- PRD 018 / M221–M227 `done`: pięć nowych organów dla pozostałych ulepszeń Wrót. Ścięgno Kajdan (Chains), Komora Dusz (Furnace), Nerw Odwetu (Retaliation), Oko Czatujące (Battlements), Język Piętna (Brand). Każdy ma raster RGBA, animację stanów, niezależną mechanikę i rangi I–III. Cztery starsze organy zachowane; razem dziewięć.
+- Kontrakt: [pełna anatomia](docs/spec/hell-roots-complete-anatomy.md); [plan](ROADMAP.md). Demo DEV: `?synergyPreset=all-organs&organsSmoke=1&seed=4`, także presety indywidualne; instrukcja w README. Bez nowych kart, walut ani receptur.
+- Implementacja, integracja i review ukończone. Brak otwartych uwag/blokerów. Użytkownik zlecił publikację v0.22.0: commit/push, PR do main, merge, usunięcie gałęzi roboczej, tag i GitHub Release. Ten checkpoint przygotowano przed commitem; wykonanie potwierdzają Git i GitHub.
+- Baza: `2e21083e4e8f45f77311575b8ef7669b71854a63`, gałąź `codex/015-zywe-pieklo`. HEAD niezmieniony, początkowy worktree i indeks czyste. Wszystkie obecne zmiany należą do zadania.
 
-- Rozmieszczenie organów `complete`: 250–450 od obrysu Wrót, różne kierunki, odstępy dla Gardzieli III (130). Baza `1f5f68546819406074a3b6d2fa5a2847cb91503b`; publication `prepared` (wynik commita/pusha potwierdza Git). Zakres: HellRootsPlacement/HellOrgans i ich testy, specyfikacja organów, operacyjny STATUS. Brak obcych zmian i blokerów; bez nowego milestone’u. Poprzedni checkpoint zamknięty publikacją `1f5f685`.
-- Review rozmieszczenia: PASS / No findings, jedna runda read-only w tej rozmowie, nie niezależny agent; 7 testów / 2 pliki PASS. Fingerprint pięciu plików poza STATUS: `97c29fe2436ef03df1c49f5141e7a21c805bff52006a3353e8e0350629306360`, zgodny przy publikacji. Synchronizacja `status-only`; oceniona treść bez zmian.
+## Ostatnia walidacja — 2026-09-19
 
-- Ukończona mała poprawka po odbiorze M220: Gardziel 2/3/4, promień 110/120/130 (poprzednio 90), zasysanie w czasie telegraphu i usunięcie stałego napisu Paszczy Otchłani. Bez nowego milestone’u, review ani publikacji. Wcześniejsze 17 zmienionych plików M220 z tej rozmowy zachowane; zakres poszerzony o src/presentation/SynergyUi.ts i src/presentation/SynergyUi.test.ts. HEAD i indeks bez zmian. Doprecyzowanie D08 opisuje nadpisane limity i geometrię organu; paszcza Wrót bez zmian.
+- Pełne `./scripts/verify.sh` PASS: 942 testy / 140 plików, oba projekty TypeScript, build, harness i diff-check; Node 24.13.1. Testy rang, limitów, pauzy/resetu, zamrożonych profili, odłączenia, deduplikacji/leczenia, Brand i pivotu atlasu Języka. Placement: 40 seedów, dwie kolejności, replay i późny Pulse.
+- Krótki wyciszony smoke PL/WebGL 1280×720 oraz EN/Canvas/reduced motion 844×390: wszystkie pozycje i połączenia, pięć mechanik, brak prostokątnych teł, odłączenie, reset nowego runu. Komora I uleczyła 3,9 HP (395,94 → 399,84); Nerw po realnej utracie HP, Oko namierza i odpala, Ścięgno I/III 2/4 cele, Język I/III 2/4 piętna. Po poprawce przycisk DEV podnosi wszystkie rangi do III bez odnowienia cykli.
+- Pauza zachowała czas 9628 ms, cooldown Języka 13231,83 ms i dwa piętna mimo F. Odłączenie zachowuje istniejące piętna; blokuje nowe aktywacje. Rollback `hellRoots=off`: brak organów/aktywacji, bazowe Wrota nadal atakują. Restart wyzerował aktywacje i zasoby. Konsola bez błędów. Przywrócono PL i rozmiar widoku, zamknięto kartę; muzyka/SFX pozostały wyciszone.
+- Pięć atlasów 1254×1254 z prawdziwą alfa: 7 049 369 B na dysku, 31 450 320 B RGBA (<12/40 MiB). [Pochodzenie i prompty](docs/validation/hell-roots/README.md). Ścięgno ponownie wygenerowano od zera; lokalne usuwanie tła, choć zaakceptowane, nie było potrzebne.
+- Pełny balans, ciężkie E2E, pełne runy, fizyczny dotyk/pad, sprzęt mobilny i p50/p95 NIEZBADANE. Znane ostrzeżenie dużego chunka Vite pozostaje. Publiczne demo nadal wymaga kwalifikacji sprzętowej.
 
-- M220 `done`: niezależne cykle nowych organów, wyraźny strzał Płuca, aktualne karty i demo; [O17-D08](docs/spec/hell-roots-organs.md#o17-d08--niezależne-cykle-po-playteście). Płuco/Gardziel mają cooldown 150% bazowego; Płuco wymaga przejścia. Bez zmian Pulse i bez publikacji.
-- Checkpoint M220 wraz z późniejszą poprawką Gardzieli/UI: run_id `independent-organs-2026-09-15`; workflow `single-milestone`; phase `complete`; review_base / expected_head `0fbfa1d763c425fa005fee2cd880fc6d2744df9c`; publication `prepared`; review_required `true`; review_rounds `1`. Prepared nie potwierdza commita ani pusha; wynik należy sprawdzić w Git.
-- Review zlecone po implementacji: PASS / No findings, 55 testów / 7 plików PASS. Ocena read-only w tej rozmowie, nie osobny niezależny agent. Fingerprint `82602a82c12b39bc5f156cb39c11943c306c5c3c06062ad8d1519eebba14726e` zgodny przed publikacją; obejmuje wszystkie 18 zmienionych plików poza operacyjnym STATUS (zakres M220, późniejsza Gardziel/UI i CSS). Brak nierozwiązanych uwag. Synchronizacja publikacyjna wyłącznie STATUS (`status-only`), bez zmiany ocenionego kodu, planu i wymagań. Wcześniejsze wzmianki o braku review opisują stan przed tym zleceniem.
-- Własność M220: runtime’y artillery/maw i testy, najbliższe testy organów/synergii/prezentacji, RunScene, prezentacja organów/kart, teksty EN, dokumentacja planu i STATUS. Początkowe zmiany z tej rozmowy świadomie włączone: src/style.css SHA256 `6db9c470bf04949bb4f0c099739a072e98b0ea66c2433529d3e9ede6cf09c990`, STATUS.md `f6f7a1429aa57f8bc13c895c3a9ae3353763e4af96423ad449561774038b15df`. Indeks czysty, brak obcych zmian. Wyniki walidacji poniżej.
-- Poprawka układu kart Gate Draft (2026-09-15), po publikacji PRD 017: `src/style.css` nie ściska bloków tekstu, ikona nie rezerwuje 36% wysokości, obszar kart przewija nadmiar. Bez zmian mechaniki; wynik niecommitowany, bez nowego review. Zakres: style.css i operacyjny STATUS.
-- Walidacja poprawki: pełne verify PASS — 900 testów / 132 pliki, TypeScript, build, harness, diff-check. Smoke Chromium PL 1280×720 i 844×390, także karta z opisem synergii i organu: brak nakładania bloków w pomiarze DOM, na małym ekranie przewinięcie odsłania cały opis i WYBIERZ; bez błędów konsoli. Fizyczny dotyk i EN niepowtórzone. Karta i serwer DEV zamknięte.
-- PRD 017 — organy Żywego Piekła: M213–M219 `done`, opublikowane w `0fbfa1d` na `origin/codex/015-zywe-pieklo`. Poniższy checkpoint dotyczy tego ukończonego zakresu, nie poprawki CSS. [Kontrakt](docs/spec/hell-roots-organs.md), [ROADMAP](ROADMAP.md#aktywny-plan).
-- Historyczny PRD 017 dostarczył dwa organy i rastry; jego wspólne cykle zostały zastąpione przez M220.
-- Walidacja rozmieszczenia: verify PASS (908 testów / 132 pliki, TypeScript/build, harness, diff-check), 40 seedów: różne dystanse/kierunki, replay i separacja. Smoke PL seed 4: nowe miejsca, połączenie obu organów, brak błędów konsoli. Serwer DEV uruchomiony, karta zamknięta. Pełny balans układów pozostaje do playtestu użytkownika.
 ## Checkpoint run-roadmap
 
-- run_id: `hell-organs-2026-09-14`; workflow: `run-roadmap`; phase: `complete`; current: brak; scope: M213–M219.
-- review_base / expected_head: `73f05901df93a0bd62f71069de9f131258bff390`; publication: `prepared`; review_required: `true`; review_rounds: `2`. Prepared nie potwierdza commita ani pusha — ich wynik należy sprawdzić w Git.
-- Review rundy 2: PASS / No findings; review_fingerprint: `7732bd4802a409334c3a48f4fc22e453e668a6e8c5fef79e53c9b94e51888869` (bez operacyjnego STATUS), zgodny podczas przygotowania publikacji. R1 kierunek natychmiastowej salwy, R2 blokowanie wskazówek przez stały guide synergii, R3 pomiar BFS nowych odbiorników — zamknięte. Kierunek przekazywany przed consume; krótkie powiadomienia zachowują priorytet, stały guide ustępuje podpowiedzi organu; pomiar obejmuje wszystkie resolve także bez Pulse. Synchronizacja publikacyjna wyłącznie STATUS (`status-only`), bez zmiany ocenionej treści i fingerprintu.
-- Początkowy indeks czysty. Siedem plików planowania z tej rozmowy włączone w zakres: ROADMAP.md, STATUS.md, spec.md, docs/spec/hell-roots.md, docs/spec/hell-roots-organs.md, docs/archive/roadmap/prd-016-m210-212.md, prd/017-organy-zywego-piekla.md. Brak obcych zmian.
-- Własność implementacji: src/hellRoots, odpowiednie runtime’y/testy artillery i maw w src/combat, adaptery RunScene/RunSession, prezentacja HellRoots/organów/synergii, presety DEV, teksty EN/PL, nowe rastry public/assets/hell-roots i istniejący rejestr pochodzenia. Konkretne zmienione ścieżki potwierdza diff końcowy.
-- Wyniki etapów: M213 sieć/placement/regresja późnego Pulse; M214 przejście, sektor, fallback i pula; M215 Płuco z obracaną dyszą; M216 priorytet i zamrożenie ugryzienia; M217 atlas Gardzieli; M218 realny impact/pull i EN/PL; M219 integracja/cleanup/rollback — walidacja i review PASS. Pośrednie verify: 888 → 892 → 895 → 897 → 898; po poprawkach 900. Review zlecono po zakończeniu run-roadmap; statusy `done` są zatwierdzone rundą 2.
+- run_id: `complete-anatomy-2026-09-17`; workflow: `run-roadmap`; phase: `complete`; scope: M221–M227; current: brak otwartych etapów.
+- review_base / expected_head: `2e21083e4e8f45f77311575b8ef7669b71854a63`; publication: `prepared`; review_required: `true`; review_rounds: `2`; decision: `APPROVED — No findings.`
+- Review read-only w tym samym oknie, bez subagentów; nie jest niezależnym review. Runda 1: R1 [P2] piętno Języka blokowało istniejący transfer Głodu, R2 [P2] DEV rank +1 trafiał w limit draftów. Minimalne poprawki address-review: zachowano rozpoznanie Głodu i pojedynczy mnożnik Brand, użyto istniejącego inicjalizatora rang DEV. Runda 2: brak uwag; obie zamknięte.
+- Fingerprint rundy 1 przed/po: `78890323ec11ac8c1b98987c04d7a42253b6815d9cd86cde54b7ccfbdbcbb14a`; rundy 2 przed/po: `35e75ed7e2f2d33ba86bcb6f6d989c65c9c5bef2959dd9ed438b1d2e52064d7c`.
+- Fingerprint po status-only: `1332871efd67965a16cb8c2f013b801dd1bc681711761061dabf732ef219d79c`, potwierdzony przed publikacją. review_fingerprint: `aaf6d018ebdfc3a266db201cfaf400ce1b5ad1dc9d9e784f94c17b9f76cdb73d`. Synchronizacja dokumentacji wydania oraz jawnie zlecony bump package/lock 0.21.1 → 0.22.0 sprawdzone read-only: wyłącznie metadane, bez zmian mechaniki/zależności; ponowne pełne verify 942/140 PASS. Nie jest to niezależne review. STATUS poza fingerprintem; przed stagingiem indeks był pusty.
+- Dokładne ścieżki zadania i snapshotu (plus operacyjny STATUS.md):
 
-## Ostatnia walidacja
+- `README.md`
+- `ROADMAP.md`
+- `docs/archive/roadmap/prd-017-m213-220.md`
+- `docs/spec/hell-roots-complete-anatomy.md`
+- `docs/spec/hell-roots-organs.md`
+- `docs/validation/hell-roots/README.md`
+- `package.json`
+- `package-lock.json`
+- `prd/018-pelna-anatomia-wrot.md`
+- `public/assets/hell-roots/branding-tongue-v1.png`
+- `public/assets/hell-roots/revenge-nerve-v1.png`
+- `public/assets/hell-roots/shackling-sinew-v1.png`
+- `public/assets/hell-roots/soul-vessel-v1.png`
+- `public/assets/hell-roots/watchful-eye-v1.png`
+- `spec.md`
+- `src/combat/SoulFurnace.test.ts`
+- `src/combat/SoulFurnace.ts`
+- `src/hellRoots/BrandingTongue.test.ts`
+- `src/hellRoots/BrandingTongue.ts`
+- `src/hellRoots/HellOrgans.test.ts`
+- `src/hellRoots/HellOrgans.ts`
+- `src/hellRoots/HellRootsPlacement.ts`
+- `src/hellRoots/OrganEffects.ts`
+- `src/hellRoots/RevengeNerve.test.ts`
+- `src/hellRoots/RevengeNerve.ts`
+- `src/hellRoots/ShacklingSinew.test.ts`
+- `src/hellRoots/ShacklingSinew.ts`
+- `src/hellRoots/SoulVessel.test.ts`
+- `src/hellRoots/SoulVessel.ts`
+- `src/hellRoots/WatchfulEye.test.ts`
+- `src/hellRoots/WatchfulEye.ts`
+- `src/i18n/English.ts`
+- `src/playtest/SynergyPresets.ts`
+- `src/presentation/GateDraftPresentation.ts`
+- `src/presentation/HellOrgansPresentation.ts`
+- `src/presentation/HellRootsArt.ts`
+- `src/presentation/OrganAnatomyPresentation.test.ts`
+- `src/presentation/OrganAnatomyPresentation.ts`
+- `src/run/RunSession.ts`
+- `src/scenes/RunScene.ts`
 
-- Publikacja Pęcherza, 2026-09-16: ponowne pełne `./scripts/verify.sh` PASS — 918 testów / 134 pliki, oba TypeScript, build, harness i diff-check (Node 24.13.1). Doprecyzowanie specyfikacji rozmieszczenia odpowiada istniejącej implementacji. Wcześniejszy smoke i ograniczenia poniżej pozostają aktualne; ostrzeżenie Vite oraz rozmiaru STATUS bez zmian.
+## Baza i publikacja
 
-- Pęcherz, 2026-09-15: pełne verify PASS — 918 testów / 134 pliki, oba TypeScript, build, harness i diff-check (Node 24.13.1). Regresje rang/profilu, ręcznego uderzenia, krótkiego F między klatkami, trzymania X, pauzy/resetu/odłączenia, ognia/klas celów, czasu podatności, fosy i 40 seedów czterech organów. Smoke PL WebGL 1280×720 oraz EN Canvas/reduced motion 844×390: raster i rozbryzg, klik/F, wszystkie połączenia, odłączenie pozostawia kałużę, F w pauzie nie kolejkuje ataku, restart ładuje od nowa. Pauza zachowała czas 25413 ms, cooldown 16945 ms i kałużę 3945 ms w dwóch odczytach. Opis EN w kolekcji, ustawienia dostępne obok ograniczonego panelu DEV; brak błędów konsoli. Muzyka i SFX przez cały test wyciszone i tak pozostawione; PL i viewport przywrócone, karty zamknięte, istniejący DEV działa. Atlas 1 908 955 B / 1254² RGBA z alfa, finalny prompt w rejestrze. Pełny balans, fizyczny dotyk/pad i ciężkie E2E niezbadane. Znane ostrzeżenia Vite oraz rozmiaru STATUS pozostają; kompakcja osobno.
-
-- Przygotowanie publikacji M220 i poprawki Gardzieli/UI: ponowne pełne verify PASS — 908 testów / 132 pliki, oba typechecki, build, harness i diff-check (Node 24.13.1). Oceniona treść i fingerprint bez zmian. Wcześniejszy smoke oraz ograniczenia pozostają aktualne; bez ponownego ciężkiego E2E.
-- Gardziel po M220: pełne verify PASS — 908 testów / 132 pliki, oba typechecki, build, harness i diff-check. Regresja wszystkich rang: limit 2/3/4, większy promień, wykluczenie elit/bossów, zasysanie ograniczone czasem i liczbą celów, zamrożenie profilu przy zmianie rangi; osobny test braku stałego guide Paszczy Otchłani. Smoke Chromium PL: grupa pięciu celów, faktyczne closure organu pożera 2, Wrót 1; brak stałego napisu, instrukcja nadal w panelu, brak błędów konsoli. Karta testowa zamknięta, istniejący serwer demo pozostaje uruchomiony. EN/reduced motion i urządzenia niepowtórzone w tym małym przyroście; pełny balans nadal do playtestu. Znane ostrzeżenie Vite bez zmian.
-- M220, 2026-09-15: pełne `./scripts/verify.sh` PASS — 904 testy / 132 pliki, oba projekty TypeScript, build, harness i diff-check, Node 24.13.1. Regresje obejmują osobne cykle, wspólny limit pocisków i unikalne impacty, pauzę/reset/odłączenie, wybór najbliższej paszczy oraz kierunek i wygaszenie błysku. Znane ostrzeżenie dużego chunka Vite pozostaje.
-- Smoke M220: WebGL 1280×720 potwierdził osobne liczniki Wrót/Płuca/Gardzieli (5/1/2/1), brak automatycznego ponowienia Płuca bez przejścia, zamrożenie czasu 22834 ms i cooldownu Gardzieli 16800 ms w pauzie, odłączenie obu organów. Świeży run Canvas/reduced motion 844×390 zeruje liczniki; rastry załadowane, opisy kolekcji PL/EN aktualne, brak błędów konsoli. Przywrócono PL i viewport, zamknięto kartę testową; istniejący serwer demo pozostawiono na 127.0.0.1:5173. Krótki błysk sprawdzony testem prezentacji, bez pełnej oceny czytelności w tłumie; pełny run, macierz urządzeń, fizyczny dotyk, p50/p95 i ciężkie E2E niewykonane. Wcześniejszy smoke CSS poniżej pozostaje dowodem układu kart.
-- Publikacja 2026-09-15: ponowne pełne verify PASS — 900 testów / 132 pliki, TypeScript, build, harness i diff-check (Node 24.13.1). Oceniona treść niezmieniona; wcześniejszy smoke pozostaje aktualny. Znane ostrzeżenie dużego chunka Vite bez zmian.
-- Poprawki R1–R3: verify PASS — 900 testów / 132 pliki, oba typechecki, build, harness i diff-check. Nowy `src/presentation/HellOrgansPresentation.test.ts` (własność przebiegu) sprawdza prawdziwe przejście i salwę na zachód/północ oraz render po consume. Smoke Chromium 1280×720: obie podpowiedzi organów widoczne kolejno mimo aktywnych synergii, guide ustępuje; krótkie powiadomienie synergii widoczne przed instrukcjami; brak błędów konsoli. Bez nowych pomiarów p50/p95 i ciężkich E2E. Ustawienia niezmienione; karta i serwer DEV zamknięte.
-- PRD 017, 2026-09-14: pełne verify PASS — 898 testów / 131 plików, oba projekty TypeScript, build, harness, diff-check (Node 24.13.1). Trzy nowe pliki testów obejmują 13 regresji rozmieszczenia, BFS/tłumienia, przejścia/TTL, pełnej puli, tracking/splash, priorytetu Wrót, odłączenia, pauzy/resetu, klas celów, tar i synergii.
-- Smoke lokalnego Chromium: WebGL/Canvas, 1280×720 i 844×390, PL/EN, mute/reduced motion. Płuco: pełne przejście kierunek +X, salwa `organ`, pusty sektor → `gate`, po jednej aktywacji. Gardziel: otwarcie w stałym miejscu, zamknięcie `organ`, także legalne pudło. Bez błędów konsoli/niezaładowanych rastrów. Seed 1: legalne pierwsze oferty artylerii i Maw, osobne wybory kart; organ ujawniony po zamknięciu modala także bez Pulse. DEV skraca wyłącznie oczekiwanie do draftu.
-- Pauza kolekcji: czas 12683 ms pozostaje niezmienny w dwóch odczytach; zamknięcie wznawia. Odłączenie usuwa dostępność obu organów. Koniec usuwa panel/HUD, replay tworzy świeżą niepołączoną sieć i nowe cykle. Porównanie seed 4 off/Pulse-only/całość: off bez organów z bazowymi atakami; Pulse-only emiter organ i brak nowych typów; całość zachowuje Pulse oraz pojedyncze runtime’y. To krótkie kontrole, nie pełna deterministyczność gry ani test pamięci procesu.
-- Grafiki: 3 123 619 B łącznie, 12 584 216 B RGBA + 1 MiB wspólnej trasy; największy wymiar 1774 px. [Rejestr pochodzenia i finalne prompty](docs/validation/hell-roots/README.md#rejestr-nowych-assetów-prd-017-2026-09-14). Wbudowany ImageGen, nowe pliki w public/assets/hell-roots. Znane ostrzeżenie dużego chunka Vite pozostaje.
-
-- Produkt PRD 016, 2026-09-14: verify PASS, 885 testów / 128 plików, oba typechecki, build, harness, diff-check. Smoke EN/PL, WebGL/Canvas, 1280×720 i 844×390, fokus Tab bez pauzy, modale i restart PASS. [Szczegóły i ograniczenia](docs/archive/roadmap/prd-016-m210-212.md).
-- Pełny playtest, fizyczne iOS/Android/gamepad, ciężkie E2E i p50/p95 pozostają NIEZBADANE; nie są bramką planu PRD 017.
-- Log serwera przy zamykaniu zawiera jedno ostrzeżenie `BALANCE_TELEMETRY`: lokalny zapis runu niedostępny, gra kontynuowała. Przyczyna zapisu pomocniczej telemetryki niebadana; nie zgłaszamy walidacji jej trwałości. Końcowy smoke bez błędów konsoli. Przywrócono język PL, muzykę/SFX i rozmiar widoku; serwer DEV zatrzymany.
-
-## Ukończona baza
-
-- PRD 016 M210–M212: commit `73f05901df93a0bd62f71069de9f131258bff390`, obecny HEAD podczas planowania. Worktree przed planowaniem zawierał tylko uzgodniony nowy PRD 017; indeks czysty. Rozpoznano commit ukończonego wyniku, nie aktywną implementację.
-- Checkpoint `gate-cooldowns-2026-09-14` zakończony i zapisany w tym commicie wraz z `publication: prepared`. Review 2 rundy, PASS / No findings; poprawka fokusu i Q/E wdrożona. [Archiwum planu i dowodów](docs/archive/roadmap/prd-016-m210-212.md); pełny historyczny STATUS dostępny w commicie.
-- NEXT-A M207–M209: `f006be2`; produkcyjne V1 M186–M206: `45a4eb5`, domyślnie włączone, rollback `VITE_HELL_ROOTS_ENABLED=0`.
-- Pakiet `v0.21.1`; duży chunk Vite pozostaje znanym ograniczeniem.
+- Baza Pęcherza: verify 918/134 PASS (2026-09-16), poprzedni wyciszony smoke PL/EN; historyczne wyniki [M213–M220](docs/archive/roadmap/prd-017-m213-220.md) nie zastępują powyższej walidacji.
+- Pakiet/tag `v0.22.0` (nowy przyrost funkcjonalny po v0.21.1), Żywe Piekło domyślnie włączone; rollback `VITE_HELL_ROOTS_ENABLED=0`. Limit czterech produkcyjnych draftów bez zmian. Wersja UI i telemetryki pochodzi z package.json przez Vite.
+- PR obejmuje całą niescaloną gałąź od main `88edf17`: PRD 015–018, sieć, wskazówki synergii, cooldowny i dziewięć organów. Repo nie ma workflow GitHub Actions; lokalne verify nie jest checkiem CI. Pełny playtest/sprzęt nadal nie wykonane.
